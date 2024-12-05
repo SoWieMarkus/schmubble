@@ -1,0 +1,56 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String          @id @default(uuid())
+  username               String          @unique
+  createdAt              DateTime        @default(now())
+  profilePicture         String?
+  password               String
+  friends                Friend[]        @relation("UserToFriend")
+  outgoingFriendRequests FriendRequest[] @relation("UserToFriendRequest_outgoing")
+  incomingFriendRequests FriendRequest[] @relation("UserToFriendRequest_incoming")
+  gameRequests           GameRequest[]   @relation("UserToGameRequest_host")
+  invitations            GameRequest[]   @relation("UserToGameRequest_invite")
+}
+
+model Friend {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation("UserToFriend", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FriendRequest {
+  sender     User   @relation("UserToFriendRequest_outgoing", fields: [senderId], references: [id])
+  receiver   User   @relation("UserToFriendRequest_incoming", fields: [receiverId], references: [id])
+  senderId   String
+  receiverId String
+
+  @@id([senderId, receiverId])
+}
+
+model GameRequest {
+  hostId    String
+  host      User     @relation("UserToGameRequest_host", fields: [hostId], references: [id], onDelete: Cascade)
+  invitedId String
+  invited   User     @relation("UserToGameRequest_invite", fields: [invitedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([hostId, invitedId])
+}
+
+model Game {
+  id String @id @default(uuid())
+}

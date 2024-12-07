@@ -7,7 +7,7 @@ import express, {
 } from "express";
 import createHttpError, { isHttpError } from "http-errors";
 import { Log } from "./utils";
-import { AuthenticationRouter } from "./routes";
+import { AuthenticationRouter, UserRouter } from "./routes";
 
 const app = express();
 
@@ -15,6 +15,7 @@ app.use(cors());
 app.use(json());
 
 app.use("/authentication", AuthenticationRouter);
+app.use("/user", UserRouter);
 
 // Handling of unknown endpoints
 app.use((request, response, next) => {

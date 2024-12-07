@@ -23,9 +23,9 @@ export const register: RequestHandler = async (request, response) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await database.user.create({
         data: {
-            username,
             password: hashedPassword,
-        }
+            username
+        },
     });
     const token = createToken(user.id);
     response.status(200).json({ token });

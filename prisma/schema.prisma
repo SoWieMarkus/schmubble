@@ -15,15 +15,15 @@ datasource db {
 
 model User {
   id                     String          @id @default(uuid())
-  username               String          @unique
   createdAt              DateTime        @default(now())
-  profilePicture         String?
   password               String
   friends                Friend[]        @relation("UserToFriend")
   outgoingFriendRequests FriendRequest[] @relation("UserToFriendRequest_outgoing")
   incomingFriendRequests FriendRequest[] @relation("UserToFriendRequest_incoming")
   gameRequests           GameRequest[]   @relation("UserToGameRequest_host")
   invitations            GameRequest[]   @relation("UserToGameRequest_invite")
+  username               String          @unique
+  profilePicture         String?
 }
 
 model Friend {

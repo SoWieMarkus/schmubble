@@ -3,5 +3,15 @@
         "letter": "A",
         "value": 1,
         "amount": 0
+    },
+    "b": {
+        "letter": "B",
+        "value": 3,
+        "amount": 0
+    },
+    " ": {
+        "letter": " ",
+        "value": 0,
+        "amount": 2
     }
 }

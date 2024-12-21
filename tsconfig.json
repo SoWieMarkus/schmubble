@@ -111,5 +111,11 @@
   "ts-node": {
     "files": true
   },
-  "include": ["./src/**/*", "./@types"]
+  "include": [
+    "./src/**/*",
+    "./@types",
+    "../scrabble-solver/src/trie",
+    "../scrabble-solver/src/config.ts",
+    "../scrabble-solver/src/scrabble.ts"
+  ]
 }

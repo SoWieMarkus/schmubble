@@ -1,2 +1,2 @@
 export * as AuthenticationController from "./authentication";
-export * as UserController from "./user";
+export * as PlayerController from "./player";

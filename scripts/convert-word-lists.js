@@ -1,7 +1,13 @@
 const Trie = require("@sowiemarkus/scrabble-solver").Trie
-const fs = require("fs");
+const fs = require("node:fs");
+const path = require("node:path");
 
-const words = fs.readFileSync("./words/de.txt", "utf-8").split("\n").map(word => word.toLowerCase());
-const trie = Trie.fromWords(words);
-const exported = trie.export()
-fs.writeFileSync("./words/test.dict", exported);
+const wordFiles = fs.readdirSync("./words").filter(file => path.extname(file) === ".txt");
+
+for (const file of wordFiles) {
+    const words = fs.readFileSync(path.join("./words", file), "utf-8").split("\r\n").map(word => word.toLowerCase());
+    const trie = Trie.fromWords(words);
+    const exported = trie.export();
+    const outputFileName = path.join("./dictionaries", `${path.basename(file, ".txt")}.dict`);
+    fs.writeFileSync(outputFileName, exported);
+}

@@ -32,6 +32,7 @@ model Player {
   user           User        @relation(fields: [id], references: [id])
   statistics     Statistics?
   elo            Int         @default(1000)
+  online         Boolean     @default(false)
 }
 
 model Statistics {

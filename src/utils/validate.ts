@@ -16,3 +16,11 @@ export const validateRequiresAuthentication = (request: Request) => {
     return userId;
 };
 
+export const validatePage = (page: string) => {
+    const pageInt = Number.parseInt(page);
+    if (Number.isNaN(pageInt) || pageInt < 0) {
+        throw createHttpError(400, "Invalid page number.");
+    }
+    return pageInt;
+}
+

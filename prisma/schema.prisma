@@ -14,22 +14,26 @@ datasource db {
 }
 
 model User {
-  id                String   @id @default(uuid())
-  createdAt         DateTime @default(now())
-  password          String
-  username          String   @unique
-  email             String   @unique
-  admin             Boolean  @default(false)
-  verified          Boolean  @default(false)
-  verificationToken String?
-  player            Player?
+  id                     String          @id @default(uuid())
+  createdAt              DateTime        @default(now())
+  password               String
+  username               String          @unique
+  email                  String          @unique
+  admin                  Boolean         @default(false)
+  verified               Boolean         @default(false)
+  verificationToken      String?
+  friends                User[]          @relation("friends")
+  friendsOf              User[]          @relation("friends")
+  outgoingFriendRequests FriendRequest[] @relation("friendRequestsOutgoing")
+  incomingFriendRequests FriendRequest[] @relation("friendRequestsIncoming")
+  player                 Player?
 }
 
 model Player {
   id             String      @id @unique
+  user           User        @relation(fields: [id], references: [id])
   profilePicture String?
   displayName    String
-  user           User        @relation(fields: [id], references: [id])
   statistics     Statistics?
   elo            Int         @default(1000)
   online         Boolean     @default(false)
@@ -53,4 +57,21 @@ model Statistics {
   bingos           Int       @default(0)
   currentWinStreak Int       @default(0)
   longestWinStreak Int       @default(0)
+}
+
+model FriendRequest {
+  id        String   @id @default(uuid())
+  from      User     @relation("friendRequestsOutgoing", fields: [fromId], references: [id])
+  fromId    String
+  to        User     @relation("friendRequestsIncoming", fields: [toId], references: [id])
+  toId      String
+  createdAt DateTime @default(now())
+}
+
+model Bot {
+  id             String  @id @unique
+  profilePicture String?
+  displayName    String
+  elo            Int     @default(1000)
+  averageScore   Float
 }

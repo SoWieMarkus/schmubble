@@ -6,7 +6,7 @@ import express, {
     type Response,
 } from "express";
 import createHttpError, { isHttpError } from "http-errors";
-import { AuthenticationRouter, PlayerRouter } from "./routes";
+import { AuthenticationRouter, FriendRouter, PlayerRouter } from "./routes";
 import { Log } from "./utils";
 
 const app = express();
@@ -16,6 +16,7 @@ app.use(json());
 
 app.use("/authentication", AuthenticationRouter);
 app.use("/player", PlayerRouter);
+app.use("/friends", FriendRouter);
 
 // Handling of unknown endpoints
 app.use((request, response, next) => {

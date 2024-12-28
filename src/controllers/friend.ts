@@ -98,7 +98,7 @@ export const acceptFriendRequest: RequestHandler = async (request, response) => 
             friends: {
                 connect: { id: friendRequest.fromId }
             },
-            friendOf: {
+            friendsOf: {
                 connect: { id: friendRequest.fromId }
             }
         }
@@ -109,7 +109,7 @@ export const acceptFriendRequest: RequestHandler = async (request, response) => 
             friends: {
                 connect: { id: friendRequest.toId }
             },
-            friendOf: {
+            friendsOf: {
                 connect: { id: friendRequest.toId }
             }
         }
@@ -151,7 +151,7 @@ export const removeFriend: RequestHandler = async (request, response) => {
             friends: {
                 disconnect: { id: friendId }
             },
-            friendOf: {
+            friendsOf: {
                 disconnect: { id: friendId }
             }
         }
@@ -162,7 +162,7 @@ export const removeFriend: RequestHandler = async (request, response) => {
             friends: {
                 disconnect: { id: userId }
             },
-            friendOf: {
+            friendsOf: {
                 disconnect: { id: userId }
             }
         }

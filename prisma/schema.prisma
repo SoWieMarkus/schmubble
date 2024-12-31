@@ -30,13 +30,14 @@ model User {
 }
 
 model Player {
-  id             String      @id @unique
-  user           User        @relation(fields: [id], references: [id])
+  id             String       @id @unique
+  user           User         @relation(fields: [id], references: [id])
   profilePicture String?
   displayName    String
   statistics     Statistics?
-  elo            Int         @default(1000)
-  online         Boolean     @default(false)
+  elo            Int          @default(1000)
+  online         Boolean      @default(false)
+  gamePlayer     GamePlayer[]
 }
 
 model Statistics {
@@ -69,9 +70,38 @@ model FriendRequest {
 }
 
 model Bot {
-  id             String  @id @unique
+  id             Int          @id @unique @default(autoincrement())
   profilePicture String?
   displayName    String
-  elo            Int     @default(1000)
+  elo            Int          @default(1000)
   averageScore   Float
+  gamePlayer     GamePlayer[]
+}
+
+model GamePlayer {
+  id       String   @id @default(uuid())
+  score    Int
+  accepted Boolean?
+  isBot    Boolean
+  player   Player?  @relation(fields: [playerId], references: [id])
+  playerId String?
+  bot      Bot?     @relation(fields: [botId], references: [id])
+  botId    Int?
+  Game     Game?    @relation(fields: [gameId], references: [id])
+  gameId   String?
+  index    Int
+  forfeit  Boolean  @default(false)
+
+  @@unique([gameId, index])
+}
+
+model Game {
+  id         String       @id @default(uuid())
+  createdAt  DateTime     @default(now())
+  finishedAt DateTime?
+  players    GamePlayer[]
+  board      String
+  config     String
+  phase      String       @default("pending")
+  gameState  String
 }

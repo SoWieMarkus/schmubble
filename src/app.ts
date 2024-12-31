@@ -8,6 +8,7 @@ import express, {
 import createHttpError, { isHttpError } from "http-errors";
 import { AuthenticationRouter, FriendRouter, PlayerRouter } from "./routes";
 import { Log } from "./utils";
+import http from "node:http";
 
 const app = express();
 
@@ -41,4 +42,5 @@ app.use(
     },
 );
 
-export default app;
+const server = http.createServer(app);
+export default server;

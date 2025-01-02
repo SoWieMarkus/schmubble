@@ -8,8 +8,26 @@ import express, {
 import createHttpError, { isHttpError } from "http-errors";
 import { AuthenticationRouter, FriendRouter, PlayerRouter } from "./routes";
 import { Log } from "./utils";
+import http from "node:http";
+import websocket from "./websocket"
+import { Server } from "socket.io";
+import { websocketAuthentication } from "./middleware/websocket-authentication";
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: {
+        origin: ["http://localhost:4200", "https://scrabble.sowiemark.us"],
+    },
+});
+
+io.use(websocketAuthentication)
+
+io.on("connection", (socket) => {
+    const id = socket.data.userId;
+    websocket.addClient(id, socket);
+    Log.info(`User ${id} connected`);
+});
 
 app.use(cors());
 app.use(json());
@@ -41,4 +59,5 @@ app.use(
     },
 );
 
-export default app;
+
+export default server;

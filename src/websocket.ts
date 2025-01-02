@@ -1,74 +1,50 @@
-import app from "./app";
-import { Server } from "socket.io";
-import createHttpError from "http-errors";
-import jwt from "jsonwebtoken";
-import { env } from "./utils";
-import { z } from "zod";
+import { Socket } from "socket.io";
 import { database } from "./database";
 
+class WebSocketService {
 
-const websocket = new Server(app, {
-    cors: {
-        origin: ["http://localhost:4200", "http://scrabble.sowiemark.us"],
-    },
-});
+    private readonly users: Map<string, Socket[]> = new Map();
 
-websocket.use((socket, next) => {
-    const token = socket.handshake.auth.token;
-    if (token) {
-        return next(createHttpError(401, "Authentication failed."));
+    public async addClient(userId: string, socket: Socket) {
+        await database.player.update({
+            where: { id: userId },
+            data: {
+                online: true
+            }
+        });
+
+
+        socket.on("message", (message) => {
+            console.log(`Received message: ${message}`);
+            // Handle messages
+        });
+
+        socket.on("disconnect", async () => {
+            console.log("Client disconnected");
+            const sockets = this.users.get(userId)?.filter((s) => s !== socket) ?? [];
+            this.users.set(userId, sockets);
+            if (sockets.length > 0) return;
+            await database.player.update({
+                where: { id: userId },
+                data: {
+                    online: false
+                }
+            });
+        });
+
+        socket.emit("welcome", "Welcome to the WebSocket server!");
+        this.users.set(userId, [...(this.users.get(userId) ?? []), socket]);
     }
 
-    jwt.verify(token, env.JWT_SECRET, async (error: jwt.VerifyErrors | null, decoded: unknown) => {
-        const DecodedSchema = z.object({
-            userId: z.string(),
-            exp: z.number(),
+    public send(userId: string) {
+        const sockets = this.users.get(userId);
+        if (sockets === undefined) return;
+        sockets.forEach((socket) => {
+            socket.emit("message", "Hello from the server!");
         });
+    }
 
-        if (error !== null) {
-            return next(createHttpError(401, "Please provide a valid token."));
-        }
 
-        const { success, data } = DecodedSchema.safeParse(decoded);
-        if (!success) {
-            return next(createHttpError(401, "Please provide a valid token."));
-        }
+}
 
-        const { exp, userId: id } = data;
-
-        const user = await database.user.findUnique({
-            where: { id }
-        });
-
-        if (user === null) {
-            return next(
-                createHttpError(401, "User with the provided token doesn't exist."),
-            );
-        }
-
-        if (exp <= Date.now() / 1000) {
-            return next(createHttpError(401, "Token has expired."));
-        }
-
-        socket.data.userId = id;
-        next();
-    });
-});
-
-websocket.on("connection", (socket) => {
-    console.log("A user connected");
-
-    socket.on("message", (message) => {
-        console.log(`Received message: ${message}`);
-        // Handle messages
-    });
-
-    socket.on("disconnect", () => {
-        console.log("Client disconnected");
-        // Handle client disconnect
-    });
-
-    socket.emit("welcome", "Welcome to the WebSocket server!");
-});
-
-export default websocket
+export default new WebSocketService();

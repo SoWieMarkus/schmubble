@@ -16,19 +16,18 @@ export const requiresAuthentication: RequestHandler = (
     }
 
     jwt.verify(token, env.JWT_SECRET, async (error, decoded) => {
-
         const DecodedSchema = z.object({
             userId: z.string(),
             exp: z.number(),
         });
 
         if (error !== null) {
-            return next(createHttpError(401, "Please provide a valid token."));
+            throw createHttpError(401, "Please provide a valid token.");
         }
 
         const { success, data } = DecodedSchema.safeParse(decoded);
         if (!success) {
-            return next(createHttpError(401, "Please provide a valid token."));
+            throw createHttpError(401, "Please provide a valid token.");
         }
 
         const { exp, userId: id } = data;
@@ -38,13 +37,11 @@ export const requiresAuthentication: RequestHandler = (
         });
 
         if (user === null) {
-            return next(
-                createHttpError(401, "User with the provided token doesn't exist."),
-            );
+            throw createHttpError(401, "User with the provided token doesn't exist.");
         }
 
         if (exp <= Date.now() / 1000) {
-            return next(createHttpError(401, "Token has expired."));
+            throw createHttpError(401, "Token has expired.");
         }
 
         request.userId = id;

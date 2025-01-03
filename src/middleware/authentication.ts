@@ -22,12 +22,12 @@ export const requiresAuthentication: RequestHandler = (
         });
 
         if (error !== null) {
-            throw createHttpError(401, "Please provide a valid token.");
+            return next(createHttpError(401, "Please provide a valid token."));
         }
 
         const { success, data } = DecodedSchema.safeParse(decoded);
         if (!success) {
-            throw createHttpError(401, "Please provide a valid token.");
+            return next(createHttpError(401, "Please provide a valid token."));
         }
 
         const { exp, userId: id } = data;
@@ -37,11 +37,11 @@ export const requiresAuthentication: RequestHandler = (
         });
 
         if (user === null) {
-            throw createHttpError(401, "User with the provided token doesn't exist.");
+            return next(createHttpError(401, "User with the provided token doesn't exist."));
         }
 
         if (exp <= Date.now() / 1000) {
-            throw createHttpError(401, "Token has expired.");
+            return next(createHttpError(401, "Token has expired."));
         }
 
         request.userId = id;

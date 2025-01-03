@@ -8,6 +8,12 @@ export const validateUserId = (request: Request) => {
     return userId;
 };
 
+export const validateSkinId = (request: Request) => {
+    const SkinIdSchema = z.object({ skinId: z.number() });
+    const { skinId } = SkinIdSchema.parse(request.params);
+    return skinId;
+};
+
 export const validateRequiresAuthentication = (request: Request) => {
     const { userId } = request;
     if (userId === undefined) {

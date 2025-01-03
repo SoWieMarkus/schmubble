@@ -6,7 +6,7 @@ import express, {
     type Response,
 } from "express";
 import createHttpError, { isHttpError } from "http-errors";
-import { AuthenticationRouter, FriendRouter, PlayerRouter } from "./routes";
+import { AuthenticationRouter, FriendRouter, PlayerRouter, SkinRouter } from "./routes";
 import { Log } from "./utils";
 import http from "node:http";
 import websocket from "./websocket"
@@ -35,6 +35,7 @@ app.use(json());
 app.use("/authentication", AuthenticationRouter);
 app.use("/player", PlayerRouter);
 app.use("/friends", FriendRouter);
+app.use("/skins", SkinRouter);
 
 // Handling of unknown endpoints
 app.use((request, response, next) => {

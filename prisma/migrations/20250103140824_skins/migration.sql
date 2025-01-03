@@ -17,7 +17,9 @@ CREATE TABLE "Player" (
     "displayName" TEXT NOT NULL,
     "elo" INTEGER NOT NULL DEFAULT 1000,
     "online" BOOLEAN NOT NULL DEFAULT false,
-    CONSTRAINT "Player_id_fkey" FOREIGN KEY ("id") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+    "skinId" INTEGER,
+    CONSTRAINT "Player_id_fkey" FOREIGN KEY ("id") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "Player_skinId_fkey" FOREIGN KEY ("skinId") REFERENCES "Skin" ("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -53,11 +55,48 @@ CREATE TABLE "FriendRequest" (
 
 -- CreateTable
 CREATE TABLE "Bot" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "profilePicture" TEXT,
     "displayName" TEXT NOT NULL,
     "elo" INTEGER NOT NULL DEFAULT 1000,
     "averageScore" REAL NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "GamePlayer" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "score" INTEGER NOT NULL,
+    "accepted" BOOLEAN,
+    "isBot" BOOLEAN NOT NULL,
+    "playerId" TEXT,
+    "botId" INTEGER,
+    "gameId" TEXT,
+    "index" INTEGER NOT NULL,
+    "forfeit" BOOLEAN NOT NULL DEFAULT false,
+    CONSTRAINT "GamePlayer_playerId_fkey" FOREIGN KEY ("playerId") REFERENCES "Player" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "GamePlayer_botId_fkey" FOREIGN KEY ("botId") REFERENCES "Bot" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "GamePlayer_gameId_fkey" FOREIGN KEY ("gameId") REFERENCES "Game" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "Game" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "finishedAt" DATETIME,
+    "board" TEXT NOT NULL,
+    "config" TEXT NOT NULL,
+    "phase" TEXT NOT NULL DEFAULT 'pending',
+    "gameState" TEXT NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "Skin" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "name" TEXT NOT NULL,
+    "front" TEXT NOT NULL,
+    "back" TEXT NOT NULL,
+    "characterColor" TEXT NOT NULL DEFAULT '#000000',
+    "scoreColor" TEXT NOT NULL DEFAULT '#000000'
 );
 
 -- CreateTable
@@ -79,6 +118,12 @@ CREATE UNIQUE INDEX "Player_id_key" ON "Player"("id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Bot_id_key" ON "Bot"("id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "GamePlayer_gameId_index_key" ON "GamePlayer"("gameId", "index");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Skin_id_key" ON "Skin"("id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "_friends_AB_unique" ON "_friends"("A", "B");

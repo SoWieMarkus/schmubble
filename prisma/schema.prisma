@@ -38,6 +38,8 @@ model Player {
   elo            Int          @default(1000)
   online         Boolean      @default(false)
   gamePlayer     GamePlayer[]
+  skin           Skin?        @relation(fields: [skinId], references: [id])
+  skinId         Int?
 }
 
 model Statistics {
@@ -104,4 +106,14 @@ model Game {
   config     String
   phase      String       @default("pending")
   gameState  String
+}
+
+model Skin {
+  id             Int      @id @unique @default(autoincrement())
+  name           String
+  front          String
+  back           String
+  characterColor String   @default("#000000")
+  scoreColor     String   @default("#000000")
+  player         Player[]
 }

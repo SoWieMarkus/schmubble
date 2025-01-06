@@ -6,8 +6,13 @@ import { isUserBanned } from "../utils/ban";
 
 export const getBanStatus: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
-    const ban = isUserBanned(id);
-    response.status(200).json({ ban });
+    const ban = await isUserBanned(id);
+    if (ban === null) {
+        response.status(200).json(null);
+        return;
+    }
+    const { reason, expires } = ban;
+    response.status(200).json({ reason, expires });
 }
 
 export const getBansOfUser: RequestHandler = async (request, response) => {

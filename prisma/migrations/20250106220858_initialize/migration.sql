@@ -5,7 +5,7 @@ CREATE TABLE "User" (
     "password" TEXT NOT NULL,
     "username" TEXT NOT NULL,
     "email" TEXT NOT NULL,
-    "admin" BOOLEAN NOT NULL DEFAULT false,
+    "role" TEXT DEFAULT 'USER',
     "verified" BOOLEAN NOT NULL DEFAULT false,
     "verificationToken" TEXT
 );
@@ -13,13 +13,14 @@ CREATE TABLE "User" (
 -- CreateTable
 CREATE TABLE "Player" (
     "id" TEXT NOT NULL PRIMARY KEY,
-    "profilePicture" TEXT,
     "displayName" TEXT NOT NULL,
     "elo" INTEGER NOT NULL DEFAULT 1000,
     "online" BOOLEAN NOT NULL DEFAULT false,
     "skinId" INTEGER,
+    "profilePictureId" INTEGER,
     CONSTRAINT "Player_id_fkey" FOREIGN KEY ("id") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "Player_skinId_fkey" FOREIGN KEY ("skinId") REFERENCES "Skin" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+    CONSTRAINT "Player_skinId_fkey" FOREIGN KEY ("skinId") REFERENCES "Skin" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "Player_profilePictureId_fkey" FOREIGN KEY ("profilePictureId") REFERENCES "ProfilePicture" ("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -56,10 +57,12 @@ CREATE TABLE "FriendRequest" (
 -- CreateTable
 CREATE TABLE "Bot" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "profilePicture" TEXT,
     "displayName" TEXT NOT NULL,
     "elo" INTEGER NOT NULL DEFAULT 1000,
-    "averageScore" REAL NOT NULL
+    "averageScore" REAL NOT NULL,
+    "public" BOOLEAN NOT NULL DEFAULT false,
+    "profilePictureId" INTEGER,
+    CONSTRAINT "Bot_profilePictureId_fkey" FOREIGN KEY ("profilePictureId") REFERENCES "ProfilePicture" ("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -83,10 +86,11 @@ CREATE TABLE "Game" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "finishedAt" DATETIME,
-    "board" TEXT NOT NULL,
     "config" TEXT NOT NULL,
     "phase" TEXT NOT NULL DEFAULT 'pending',
-    "gameState" TEXT NOT NULL
+    "gameState" TEXT NOT NULL,
+    "boardId" INTEGER NOT NULL,
+    CONSTRAINT "Game_boardId_fkey" FOREIGN KEY ("boardId") REFERENCES "Board" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -97,6 +101,33 @@ CREATE TABLE "Skin" (
     "back" TEXT NOT NULL,
     "characterColor" TEXT NOT NULL DEFAULT '#000000',
     "scoreColor" TEXT NOT NULL DEFAULT '#000000'
+);
+
+-- CreateTable
+CREATE TABLE "ProfilePicture" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "url" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "public" BOOLEAN NOT NULL DEFAULT false
+);
+
+-- CreateTable
+CREATE TABLE "Board" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "name" TEXT NOT NULL,
+    "board" TEXT NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "Ban" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "moderatorId" TEXT NOT NULL,
+    "reason" TEXT NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "expires" DATETIME NOT NULL,
+    CONSTRAINT "Ban_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "Ban_moderatorId_fkey" FOREIGN KEY ("moderatorId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -124,6 +155,12 @@ CREATE UNIQUE INDEX "GamePlayer_gameId_index_key" ON "GamePlayer"("gameId", "ind
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Skin_id_key" ON "Skin"("id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ProfilePicture_id_key" ON "ProfilePicture"("id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Board_id_key" ON "Board"("id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "_friends_AB_unique" ON "_friends"("A", "B");

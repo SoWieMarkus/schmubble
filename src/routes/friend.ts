@@ -1,18 +1,18 @@
 import express from "express";
 import { FriendController } from "../controllers";
-import { requiresAuthentication } from "../middleware/authentication";
+import { requiresUserAuthentication } from "../middleware/authentication";
 
 
 const router = express.Router();
 
-router.get("/", requiresAuthentication, FriendController.getFriends);
-router.get("/requests", requiresAuthentication, FriendController.getFriendRequests);
-router.get("/strangers", requiresAuthentication, FriendController.getValidPlayersToSendFriendRequest);
+router.get("/", requiresUserAuthentication, FriendController.getFriends);
+router.get("/requests", requiresUserAuthentication, FriendController.getFriendRequests);
+router.get("/strangers", requiresUserAuthentication, FriendController.getValidPlayersToSendFriendRequest);
 
-router.post("/add", requiresAuthentication, FriendController.sendFriendRequest);
-router.post("/accept", requiresAuthentication, FriendController.acceptFriendRequest);
-router.post("/decline", requiresAuthentication, FriendController.declineFriendRequest);
+router.post("/add", requiresUserAuthentication, FriendController.sendFriendRequest);
+router.post("/accept", requiresUserAuthentication, FriendController.acceptFriendRequest);
+router.post("/decline", requiresUserAuthentication, FriendController.declineFriendRequest);
 
-router.delete("/remove", requiresAuthentication, FriendController.removeFriend);
+router.delete("/remove", requiresUserAuthentication, FriendController.removeFriend);
 
 export default router;

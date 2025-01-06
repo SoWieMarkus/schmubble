@@ -3,12 +3,9 @@ import type { RequestHandler } from "express";
 import createHttpError from "http-errors";
 import { z } from "zod";
 import { database } from "../database";
-import { createToken } from "../utils";
+import { createToken, Validation } from "../utils";
 import { createEmailVerificationToken } from "../utils/token";
-
-const UsernameSchema = z.string().min(3).max(30);
-const PasswordSchema = z.string().min(8).max(256);
-const EmailSchema = z.string().email();
+import { EmailSchema, PasswordSchema, UsernameSchema } from "../utils/validate";
 
 export const register: RequestHandler = async (request, response) => {
     const RegisterSchema = z.object({
@@ -81,4 +78,18 @@ export const login: RequestHandler = async (request, response) => {
     }
     const token = createToken(user.id);
     response.status(200).json({ token });
+}
+
+export const getRole: RequestHandler = async (request, response) => {
+    const userId = Validation.validateRequiresAuthentication(request);
+    const user = await database.user.findUnique({
+        where: {
+            id: userId
+        }
+    });
+    if (user === null) {
+        throw createHttpError(401, "Authentication failed.");
+    }
+    const { role } = user;
+    response.status(200).json({ role });
 }

@@ -1,9 +1,10 @@
 import createHttpError from "http-errors";
-import { env } from "../utils";
 import jwt from "jsonwebtoken";
+import { ExtendedError, Socket } from "socket.io";
 import { z } from "zod";
 import { database } from "../database";
-import { ExtendedError, Socket } from "socket.io";
+import { env } from "../utils";
+import { isUserBanned } from "../utils/ban";
 
 export const websocketAuthentication = async (socket: Socket, next: (err?: ExtendedError) => void) => {
 
@@ -34,13 +35,16 @@ export const websocketAuthentication = async (socket: Socket, next: (err?: Exten
         });
 
         if (user === null) {
-            return next(
-                createHttpError(401, "User with the provided token doesn't exist."),
-            );
+            return next(createHttpError(401, "User with the provided token doesn't exist."));
         }
 
         if (exp <= Date.now() / 1000) {
             return next(createHttpError(401, "Token has expired."));
+        }
+
+        const ban = await isUserBanned(id);
+        if (ban !== null) {
+            return next(createHttpError(403, `You are banned until ${ban.expires}.`));
         }
 
         socket.data.userId = id;

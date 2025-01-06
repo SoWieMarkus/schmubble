@@ -3,6 +3,7 @@ import createHttpError from "http-errors";
 import { database } from "../database";
 import { Validation } from "../utils";
 import { z } from "zod";
+import { PlayerWithProfilePictureQuery } from "../utils/query";
 
 export const getFriends: RequestHandler = async (request, response) => {
     const userId = Validation.validateRequiresAuthentication(request);
@@ -10,7 +11,9 @@ export const getFriends: RequestHandler = async (request, response) => {
         where: { id: userId },
         select: {
             friends: {
-                select: { player: true }
+                select: {
+                    player: PlayerWithProfilePictureQuery
+                }
             }
         }
     });
@@ -175,12 +178,12 @@ export const getFriendRequests: RequestHandler = async (request, response) => {
     const incoming = await database.friendRequest.findMany({
         where: { toId: userId },
         include: {
-            from: { select: { player: true } }
+            from: { select: { player: PlayerWithProfilePictureQuery } }
         }
     });
     const outgoing = await database.friendRequest.findMany({
         where: { fromId: userId },
-        include: { to: { select: { player: true } } }
+        include: { to: { select: { player: PlayerWithProfilePictureQuery } } }
     });
     response.status(200).json({ incoming, outgoing });
 }
@@ -236,7 +239,7 @@ export const getValidPlayersToSendFriendRequest: RequestHandler = async (request
 
         },
         select: {
-            player: true
+            player: PlayerWithProfilePictureQuery
         },
         take: PLAYER_PAGE_SIZE,
         skip: PLAYER_PAGE_SIZE * pageInt

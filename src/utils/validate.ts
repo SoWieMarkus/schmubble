@@ -2,6 +2,10 @@ import type { Request } from "express";
 import createHttpError from "http-errors";
 import { z } from "zod";
 
+export const UsernameSchema = z.string().trim().min(3).max(30);
+export const PasswordSchema = z.string().trim().min(8).max(256);
+export const EmailSchema = z.string().trim().email();
+
 export const validateUserId = (request: Request) => {
     const UserIdSchema = z.object({ userId: z.string() });
     const { userId } = UserIdSchema.parse(request.params);
@@ -12,6 +16,12 @@ export const validateSkinId = (request: Request) => {
     const SkinIdSchema = z.object({ skinId: z.number() });
     const { skinId } = SkinIdSchema.parse(request.params);
     return skinId;
+};
+
+export const validateBotId = (request: Request) => {
+    const BotIdSchema = z.object({ botId: z.number() });
+    const { botId } = BotIdSchema.parse(request.params);
+    return botId;
 };
 
 export const validateRequiresAuthentication = (request: Request) => {

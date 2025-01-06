@@ -6,12 +6,12 @@ import express, {
     type Response,
 } from "express";
 import createHttpError, { isHttpError } from "http-errors";
-import { AuthenticationRouter, FriendRouter, PlayerRouter, SkinRouter } from "./routes";
-import { Log } from "./utils";
 import http from "node:http";
-import websocket from "./websocket"
 import { Server } from "socket.io";
 import { websocketAuthentication } from "./middleware/websocket-authentication";
+import { AdminRouter, AuthenticationRouter, BanRouter, BotRouter, FriendRouter, PlayerRouter, SkinRouter } from "./routes";
+import { Log } from "./utils";
+import websocket from "./websocket";
 
 const app = express();
 const server = http.createServer(app);
@@ -32,6 +32,9 @@ io.on("connection", (socket) => {
 app.use(cors());
 app.use(json());
 
+app.use("/admin", AdminRouter);
+app.use("/bans", BanRouter);
+app.use("/bots", BotRouter);
 app.use("/authentication", AuthenticationRouter);
 app.use("/player", PlayerRouter);
 app.use("/friends", FriendRouter);

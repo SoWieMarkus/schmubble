@@ -2,12 +2,13 @@ import type { RequestHandler } from "express";
 import { Validation } from "../utils";
 import { database } from "../database";
 import { z } from "zod";
+import { UsernameSchema } from "../utils/validate";
 
 export const getMe: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
     const player = await database.player.findUnique({
         where: { id },
-        include: { statistics: true }
+        include: { statistics: true, profilePicture: true }
     });
     response.status(200).json(player);
 }
@@ -16,7 +17,7 @@ export const getPlayer: RequestHandler = async (request, response) => {
     const id = Validation.validateUserId(request);
     const player = await database.player.findUnique({
         where: { id },
-        include: { statistics: true }
+        include: { statistics: true, profilePicture: true }
     });
     response.status(200).json(player);
 }
@@ -38,8 +39,30 @@ export const getPlayers: RequestHandler = async (request, response) => {
                 { user: { username: { contains: query } } }
             ]
         },
+        include: { profilePicture: true },
         take: PLAYER_PAGE_SIZE,
         skip: PLAYER_PAGE_SIZE * pageInt
     });
     response.status(200).json(players ?? []);
+}
+
+export const updatePlayer: RequestHandler = async (request, response) => {
+    const id = Validation.validateRequiresAuthentication(request);
+    const UpdatePlayerSchema = z.object({
+        displayName: UsernameSchema,
+        profilePicture: z.number().optional()
+    });
+    const { displayName, profilePicture } = UpdatePlayerSchema.parse(request.body);
+
+    const player = await database.player.update({
+        where: { id },
+        data: {
+            displayName,
+            profilePicture: {
+                connect: { id: profilePicture }
+            }
+        },
+        include: { profilePicture: true },
+    });
+    response.status(200).json(player);
 }

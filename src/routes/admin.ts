@@ -6,6 +6,7 @@ import { requiresAdminAuthentication, requiresModeratorAuthentication } from "..
 const router = express.Router();
 
 router.post("/role", requiresAdminAuthentication, AdminController.changeUserRole);
-router.get("/user/:userId", requiresModeratorAuthentication, AdminController.getUserDetails);
+router.get("/users/:userId", requiresModeratorAuthentication, AdminController.getUserDetails);
+router.get("/users", requiresModeratorAuthentication, AdminController.getUsers);
 
 export default router;

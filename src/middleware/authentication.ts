@@ -1,14 +1,14 @@
 import type { RequestHandler } from "express";
 import createHttpError from "http-errors";
 import jwt from "jsonwebtoken";
-import { env } from "../utils";
-import { database } from "../database";
 import { z } from "zod";
-import { hasUserAllowedRole, Role, Roles } from "../utils/role";
+import { database } from "../database";
 import { isUserBanned } from "../utils/ban";
+import { hasUserAllowedRole, Role, Roles } from "../utils/role";
+import { env } from "../utils";
 
 
-export const requiresAuthentication = (role: Role = "USER", allowBanned = false): RequestHandler => {
+export const requiresAuthentication = (role: Role = "USER", allowBanned = false, needsDashboardAccess = false): RequestHandler => {
     return async (request, response, next) => {
         const token = request.headers.authorization;
         if (token === undefined) {
@@ -18,19 +18,23 @@ export const requiresAuthentication = (role: Role = "USER", allowBanned = false)
         jwt.verify(token, env.JWT_SECRET, async (error, decoded) => {
             const DecodedSchema = z.object({
                 userId: z.string(),
+                dashboardAccess: z.boolean(),
                 exp: z.number(),
             });
+
+            console.log(error);
 
             if (error !== null) {
                 return next(createHttpError(401, "Please provide a valid token."));
             }
 
-            const { success, data } = DecodedSchema.safeParse(decoded);
+            const { success, data, error: test } = DecodedSchema.safeParse(decoded);
             if (!success) {
+                console.log(test);
                 return next(createHttpError(401, "Please provide a valid token."));
             }
 
-            const { exp, userId: id } = data;
+            const { exp, userId: id, dashboardAccess } = data;
 
             const user = await database.user.findUnique({
                 where: { id }
@@ -55,6 +59,10 @@ export const requiresAuthentication = (role: Role = "USER", allowBanned = false)
                 }
             }
 
+            if (needsDashboardAccess && !dashboardAccess) {
+                return next(createHttpError(401, "You are not allowed to access this resource."));
+            }
+
             request.userId = id;
             next();
         });
@@ -63,6 +71,7 @@ export const requiresAuthentication = (role: Role = "USER", allowBanned = false)
 }
 
 
-export const requiresUserAuthentication = requiresAuthentication(Roles.USER);
-export const requiresAdminAuthentication = requiresAuthentication(Roles.ADMIN);
-export const requiresModeratorAuthentication = requiresAuthentication(Roles.MODERATOR);
+export const requiresClientAuthentication = requiresAuthentication(Roles.USER, false, false);
+export const requiresUserAllowBanAuthentication = requiresAuthentication(Roles.USER, true, false);
+export const requiresAdminAuthentication = requiresAuthentication(Roles.ADMIN, false, true);
+export const requiresModeratorAuthentication = requiresAuthentication(Roles.MODERATOR, false, true);

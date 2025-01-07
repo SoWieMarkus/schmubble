@@ -15,10 +15,10 @@ export const changeUserRole: RequestHandler = async (request, response) => {
         userId: z.string()
     });
 
-    const id = Validation.validateRequiresAuthentication(request);
+    const adminId = Validation.validateRequiresAuthentication(request);
     const adminUser = await database.user.findFirst({
         where: {
-            id,
+            id: adminId,
             role: Roles.ADMIN
         }
     });
@@ -26,11 +26,12 @@ export const changeUserRole: RequestHandler = async (request, response) => {
         throw createHttpError(400, "You do not have permission to change admin status.");
     }
 
-    if (adminUser.id === id) {
+    const { password, role, userId } = ChangeUserRoleSchema.parse(request.body);
+
+    if (adminId === userId) {
         throw createHttpError(400, "You cannot change your own admin status.");
     }
 
-    const { password, role, userId } = ChangeUserRoleSchema.parse(request.body);
     const passwordCorrect = await bcrypt.compare(password, adminUser.password);
     if (!passwordCorrect) {
         throw createHttpError(400, "Password is incorrect.");
@@ -59,6 +60,9 @@ export const getUserDetails: RequestHandler = async (request, response) => {
                             player: PlayerWithProfilePictureQuery
                         }
                     }
+                },
+                orderBy: {
+                    expires: "desc"
                 }
             },
             id: true,
@@ -72,5 +76,47 @@ export const getUserDetails: RequestHandler = async (request, response) => {
         throw createHttpError(404, "User not found.");
     }
     response.status(200).json(user);
+}
+
+const PLAYER_PAGE_SIZE = 25;
+
+export const getUsers: RequestHandler = async (request, response) => {
+    const PlayerQuerySchema = z.object({
+        query: z.string().optional(),
+        page: z.string()
+    });
+    const { query, page } = PlayerQuerySchema.parse(request.query);
+
+    const pageInt = Validation.validatePage(page);
+    const players = await database.user.findMany({
+        where: {
+            OR: [
+                { username: { contains: query } },
+                { player: { displayName: { contains: query } } }
+            ]
+        },
+        select: {
+            ban: {
+                include: {
+                    moderator: {
+                        include: {
+                            player: PlayerWithProfilePictureQuery
+                        }
+                    }
+                },
+                orderBy: {
+                    expires: "desc"
+                }
+            },
+            id: true,
+            createdAt: true,
+            player: PlayerWithProfilePictureQuery,
+            role: true,
+            verified: true
+        },
+        take: PLAYER_PAGE_SIZE,
+        skip: PLAYER_PAGE_SIZE * pageInt
+    });
+    response.status(200).json(players ?? []);
 }
 

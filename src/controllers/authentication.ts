@@ -4,8 +4,9 @@ import createHttpError from "http-errors";
 import { z } from "zod";
 import { database } from "../database";
 import { createToken, Validation } from "../utils";
-import { createEmailVerificationToken } from "../utils/token";
+import { createAdminToken, createEmailVerificationToken } from "../utils/token";
 import { EmailSchema, PasswordSchema, UsernameSchema } from "../utils/validate";
+import { hasUserAllowedRole, Roles } from "../utils/role";
 
 export const register: RequestHandler = async (request, response) => {
     const RegisterSchema = z.object({
@@ -79,6 +80,41 @@ export const login: RequestHandler = async (request, response) => {
     const token = createToken(user.id);
     response.status(200).json({ token });
 }
+
+export const adminLogin: RequestHandler = async (request, response) => {
+    const LoginSchema = z.object({
+        user: z.union([UsernameSchema, EmailSchema]),
+        password: PasswordSchema,
+    });
+    const result = LoginSchema.parse(request.body);
+    const user = await database.user.findFirst({
+        where: {
+            OR: [
+                { username: result.user },
+                { email: result.user }
+            ]
+        }
+    });
+
+    if (user === null) {
+        throw createHttpError(401, "Authentication failed.");
+    }
+
+    const passwordMatch = await bcrypt.compare(result.password, user.password);
+    if (!passwordMatch) {
+        throw createHttpError(401, "Authentication failed.");
+    }
+
+    if (!hasUserAllowedRole(user, Roles.MODERATOR)) {
+        throw createHttpError(401, "Authentication failed.");
+    }
+
+
+    const token = createAdminToken(user.id);
+    response.status(200).json({ token });
+}
+
+
 
 export const getRole: RequestHandler = async (request, response) => {
     const userId = Validation.validateRequiresAuthentication(request);

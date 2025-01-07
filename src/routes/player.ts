@@ -1,14 +1,14 @@
 import express from "express";
 import { PlayerController } from "../controllers";
-import { requiresUserAuthentication } from "../middleware/authentication";
+import { requiresClientAuthentication, requiresUserAllowBanAuthentication } from "../middleware/authentication";
 
 
 const router = express.Router();
 
-router.get("/me", requiresUserAuthentication, PlayerController.getMe);
-router.get("/id/:userId", requiresUserAuthentication, PlayerController.getPlayer);
-router.get("/find", requiresUserAuthentication, PlayerController.getPlayers);
+router.get("/me", requiresUserAllowBanAuthentication, PlayerController.getMe);
+router.get("/id/:userId", requiresClientAuthentication, PlayerController.getPlayer);
+router.get("/find", requiresClientAuthentication, PlayerController.getPlayers);
 
-router.post("/update", requiresUserAuthentication, PlayerController.updatePlayer);
+router.post("/update", requiresClientAuthentication, PlayerController.updatePlayer);
 
 export default router;

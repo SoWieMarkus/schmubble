@@ -2,7 +2,8 @@ import { RequestHandler } from "express";
 import { z } from "zod";
 import { database } from "../database";
 import { Validation } from "../utils";
-import { isUserBanned } from "../utils/ban";
+import { canBeBanned, isUserBanned } from "../utils/ban";
+import createHttpError from "http-errors";
 
 export const getBanStatus: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
@@ -32,8 +33,22 @@ export const ban: RequestHandler = async (request, response) => {
         reason: z.string()
     });
 
-    const id = Validation.validateRequiresAuthentication(request);
     const { duration, userId, reason } = BanSchema.parse(request.body);
+    const id = Validation.validateRequiresAuthentication(request);
+    const staff = await database.user.findUnique({
+        where: { id }
+    });
+    const userToBan = await database.user.findUnique({
+        where: { id: userId }
+    });
+    if (staff === null || userToBan === null) {
+        throw createHttpError(404, "User not found.");
+    }
+
+    if (!canBeBanned(staff, userToBan)) {
+        throw createHttpError(400, "You cannot ban this user.");
+    }
+
     const expires = new Date(Date.now() + duration * 1000);
     const ban = await database.user.update({
         where: { id: userId },

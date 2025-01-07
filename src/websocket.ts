@@ -20,7 +20,6 @@ class WebSocketService {
         });
 
         socket.on("disconnect", async () => {
-            console.log("Client disconnected");
             const sockets = this.users.get(userId)?.filter((s) => s !== socket) ?? [];
             this.users.set(userId, sockets);
             if (sockets.length > 0) return;
@@ -31,8 +30,6 @@ class WebSocketService {
                 }
             });
         });
-
-        socket.emit("welcome", "Welcome to the WebSocket server!");
         this.users.set(userId, [...(this.users.get(userId) ?? []), socket]);
     }
 

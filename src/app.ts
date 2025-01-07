@@ -26,7 +26,6 @@ io.use(websocketAuthentication)
 io.on("connection", (socket) => {
     const id = socket.data.userId;
     websocket.addClient(id, socket);
-    Log.info(`User ${id} connected`);
 });
 
 app.use(cors());

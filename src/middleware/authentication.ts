@@ -22,15 +22,12 @@ export const requiresAuthentication = (role: Role = "USER", allowBanned = false,
                 exp: z.number(),
             });
 
-            console.log(error);
-
             if (error !== null) {
                 return next(createHttpError(401, "Please provide a valid token."));
             }
 
-            const { success, data, error: test } = DecodedSchema.safeParse(decoded);
+            const { success, data } = DecodedSchema.safeParse(decoded);
             if (!success) {
-                console.log(test);
                 return next(createHttpError(401, "Please provide a valid token."));
             }
 

@@ -28,13 +28,13 @@ export const getBansOfUser: RequestHandler = async (request, response) => {
 export const ban: RequestHandler = async (request, response) => {
     const BanSchema = z.object({
         userId: z.string(),
-        duration: z.number(),
+        duration: z.number(), // in seconds
         reason: z.string()
     });
 
     const id = Validation.validateRequiresAuthentication(request);
     const { duration, userId, reason } = BanSchema.parse(request.body);
-    const expires = new Date(Date.now() + duration);
+    const expires = new Date(Date.now() + duration * 1000);
     const ban = await database.user.update({
         where: { id: userId },
         data: {
@@ -51,7 +51,7 @@ export const ban: RequestHandler = async (request, response) => {
             }
         }
     });
-    response.status(200).json({ ban });
+    response.status(200).json(ban);
 }
 
 export const removeBan: RequestHandler = async (request, response) => {
@@ -62,5 +62,5 @@ export const removeBan: RequestHandler = async (request, response) => {
     const ban = await database.ban.delete({
         where: { id: banId }
     });
-    response.status(200).json({ ban });
+    response.status(200).json(ban);
 }

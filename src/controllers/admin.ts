@@ -1,9 +1,10 @@
+import bcrypt from "bcryptjs";
 import { RequestHandler } from "express";
-import { Validation } from "../utils";
+import createHttpError from "http-errors";
 import { z } from "zod";
 import { database } from "../database";
-import createHttpError from "http-errors";
-import bcrypt from "bcryptjs";
+import { Validation } from "../utils";
+import { PlayerWithProfilePictureQuery } from "../utils/query";
 import { Roles, RoleSchema } from "../utils/role";
 
 export const changeUserRole: RequestHandler = async (request, response) => {
@@ -42,5 +43,34 @@ export const changeUserRole: RequestHandler = async (request, response) => {
         }
     });
     response.status(200).json({ role: user.role });
+}
+
+export const getUserDetails: RequestHandler = async (request, response) => {
+    const userId = Validation.validateUserId(request);
+    const user = await database.user.findUnique({
+        where: {
+            id: userId
+        },
+        select: {
+            ban: {
+                include: {
+                    moderator: {
+                        include: {
+                            player: PlayerWithProfilePictureQuery
+                        }
+                    }
+                }
+            },
+            id: true,
+            createdAt: true,
+            player: PlayerWithProfilePictureQuery,
+            role: true,
+            verified: true
+        }
+    });
+    if (user === null) {
+        throw createHttpError(404, "User not found.");
+    }
+    response.status(200).json(user);
 }
 

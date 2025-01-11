@@ -1,9 +1,8 @@
 import { RequestHandler } from "express";
-import { z } from "zod";
-import { database } from "../database";
 import createHttpError from "http-errors";
 import path from "path";
-import { ProfilePictureQuery } from "../utils";
+import { z } from "zod";
+import { database } from "../database";
 
 export const createProfilePicture: RequestHandler = async (request, response) => {
 }
@@ -33,5 +32,10 @@ export const getProfilePicture: RequestHandler = async (request, response) => {
     if (profilePicture === null) throw createHttpError(404, "Profile picture not found.");
 
     const filePath = path.resolve(`assets/profile-pictures/${profilePicture.fileName}`);
+    response.sendFile(filePath);
+}
+
+export const getDefaultPicture: RequestHandler = async (request, response) => {
+    const filePath = path.resolve("assets/profile-pictures/default.jpg");
     response.sendFile(filePath);
 }

@@ -1,13 +1,13 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
 import { database } from "../database";
-import { Validation } from "../utils";
+import { ProfilePictureQuery, Validation } from "../utils";
 
 export const getMe: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
     const player = await database.player.findUnique({
         where: { id },
-        include: { statistics: true, profilePicture: true }
+        include: { statistics: true, profilePicture: ProfilePictureQuery }
     });
     response.status(200).json(player);
 }
@@ -16,7 +16,7 @@ export const getPlayer: RequestHandler = async (request, response) => {
     const id = Validation.validateUserId(request);
     const player = await database.player.findUnique({
         where: { id },
-        include: { statistics: true, profilePicture: true }
+        include: { statistics: true, profilePicture: ProfilePictureQuery }
     });
     response.status(200).json(player);
 }
@@ -38,7 +38,7 @@ export const getPlayers: RequestHandler = async (request, response) => {
                 { user: { username: { contains: query } } }
             ]
         },
-        include: { profilePicture: true },
+        include: { profilePicture: ProfilePictureQuery },
         take: PLAYER_PAGE_SIZE,
         skip: PLAYER_PAGE_SIZE * pageInt
     });

@@ -49,16 +49,17 @@ export const updatePlayer: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
     const UpdatePlayerSchema = z.object({
         displayName: Validation.UsernameSchema,
-        profilePicture: z.number().optional()
+        profilePicture: z.string().optional()
     });
     const { displayName, profilePicture } = UpdatePlayerSchema.parse(request.body);
 
+    // TODO check if profile picture exists and is public
     const player = await database.player.update({
         where: { id },
         data: {
             displayName,
             profilePicture: {
-                connect: { id: profilePicture }
+                connect: { name: profilePicture }
             }
         },
         include: { profilePicture: true },

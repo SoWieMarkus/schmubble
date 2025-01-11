@@ -5,7 +5,7 @@ import createHttpError from "http-errors";
 import path from "node:path";
 
 export const getSkinFront: RequestHandler = async (request, response) => {
-    const filePath = path.resolve("skins/teddy-thile.png");
+    const filePath = path.resolve("assets/skins/teddy-thile.png");
     response.sendFile(filePath);
 }
 
@@ -19,7 +19,7 @@ export const getSkinBack: RequestHandler = async (request, response) => {
     if (skin === null) {
         throw createHttpError(404, "Skin not found.");
     }
-    const filePath = path.resolve("skins/teddy-thile.png");
+    const filePath = path.resolve("assets/skins/teddy-thile.png");
     response.sendFile("skins/" + skin.back);
 
 }

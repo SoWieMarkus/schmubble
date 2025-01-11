@@ -24,6 +24,12 @@ export const validateBotId = (request: Request) => {
     return botId;
 };
 
+export const validateGameId = (request: Request) => {
+    const GameIdSchema = z.object({ gameId: z.string() });
+    const { gameId } = GameIdSchema.parse(request.params);
+    return gameId;
+}
+
 export const validateRequiresAuthentication = (request: Request) => {
     const { userId } = request;
     if (userId === undefined) {

@@ -29,20 +29,20 @@ model User {
   player                 Player?
   ban                    Ban[]           @relation("bans")
   hasBanned              Ban[]           @relation("hasBanned")
+  gamePlayer             GamePlayer[]
 }
 
 model Player {
-  id               String          @id @unique
-  user             User            @relation(fields: [id], references: [id])
-  displayName      String
-  statistics       Statistics?
-  elo              Int             @default(1000)
-  online           Boolean         @default(false)
-  gamePlayer       GamePlayer[]
-  skin             Skin?           @relation(fields: [skinId], references: [id])
-  skinId           Int?
-  profilePicture   ProfilePicture? @relation(fields: [profilePictureId], references: [id])
-  profilePictureId Int?
+  id                 String          @id @unique
+  user               User            @relation(fields: [id], references: [id])
+  displayName        String
+  statistics         Statistics?
+  elo                Int             @default(1000)
+  online             Boolean         @default(false)
+  skin               Skin?           @relation(fields: [skinId], references: [id])
+  skinId             Int?
+  profilePicture     ProfilePicture? @relation(fields: [profilePictureName], references: [name])
+  profilePictureName String?
 }
 
 model Statistics {
@@ -75,23 +75,23 @@ model FriendRequest {
 }
 
 model Bot {
-  id               Int             @id @unique @default(autoincrement())
-  profilePicture   ProfilePicture? @relation(fields: [profilePictureId], references: [id])
-  displayName      String
-  elo              Int             @default(1000)
-  averageScore     Float
-  gamePlayer       GamePlayer[]
-  public           Boolean         @default(false)
-  profilePictureId Int?
+  id                 Int             @id @unique @default(autoincrement())
+  profilePicture     ProfilePicture? @relation(fields: [profilePictureName], references: [name])
+  displayName        String          @unique
+  elo                Int             @default(1000)
+  averageScore       Float
+  gamePlayer         GamePlayer[]
+  isPublic           Boolean         @default(true)
+  profilePictureName String?
 }
 
 model GamePlayer {
   id       String   @id @default(uuid())
-  score    Int
+  score    Int      @default(0)
   accepted Boolean?
   isBot    Boolean
-  player   Player?  @relation(fields: [playerId], references: [id])
-  playerId String?
+  user     User?    @relation(fields: [userId], references: [id])
+  userId   String?
   bot      Bot?     @relation(fields: [botId], references: [id])
   botId    Int?
   Game     Game?    @relation(fields: [gameId], references: [id])
@@ -103,15 +103,19 @@ model GamePlayer {
 }
 
 model Game {
-  id         String       @id @default(uuid())
-  createdAt  DateTime     @default(now())
-  finishedAt DateTime?
-  players    GamePlayer[]
-  board      Board        @relation(fields: [boardId], references: [id])
-  config     String
-  phase      String       @default("pending")
-  gameState  String
-  boardId    Int
+  id                 String       @id @default(uuid())
+  createdAt          DateTime     @default(now())
+  finishedAt         DateTime?
+  players            GamePlayer[]
+  board              Board        @relation(fields: [boardId], references: [id])
+  locale             String
+  rackSize           Int          @default(7)
+  canceled           Boolean      @default(false)
+  running            Boolean      @default(false)
+  gameState          Bytes?
+  round              Int          @default(0)
+  currentPlayerIndex Int          @default(0)
+  boardId            Int
 }
 
 model Skin {
@@ -125,18 +129,17 @@ model Skin {
 }
 
 model ProfilePicture {
-  id      Int      @id @unique @default(autoincrement())
-  url     String
-  name    String
-  players Player[]
-  public  Boolean  @default(false)
-  bots    Bot[]
+  name     String   @id @unique
+  players  Player[]
+  isPublic Boolean  @default(false)
+  bots     Bot[]
+  fileName String
 }
 
 model Board {
   id    Int    @id @unique @default(autoincrement())
-  name  String
-  board String
+  name  String @unique
+  board String @unique
   game  Game[]
 }
 

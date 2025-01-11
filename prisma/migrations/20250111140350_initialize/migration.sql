@@ -17,10 +17,10 @@ CREATE TABLE "Player" (
     "elo" INTEGER NOT NULL DEFAULT 1000,
     "online" BOOLEAN NOT NULL DEFAULT false,
     "skinId" INTEGER,
-    "profilePictureId" INTEGER,
+    "profilePictureName" TEXT,
     CONSTRAINT "Player_id_fkey" FOREIGN KEY ("id") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "Player_skinId_fkey" FOREIGN KEY ("skinId") REFERENCES "Skin" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT "Player_profilePictureId_fkey" FOREIGN KEY ("profilePictureId") REFERENCES "ProfilePicture" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+    CONSTRAINT "Player_profilePictureName_fkey" FOREIGN KEY ("profilePictureName") REFERENCES "ProfilePicture" ("name") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -60,23 +60,23 @@ CREATE TABLE "Bot" (
     "displayName" TEXT NOT NULL,
     "elo" INTEGER NOT NULL DEFAULT 1000,
     "averageScore" REAL NOT NULL,
-    "public" BOOLEAN NOT NULL DEFAULT false,
-    "profilePictureId" INTEGER,
-    CONSTRAINT "Bot_profilePictureId_fkey" FOREIGN KEY ("profilePictureId") REFERENCES "ProfilePicture" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+    "isPublic" BOOLEAN NOT NULL DEFAULT true,
+    "profilePictureName" TEXT,
+    CONSTRAINT "Bot_profilePictureName_fkey" FOREIGN KEY ("profilePictureName") REFERENCES "ProfilePicture" ("name") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
 CREATE TABLE "GamePlayer" (
     "id" TEXT NOT NULL PRIMARY KEY,
-    "score" INTEGER NOT NULL,
+    "score" INTEGER NOT NULL DEFAULT 0,
     "accepted" BOOLEAN,
     "isBot" BOOLEAN NOT NULL,
-    "playerId" TEXT,
+    "userId" TEXT,
     "botId" INTEGER,
     "gameId" TEXT,
     "index" INTEGER NOT NULL,
     "forfeit" BOOLEAN NOT NULL DEFAULT false,
-    CONSTRAINT "GamePlayer_playerId_fkey" FOREIGN KEY ("playerId") REFERENCES "Player" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "GamePlayer_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT "GamePlayer_botId_fkey" FOREIGN KEY ("botId") REFERENCES "Bot" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT "GamePlayer_gameId_fkey" FOREIGN KEY ("gameId") REFERENCES "Game" ("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
@@ -86,9 +86,13 @@ CREATE TABLE "Game" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "finishedAt" DATETIME,
-    "config" TEXT NOT NULL,
-    "phase" TEXT NOT NULL DEFAULT 'pending',
-    "gameState" TEXT NOT NULL,
+    "locale" TEXT NOT NULL,
+    "rackSize" INTEGER NOT NULL DEFAULT 7,
+    "canceled" BOOLEAN NOT NULL DEFAULT false,
+    "running" BOOLEAN NOT NULL DEFAULT false,
+    "gameState" BLOB,
+    "round" INTEGER NOT NULL DEFAULT 0,
+    "currentPlayerIndex" INTEGER NOT NULL DEFAULT 0,
     "boardId" INTEGER NOT NULL,
     CONSTRAINT "Game_boardId_fkey" FOREIGN KEY ("boardId") REFERENCES "Board" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
@@ -105,10 +109,9 @@ CREATE TABLE "Skin" (
 
 -- CreateTable
 CREATE TABLE "ProfilePicture" (
-    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "url" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "public" BOOLEAN NOT NULL DEFAULT false
+    "name" TEXT NOT NULL PRIMARY KEY,
+    "isPublic" BOOLEAN NOT NULL DEFAULT false,
+    "fileName" TEXT NOT NULL
 );
 
 -- CreateTable
@@ -151,16 +154,25 @@ CREATE UNIQUE INDEX "Player_id_key" ON "Player"("id");
 CREATE UNIQUE INDEX "Bot_id_key" ON "Bot"("id");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "Bot_displayName_key" ON "Bot"("displayName");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "GamePlayer_gameId_index_key" ON "GamePlayer"("gameId", "index");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Skin_id_key" ON "Skin"("id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ProfilePicture_id_key" ON "ProfilePicture"("id");
+CREATE UNIQUE INDEX "ProfilePicture_name_key" ON "ProfilePicture"("name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Board_id_key" ON "Board"("id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Board_name_key" ON "Board"("name");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Board_board_key" ON "Board"("board");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "_friends_AB_unique" ON "_friends"("A", "B");

@@ -9,7 +9,7 @@ import createHttpError, { isHttpError } from "http-errors";
 import http from "node:http";
 import { Server } from "socket.io";
 import { websocketAuthentication } from "./middleware/websocket-authentication";
-import { AdminRouter, AuthenticationRouter, BanRouter, BotRouter, FriendRouter, PlayerRouter, SkinRouter } from "./routes";
+import { AdminRouter, AuthenticationRouter, BanRouter, BotRouter, FriendRouter, GameRouter, PlayerRouter, ProfilePictureRouter, SkinRouter } from "./routes";
 import { Log } from "./utils";
 import websocket from "./websocket";
 
@@ -35,6 +35,8 @@ app.use("/admin", AdminRouter);
 app.use("/bans", BanRouter);
 app.use("/bots", BotRouter);
 app.use("/authentication", AuthenticationRouter);
+app.use("/profilePictures", ProfilePictureRouter);
+app.use("/games", GameRouter);
 app.use("/player", PlayerRouter);
 app.use("/friends", FriendRouter);
 app.use("/skins", SkinRouter);

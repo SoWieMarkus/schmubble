@@ -3,9 +3,7 @@ import createHttpError from "http-errors";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { database } from "../database";
-import { isUserBanned } from "../utils/ban";
-import { hasUserAllowedRole, Role, Roles } from "../utils/role";
-import { env } from "../utils";
+import { env, hasUserAllowedRole, isUserBanned, Role, Roles } from "../utils";
 
 
 export const requiresAuthentication = (role: Role = "USER", allowBanned = false, needsDashboardAccess = false): RequestHandler => {

@@ -3,8 +3,7 @@ import jwt from "jsonwebtoken";
 import { ExtendedError, Socket } from "socket.io";
 import { z } from "zod";
 import { database } from "../database";
-import { env } from "../utils";
-import { isUserBanned } from "../utils/ban";
+import { env, isUserBanned } from "../utils";
 
 export const websocketAuthentication = async (socket: Socket, next: (err?: ExtendedError) => void) => {
 

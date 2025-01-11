@@ -1,23 +1,24 @@
 import { RequestHandler } from "express";
 import { z } from "zod";
 import { database } from "../database";
-import { Validation } from "../utils";
+import { ProfilePictureQuery, Validation } from "../utils";
 
 const BotSchema = z.object({
     displayName: z.string(),
     averageScore: z.number(),
-    public: z.boolean().optional(),
-    profilePicture: z.number().optional()
+    isPublic: z.boolean().optional(),
+    profilePicture: z.string().optional()
 });
 
 export const createBot: RequestHandler = async (request, response) => {
-    const { displayName, averageScore, public: isPublic, profilePicture } = BotSchema.parse(request.body);
+    const { displayName, averageScore, isPublic, profilePicture } = BotSchema.parse(request.body);
+    // TODO check if profile picture exists
     const bot = await database.bot.create({
         data: {
             displayName,
             averageScore,
-            public: isPublic,
-            profilePicture: { connect: { id: profilePicture } }
+            isPublic,
+            profilePicture: { connect: { name: profilePicture } }
         }
     });
     response.status(201).json(bot);
@@ -25,14 +26,15 @@ export const createBot: RequestHandler = async (request, response) => {
 
 export const updateBot: RequestHandler = async (request, response) => {
     const botId = Validation.validateBotId(request);
-    const { displayName, averageScore, public: isPublic, profilePicture } = BotSchema.parse(request.body);
+    const { displayName, averageScore, isPublic, profilePicture } = BotSchema.parse(request.body);
+    // TODO check if profile picture exists
     const bot = await database.bot.update({
         where: { id: botId },
         data: {
             displayName,
             averageScore,
-            public: isPublic,
-            profilePicture: { connect: { id: profilePicture } }
+            isPublic,
+            profilePicture: { connect: { name: profilePicture } }
         }
     });
     response.status(200).json(bot);
@@ -41,7 +43,8 @@ export const updateBot: RequestHandler = async (request, response) => {
 export const getBot: RequestHandler = async (request, response) => {
     const botId = Validation.validateBotId(request);
     const bot = await database.bot.findUnique({
-        where: { id: botId }
+        where: { id: botId, isPublic: true },
+        include: { profilePicture: ProfilePictureQuery }
     });
     response.status(200).json(bot);
 }
@@ -58,8 +61,10 @@ export const getBots: RequestHandler = async (request, response) => {
     const pageInt = Validation.validatePage(page);
     const bots = await database.bot.findMany({
         where: {
+            isPublic: true,
             displayName: { contains: query }
         },
+        include: { profilePicture: ProfilePictureQuery },
         take: BOT_PAGE_SIZE,
         skip: BOT_PAGE_SIZE * pageInt
     });

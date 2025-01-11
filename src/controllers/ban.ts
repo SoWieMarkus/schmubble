@@ -1,9 +1,8 @@
 import { RequestHandler } from "express";
+import createHttpError from "http-errors";
 import { z } from "zod";
 import { database } from "../database";
-import { Validation } from "../utils";
-import { canBeBanned, isUserBanned } from "../utils/ban";
-import createHttpError from "http-errors";
+import { canBeBanned, isUserBanned, Validation } from "../utils";
 
 export const getBanStatus: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);

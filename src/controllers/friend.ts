@@ -1,9 +1,8 @@
 import type { RequestHandler } from "express";
 import createHttpError from "http-errors";
-import { database } from "../database";
-import { Validation } from "../utils";
 import { z } from "zod";
-import { PlayerWithProfilePictureQuery } from "../utils/query";
+import { database } from "../database";
+import { PlayerWithProfilePictureQuery, Validation } from "../utils";
 
 export const getFriends: RequestHandler = async (request, response) => {
     const userId = Validation.validateRequiresAuthentication(request);

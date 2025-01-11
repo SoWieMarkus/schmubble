@@ -1,8 +1,7 @@
 import type { RequestHandler } from "express";
-import { Validation } from "../utils";
-import { database } from "../database";
 import { z } from "zod";
-import { UsernameSchema } from "../utils/validate";
+import { database } from "../database";
+import { Validation } from "../utils";
 
 export const getMe: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
@@ -49,7 +48,7 @@ export const getPlayers: RequestHandler = async (request, response) => {
 export const updatePlayer: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
     const UpdatePlayerSchema = z.object({
-        displayName: UsernameSchema,
+        displayName: Validation.UsernameSchema,
         profilePicture: z.number().optional()
     });
     const { displayName, profilePicture } = UpdatePlayerSchema.parse(request.body);

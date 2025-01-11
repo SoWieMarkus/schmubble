@@ -3,16 +3,13 @@ import type { RequestHandler } from "express";
 import createHttpError from "http-errors";
 import { z } from "zod";
 import { database } from "../database";
-import { createToken, Validation } from "../utils";
-import { createAdminToken, createEmailVerificationToken } from "../utils/token";
-import { EmailSchema, PasswordSchema, UsernameSchema } from "../utils/validate";
-import { hasUserAllowedRole, Roles } from "../utils/role";
+import { createAdminToken, createEmailVerificationToken, createToken, hasUserAllowedRole, Roles, Validation } from "../utils";
 
 export const register: RequestHandler = async (request, response) => {
     const RegisterSchema = z.object({
-        username: UsernameSchema,
-        email: EmailSchema,
-        password: PasswordSchema,
+        username: Validation.UsernameSchema,
+        email: Validation.EmailSchema,
+        password: Validation.PasswordSchema,
     });
     const { username, email, password } = RegisterSchema.parse(request.body);
     const isAvailable = await database.user.findFirst({
@@ -56,8 +53,8 @@ export const register: RequestHandler = async (request, response) => {
 
 export const login: RequestHandler = async (request, response) => {
     const LoginSchema = z.object({
-        user: z.union([UsernameSchema, EmailSchema]),
-        password: PasswordSchema,
+        user: z.union([Validation.UsernameSchema, Validation.EmailSchema]),
+        password: Validation.PasswordSchema,
     });
     const result = LoginSchema.parse(request.body);
     const user = await database.user.findFirst({
@@ -83,8 +80,8 @@ export const login: RequestHandler = async (request, response) => {
 
 export const adminLogin: RequestHandler = async (request, response) => {
     const LoginSchema = z.object({
-        user: z.union([UsernameSchema, EmailSchema]),
-        password: PasswordSchema,
+        user: z.union([Validation.UsernameSchema, Validation.EmailSchema]),
+        password: Validation.PasswordSchema,
     });
     const result = LoginSchema.parse(request.body);
     const user = await database.user.findFirst({
@@ -109,12 +106,9 @@ export const adminLogin: RequestHandler = async (request, response) => {
         throw createHttpError(401, "Authentication failed.");
     }
 
-
     const token = createAdminToken(user.id);
     response.status(200).json({ token });
 }
-
-
 
 export const getRole: RequestHandler = async (request, response) => {
     const userId = Validation.validateRequiresAuthentication(request);

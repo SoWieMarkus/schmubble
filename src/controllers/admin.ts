@@ -3,9 +3,7 @@ import { RequestHandler } from "express";
 import createHttpError from "http-errors";
 import { z } from "zod";
 import { database } from "../database";
-import { Validation } from "../utils";
-import { PlayerWithProfilePictureQuery } from "../utils/query";
-import { Roles, RoleSchema } from "../utils/role";
+import { PlayerWithProfilePictureQuery, Roles, RoleSchema, Validation } from "../utils";
 
 export const changeUserRole: RequestHandler = async (request, response) => {
 

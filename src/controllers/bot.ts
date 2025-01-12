@@ -2,6 +2,7 @@ import { RequestHandler } from "express";
 import { z } from "zod";
 import { database } from "../database";
 import { ProfilePictureQuery, Validation } from "../utils";
+import createHttpError from "http-errors";
 
 const BotSchema = z.object({
     displayName: z.string(),
@@ -46,6 +47,11 @@ export const getBot: RequestHandler = async (request, response) => {
         where: { id: botId, isPublic: true },
         include: { profilePicture: ProfilePictureQuery }
     });
+
+    if (bot === null) {
+        throw createHttpError(404, "Bot not found.");
+    }
+
     response.status(200).json(bot);
 }
 

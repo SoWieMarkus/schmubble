@@ -13,15 +13,23 @@ export const validateUserId = (request: Request) => {
 };
 
 export const validateSkinId = (request: Request) => {
-    const SkinIdSchema = z.object({ skinId: z.number() });
+    const SkinIdSchema = z.object({ skinId: z.string() });
     const { skinId } = SkinIdSchema.parse(request.params);
-    return skinId;
+    const id = Number.parseInt(skinId);
+    if (Number.isNaN(id) && id >= 0) {
+        throw createHttpError(400, "skinId must be a number.");
+    }
+    return id;
 };
 
 export const validateBotId = (request: Request) => {
-    const BotIdSchema = z.object({ botId: z.number() });
+    const BotIdSchema = z.object({ botId: z.string() });
     const { botId } = BotIdSchema.parse(request.params);
-    return botId;
+    const id = Number.parseInt(botId);
+    if (Number.isNaN(id) && id >= 0) {
+        throw createHttpError(400, "botId must be a number.");
+    }
+    return id;
 };
 
 export const validateGameId = (request: Request) => {

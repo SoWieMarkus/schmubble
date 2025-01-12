@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { z } from "zod";
 import { database } from "../database";
 import { ProfilePictureQuery, Validation } from "../utils";
+import createHttpError from "http-errors";
 
 export const getMe: RequestHandler = async (request, response) => {
     const id = Validation.validateRequiresAuthentication(request);
@@ -18,6 +19,9 @@ export const getPlayer: RequestHandler = async (request, response) => {
         where: { id },
         include: { statistics: true, profilePicture: ProfilePictureQuery }
     });
+    if (player === null) {
+        throw createHttpError(404, "Player not found.");
+    }
     response.status(200).json(player);
 }
 
@@ -53,14 +57,22 @@ export const updatePlayer: RequestHandler = async (request, response) => {
     });
     const { displayName, profilePicture } = UpdatePlayerSchema.parse(request.body);
 
-    // TODO check if profile picture exists and is public
+
+    if (profilePicture !== undefined) {
+        const profilePictureExists = await database.profilePicture.findUnique({
+            where: { name: profilePicture }
+        });
+
+        if (!profilePictureExists) {
+            throw createHttpError(404, "Profile picture does not exist.");
+        }
+    }
+
     const player = await database.player.update({
         where: { id },
         data: {
             displayName,
-            profilePicture: {
-                connect: { name: profilePicture }
-            }
+            profilePicture: profilePicture ? { connect: { name: profilePicture } } : undefined
         },
         include: { profilePicture: true },
     });

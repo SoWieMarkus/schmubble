@@ -14,22 +14,23 @@ datasource db {
 }
 
 model User {
-  id                     String          @id @default(uuid())
-  createdAt              DateTime        @default(now())
+  id                     String            @id @default(uuid())
+  createdAt              DateTime          @default(now())
   password               String
-  username               String          @unique
-  email                  String          @unique
-  role                   String?         @default("USER")
-  verified               Boolean         @default(false)
+  username               String            @unique
+  email                  String            @unique
+  role                   String?           @default("USER")
+  verified               Boolean           @default(false)
   verificationToken      String?
-  friends                User[]          @relation("friends")
-  friendsOf              User[]          @relation("friends")
-  outgoingFriendRequests FriendRequest[] @relation("friendRequestsOutgoing")
-  incomingFriendRequests FriendRequest[] @relation("friendRequestsIncoming")
+  friends                User[]            @relation("friends")
+  friendsOf              User[]            @relation("friends")
+  outgoingFriendRequests FriendRequest[]   @relation("friendRequestsOutgoing")
+  incomingFriendRequests FriendRequest[]   @relation("friendRequestsIncoming")
   player                 Player?
-  ban                    Ban[]           @relation("bans")
-  hasBanned              Ban[]           @relation("hasBanned")
+  ban                    Ban[]             @relation("bans")
+  hasBanned              Ban[]             @relation("hasBanned")
   gamePlayer             GamePlayer[]
+  ticTacToePlayer        TicTacToePlayer[]
 }
 
 model Player {
@@ -75,14 +76,16 @@ model FriendRequest {
 }
 
 model Bot {
-  id                 Int             @id @unique @default(autoincrement())
-  profilePicture     ProfilePicture? @relation(fields: [profilePictureName], references: [name])
-  displayName        String          @unique
-  elo                Int             @default(1000)
-  averageScore       Float
-  gamePlayer         GamePlayer[]
-  isPublic           Boolean         @default(true)
-  profilePictureName String?
+  id                  Int               @id @unique @default(autoincrement())
+  profilePicture      ProfilePicture?   @relation(fields: [profilePictureName], references: [name])
+  displayName         String            @unique
+  elo                 Int               @default(1000)
+  scrabbleDifficulty  Float
+  ticTacToeDifficulty String
+  gamePlayer          GamePlayer[]
+  isPublic            Boolean           @default(true)
+  profilePictureName  String?
+  ticTacToePlayer     TicTacToePlayer[]
 }
 
 model GamePlayer {
@@ -152,4 +155,26 @@ model Ban {
   reason      String
   createdAt   DateTime @default(now())
   expires     DateTime
+}
+
+model TicTacToePlayer {
+  id          Int        @id @default(autoincrement())
+  ticTacToe   TicTacToe? @relation(fields: [ticTacToeId], references: [id])
+  ticTacToeId String?
+  user        User?      @relation(fields: [userId], references: [id])
+  userId      String?
+  bot         Bot?       @relation(fields: [botId], references: [id])
+  botId       Int?
+  player      String
+  accepted    Boolean?
+  forfeit     Boolean    @default(false)
+  score       Int        @default(0) // 0 = draw, -1 = lost, 1 = won
+}
+
+model TicTacToe {
+  id         String            @id @default(uuid())
+  createdAt  DateTime          @default(now())
+  finishedAt DateTime?
+  players    TicTacToePlayer[]
+  state      Bytes?
 }

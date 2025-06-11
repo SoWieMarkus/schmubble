@@ -1,4 +1,8 @@
-# Scrabble Backend
+<p align="center">
+  <img src="images/header.svg" alt="Scrabble Header" />
+</p>
+
+# Schmubble
 
 ## Dictionaries
 

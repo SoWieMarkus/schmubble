@@ -1,6 +1,6 @@
 import { type Axis, getOppositeAxis } from "@schmubble/shared";
-import type { Cell, ScrabbleBoard } from ".";
 import { RACK_SIZE } from "../constants";
+import type { Cell, ScrabbleBoard } from ".";
 
 export class Template {
 	constructor(

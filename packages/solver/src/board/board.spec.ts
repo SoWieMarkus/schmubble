@@ -1,4 +1,4 @@
-import { Coordinates, Direction, assertIsDefined } from "@schmubble/shared";
+import { assertIsDefined, Coordinates, Direction } from "@schmubble/shared";
 import { SCRABBLE_BOARD_MAX_SIZE, SCRABBLE_BOARD_MIN_SIZE } from "../constants";
 import { ScrabbleBoard } from "./board";
 import {

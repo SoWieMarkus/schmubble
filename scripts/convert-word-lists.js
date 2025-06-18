@@ -17,7 +17,7 @@ if (!fs.existsSync(OUTPUT_PATH)) {
 
 for (const file of wordFiles) {
     console.log(`📄 Processing file: ${file}`);
-    const words = fs.readFileSync(path.join(INPUT_PATH, file), "utf-8").split("\r\n").map(word => word.toLowerCase());
+    const words = fs.readFileSync(path.join(INPUT_PATH, file), "utf-8").split(/\r?\n/).map(word => word.toLowerCase());
     const trie = Trie.fromWords(words);
     const exported = trie.export();
     const outputFileName = path.join(OUTPUT_PATH, `${path.basename(file, ".txt")}.dict`);

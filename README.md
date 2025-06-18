@@ -2,12 +2,20 @@
   <img src="images/header.svg" alt="Scrabble Header" />
 </p>
 
-# Schmubble
+## Getting Started
 
-## Dictionaries
+1. Create a `.env` file based on the provided example.
+2. Build the Docker image:
 
-A dictionary is a serialized Trie.
+   ```sh
+   docker build -t schmubble-app .
+   ```
 
-1. Place the word list into the "words" directory.
-1. Run `npm run build` to build the project.
-1. Run `npm run dictionary` to convert the word lists into dictionaries.
+3. Run the Docker container:
+
+   ```sh
+   docker run -p 3000:<port_from_env> schmubble-app
+   ```
+
+   This will start the backend server on port 3000.  
+   You can adjust the port mapping as needed.

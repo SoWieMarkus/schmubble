@@ -1,21 +1,21 @@
 {
-  "name": "@schmubble/solver",
+  "name": "@schmubble/game",
   "version": "1.0.0",
   "main": "dist/index.js",
+  "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
+  "exports": {
+    "import": "./dist/index.mjs",
+    "require": "./dist/index.js"
+  },
   "scripts": {
-    "build": "tsc"
+    "build": "tsup src/index.ts --dts --format esm,cjs --out-dir dist --clean"
   },
-  "files": [
-    "dist"
-  ],
-  "dependencies": {
-    "@schmubble/shared": "1.0.0",
-    "zod": "^3.24.1"
-  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
   "devDependencies": {
-    "@types/jest": "^29.5.14",
-    "ts-jest": "^29.2.5",
-    "typescript": "^4.0.0"
+    "tsup": "^8.5.0"
   }
 }

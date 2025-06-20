@@ -25,8 +25,7 @@
     "@types/cors": "^2.8.18",
     "@types/express": "^5.0.2",
     "@types/jsonwebtoken": "^9.0.9",
-    "nodemon": "^3.1.10",
-    "ts-node": "^10.9.2"
+    "nodemon": "^3.1.10"
   },
   "dependencies": {
     "@schmubble/shared": "1.0.0",

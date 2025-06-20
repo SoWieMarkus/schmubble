@@ -1,13 +1,12 @@
-name: Biome CI
+name: Test & Biome CI
 
 on:
-  pull_request:
+  push:
     branches:
-      - main
       - "*"
 
 jobs:
-  biome:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -19,9 +18,6 @@ jobs:
 
       - name: Generate Prisma client
         run: npx prisma generate
-        working-directory: ./packages/backend
-        env:
-          DATABASE_URL: file:./dev.db
 
       - name: Build the project
         run: npm run build

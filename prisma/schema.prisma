@@ -12,9 +12,91 @@ datasource db {
 }
 
 model User {
+    id                     String          @id @default(uuid())
+    createdAt              DateTime        @default(now())
+    password               String
+    username               String          @unique
+    email                  String          @unique
+    role                   String?         @default("USER")
+    verified               Boolean         @default(false)
+    verificationToken      String?
+    friends                User[]          @relation("friends")
+    friendsOf              User[]          @relation("friends")
+    outgoingFriendRequests FriendRequest[] @relation("friendRequestsOutgoing")
+    incomingFriendRequests FriendRequest[] @relation("friendRequestsIncoming")
+    player                 Player?
+    ban                    Ban[]           @relation("bans")
+    hasBanned              Ban[]           @relation("hasBanned")
+}
+
+model Player {
+    id          String      @id @unique
+    user        User        @relation(fields: [id], references: [id])
+    displayName String
+    elo         Int         @default(1000)
+    online      Boolean     @default(false)
+    statistics  Statistics?
+}
+
+model Statistics {
+    id               String    @id
+    player           Player    @relation(fields: [id], references: [id])
+    bestWord         String?
+    bestWordScore    Int       @default(0)
+    bestWordDate     DateTime?
+    averageScore     Float     @default(0)
+    averageGameScore Float     @default(0)
+    bestGameScore    Int       @default(0)
+    bestGameDate     DateTime?
+    gamesPlayed      Int       @default(0)
+    gamesWon         Int       @default(0)
+    gamesLost        Int       @default(0)
+    gamesDrawn       Int       @default(0)
+    gamesForfeited   Int       @default(0)
+    bingos           Int       @default(0)
+    currentWinStreak Int       @default(0)
+    longestWinStreak Int       @default(0)
+}
+
+model FriendRequest {
     id        String   @id @default(uuid())
+    from      User     @relation("friendRequestsOutgoing", fields: [fromId], references: [id])
+    fromId    String
+    to        User     @relation("friendRequestsIncoming", fields: [toId], references: [id])
+    toId      String
     createdAt DateTime @default(now())
-    password  String
-    username  String   @unique
-    role      String   @default("USER")
+}
+
+model Bot {
+    id          Int     @id @unique @default(autoincrement())
+    displayName String  @unique
+    elo         Int     @default(1000)
+    difficulty  Float
+    isPublic    Boolean @default(true)
+}
+
+model Skin {
+    id             String @id
+    name           String
+    front          String
+    back           String
+    characterColor String @default("#000000")
+    scoreColor     String @default("#000000")
+}
+
+model ProfilePicture {
+    name     String  @id @unique
+    isPublic Boolean @default(false)
+    fileName String
+}
+
+model Ban {
+    id          String   @id @default(uuid())
+    user        User     @relation("bans", fields: [userId], references: [id])
+    userId      String
+    moderator   User     @relation("hasBanned", fields: [moderatorId], references: [id])
+    moderatorId String
+    reason      String
+    createdAt   DateTime @default(now())
+    expires     DateTime
 }

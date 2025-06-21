@@ -3,50 +3,62 @@ import createHttpError from "http-errors";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { database } from "../database";
-import { env } from "../utils";
+import { env, hasUserAllowedRole, isUserBanned, type Role, Roles } from "../utils";
 
-const PayloadSchema = z.object({
-	userId: z.string().uuid(),
-	exp: z.number(),
-});
-
-export const requiresAuthentication: RequestHandler = (request, _, next) => {
-	const token = request.headers.authorization;
-	if (token === undefined || token === "") {
-		const httpError = createHttpError(401, "Unauthorized. Please provide a valid token.");
-		return next(httpError);
-	}
-
-	jwt.verify(token, env.JWT_SECRET, async (error, decoded) => {
-		if (error !== null || decoded === undefined) {
-			const httpError = createHttpError(401, "Unauthorized. Please provide a valid token.");
-			return next(httpError);
+export const requiresAuthentication = (role: Role = "USER", allowBanned = false): RequestHandler => {
+	return async (request, _, next) => {
+		const token = request.headers.authorization;
+		if (token === undefined) {
+			return next(createHttpError(401, "Please provide a valid token."));
 		}
 
-		const { success, data } = PayloadSchema.safeParse(decoded);
+		jwt.verify(token, env.JWT_SECRET, async (error, decoded) => {
+			const DecodedSchema = z.object({
+				userId: z.string(),
+				exp: z.number(),
+			});
 
-		if (!success) {
-			const httpError = createHttpError(401, "Unauthorized. Invalid token payload.");
-			return next(httpError);
-		}
+			if (error !== null) {
+				return next(createHttpError(401, "Please provide a valid token."));
+			}
 
-		const { userId, exp } = data;
-		const now = Date.now() / 1000;
-		if (exp < now) {
-			const httpError = createHttpError(401, "Unauthorized. Token has expired.");
-			return next(httpError);
-		}
+			const { success, data } = DecodedSchema.safeParse(decoded);
+			if (!success) {
+				return next(createHttpError(401, "Please provide a valid token."));
+			}
 
-		const user = await database.user.findUnique({
-			where: { id: userId },
+			const { exp, userId: id } = data;
+
+			const user = await database.user.findUnique({
+				where: { id },
+			});
+
+			if (user === null) {
+				return next(createHttpError(401, "Please provide a valid token."));
+			}
+
+			if (exp <= Date.now() / 1000) {
+				return next(createHttpError(401, "Please provide a valid token."));
+			}
+
+			if (!hasUserAllowedRole(user, role)) {
+				return next(createHttpError(401, "Please provide a valid token."));
+			}
+
+			if (!allowBanned) {
+				const ban = await isUserBanned(id);
+				if (ban !== null) {
+					return next(createHttpError(403, `You are banned until ${ban.expires}.`));
+				}
+			}
+
+			request.userId = id;
+			next();
 		});
-
-		if (user === null) {
-			const httpError = createHttpError(401, "Unauthorized. User not found.");
-			return next(httpError);
-		}
-
-		request.userId = userId;
-		next();
-	});
+	};
 };
+
+export const requiresClientAuthentication = requiresAuthentication(Roles.USER, false);
+export const requiresUserAllowBanAuthentication = requiresAuthentication(Roles.USER, true);
+export const requiresAdminAuthentication = requiresAuthentication(Roles.ADMIN, false);
+export const requiresModeratorAuthentication = requiresAuthentication(Roles.MODERATOR, false);

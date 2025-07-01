@@ -1,5 +1,5 @@
+import type { User } from "@prisma/client";
 import { z } from "zod";
-import type { User } from "../../../../generated/prisma/client";
 
 export const Roles = {
 	USER: "USER",

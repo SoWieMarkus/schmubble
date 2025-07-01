@@ -1,4 +1,4 @@
-import type { User } from "../../../../generated/prisma/client";
+import type { User } from "@prisma/client";
 import { canBeBanned } from "./ban";
 import { Roles } from "./role";
 

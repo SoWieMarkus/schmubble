@@ -1,11 +1,4 @@
-import {
-	Axes,
-	type Axis,
-	type Cell,
-	Constants,
-	getScoreFromCells,
-	type SchmubbleBoard,
-} from "@schmubble/game";
+import { Axes, type Axis, type Cell, Constants, getScoreFromCells, type SchmubbleBoard } from "@schmubble/game";
 import type { Trie } from "../trie/trie";
 import { Template } from "./template";
 

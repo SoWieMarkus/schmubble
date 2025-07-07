@@ -5,7 +5,7 @@ export class Template {
 		public readonly board: SchmubbleBoard,
 		public readonly cells: Cell[],
 		public readonly axis: Axis,
-	) { }
+	) {}
 
 	public amountOfEmptyCells() {
 		let amount = 0;

@@ -6,9 +6,9 @@ import { authenticationInterceptor } from "./http/authentication.interceptor";
 import { unauthorizedInterceptor } from "./http/unauthorized.interceptor";
 
 export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
-    provideHttpClient(withInterceptors([authenticationInterceptor, unauthorizedInterceptor])),
-  ],
+	providers: [
+		provideZoneChangeDetection({ eventCoalescing: true }),
+		provideRouter(routes),
+		provideHttpClient(withInterceptors([authenticationInterceptor, unauthorizedInterceptor])),
+	],
 };

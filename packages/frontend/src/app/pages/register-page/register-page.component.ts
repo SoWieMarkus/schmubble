@@ -1,11 +1,9 @@
-import { Component } from '@angular/core';
+import { Component } from "@angular/core";
 
 @Component({
-  selector: 'app-register-page',
-  imports: [],
-  templateUrl: './register-page.component.html',
-  styleUrl: './register-page.component.scss'
+	selector: "app-register-page",
+	imports: [],
+	templateUrl: "./register-page.component.html",
+	styleUrl: "./register-page.component.scss",
 })
-export class RegisterPageComponent {
-
-}
+export class RegisterPageComponent {}

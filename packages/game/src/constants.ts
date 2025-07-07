@@ -57,7 +57,6 @@ export const EffectColor = {
 	start: BG_YELLOW,
 };
 
-
 export const ALPHABET = [
 	"a",
 	"b",

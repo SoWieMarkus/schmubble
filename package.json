@@ -27,7 +27,7 @@
     ]
   },
   "scripts": {
-    "setup": "npm install && npm run database && npm run build",
+    "setup": "npm install && npm run database && npm run build && npm run dictionary",
     "lint": "npx @biomejs/biome check --write",
     "test": "jest",
     "build": "turbo run build",

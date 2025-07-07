@@ -1,6 +1,5 @@
-import { Axes } from "@schmubble/shared";
-import { ScrabbleBoard, Tile } from "../board";
-import { Trie } from "../solver/trie";
+import { Axes, SchmubbleBoard, Tile } from "@schmubble/game";
+import { Trie } from "../trie/trie";
 import { PossibleMove } from "./possible-move";
 import { Template } from "./template";
 
@@ -18,7 +17,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("hash possible move", () => {
-		const board = new ScrabbleBoard("...\n...\n...");
+		const board = new SchmubbleBoard("...\n...\n...");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 0, tileD, true);
 		board.setTile(1, 1, tileJokerO, false);
@@ -32,7 +31,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("has correct score", () => {
-		const board = new ScrabbleBoard("...\n...\n...");
+		const board = new SchmubbleBoard("...\n...\n...");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 0, tileD, true);
 		board.setTile(1, 1, tileJokerO, false);
@@ -46,7 +45,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with single non locked tile", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...");
+		const board = new SchmubbleBoard("...\n.S.\n...");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 0, tileD, true);
 		board.setTile(1, 1, tileJokerO, true);
@@ -61,7 +60,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with no non locked tile", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...");
+		const board = new SchmubbleBoard("...\n.S.\n...");
 		board.setTile(0, 1, tileT, true);
 		board.setTile(1, 0, tileD, true);
 		board.setTile(1, 1, tileJokerO, true);
@@ -73,7 +72,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with non locked tile no row / column", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...");
+		const board = new SchmubbleBoard("...\n.S.\n...");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 0, tileD, false);
 		board.setTile(1, 1, tileJokerO, true);
@@ -85,7 +84,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with gap", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...\n...");
+		const board = new SchmubbleBoard("...\n.S.\n...\n...");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 1, tileJokerO, false);
 		board.setTile(2, 1, tileD, false);
@@ -97,7 +96,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with gap of null cell", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...\n. .");
+		const board = new SchmubbleBoard("...\n.S.\n...\n. .");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 1, tileJokerO, false);
 		board.setTile(2, 1, tileD, false);
@@ -109,7 +108,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with invalid word", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...");
+		const board = new SchmubbleBoard("...\n.S.\n...");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 1, tileJokerO, false);
 		board.setTile(1, 0, tileD, true);
@@ -121,7 +120,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with tile in between", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...");
+		const board = new SchmubbleBoard("...\n.S.\n...");
 		board.setTile(0, 1, tileT, false);
 		board.setTile(1, 1, tileJokerO, true);
 		board.setTile(2, 1, tileD, false);
@@ -136,7 +135,7 @@ describe("PossibleMove", () => {
 	});
 
 	it("test from board with tile in between", () => {
-		const board = new ScrabbleBoard("...\n.S.\n...");
+		const board = new SchmubbleBoard("...\n.S.\n...");
 		board.setTile(0, 1, tileT, true);
 		board.setTile(1, 1, tileJokerO, true);
 		board.setTile(1, 0, tileD, false);

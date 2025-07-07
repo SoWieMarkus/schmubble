@@ -1,5 +1,5 @@
-import type { PossibleMove } from "../board/possible-move";
 import type { ChoosingStrategyTarget } from "./config";
+import type { PossibleMove } from "./possible-move";
 
 export type Result = {
 	move: PossibleMove;

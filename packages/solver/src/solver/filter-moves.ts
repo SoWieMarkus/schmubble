@@ -1,4 +1,4 @@
-import type { PossibleMove } from "../board/possible-move";
+import type { PossibleMove } from "./possible-move";
 
 export const filterPossibleMoves = (moves: PossibleMove[]): PossibleMove[] => {
 	const hashes = new Set<string>();

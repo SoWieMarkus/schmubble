@@ -1,7 +1,7 @@
-import { PossibleMove } from "../board/possible-move";
-import type { Template } from "../board/template";
-import { ALPHABET, EMPTY_CELL } from "../constants";
+import { Constants } from "@schmubble/game";
 import type { SolveConfig } from "./config";
+import { PossibleMove } from "./possible-move";
+import type { Template } from "./template";
 
 export const fillTemplateRecursive = (
 	template: Template,
@@ -20,7 +20,7 @@ export const fillTemplateRecursive = (
 	}
 
 	const indexOfFirstEmptyCell = template.indexOfFirstEmptyCell();
-	const indexOfFirstEmptyLetter = word.indexOf(EMPTY_CELL);
+	const indexOfFirstEmptyLetter = word.indexOf(Constants.EMPTY_CELL);
 	const prefix = word.substring(0, indexOfFirstEmptyLetter);
 	const suffix = word.substring(indexOfFirstEmptyLetter + 1);
 
@@ -28,7 +28,7 @@ export const fillTemplateRecursive = (
 		const tile = rack[tileIndex];
 		template.cells[indexOfFirstEmptyCell].setTile(tile, false);
 
-		const charactersToCheck = tile.isJoker ? ALPHABET : [tile.character];
+		const charactersToCheck = tile.isJoker ? Constants.ALPHABET : [tile.character];
 		const amountOfEmptyCells = template.amountOfEmptyCells();
 
 		for (const character of charactersToCheck) {

@@ -1,13 +1,11 @@
-import { type Axis, getOppositeAxis } from "@schmubble/shared";
-import { RACK_SIZE } from "../constants";
-import type { Cell, ScrabbleBoard } from ".";
+import { type Axis, type Cell, Constants, getOppositeAxis, type SchmubbleBoard } from "@schmubble/game";
 
 export class Template {
 	constructor(
-		public readonly board: ScrabbleBoard,
+		public readonly board: SchmubbleBoard,
 		public readonly cells: Cell[],
 		public readonly axis: Axis,
-	) {}
+	) { }
 
 	public amountOfEmptyCells() {
 		let amount = 0;
@@ -29,7 +27,7 @@ export class Template {
 
 	public get valid() {
 		const amountOfEmptyCells = this.getAmountOfNonLockedCells();
-		const isUsedCellsCountInRange = amountOfEmptyCells >= 1 && amountOfEmptyCells <= RACK_SIZE;
+		const isUsedCellsCountInRange = amountOfEmptyCells >= 1 && amountOfEmptyCells <= Constants.RACK_SIZE;
 		const hasNonEmptyCells = this.cells.some((cell) => !cell.isEmpty);
 		// we don't need to check if the board is empty since we allow multiple start block
 		const isStartMove = this.cells.some((cell) => this.board.isStartCell(cell) && cell.isEmpty);

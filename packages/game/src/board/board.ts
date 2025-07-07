@@ -1,4 +1,3 @@
-import { type Coordinates, Direction, Matrix } from "@schmubble/shared";
 import {
 	BORDER_CELL,
 	DEFAULT_SCRABBLE_BOARD,
@@ -7,6 +6,7 @@ import {
 	SCRABBLE_BOARD_MIN_SIZE,
 	START_EFFECT_INDEX,
 } from "../constants";
+import { type Coordinates, Direction, Matrix } from "../matrix";
 import { Cell } from "./cell";
 import type { Tile } from "./tile";
 
@@ -15,7 +15,7 @@ export type TileMove = {
 	tile: Tile;
 };
 
-export class ScrabbleBoard extends Matrix<Cell | null> {
+export class SchmubbleBoard extends Matrix<Cell | null> {
 	public readonly starts: Cell[] = [];
 
 	constructor(board: string) {
@@ -128,7 +128,7 @@ export class ScrabbleBoard extends Matrix<Cell | null> {
 	}
 
 	public static getDefault() {
-		return new ScrabbleBoard(DEFAULT_SCRABBLE_BOARD);
+		return new SchmubbleBoard(DEFAULT_SCRABBLE_BOARD);
 	}
 
 	public getUnlockedCellsWithTiles() {

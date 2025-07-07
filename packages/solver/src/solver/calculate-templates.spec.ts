@@ -1,4 +1,4 @@
-import { Cell, ScrabbleBoard, Tile } from "../board";
+import { Cell, SchmubbleBoard, Tile } from "@schmubble/game";
 import {
 	calculateEndIndices,
 	calculateHorizontalTemplates,
@@ -112,7 +112,7 @@ describe("calculateEndIndices", () => {
 });
 
 describe("calculate vertical and horizontal templates", () => {
-	const board = new ScrabbleBoard("...\n...\n...");
+	const board = new SchmubbleBoard("...\n...\n...");
 
 	const tileT = Tile.character(1, "t", 1);
 	const tileD = Tile.character(2, "d", 1);
@@ -159,7 +159,7 @@ describe("calculate vertical and horizontal templates", () => {
 
 describe("calculateTemplates", () => {
 	it("Generates all templates for an empty board", () => {
-		const board = ScrabbleBoard.getDefault();
+		const board = SchmubbleBoard.getDefault();
 		expect(calculateTemplates(board).length).toEqual(54);
 	});
 });

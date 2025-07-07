@@ -1,2 +1,2 @@
 export * from "./assert-is-defined";
-export * from "./matrix";
+export * as Schema from "./schemas";

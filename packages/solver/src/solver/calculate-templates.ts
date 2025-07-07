@@ -1,6 +1,6 @@
-import { Axes, type Axis } from "@schmubble/shared";
-import type { Cell, ScrabbleBoard } from "../board";
-import { Template } from "../board/template";
+import type { Axis, Cell, SchmubbleBoard } from "@schmubble/game";
+import { Axes } from "@schmubble/game";
+import { Template } from "./template";
 
 export const calculateStartIndices = (cells: (Cell | null)[]): number[] => {
 	if (cells.length === 0) return [];
@@ -72,7 +72,7 @@ export const calculateEndIndices = (cells: (Cell | null)[], startIndex: number) 
 	return endIndices;
 };
 
-export const calculateTemplate = (board: ScrabbleBoard, cells: (Cell | null)[], axis: Axis) => {
+export const calculateTemplate = (board: SchmubbleBoard, cells: (Cell | null)[], axis: Axis) => {
 	const startIndices = calculateStartIndices(cells);
 	return startIndices.flatMap((startIndex) => {
 		const endIndices = calculateEndIndices(cells, startIndex);
@@ -92,17 +92,17 @@ export const calculateTemplate = (board: ScrabbleBoard, cells: (Cell | null)[], 
 	});
 };
 
-export const calculateHorizontalTemplates = (board: ScrabbleBoard) => {
+export const calculateHorizontalTemplates = (board: SchmubbleBoard) => {
 	const horizontalVectors = Array.from({ length: board.amountRows }, (_, index) => board.getRow(index));
 	return horizontalVectors.flatMap((row) => calculateTemplate(board, row, Axes.HORIZONTAL));
 };
 
-export const calculateVerticalTemplates = (board: ScrabbleBoard) => {
+export const calculateVerticalTemplates = (board: SchmubbleBoard) => {
 	const verticalVectors = Array.from({ length: board.amountColumns }, (_, index) => board.getColumn(index));
 	return verticalVectors.flatMap((column) => calculateTemplate(board, column, Axes.VERTICAL));
 };
 
-export const calculateTemplates = (board: ScrabbleBoard) => {
+export const calculateTemplates = (board: SchmubbleBoard) => {
 	const horizontal = calculateHorizontalTemplates(board);
 	const vertical = calculateVerticalTemplates(board);
 	return [...horizontal, ...vertical];

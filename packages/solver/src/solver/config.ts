@@ -1,5 +1,5 @@
-import type { ScrabbleBoard, Tile } from "../board";
-import type { Trie } from "./trie";
+import type { SchmubbleBoard, Tile } from "@schmubble/game";
+import type { Trie } from "../trie/trie";
 
 export type ChoosingStrategyRandom = {
 	type: "random";
@@ -20,7 +20,7 @@ export type ChoosingStrategy = ChoosingStrategyRandom | ChoosingStrategyBest | C
 
 export type SolveConfig = {
 	trie: Trie;
-	board: ScrabbleBoard;
+	board: SchmubbleBoard;
 	rack: Tile[];
 	strategy: ChoosingStrategy;
 };

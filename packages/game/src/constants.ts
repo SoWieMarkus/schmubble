@@ -44,6 +44,20 @@ EffectMapping[TRIPLE_WORD_EFFECT_INDEX] = TripleWordEffect;
 EffectMapping[START_EFFECT_INDEX] = StartEffect;
 EffectMapping[EMPTY_CELL] = null;
 
+const BG_YELLOW = "\x1b[43m";
+const BG_RED = "\x1b[41m";
+const BG_CYAN = "\x1b[46m";
+const BG_BLUE = "\x1b[44m";
+
+export const EffectColor = {
+	"triple-word": BG_RED,
+	"double-word": BG_YELLOW,
+	"triple-character": BG_BLUE,
+	"double-character": BG_CYAN,
+	start: BG_YELLOW,
+};
+
+
 export const ALPHABET = [
 	"a",
 	"b",

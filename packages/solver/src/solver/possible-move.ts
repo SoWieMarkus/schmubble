@@ -1,17 +1,49 @@
-import { Axes } from "@schmubble/shared";
-import { type Cell, EffectColor, type ScrabbleBoard } from "../board";
-import { BINGO_SCORE, BORDER_CELL, EMPTY_CELL, JOKER_CHARACTER, RACK_SIZE } from "../constants";
-import type { Trie } from "../solver/trie";
-import { getScoreFromCells } from "./score";
+import {
+	Axes,
+	type Axis,
+	type Cell,
+	Constants,
+	getScoreFromCells,
+	type SchmubbleBoard,
+} from "@schmubble/game";
+import type { Trie } from "../trie/trie";
 import { Template } from "./template";
+
+export const getPrefix = (board: SchmubbleBoard, start: Cell, axis: Axis) => {
+	const prefix: Cell[] = [];
+	let currentCoordinate = start.coordinates;
+	while (board.hasAdjacentTileInDirection(currentCoordinate, axis.backward)) {
+		currentCoordinate = currentCoordinate.move(axis.backward);
+		const previousCell = board.getByCoordinates(currentCoordinate);
+		if (previousCell === null) {
+			throw new Error("Illegal State: Cell is null");
+		}
+		prefix.unshift(previousCell);
+	}
+	return prefix;
+};
+
+export const getSuffix = (board: SchmubbleBoard, start: Cell, axis: Axis) => {
+	const suffix: Cell[] = [];
+	let currentCoordinate = start.coordinates;
+	while (board.hasAdjacentTileInDirection(currentCoordinate, axis.forward)) {
+		currentCoordinate = currentCoordinate.move(axis.forward);
+		const nextCell = board.getByCoordinates(currentCoordinate);
+		if (nextCell === null) {
+			throw new Error("Illegal State: Cell is null");
+		}
+		suffix.push(nextCell);
+	}
+	return suffix;
+};
 
 export class PossibleMove {
 	public readonly template: Template;
 	public readonly adjacentWords: Template[];
-	public readonly board: ScrabbleBoard;
+	public readonly board: SchmubbleBoard;
 	public readonly score: number;
 
-	public static from(board: ScrabbleBoard, trie: Trie) {
+	public static from(board: SchmubbleBoard, trie: Trie) {
 		const unlockedCellsWithTiles = board.getUnlockedCellsWithTiles();
 
 		if (unlockedCellsWithTiles.length === 0) return null;
@@ -25,7 +57,7 @@ export class PossibleMove {
 			unlockedCellsWithTiles.push(adjacent);
 		}
 
-		// check if all tiles are on the same row or column
+		// Check if all tiles are on the same row or column
 		const sameRow = unlockedCellsWithTiles.every((cell) => cell.row === unlockedCellsWithTiles[0].row);
 		const sameColumn = unlockedCellsWithTiles.every((cell) => cell.column === unlockedCellsWithTiles[0].column);
 
@@ -43,30 +75,12 @@ export class PossibleMove {
 
 		const start = unlockedCellsWithTiles[0];
 
-		let currentCoordinate = start.coordinates;
-
-		// get all adjacent tiles before the start cell
-		const prefix: Cell[] = [];
-		while (board.hasAdjacentTileInDirection(currentCoordinate, axis.backward)) {
-			currentCoordinate = currentCoordinate.move(axis.backward);
-			const previousCell = board.getByCoordinates(currentCoordinate);
-			if (previousCell === null) {
-				throw new Error("Illegal State: Cell is null");
-			}
-			prefix.unshift(previousCell);
-		}
+		// Get all adjacent tiles before the start cell of the template
+		// to create the prefix of the word
+		const prefix = getPrefix(board, start, axis);
 
 		// get all adjacent tiles after the start cell
-		const suffix: Cell[] = [];
-		currentCoordinate = start.coordinates;
-		while (board.hasAdjacentTileInDirection(currentCoordinate, axis.forward)) {
-			currentCoordinate = currentCoordinate.move(axis.forward);
-			const nextCell = board.getByCoordinates(currentCoordinate);
-			if (nextCell === null) {
-				throw new Error("Illegal State: Cell is null");
-			}
-			suffix.push(nextCell);
-		}
+		const suffix = getSuffix(board, start, axis);
 
 		const wordCells = [...prefix, start, ...suffix];
 
@@ -98,8 +112,8 @@ export class PossibleMove {
 		this.adjacentWords = template.getAdjacentWords();
 		this.board = template.board;
 
-		const isBingo = template.getAmountOfNonLockedCells() === RACK_SIZE;
-		const bonus = isBingo ? BINGO_SCORE : 0;
+		const isBingo = template.getAmountOfNonLockedCells() === Constants.RACK_SIZE;
+		const bonus = isBingo ? Constants.BINGO_SCORE : 0;
 		this.score =
 			bonus +
 			this.adjacentWords.reduce(
@@ -115,7 +129,7 @@ export class PossibleMove {
 				const tile = cell.getTile();
 				const { row, column } = cell;
 				if (tile === null) {
-					return [row, column, EMPTY_CELL].join(",");
+					return [row, column, Constants.EMPTY_CELL].join(",");
 				}
 				const blank = tile.isJoker ? "!" : "";
 				return [row, column, tile.character + blank].join(",");
@@ -145,10 +159,10 @@ export class PossibleMove {
 			}
 			const effect = cell.getEffect();
 			if (effect === null || !showEffects) {
-				display[cell.row][cell.column] = EMPTY_CELL;
+				display[cell.row][cell.column] = Constants.EMPTY_CELL;
 				continue;
 			}
-			highlights[cell.row][cell.column] = EffectColor[effect.type];
+			highlights[cell.row][cell.column] = Constants.EffectColor[effect.type];
 		}
 
 		for (const word of this.adjacentWords) {
@@ -164,7 +178,7 @@ export class PossibleMove {
 			}
 			const tile = cell.getTile();
 			if (tile !== null) {
-				display[cell.row][cell.column] = tile.isJoker ? JOKER_CHARACTER : tile.character;
+				display[cell.row][cell.column] = tile.isJoker ? Constants.JOKER_CHARACTER : tile.character;
 			}
 			highlights[cell.row][cell.column] = BG_MAGENTA + YELLOW;
 		}
@@ -176,7 +190,7 @@ export class PossibleMove {
 			for (let column = 0; column < this.board.amountColumns; column++) {
 				const letter = display[row][column];
 				const highlight = highlights[row][column];
-				line += (highlight ?? "") + (letter ?? BORDER_CELL) + RESET;
+				line += (highlight ?? "") + (letter ?? Constants.BORDER_CELL) + RESET;
 			}
 			result += `${line}\n`;
 		}

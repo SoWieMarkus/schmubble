@@ -1,5 +1,5 @@
-import { Coordinates } from "@schmubble/shared";
 import { EMPTY_CELL } from "../constants";
+import { Coordinates } from "../matrix";
 import type { Effect } from "./effect";
 import type { Tile } from "./tile";
 

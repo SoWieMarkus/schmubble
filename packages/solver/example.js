@@ -1,5 +1,6 @@
 const fs = require("fs");
-const { ScrabbleBoard, Tile, Trie, solve } = require("./dist/index");
+const { Trie, solve } = require("./dist/index");
+const { ScrabbleBoard, Tile} = require("@schmubble/game");
 
 const board = ScrabbleBoard.getDefault();
 board.setTile(7, 7, Tile.character(1, "a", 1), true);

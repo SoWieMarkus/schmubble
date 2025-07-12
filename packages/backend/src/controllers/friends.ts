@@ -1,7 +1,7 @@
 import { Schema } from "@schmubble/shared";
 import type { RequestHandler } from "express";
 import createHttpError from "http-errors";
-import { z } from "zod";
+import * as z from "zod";
 import { database } from "../database";
 
 export const getFriends: RequestHandler = async (request, response) => {
@@ -52,7 +52,7 @@ export const sendFriendRequest: RequestHandler = async (request, response) => {
 export const answerFriendRequest: RequestHandler = async (request, response) => {
 	const { success, data, error } = Schema.friends.answerRequest.safeParse(request.body);
 	if (!success) {
-		throw createHttpError(400, error.errors[0].message);
+		throw createHttpError(400, z.prettifyError(error));
 	}
 
 	const userId = request.userId;

@@ -1,7 +1,7 @@
 import createHttpError from "http-errors";
 import jwt from "jsonwebtoken";
 import type { ExtendedError, Socket } from "socket.io";
-import { z } from "zod";
+import * as z from "zod";
 import { database } from "../database";
 import { env, isUserBanned } from "../utils";
 

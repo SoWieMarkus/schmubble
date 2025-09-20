@@ -12,7 +12,7 @@
   "dependencies": {
     "@schmubble/game": "1.0.0",
     "@schmubble/shared": "1.0.0",
-    "zod": "^4.1.10"
+    "zod": "^4.1.11"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

@@ -26,12 +26,12 @@ func NewCell(row, column int, effect *Effect) *Cell {
 
 // Check if there is a tile in the cell
 // This does not check if the cell is locked, just if there is a tile present
-func (c *Cell) IsEmpty() bool {
+func (c Cell) IsEmpty() bool {
 	return c.Tile == nil
 }
 
 // DeepCopy creates a deep copy of the Cell struct.
-func (c *Cell) DeepCopy() *Cell {
+func (c Cell) DeepCopy() *Cell {
 	var effectCopy *Effect
 	if c.Effect != nil {
 		copiedEffect := c.Effect.DeepCopy()

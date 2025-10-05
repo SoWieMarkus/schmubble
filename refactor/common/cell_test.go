@@ -103,6 +103,7 @@ func TestCell_DeepCopy(t *testing.T) {
 			if copied.Effect != nil {
 				copied.Effect.WordMultiplier = 5
 			}
+			copied.IsLocked = !copied.IsLocked
 
 			if reflect.DeepEqual(copied, tt.Cell) {
 				t.Errorf("Modifying the copy affected the original cell")

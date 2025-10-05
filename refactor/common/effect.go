@@ -1,5 +1,16 @@
 package common
 
+import "fmt"
+
+const (
+	EmptyEffectCode        = '.'
+	StartEffectCode        = 'S'
+	DoubleLetterEffectCode = '1'
+	TripleLetterEffectCode = '2'
+	DoubleWordEffectCode   = '3'
+	TripleWordEffectCode   = '4'
+)
+
 type Effect struct {
 	CharacterMultiplier int
 	WordMultiplier      int
@@ -31,4 +42,28 @@ func TripleWordEffect() Effect {
 
 func StartEffect() Effect {
 	return Effect{CharacterMultiplier: 1, WordMultiplier: 2}
+}
+
+func EffectFromCode(code rune) (*Effect, error) {
+	switch code {
+	case EmptyEffectCode:
+		return nil, nil
+	case StartEffectCode:
+		effect := StartEffect()
+		return &effect, nil
+	case DoubleLetterEffectCode:
+		effect := DoubleLetterEffect()
+		return &effect, nil
+	case TripleLetterEffectCode:
+		effect := TripleLetterEffect()
+		return &effect, nil
+	case DoubleWordEffectCode:
+		effect := DoubleWordEffect()
+		return &effect, nil
+	case TripleWordEffectCode:
+		effect := TripleWordEffect()
+		return &effect, nil
+	default:
+		return nil, fmt.Errorf("unknown effect code: %v", code)
+	}
 }

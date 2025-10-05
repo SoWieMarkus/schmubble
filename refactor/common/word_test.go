@@ -150,3 +150,83 @@ func TestWord_String(t *testing.T) {
 		})
 	}
 }
+
+func TestWord_GetScore(t *testing.T) {
+
+	doubleLetterEffect := DoubleLetterEffect()
+	doubleWordEffect := DoubleWordEffect()
+	tests := []struct {
+		Name      string
+		Cells     []Cell
+		WantScore int
+	}{
+		{
+			Name: "Simple horizontal word",
+			Cells: []Cell{
+				{Row: 0, Column: 0, Tile: &Tile{Letter: 'H', Score: 4}},
+				{Row: 0, Column: 1, Tile: &Tile{Letter: 'E', Score: 1}},
+				{Row: 0, Column: 2, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 3, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 4, Tile: &Tile{Letter: 'O', Score: 1}},
+			},
+			WantScore: 8,
+		},
+		{
+			Name: "Word with double letter effect",
+			Cells: []Cell{
+				{Row: 0, Column: 0, Tile: &Tile{Letter: 'H', Score: 4}, Effect: &doubleLetterEffect},
+				{Row: 0, Column: 1, Tile: &Tile{Letter: 'E', Score: 1}},
+				{Row: 0, Column: 2, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 3, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 4, Tile: &Tile{Letter: 'O', Score: 1}},
+			},
+			WantScore: 12, // H=8 + E=1 + L=1 + L=1 + O=1 = 12
+		},
+		{
+			Name: "Word with double word effect",
+			Cells: []Cell{
+				{Row: 0, Column: 0, Tile: &Tile{Letter: 'H', Score: 4}},
+				{Row: 0, Column: 1, Tile: &Tile{Letter: 'E', Score: 1}},
+				{Row: 0, Column: 2, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 3, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 4, Tile: &Tile{Letter: 'O', Score: 1}, Effect: &doubleWordEffect},
+			},
+			WantScore: 16, // (H=4 + E=1 + L=1 + L=1 + O=1) * 2 = 16
+		},
+		{
+			Name: "Word with multiple effects",
+			Cells: []Cell{
+				{Row: 0, Column: 0, Tile: &Tile{Letter: 'H', Score: 4}, Effect: &doubleLetterEffect},
+				{Row: 0, Column: 1, Tile: &Tile{Letter: 'E', Score: 1}},
+				{Row: 0, Column: 2, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 3, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 4, Tile: &Tile{Letter: 'O', Score: 1}, Effect: &doubleWordEffect},
+			},
+			WantScore: 24, // (H=8 + E=1 + L=1 + L=1 + O=1) * 2 = 24
+		},
+		{
+			Name: "Word with multiple word multiplier effects",
+			Cells: []Cell{
+				{Row: 0, Column: 0, Tile: &Tile{Letter: 'H', Score: 4}, Effect: &doubleLetterEffect},
+				{Row: 0, Column: 1, Tile: &Tile{Letter: 'E', Score: 1}},
+				{Row: 0, Column: 2, Tile: &Tile{Letter: 'L', Score: 1}},
+				{Row: 0, Column: 3, Tile: &Tile{Letter: 'L', Score: 1}, Effect: &doubleWordEffect},
+				{Row: 0, Column: 4, Tile: &Tile{Letter: 'O', Score: 1}, Effect: &doubleWordEffect},
+			},
+			WantScore: 48, // (H=8 + E=1 + L=1 + L=1 + O=1) * 2 * 2 = 48
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			word, err := NewWord(tt.Cells)
+			if err != nil {
+				t.Fatalf("NewWord() error = %v", err)
+			}
+			gotScore := word.GetScore()
+			if gotScore != tt.WantScore {
+				t.Errorf("Word.GetScore() = %v; want %v", gotScore, tt.WantScore)
+			}
+		})
+	}
+}

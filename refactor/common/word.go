@@ -97,3 +97,27 @@ func (w Word) String() string {
 	}
 	return result
 }
+
+// Calculate the score of the word, taking into account tile scores and cell effects
+func (w Word) GetScore() int {
+	score := 0
+	totalMultiplier := 1
+
+	for _, cell := range w.Cells {
+		if cell.Tile == nil {
+			panic("Illegal state: Cell in Word has no Tile")
+		}
+		characterMultiplier := 1
+		wordMultiplier := 1
+		if cell.Effect != nil {
+			characterMultiplier = cell.Effect.CharacterMultiplier
+			wordMultiplier = cell.Effect.WordMultiplier
+		}
+
+		tileScore := cell.Tile.Score * characterMultiplier
+
+		score += tileScore
+		totalMultiplier *= wordMultiplier
+	}
+	return score * totalMultiplier
+}

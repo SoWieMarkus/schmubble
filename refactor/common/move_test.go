@@ -84,6 +84,22 @@ func TestMove_Validate(t *testing.T) {
 			},
 			Expected: true,
 		},
+		{
+			Name: "Not same row and column",
+			Move: Move{
+				SubMoves: []SubMove{
+					{
+						Row:    1,
+						Column: 1,
+					},
+					{
+						Row:    2,
+						Column: 2,
+					},
+				},
+			},
+			Expected: false,
+		},
 	}
 
 	for _, tt := range tests {

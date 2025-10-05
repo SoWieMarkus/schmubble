@@ -181,5 +181,87 @@ func TestBoard_FromString(t *testing.T) {
 }
 
 func TestBoard_GetCell(t *testing.T) {
+	board, err := FromString(testBoard)
+	if err != nil {
+		t.Fatalf("Failed to create board from string: %v", err)
+	}
 
+	tests := []struct {
+		Name         string
+		Row          int
+		Column       int
+		ExpectedCell *Cell
+		ExpectError  bool
+	}{
+		{
+			Name:         "Valid cell (2,2)",
+			Row:          2,
+			Column:       2,
+			ExpectedCell: NewCell(2, 2, &startEffect),
+			ExpectError:  false,
+		},
+		{
+			Name:         "Valid cell (0,0)",
+			Row:          0,
+			Column:       0,
+			ExpectedCell: NewCell(0, 0, &tripleWordEffect),
+			ExpectError:  false,
+		},
+		{
+			Name:         "Valid cell (4,4)",
+			Row:          4,
+			Column:       4,
+			ExpectedCell: NewCell(4, 4, &tripleWordEffect),
+			ExpectError:  false,
+		},
+		{
+			Name:         "Invalid cell (-1,0)",
+			Row:          -1,
+			Column:       0,
+			ExpectedCell: nil,
+			ExpectError:  true,
+		},
+		{
+			Name:         "Invalid cell (0,-1)",
+			Row:          0,
+			Column:       -1,
+			ExpectedCell: nil,
+			ExpectError:  true,
+		},
+		{
+			Name:         "Invalid cell (5,0)",
+			Row:          5,
+			Column:       0,
+			ExpectedCell: nil,
+			ExpectError:  true,
+		},
+		{
+			Name:         "Invalid cell (0,5)",
+			Row:          0,
+			Column:       5,
+			ExpectedCell: nil,
+			ExpectError:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			cell, err := board.GetCell(tt.Row, tt.Column)
+			if (err != nil) != tt.ExpectError {
+				t.Errorf("GetCell(%d, %d) error = %v, expect error %v", tt.Row, tt.Column, err, tt.ExpectError)
+				return
+			}
+			if !reflect.DeepEqual(cell, tt.ExpectedCell) {
+				t.Errorf("GetCell(%d, %d) = %v; want %v", tt.Row, tt.Column, cell, tt.ExpectedCell)
+			}
+		})
+	}
 }
+
+func TestBoard_ApplyMove(t *testing.T) {}
+
+func TestBoard_Validate(t *testing.T) {}
+
+func TestBoard_GetAdjacentWords(t *testing.T) {}
+
+func TestBoard_GetScore(t *testing.T) {}

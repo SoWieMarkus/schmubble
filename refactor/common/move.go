@@ -29,11 +29,6 @@ func (m Move) Validate() bool {
 		return false
 	}
 
-	sameRow := true
-	sameColumn := true
-	var previousRow *int
-	var previousColumn *int
-
 	// Track coordinates to check for duplicates
 	coordinates := make(map[string]bool)
 
@@ -48,15 +43,11 @@ func (m Move) Validate() bool {
 		}
 		coordinates[coordKey] = true
 
-		if previousRow == nil {
-			previousRow = &currentRow
+		// Check if all moves are in the same row or column
+		if currentRow != m.SubMoves[0].Row && currentColumn != m.SubMoves[0].Column {
+			return false // Not in the same row or column
 		}
-		if previousColumn == nil {
-			previousColumn = &currentColumn
-		}
-
-		sameRow = sameRow && *previousRow == currentRow
-		sameColumn = sameColumn && *previousColumn == currentColumn
 	}
-	return sameColumn || sameRow
+
+	return true
 }

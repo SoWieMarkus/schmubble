@@ -115,14 +115,31 @@ func (board SchmubbleBoard) GetScore(move Move) (int, error) {
 	if !board.Validate(move) {
 		return 0, fmt.Errorf("Invalid move")
 	}
-	return 0, nil
+
+	words := board.GetAdjacentWords(move)
+	if len(words) == 0 {
+		return 0, fmt.Errorf("No words formed by the move")
+	}
+
+	score := 0
+	for _, word := range words {
+		score += word.GetScore()
+	}
+
+	return score, nil
 }
 
 // Apply a move to the board, updating the state accordingly
 func (board SchmubbleBoard) ApplyMove(move Move) error {
+	// First check the move is valid
 	if !board.Validate(move) {
 		return fmt.Errorf("Invalid move")
 	}
+	return nil
+}
+
+// Get all new words formed by the move
+func (board SchmubbleBoard) GetAdjacentWords(move Move) []Word {
 	return nil
 }
 

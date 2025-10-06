@@ -102,6 +102,9 @@ func (board *Board) GetCell(coordinate Coordinate) (*Cell, error) {
 	return board.Cells[coordinate.Row][coordinate.Column], nil
 }
 
+// Set a tile at the specified coordinate, marking the cell as locked.
+// Existing locked tiles cannot be overwritten.
+// If a tile is set, but the cell is not locked, it will overwrite the existing tile.
 func (board *Board) SetTile(coordinate Coordinate, tile Tile) error {
 	cell, err := board.GetCell(coordinate)
 	if err != nil || cell == nil || cell.IsLocked {

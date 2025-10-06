@@ -1,4 +1,4 @@
-package common
+package game
 
 import (
 	"reflect"
@@ -40,8 +40,8 @@ func TestEffect_CorrectMultipliers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
-			if got := tt.ExpectedEffect; got != tt.ExpectedEffect {
-				t.Errorf("Expected %v, got %v", tt.ExpectedEffect, got)
+			if !reflect.DeepEqual(tt.Effect, tt.ExpectedEffect) {
+				t.Errorf("Expected %v, got %v", tt.ExpectedEffect, tt.Effect)
 			}
 		})
 	}

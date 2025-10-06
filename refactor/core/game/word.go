@@ -1,4 +1,4 @@
-package common
+package game
 
 import (
 	"fmt"
@@ -7,6 +7,17 @@ import (
 
 type Word struct {
 	Cells []Cell
+	Axis  Axis
+}
+
+// Helper function to deep copy a slice of cells
+func deepCopyCells(cells []Cell) []Cell {
+	copiedCells := make([]Cell, len(cells))
+	for i, cell := range cells {
+		copiedCell := cell.DeepCopy()
+		copiedCells[i] = copiedCell
+	}
+	return copiedCells
 }
 
 // Create a new word from a slice of cells
@@ -20,12 +31,8 @@ func NewWord(originalCells []Cell) (*Word, error) {
 		return nil, fmt.Errorf("A word must contain at least two cells")
 	}
 
-	// Copy the cells to avoid modifying the original slice
-	cells := make([]Cell, len(originalCells))
-	for i, cell := range originalCells {
-		copiedCell := cell.DeepCopy()
-		cells[i] = copiedCell
-	}
+	// Deep copy the cells to avoid modifying the original slice
+	cells := deepCopyCells(originalCells)
 
 	// Check if all cells are in a straight line (either same row or same column)
 	sameRow := true
@@ -37,10 +44,10 @@ func NewWord(originalCells []Cell) (*Word, error) {
 			return nil, fmt.Errorf("All cells in the word must contain a tile")
 		}
 
-		if cell.Row != cells[0].Row {
+		if cell.Coordinate.Row != cells[0].Coordinate.Row {
 			sameRow = false
 		}
-		if cell.Column != cells[0].Column {
+		if cell.Coordinate.Column != cells[0].Coordinate.Column {
 			sameColumn = false
 		}
 	}
@@ -53,47 +60,50 @@ func NewWord(originalCells []Cell) (*Word, error) {
 		return nil, fmt.Errorf("All cells cannot be in the same position")
 	}
 
+	var axis Axis
+
 	// Correct the order of the cells if necessary and check for gaps
 	if sameRow {
 		sort.Slice(cells, func(i, j int) bool {
-			return cells[i].Column < cells[j].Column
+			return cells[i].Coordinate.Column < cells[j].Coordinate.Column
 		})
 		// Check for gaps in the row
 		for i := 1; i < len(cells); i++ {
-			currentCell := cells[i]
-			previousCell := cells[i-1]
+			currentCoordinate := cells[i].Coordinate
+			previousCoordinate := cells[i-1].Coordinate
 
-			if currentCell.Column != previousCell.Column+1 || currentCell.Row != previousCell.Row {
+			if currentCoordinate.Column != previousCoordinate.Column+1 || currentCoordinate.Row != previousCoordinate.Row {
 				return nil, fmt.Errorf("There are gaps between the cells in the word")
 			}
 		}
+		axis = Horizontal()
 	}
 	if sameColumn {
 		sort.Slice(cells, func(i, j int) bool {
-			return cells[i].Row < cells[j].Row
+			return cells[i].Coordinate.Row < cells[j].Coordinate.Row
 		})
 		// Check for gaps in the column
 		for i := 1; i < len(cells); i++ {
-			currentCell := cells[i]
-			previousCell := cells[i-1]
+			currentCoordinate := cells[i].Coordinate
+			previousCoordinate := cells[i-1].Coordinate
 
-			if currentCell.Row != previousCell.Row+1 || currentCell.Column != previousCell.Column {
+			if currentCoordinate.Row != previousCoordinate.Row+1 || currentCoordinate.Column != previousCoordinate.Column {
 				return nil, fmt.Errorf("There are gaps between the cells in the word")
 			}
 		}
+		axis = Vertical()
 	}
-	return &Word{Cells: cells}, nil
+	return &Word{Cells: cells, Axis: axis}, nil
 }
 
 // Get the string representation of the word (the letters formed by the tiles in the cells)
 func (w Word) String() string {
 	result := ""
 	for _, cell := range w.Cells {
-		tile := cell.Tile
-		if tile == nil {
+		if cell.Tile == nil {
 			panic("Illegal state: Cell in Word has no Tile")
 		}
-		result += string(tile.Letter)
+		result += string(cell.Tile.Letter)
 	}
 	return result
 }
@@ -104,20 +114,22 @@ func (w Word) GetScore() int {
 	totalMultiplier := 1
 
 	for _, cell := range w.Cells {
-		if cell.Tile == nil {
-			panic("Illegal state: Cell in Word has no Tile")
-		}
+		// Get the multipliers from the cell effect, defaulting to 1 if no effect
 		characterMultiplier := 1
 		wordMultiplier := 1
-		if cell.Effect != nil {
+
+		// Ignore effects on locked cells (because effect was used already)
+		if cell.Effect != nil && !cell.IsLocked {
 			characterMultiplier = cell.Effect.CharacterMultiplier
 			wordMultiplier = cell.Effect.WordMultiplier
 		}
 
+		// The letter multiplier is only applied to the tile
 		tileScore := cell.Tile.Score * characterMultiplier
 
 		score += tileScore
 		totalMultiplier *= wordMultiplier
 	}
+
 	return score * totalMultiplier
 }

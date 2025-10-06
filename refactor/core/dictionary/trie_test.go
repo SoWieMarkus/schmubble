@@ -12,11 +12,51 @@ func TestTrie_NewTries(t *testing.T) {
 	}
 }
 
+func TestHelper_getKeysOfMap(t *testing.T) {
+	tests := []struct {
+		Name     string
+		Input    map[rune]*Node
+		Expected []rune
+	}{
+		{
+			Name:     "Empty map",
+			Input:    map[rune]*Node{},
+			Expected: []rune{},
+		},
+		{
+			Name: "Single key map",
+			Input: map[rune]*Node{
+				'a': {},
+			},
+			Expected: []rune{'a'},
+		},
+		{
+			Name: "Multiple keys map",
+			Input: map[rune]*Node{
+				'b': {},
+				'a': {},
+				'c': {},
+			},
+			Expected: []rune{'a', 'b', 'c'},
+		},
+	}
+
+	for _, test := range tests {
+		result := getKeysOfMap(test.Input)
+		if !reflect.DeepEqual(result, test.Expected) {
+			t.Errorf("getKeysOfMap(%v) = %v; want %v", test.Input, result, test.Expected)
+		}
+	}
+}
+
 func TestTrie_SearchFrom(t *testing.T) {
 	trie := NewTrie()
 	words := []string{"hello", "helium", "hero", "her"}
 	for _, word := range words {
-		trie.Insert(word)
+		err := trie.Insert(word)
+		if err != nil {
+			t.Errorf("Failed to insert word %q: %v", word, err)
+		}
 	}
 
 	tests := []struct {
@@ -78,7 +118,10 @@ func TestTrie_Search(t *testing.T) {
 	trie := NewTrie()
 	words := []string{"cat", "car", "cart", "dog"}
 	for _, word := range words {
-		trie.Insert(word)
+		err := trie.Insert(word)
+		if err != nil {
+			t.Errorf("Failed to insert word %q: %v", word, err)
+		}
 	}
 
 	tests := []struct {
@@ -129,7 +172,10 @@ func TestTrie_HasPrefix(t *testing.T) {
 	trie := NewTrie()
 	words := []string{"apple", "app", "banana", "band"}
 	for _, word := range words {
-		trie.Insert(word)
+		err := trie.Insert(word)
+		if err != nil {
+			t.Errorf("Failed to insert word %q: %v", word, err)
+		}
 	}
 
 	tests := []struct {
@@ -156,7 +202,10 @@ func TestTrie_HasWord(t *testing.T) {
 	trie := NewTrie()
 	words := []string{"fish", "fishing", "fist", "fit"}
 	for _, word := range words {
-		trie.Insert(word)
+		err := trie.Insert(word)
+		if err != nil {
+			t.Errorf("Failed to insert word %q: %v", word, err)
+		}
 	}
 
 	tests := []struct {
@@ -171,6 +220,7 @@ func TestTrie_HasWord(t *testing.T) {
 		{"non-existing word 'fi'", "fi", false},
 		{"non-existing word 'fishes'", "fishes", false},
 		{"non-existing word 'fitting'", "fitting", false},
+		{"different casing 'fish'", "FISH", false},
 	}
 
 	for _, test := range tests {
@@ -185,47 +235,137 @@ func TestTrie_Insert(t *testing.T) {
 	trie := NewTrie()
 	words := []string{"hello", "world", "trie", "test"}
 	for _, word := range words {
-		trie.Insert(word)
+		err := trie.Insert(word)
+		if err != nil {
+			t.Errorf("Failed to insert word %q: %v", word, err)
+		}
+	}
+	for _, word := range words {
+		if !trie.HasWord(word) {
+			t.Errorf("Trie does not contain inserted word %q", word)
+		}
 	}
 
-	expectedTrie := Trie{
-		Root: Node{
-			Edges: map[rune]*Node{
-				'h': {Edges: map[rune]*Node{
-					'e': {Edges: map[rune]*Node{
-						'l': {Edges: map[rune]*Node{
-							'l': {Edges: map[rune]*Node{
-								'o': {IsWord: true, Edges: map[rune]*Node{}},
-							}},
-						}},
-					}},
-				}},
-				'w': {Edges: map[rune]*Node{
-					'o': {Edges: map[rune]*Node{
-						'r': {Edges: map[rune]*Node{
-							'l': {Edges: map[rune]*Node{
-								'd': {IsWord: true, Edges: map[rune]*Node{}},
-							}},
-						}},
-					}},
-				}},
-				't': {Edges: map[rune]*Node{
-					'r': {Edges: map[rune]*Node{
-						'i': {Edges: map[rune]*Node{
-							'e': {IsWord: true, Edges: map[rune]*Node{}},
-						}},
-					}},
-					'e': {Edges: map[rune]*Node{
-						's': {Edges: map[rune]*Node{
-							't': {IsWord: true, Edges: map[rune]*Node{}},
-						}},
-					}},
-				}},
-			},
+	wordsExpectedToFail := []string{"", "a", "b", "c", "Ä"}
+	for _, word := range wordsExpectedToFail {
+		err := trie.Insert(word)
+		if err == nil {
+			t.Errorf("Expected error when inserting word %q, but got none", word)
+		}
+	}
+
+	if trie.HasWord("not-part-of-dictionary") {
+		t.Errorf("Trie incorrectly contains non-inserted word 'not-part-of-dictionary'")
+	}
+}
+
+func TestTrie_Export(t *testing.T) {
+	tests := []struct {
+		Name     string
+		Words    []string
+		Expected string
+	}{
+		{
+			Name:     "Basic test",
+			Words:    []string{"hello", "world"},
+			Expected: "{h{e{l{l{o}}}}w{o{r{l{d}}}}}",
+		},
+		{
+			Name:     "Single character words",
+			Words:    []string{"aa", "bb", "cc"},
+			Expected: "{a{a}b{b}c{c}}",
+		},
+		{
+			Name:     "Overlapping prefixes",
+			Words:    []string{"bat", "ball", "bald"},
+			Expected: "{b{a{l{dl}t}}}",
+		},
+		{
+			Name:     "Complex overlapping prefixes",
+			Words:    []string{"ÄÄ", "ÖÖ", "ÜÜ", "ää", "öö", "üü", "aa", "ab", "abc"},
+			Expected: "{a{abb{c}}Ä{Ä}Ö{Ö}Ü{Ü}ä{ä}ö{ö}ü{ü}}",
 		},
 	}
 
-	if !reflect.DeepEqual(trie, expectedTrie) {
-		t.Errorf("Trie structure does not match expected structure.\nGot: %+v\nExpected: %+v", trie, expectedTrie)
+	for _, test := range tests {
+		trie := NewTrie()
+		for _, word := range test.Words {
+			err := trie.Insert(word)
+			if err != nil {
+				t.Errorf("Failed to insert word %q: %v", word, err)
+			}
+		}
+		result := trie.Export()
+		if result != test.Expected {
+			t.Errorf("Export() for words %v = %q; want %q", test.Words, result, test.Expected)
+		}
+	}
+}
+
+func TestTrie_Import(t *testing.T) {
+	tests := []struct {
+		Name          string
+		Dictionary    string
+		ExpectedWords []string
+		ExpectError   bool
+	}{
+		{
+			Name:          "Valid dictionary with multiple words",
+			Dictionary:    "{a{bb{c{de}}c{e}}}",
+			ExpectedWords: []string{"ab", "abcd", "abce", "ace"},
+			ExpectError:   false,
+		},
+		{
+			Name:          "Valid dictionary with single word",
+			Dictionary:    "{h{e{l{l{o}}}}}",
+			ExpectedWords: []string{"hello"},
+			ExpectError:   false,
+		},
+		{
+			Name:          "Empty string",
+			Dictionary:    "",
+			ExpectedWords: []string{},
+			ExpectError:   false,
+		},
+		{
+			Name:          "Empty dictionary",
+			Dictionary:    "{}",
+			ExpectedWords: []string{},
+			ExpectError:   false,
+		},
+		{
+			Name:        "Invalid dictionary with misplaced parenthesis",
+			Dictionary:  "{a{b{c}}",
+			ExpectError: true,
+		},
+		{
+			Name:        "Invalid dictionary with extra closing parenthesis",
+			Dictionary:  "{a{b{c}}}}",
+			ExpectError: true,
+		},
+		{
+			Name:          "Valid dictionary with special characters",
+			Dictionary:    "{a{abb{c}}Ä{Ä}Ö{Ö}Ü{Ü}ä{ä}ö{ö}ü{ü}}",
+			ExpectedWords: []string{"ÄÄ", "ÖÖ", "ÜÜ", "ää", "öö", "üü", "aa", "ab", "abc"},
+			ExpectError:   false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			trie, err := Import(tt.Dictionary)
+			if (err != nil) != tt.ExpectError {
+				t.Fatalf("Import(%q) error = %v; want error: %v", tt.Dictionary, err, tt.ExpectError)
+			}
+			if err != nil {
+				return
+			}
+
+			for _, word := range tt.ExpectedWords {
+				if !trie.HasWord(word) {
+					t.Errorf("Imported trie does not contain expected word %q", word)
+				}
+			}
+		})
 	}
 }

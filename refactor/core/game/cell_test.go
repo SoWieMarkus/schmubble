@@ -1,4 +1,4 @@
-package common
+package game
 
 import (
 	"reflect"
@@ -19,14 +19,14 @@ func TestCell_NewCell(t *testing.T) {
 			Row:      0,
 			Column:   0,
 			Effect:   &exampleEffect,
-			expected: &Cell{Row: 0, Column: 0, Tile: nil, Effect: &exampleEffect},
+			expected: &Cell{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: nil, Effect: &exampleEffect},
 		},
 		{
 			Name:     "Cell with no effect",
 			Row:      1,
 			Column:   1,
 			Effect:   nil,
-			expected: &Cell{Row: 1, Column: 1, Tile: nil, Effect: nil},
+			expected: &Cell{Coordinate: Coordinate{Row: 1, Column: 1}, Tile: nil, Effect: nil},
 		},
 	}
 
@@ -49,12 +49,12 @@ func TestCell_IsEmpty(t *testing.T) {
 	}{
 		{
 			Name:     "Empty cell",
-			Cell:     &Cell{Row: 0, Column: 0, Tile: nil, Effect: nil},
+			Cell:     &Cell{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: nil, Effect: nil},
 			expected: true,
 		},
 		{
 			Name:     "Cell with tile",
-			Cell:     &Cell{Row: 1, Column: 1, Tile: &exampleTile, Effect: nil},
+			Cell:     &Cell{Coordinate: Coordinate{Row: 1, Column: 1}, Tile: &exampleTile, Effect: nil},
 			expected: false,
 		},
 	}
@@ -79,18 +79,18 @@ func TestCell_DeepCopy(t *testing.T) {
 	}{
 		{
 			Name:     "Cell with effect and tile",
-			Cell:     Cell{Row: 2, Column: 2, Tile: &exampleTile, Effect: &exampleEffect},
-			expected: Cell{Row: 2, Column: 2, Tile: &Tile{Letter: 'B', Score: 3}, Effect: &Effect{CharacterMultiplier: 1, WordMultiplier: 2}},
+			Cell:     Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &exampleTile, Effect: &exampleEffect},
+			expected: Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &Tile{Letter: 'B', Score: 3}, Effect: &Effect{CharacterMultiplier: 1, WordMultiplier: 2}},
 		},
 		{
 			Name:     "Empty cell with no effect",
-			Cell:     Cell{Row: 3, Column: 3, Tile: nil, Effect: nil},
-			expected: Cell{Row: 3, Column: 3, Tile: nil, Effect: nil},
+			Cell:     Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil},
+			expected: Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil},
 		},
 		{
 			Name:     "Cell with locked status",
-			Cell:     Cell{Row: 3, Column: 3, Tile: nil, Effect: nil, IsLocked: true},
-			expected: Cell{Row: 3, Column: 3, Tile: nil, Effect: nil, IsLocked: true},
+			Cell:     Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil, IsLocked: true},
+			expected: Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil, IsLocked: true},
 		},
 	}
 
@@ -103,7 +103,15 @@ func TestCell_DeepCopy(t *testing.T) {
 
 			// Modify the copy and ensure the original is unchanged
 			copied.Tile = &Tile{Letter: 'Z', Score: 10}
+			if reflect.DeepEqual(copied, tt.Cell) {
+				t.Errorf("Modifying the copy affected the original cell")
+			}
 
+			copied.Effect = &Effect{CharacterMultiplier: 5, WordMultiplier: 5}
+			if reflect.DeepEqual(copied, tt.Cell) {
+				t.Errorf("Modifying the copy affected the original cell")
+			}
+			copied.Coordinate.Row = 99
 			if reflect.DeepEqual(copied, tt.Cell) {
 				t.Errorf("Modifying the copy affected the original cell")
 			}

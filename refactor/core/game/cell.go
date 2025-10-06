@@ -1,10 +1,8 @@
-package common
+package game
 
 type Cell struct {
-	// Row index of the cell
-	Row int
-	// Column index of the cell
-	Column int
+	// Row and column of the cell on the board
+	Coordinate Coordinate
 	// Current tile in the cell, nil if empty
 	Tile *Tile
 	// Special effect of the cell, nil if none
@@ -16,11 +14,10 @@ type Cell struct {
 // Create a new cell with given row, column, and effect
 func NewCell(row, column int, effect *Effect) *Cell {
 	return &Cell{
-		Row:      row,
-		Column:   column,
-		Tile:     nil,
-		Effect:   effect,
-		IsLocked: false,
+		Coordinate: Coordinate{Row: row, Column: column},
+		Tile:       nil,
+		Effect:     effect,
+		IsLocked:   false,
 	}
 }
 
@@ -44,10 +41,9 @@ func (c Cell) DeepCopy() Cell {
 	}
 
 	return Cell{
-		Row:      c.Row,
-		Column:   c.Column,
-		Tile:     tileCopy,
-		Effect:   effectCopy,
-		IsLocked: c.IsLocked,
+		Coordinate: c.Coordinate.DeepCopy(),
+		Tile:       tileCopy,
+		Effect:     effectCopy,
+		IsLocked:   c.IsLocked,
 	}
 }

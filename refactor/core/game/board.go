@@ -143,33 +143,16 @@ func (board *Board) ApplyMove(move Move) error {
 	return nil
 }
 
-func (board *Board) DetermineSinglePlacementAxis(placement Placement) (*Axis, error) {
-	axes := []Axis{
-		Horizontal(),
-		Vertical(),
-	}
-	for _, axis := range axes {
-		if board.HasAdjacentTileInDirection(placement.Coordinate, axis.Forward) || board.HasAdjacentTileInDirection(placement.Coordinate, axis.Backward) {
-			return &axis, nil
-		}
-	}
-	return nil, fmt.Errorf("No adjacent tiles found for single placement at (%d, %d)", placement.Coordinate.Row, placement.Coordinate.Column)
-}
-
+// Get all new words formed by the move
 func (board Board) GetAdjacentWords(move Move) []Word {
 	// TODO
 	words := []Word{}
 	return words
 }
 
+// Get the main word formed by the move
 func (board Board) GetWord(move Move) Word {
 	// TODO
 	var word Word
 	return word
-}
-
-func (board Board) GetAllWords() []Word {
-	// TODO
-	words := []Word{}
-	return words
 }

@@ -14,17 +14,26 @@ type Processor struct {
 
 type Result struct {
 	Valid         bool
-	Score         int
 	Move          *game.Move
 	AdjacentWords []game.Word
 	Word          *game.Word
 }
 
+func (result Result) Score() int {
+	if !result.Valid {
+		return 0
+	}
+	score := result.Word.GetScore()
+	for _, w := range result.AdjacentWords {
+		score += w.GetScore()
+	}
+	return score
+}
+
 // Process a move and return the result
-func (p Processor) Process(tiles []game.Placement) (Result, error) {
+func (processor Processor) Process(tiles []game.Placement) (Result, error) {
 	result := Result{
 		Valid:         false,
-		Score:         0,
 		Move:          nil,
 		AdjacentWords: []game.Word{},
 		Word:          nil,
@@ -42,13 +51,25 @@ func (p Processor) Process(tiles []game.Placement) (Result, error) {
 
 	result.Move = move
 
-	// To do get all adjacent words
-	// To do get main word
+	// TODO check that it touches existing tiles (if not the first move)
+	// TODO check that if blocked cells are used
 
-	// TODO Check that all words formed are valid
-	// TODO Calculate score
-	// TODO Get all new words formed by the move
+	result.AdjacentWords = processor.Board.GetAdjacentWords(*move)
 
+	word := processor.Board.GetWord(*move)
+	result.Word = &word
+
+	for _, w := range result.AdjacentWords {
+		if !processor.Trie.HasWord(w.String()) {
+			return result, fmt.Errorf("Invalid word formed: %s", w.String())
+		}
+	}
+
+	if !processor.Trie.HasWord(word.String()) {
+		return result, fmt.Errorf("Invalid main word formed: %s", word.String())
+	}
+
+	result.Valid = true
 	return result, nil
 }
 

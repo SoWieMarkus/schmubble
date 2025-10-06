@@ -53,18 +53,21 @@ func (processor Processor) Process(tiles []game.Placement) (Result, error) {
 
 	// TODO check that it touches existing tiles (if not the first move)
 	// TODO check that if blocked cells are used
+	// TODO check direction if only one tile is placed
 
 	result.AdjacentWords = processor.Board.GetAdjacentWords(*move)
 
 	word := processor.Board.GetWord(*move)
 	result.Word = &word
 
+	// Check if all words are valid
 	for _, w := range result.AdjacentWords {
 		if !processor.Trie.HasWord(w.String()) {
 			return result, fmt.Errorf("Invalid word formed: %s", w.String())
 		}
 	}
 
+	// Check main word
 	if !processor.Trie.HasWord(word.String()) {
 		return result, fmt.Errorf("Invalid main word formed: %s", word.String())
 	}

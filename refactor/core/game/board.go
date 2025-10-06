@@ -102,6 +102,16 @@ func (board *Board) GetCell(coordinate Coordinate) (*Cell, error) {
 	return board.Cells[coordinate.Row][coordinate.Column], nil
 }
 
+func (board *Board) SetTile(coordinate Coordinate, tile Tile) error {
+	cell, err := board.GetCell(coordinate)
+	if err != nil || cell == nil || cell.IsLocked {
+		return fmt.Errorf("Cannot set tile at (%d, %d): %v", coordinate.Row, coordinate.Column, err)
+	}
+	cell.Tile = &tile
+	cell.IsLocked = true
+	return nil
+}
+
 // Check if there is an adjacent tile in the given direction from the coordinate
 func (board *Board) HasAdjacentTileInDirection(coordinate Coordinate, direction Direction) bool {
 	adjacentCoordinate := coordinate.Move(direction)

@@ -14,15 +14,15 @@ import (
 const (
 	wordsExtension = ".words"
 	dictExtension  = ".dict"
-	outputDir      = "../core/dictionary/dictionaries"
+	outputDir      = "../../core/dictionary/dictionaries"
 )
 
 // Convert a list of words into a trie and save it to a file
 func main() {
 	fmt.Println("📚 Dictionary Creator Started!")
 
-	// Set the input directory to ../assets/words
-	inputDir := "../assets/words"
+	// Set the input directory to ../../assets/words
+	inputDir := "../../assets/words"
 
 	fmt.Printf("🔍 Scanning directory: %s\n", inputDir)
 

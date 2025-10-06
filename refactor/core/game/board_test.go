@@ -449,6 +449,90 @@ func TestBoard_ApplyMove(t *testing.T) {
 	}
 }
 
+func TestBoard_SetTile(t *testing.T) {
+	board, err := FromString(testBoard)
+	if err != nil {
+		t.Fatalf("Failed to create board from string: %v", err)
+	}
+
+	board.Cells[2][2].Tile = &Tile{Letter: 'B', Score: 1} // Place a tile at (2,2)
+	board.Cells[2][2].IsLocked = true
+
+	board.Cells[0][0].Tile = &Tile{Letter: 'B', Score: 1} // Place a tile at (0,0)
+	board.Cells[0][0].IsLocked = false
+
+	tests := []struct {
+		Name        string
+		Coordinate  Coordinate
+		Tile        Tile
+		ExpectError bool
+	}{
+		{
+			Name:        "Valid cell (1,1) - empty cell",
+			Coordinate:  Coordinate{Row: 1, Column: 1},
+			Tile:        Tile{Letter: 'A', Score: 1},
+			ExpectError: false,
+		},
+		{
+			Name:        "Valid cell (0,0) - with non locked existing tile",
+			Coordinate:  Coordinate{Row: 0, Column: 0},
+			Tile:        Tile{Letter: 'A', Score: 1},
+			ExpectError: false,
+		},
+		{
+			Name:        "Invalid cell (-1,0)",
+			Coordinate:  Coordinate{Row: -1, Column: 0},
+			Tile:        Tile{Letter: 'A', Score: 1},
+			ExpectError: true,
+		},
+		{
+			Name:        "Invalid cell (0,-1)",
+			Coordinate:  Coordinate{Row: 0, Column: -1},
+			Tile:        Tile{Letter: 'A', Score: 1},
+			ExpectError: true,
+		},
+		{
+			Name:        "Invalid cell (5,0)",
+			Coordinate:  Coordinate{Row: 5, Column: 0},
+			Tile:        Tile{Letter: 'A', Score: 1},
+			ExpectError: true,
+		},
+		{
+			Name:        "Invalid cell (0,5)",
+			Coordinate:  Coordinate{Row: 0, Column: 5},
+			Tile:        Tile{Letter: 'A', Score: 1},
+			ExpectError: true,
+		},
+		{
+			Name:        "Invalid cell (2,2) - locked cell",
+			Coordinate:  Coordinate{Row: 2, Column: 2},
+			Tile:        Tile{Letter: 'A', Score: 1},
+			ExpectError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			err := board.SetTile(tt.Coordinate, tt.Tile)
+			if (err != nil) != tt.ExpectError {
+				t.Errorf("SetCell(%d, %d) error = %v, expect error %v", tt.Coordinate.Row, tt.Coordinate.Column, err, tt.ExpectError)
+				return
+			}
+			if tt.ExpectError {
+				return
+			}
+
+			cell, err := board.GetCell(tt.Coordinate)
+			if err != nil {
+				t.Fatalf("Failed to get cell at %v: %v", tt.Coordinate, err)
+			}
+			if cell.Tile == nil || *cell.Tile != tt.Tile || !cell.IsLocked {
+				t.Errorf("Cell at %v has tile %v; want %v", tt.Coordinate, cell.Tile, tt.Tile)
+			}
+		})
+	}
+}
+
 func TestBoard_DetermineSinglePlacementAxis(t *testing.T) {
 	// TODO
 }

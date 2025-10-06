@@ -61,6 +61,7 @@ func (a Axis) Orthogonal() Axis {
 	}
 }
 
+// Represents a coordinate on the board
 type Coordinate struct {
 	Row    int
 	Column int

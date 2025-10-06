@@ -1,5 +1,6 @@
 package game
 
+// Represents a cell of the game board
 type Cell struct {
 	// Row and column of the cell on the board
 	Coordinate Coordinate

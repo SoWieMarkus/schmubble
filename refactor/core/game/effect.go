@@ -11,6 +11,7 @@ const (
 	TripleWordEffectCode   = '4'
 )
 
+// Represents an effect on a cell that modifies scoring
 type Effect struct {
 	CharacterMultiplier int
 	WordMultiplier      int

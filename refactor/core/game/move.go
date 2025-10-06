@@ -5,6 +5,7 @@ import (
 	"sort"
 )
 
+// Represents a position on the board and a tile to be placed there
 type Placement struct {
 	// The position where the tile will be placed
 	Coordinate Coordinate
@@ -20,6 +21,7 @@ func (placement Placement) DeepCopy() Placement {
 	}
 }
 
+// Represents a move in the game, consisting of multiple placements
 type Move struct {
 	// All tiles and positions that will be placed with this move
 	TilesToPlace []Placement

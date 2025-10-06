@@ -2,6 +2,7 @@ package game
 
 const JokerTileLetter = '?'
 
+// Represents a tile in the game
 type Tile struct {
 	// The letter on the tile, e.g., 'A', 'B', etc. For a joker tile, this can be a placeholder like '?'.
 	Letter rune

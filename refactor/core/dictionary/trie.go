@@ -2,7 +2,7 @@ package dictionary
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -11,14 +11,13 @@ const (
 	ClosingParenthesis = '}'
 )
 
+// Helper function to get sorted keys of a map
 func getKeysOfMap(m map[rune]*Node) []rune {
 	keys := make([]rune, 0, len(m))
 	for letter := range m {
 		keys = append(keys, letter)
 	}
-	sort.Slice(keys, func(i, j int) bool {
-		return keys[i] < keys[j]
-	})
+	slices.Sort(keys)
 	return keys
 }
 
@@ -117,10 +116,12 @@ func exportNode(node *Node, character string) string {
 	return dictionary
 }
 
+// Export the Trie to a string representation
 func (t *Trie) Export() string {
 	return exportNode(&t.Root, "")
 }
 
+// Import a Trie from its string representation
 func Import(dictionary string) (*Trie, error) {
 	stack := []*Node{}
 	trie := NewTrie()

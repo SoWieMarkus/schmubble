@@ -5,6 +5,7 @@ import (
 	"sort"
 )
 
+// Represents a word formed by a sequence of cells on the board
 type Word struct {
 	Cells []Cell
 	Axis  Axis

@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: schmubble
+      POSTGRES_USER: schmubble
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U schmubble" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrations:
+    build: ./server
+    command: [ "./migrations" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+
+  api:
+    build: ./server
+    command: [ "./api" ]
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+
+  solver:
+    build: ./server
+    command: [ "./solver" ]
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+
+  website:
+    build: ./website
+    ports:
+      - "4200:3000"
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  postgres_data:

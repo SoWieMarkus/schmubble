@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/SoWieMarkus/schmubble/core/game"
-	"github.com/SoWieMarkus/schmubble/solver"
+	"github.com/SoWieMarkus/schmubble/services/solver"
 )
 
 const (

@@ -4,9 +4,9 @@
     "config:recommended",
     "customManagers:biomeVersions"
   ],
+  "commitMessageAction": "Renovate: Update",
   "assignees": [
     "SoWieMarkus"
   ],
-  "commitMessageAction": "Renovate: Update",
   "rangeStrategy": "bump"
 }

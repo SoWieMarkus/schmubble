@@ -1,26 +1,19 @@
-<p align="center">
-  <img src="images/header.svg" alt="Scrabble Header" />
-</p>
+# Schmubble
 
-## Getting Started
+## Commands
 
-1. Create a `.env` file based on the provided example.
-2. Build the Docker image:
+### Create Dictionaries From Word Lists
 
-   ```sh
-   docker build -t schmubble-app .
-   ```
+```bash
+cd commands/create_dictionary && go run main.go
+```
 
-3. Run the Docker container:
+This command reads word list files from the `assets/words` directory, constructs a trie for each list, and saves the serialized trie to a `.dict` file in the `core/dictionary/dictionaries` directory. Ensure that your word list files have the `.words` extension.
 
-   ```sh
-   docker run -p 3000:<port_from_env> schmubble-app
-   ```
+### Solver Example
 
-   This will start the backend server on port 3000.  
-   You can adjust the port mapping as needed.
+```bash
+cd commands/solve && go run main.go
+```
 
-## Development
-
-1. Run `npm run setup`
-2. Run `npm run dev:all`
+This command demonstrates how to use the solver with a sample board and rack. It sets up a board with specific tiles and effects, defines a rack of letters, and then finds and prints the best possible moves. You can modify the board setup and rack to test different scenarios.

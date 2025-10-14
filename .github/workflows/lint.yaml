@@ -1,0 +1,61 @@
+name: Check Server Module
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - '*'
+
+jobs:
+  check-server:
+    name: Lint Go Modules
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          check-latest: true
+          go-version-file: 'server/go.mod'
+      - name: Run golangci-lint in server module
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: ./server
+      - name: Run golangci-lint in core module
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: ./core
+      - name: Run golangci-lint in solver module
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: ./solver
+      - name: Run golangci-lint in tools/dictionary module
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: ./tools/dictionary
+
+  check-website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./website
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build the project
+        run: npm run build
+
+      - name: Run Biome CI check
+        run: npx @biomejs/biome ci

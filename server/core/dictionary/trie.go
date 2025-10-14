@@ -133,8 +133,7 @@ func Import(dictionary string) (*Trie, error) {
 
 	for i < len(runes)-1 {
 		character := runes[i]
-		var nextCharacter rune
-		nextCharacter = runes[i+1]
+		nextCharacter := runes[i+1]
 
 		i++
 

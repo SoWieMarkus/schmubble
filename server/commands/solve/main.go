@@ -136,11 +136,17 @@ func main() {
 	}
 
 	// Place hello on the board
-	board.SetTile(game.Coordinate{Row: 7, Column: 5}, game.Tile{Letter: 'H', Score: 4})
-	board.SetTile(game.Coordinate{Row: 7, Column: 6}, game.Tile{Letter: 'E', Score: 1})
-	board.SetTile(game.Coordinate{Row: 7, Column: 7}, game.Tile{Letter: 'L', Score: 1})
-	board.SetTile(game.Coordinate{Row: 7, Column: 8}, game.Tile{Letter: 'L', Score: 1})
-	board.SetTile(game.Coordinate{Row: 7, Column: 9}, game.Tile{Letter: 'O', Score: 1})
+	if err := board.ApplyMove(game.Move{
+		TilesToPlace: []game.Placement{
+			{Tile: game.Tile{Letter: 'H', Score: 4}, Coordinate: game.Coordinate{Row: 7, Column: 5}},
+			{Tile: game.Tile{Letter: 'E', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 6}},
+			{Tile: game.Tile{Letter: 'L', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 7}},
+			{Tile: game.Tile{Letter: 'L', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 8}},
+			{Tile: game.Tile{Letter: 'O', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 9}},
+		},
+	}); err != nil {
+		panic(err)
+	}
 
 	// Define a sample rack
 	rack := []game.Tile{

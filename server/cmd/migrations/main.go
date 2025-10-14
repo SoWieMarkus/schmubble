@@ -28,8 +28,12 @@ func main() {
 	migrater := db.NewMigrater(postgres)
 
 	// Create all necessary tables if they do not exist
-	migrater.CreateTableIfNotExists(tables...)
+	if err := migrater.CreateTableIfNotExists(tables...); err != nil {
+		panic("Failed to create tables: " + err.Error())
+	}
 
 	// Run migrations
-	migrater.Migrate()
+	if err := migrater.Migrate(); err != nil {
+		panic("Failed to run migrations: " + err.Error())
+	}
 }

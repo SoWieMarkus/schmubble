@@ -130,7 +130,7 @@ func TestMigrater_CreateTableIfNotExists(t *testing.T) {
 			// Check that existing data is still present
 			for _, data := range tt.MockData {
 				var count int
-				if err := db.DbMap.SelectOne(&count, "SELECT COUNT(*) FROM "+data.(Table).TableName()); err != nil {
+				if err := db.SelectOne(&count, "SELECT COUNT(*) FROM "+data.(Table).TableName()); err != nil {
 					t.Fatalf("failed to query table %s: %v", data.(Table).TableName(), err)
 				}
 				if count == 0 {

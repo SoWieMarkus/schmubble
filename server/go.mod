@@ -1,6 +1,6 @@
 module github.com/SoWieMarkus/schmubble/server
 
-go 1.25.1
+go 1.25.3
 
 require (
 	github.com/go-gorp/gorp/v3 v3.1.0

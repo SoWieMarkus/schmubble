@@ -3,20 +3,20 @@ package engine
 import (
 	"fmt"
 
+	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
-	"github.com/SoWieMarkus/schmubble/core/game"
 )
 
 type Processor struct {
-	Board game.Board
+	Board board.Board
 	Trie  dictionary.Trie
 }
 
 type Result struct {
 	Valid          bool
-	TilePlacements []game.TilePlacement
-	AdjacentWords  []game.Word
-	Word           *game.Word
+	TilePlacements []board.TilePlacement
+	AdjacentWords  []board.Word
+	Word           *board.Word
 }
 
 func (result Result) Score() int {
@@ -31,11 +31,11 @@ func (result Result) Score() int {
 }
 
 // Process a move and return the result
-func (processor Processor) Process(tiles []game.TilePlacement) (Result, error) {
+func (processor Processor) Process(tiles []board.TilePlacement) (Result, error) {
 	result := Result{
 		Valid:          false,
 		TilePlacements: nil,
-		AdjacentWords:  []game.Word{},
+		AdjacentWords:  []board.Word{},
 		Word:           nil,
 	}
 

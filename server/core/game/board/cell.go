@@ -1,4 +1,4 @@
-package game
+package board
 
 // Represents a cell of the game board
 type Cell struct {

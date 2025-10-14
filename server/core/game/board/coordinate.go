@@ -1,4 +1,4 @@
-package game
+package board
 
 type Direction struct {
 	// The change in row when moving in this direction

@@ -1,4 +1,4 @@
-package game
+package board
 
 import (
 	"reflect"
@@ -14,27 +14,27 @@ func TestEffect_CorrectMultipliers(t *testing.T) {
 		{
 			Name:           "DoubleLetterEffect",
 			Effect:         DoubleLetterEffect(),
-			ExpectedEffect: Effect{CharacterMultiplier: 2, WordMultiplier: 1},
+			ExpectedEffect: Effect{Type: EffectTypeDoubleLetter, CharacterMultiplier: 2, WordMultiplier: 1},
 		},
 		{
 			Name:           "TripleLetterEffect",
 			Effect:         TripleLetterEffect(),
-			ExpectedEffect: Effect{CharacterMultiplier: 3, WordMultiplier: 1},
+			ExpectedEffect: Effect{Type: EffectTypeTripleLetter, CharacterMultiplier: 3, WordMultiplier: 1},
 		},
 		{
 			Name:           "DoubleWordEffect",
 			Effect:         DoubleWordEffect(),
-			ExpectedEffect: Effect{CharacterMultiplier: 1, WordMultiplier: 2},
+			ExpectedEffect: Effect{Type: EffectTypeDoubleWord, CharacterMultiplier: 1, WordMultiplier: 2},
 		},
 		{
 			Name:           "TripleWordEffect",
 			Effect:         TripleWordEffect(),
-			ExpectedEffect: Effect{CharacterMultiplier: 1, WordMultiplier: 3},
+			ExpectedEffect: Effect{Type: EffectTypeTripleWord, CharacterMultiplier: 1, WordMultiplier: 3},
 		},
 		{
 			Name:           "StartEffect",
 			Effect:         StartEffect(),
-			ExpectedEffect: Effect{CharacterMultiplier: 1, WordMultiplier: 2},
+			ExpectedEffect: Effect{Type: EffectTypeStart, CharacterMultiplier: 1, WordMultiplier: 2},
 		},
 	}
 
@@ -62,6 +62,13 @@ func TestEffect_TestDeepCopy(t *testing.T) {
 }
 
 func TestEffect_EffectFromCode(t *testing.T) {
+
+	startEffect := StartEffect()
+	doubleLetterEffect := DoubleLetterEffect()
+	tripleLetterEffect := TripleLetterEffect()
+	doubleWordEffect := DoubleWordEffect()
+	tripleWordEffect := TripleWordEffect()
+
 	tests := []struct {
 		Name           string
 		Code           rune
@@ -70,38 +77,38 @@ func TestEffect_EffectFromCode(t *testing.T) {
 	}{
 		{
 			Name:           "Empty effect code",
-			Code:           EmptyEffectCode,
+			Code:           EffectCodeEmpty,
 			ExpectedEffect: nil,
 			ExpectError:    false,
 		},
 		{
 			Name:           "Start effect code",
-			Code:           StartEffectCode,
-			ExpectedEffect: &Effect{CharacterMultiplier: 1, WordMultiplier: 2},
+			Code:           EffectCodeStart,
+			ExpectedEffect: &startEffect,
 			ExpectError:    false,
 		},
 		{
 			Name:           "Double letter effect code",
-			Code:           DoubleLetterEffectCode,
-			ExpectedEffect: &Effect{CharacterMultiplier: 2, WordMultiplier: 1},
+			Code:           EffectCodeDoubleLetter,
+			ExpectedEffect: &doubleLetterEffect,
 			ExpectError:    false,
 		},
 		{
 			Name:           "Triple letter effect code",
-			Code:           TripleLetterEffectCode,
-			ExpectedEffect: &Effect{CharacterMultiplier: 3, WordMultiplier: 1},
+			Code:           EffectCodeTripleLetter,
+			ExpectedEffect: &tripleLetterEffect,
 			ExpectError:    false,
 		},
 		{
 			Name:           "Double word effect code",
-			Code:           DoubleWordEffectCode,
-			ExpectedEffect: &Effect{CharacterMultiplier: 1, WordMultiplier: 2},
+			Code:           EffectCodeDoubleWord,
+			ExpectedEffect: &doubleWordEffect,
 			ExpectError:    false,
 		},
 		{
 			Name:           "Triple word effect code",
-			Code:           TripleWordEffectCode,
-			ExpectedEffect: &Effect{CharacterMultiplier: 1, WordMultiplier: 3},
+			Code:           EffectCodeTripleWord,
+			ExpectedEffect: &tripleWordEffect,
 			ExpectError:    false,
 		},
 		{

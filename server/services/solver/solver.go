@@ -1,21 +1,21 @@
 package solver
 
 import (
-	"github.com/SoWieMarkus/schmubble/core/dictionary"
-	"github.com/SoWieMarkus/schmubble/core/game"
+	"github.com/SoWieMarkus/schmubble/core/game/board"
+	"github.com/SoWieMarkus/schmubble/core/game/dictionary"
 )
 
 type Solver struct {
-	Board game.Board
+	Board board.Board
 	Trie  dictionary.Trie
 }
 
 type SolveResult struct {
-	Placements []game.TilePlacement
+	Placements []board.TilePlacement
 	Score      int
 }
 
-func (solver Solver) Solve(Rack []game.Tile) ([]SolveResult, error) {
+func (solver Solver) Solve(Rack []board.Tile) ([]SolveResult, error) {
 	// TODO Implement the solver logic
 
 	// To do find patterns
@@ -28,10 +28,10 @@ func (solver Solver) Solve(Rack []game.Tile) ([]SolveResult, error) {
 
 	return []SolveResult{
 		{
-			Placements: []game.TilePlacement{
+			Placements: []board.TilePlacement{
 				{
-					Coordinate: game.Coordinate{Row: 7, Column: 4},
-					Tile:       game.Tile{Letter: 'H', Score: 4},
+					Coordinate: board.Coordinate{Row: 7, Column: 4},
+					Tile:       board.Tile{Letter: 'H', Score: 4},
 				},
 			},
 		},

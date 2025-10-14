@@ -1,4 +1,4 @@
-package game
+package board
 
 import (
 	"reflect"
@@ -80,7 +80,7 @@ func TestCell_DeepCopy(t *testing.T) {
 		{
 			Name:     "Cell with effect and tile",
 			Cell:     Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &exampleTile, Effect: &exampleEffect},
-			expected: Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &Tile{Letter: 'B', Score: 3}, Effect: &Effect{CharacterMultiplier: 1, WordMultiplier: 2}},
+			expected: Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &Tile{Letter: 'B', Score: 3}, Effect: &Effect{Type: EffectTypeDoubleWord, CharacterMultiplier: 1, WordMultiplier: 2}},
 		},
 		{
 			Name:     "Empty cell with no effect",

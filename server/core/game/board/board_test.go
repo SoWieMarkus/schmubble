@@ -1,4 +1,4 @@
-package game
+package board
 
 import (
 	_ "embed"
@@ -99,7 +99,7 @@ func TestBoard_FromString(t *testing.T) {
 		},
 		{
 			Name:  "Board with effects",
-			Board: fmt.Sprintf("%c%c%c%c%c\n.....\n.....\n.....\n.....", DoubleLetterEffectCode, TripleLetterEffectCode, DoubleWordEffectCode, TripleWordEffectCode, StartEffectCode),
+			Board: fmt.Sprintf("%c%c%c%c%c\n.....\n.....\n.....\n.....", EffectCodeDoubleLetter, EffectCodeTripleLetter, EffectCodeDoubleWord, EffectCodeTripleWord, EffectCodeStart),
 			ExpectedBoard: &Board{
 				Cells: [][]*Cell{
 					{NewCell(0, 0, &doubleLetterEffect), NewCell(0, 1, &tripleLetterEffect), NewCell(0, 2, &doubleWordEffect), NewCell(0, 3, &tripleWordEffect), NewCell(0, 4, &startEffect)},
@@ -425,8 +425,14 @@ func TestBoard_SetTile(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Failed to get cell at %v: %v", placement.Coordinate, err)
 				}
-				if cell.Tile == nil || *cell.Tile != placement.Tile || cell.IsLocked {
+				if cell.Tile == nil {
+					t.Fatalf("Cell at %v has no tile after placement", placement.Coordinate)
+				}
+				if !reflect.DeepEqual(*cell.Tile, placement.Tile) {
 					t.Errorf("Cell at %v has tile %v; want %v", placement.Coordinate, cell.Tile, placement.Tile)
+				}
+				if !cell.IsLocked {
+					t.Errorf("Cell at %v is locked after placement; want unlocked", placement.Coordinate)
 				}
 			}
 		})

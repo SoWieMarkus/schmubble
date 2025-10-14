@@ -1,4 +1,4 @@
-package game
+package board
 
 // Represents a position on the board and a tile to be placed there
 type TilePlacement struct {

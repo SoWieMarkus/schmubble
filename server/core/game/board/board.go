@@ -1,4 +1,4 @@
-package game
+package board
 
 import (
 	_ "embed"
@@ -76,7 +76,7 @@ func FromString(boardRepresentation string) (*Board, error) {
 			// Get the effect corresponding to the character
 			effect, err := EffectFromCode(char)
 			if err != nil {
-				return nil, fmt.Errorf("Error parsing effect at row %d, column %d: %c", rowIdx, colIdx, char)
+				return nil, fmt.Errorf("error parsing effect at row %d, column %d: %c", rowIdx, colIdx, char)
 			}
 			board.Cells[rowIdx][colIdx] = NewCell(rowIdx, colIdx, effect)
 		}

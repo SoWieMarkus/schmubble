@@ -9,8 +9,8 @@ on:
       - '*'
 
 jobs:
-  lint:
-    name: Lint Go Modules
+  lint-go:
+    name: Lint go modules
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -41,7 +41,8 @@ jobs:
           version: latest
           working-directory: ./tools/dictionary
 
-  check-website:
+  lint-website:
+    name: Lint website
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -119,7 +119,7 @@ func TestWord_NewWord(t *testing.T) {
 				deltaColumn := currentCell.Coordinate.Column - previousCell.Coordinate.Column
 				deltaRow := currentCell.Coordinate.Row - previousCell.Coordinate.Row
 
-				if !((deltaColumn == 1 && deltaRow == 0) || (deltaColumn == 0 && deltaRow == 1)) {
+				if (deltaColumn != 1 || deltaRow != 0) && (deltaColumn != 0 || deltaRow != 1) {
 					t.Errorf("Cells are not in the correct order or have gaps: %v followed by %v", previousCell.Coordinate, currentCell.Coordinate)
 				}
 			}

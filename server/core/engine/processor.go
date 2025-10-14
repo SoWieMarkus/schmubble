@@ -78,7 +78,7 @@ func (processor Processor) Process(tiles []game.Placement) (Result, error) {
 
 // Commit a move to the board, updating its state
 func (p Processor) Commit(result Result) error {
-	if result.Valid == false {
+	if !result.Valid {
 		return fmt.Errorf("cannot commit an invalid move")
 	}
 	move := result.Move

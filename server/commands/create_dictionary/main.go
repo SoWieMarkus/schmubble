@@ -138,7 +138,6 @@ func readWordsFromFile(filePath string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
 
 	var words []string
 	scanner := bufio.NewScanner(file)
@@ -154,6 +153,10 @@ func readWordsFromFile(filePath string) ([]string, error) {
 		return nil, err
 	}
 
+	if err := file.Close(); err != nil {
+		return nil, fmt.Errorf("failed to close file: %w", err)
+	}
+
 	return words, nil
 }
 
@@ -163,10 +166,14 @@ func saveDictToFile(filePath, content string) error {
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	if _, err = file.WriteString(content); err != nil {
+		return fmt.Errorf("failed to write dictionary content: %w", err)
+	}
 
-	_, err = file.WriteString(content)
-	return err
+	if err := file.Close(); err != nil {
+		return fmt.Errorf("failed to close file: %w", err)
+	}
+	return nil
 }
 
 // testDictionary imports a dictionary file and verifies all original words are present

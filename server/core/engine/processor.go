@@ -13,10 +13,10 @@ type Processor struct {
 }
 
 type Result struct {
-	Valid         bool
-	Move          *game.Move
-	AdjacentWords []game.Word
-	Word          *game.Word
+	Valid          bool
+	TilePlacements []game.TilePlacement
+	AdjacentWords  []game.Word
+	Word           *game.Word
 }
 
 func (result Result) Score() int {
@@ -31,34 +31,24 @@ func (result Result) Score() int {
 }
 
 // Process a move and return the result
-func (processor Processor) Process(tiles []game.Placement) (Result, error) {
+func (processor Processor) Process(tiles []game.TilePlacement) (Result, error) {
 	result := Result{
-		Valid:         false,
-		Move:          nil,
-		AdjacentWords: []game.Word{},
-		Word:          nil,
+		Valid:          false,
+		TilePlacements: nil,
+		AdjacentWords:  []game.Word{},
+		Word:           nil,
 	}
 
-	// Validates:
+	// TODO Validates:
 	// - tiles are placed in a row or column
 	// - amount of tiles is within the allowed range
 	// - no duplicate placements
-	// Does NOT validate if the move can be played on the current board
-	move, err := game.NewMove(tiles)
-	if err != nil {
-		return result, err
-	}
-
-	result.Move = move
 
 	// TODO check that it touches existing tiles (if not the first move)
 	// TODO check that if blocked cells are used
 	// TODO check direction if only one tile is placed
-
-	result.AdjacentWords = processor.Board.GetAdjacentWords(*move)
-
-	word := processor.Board.GetWord(*move)
-	result.Word = &word
+	// TODO get adjacent words
+	// TODO get word
 
 	// Check if all words are valid
 	for _, w := range result.AdjacentWords {
@@ -68,8 +58,8 @@ func (processor Processor) Process(tiles []game.Placement) (Result, error) {
 	}
 
 	// Check main word
-	if !processor.Trie.HasWord(word.String()) {
-		return result, fmt.Errorf("invalid main word formed: %s", word.String())
+	if !processor.Trie.HasWord(result.Word.String()) {
+		return result, fmt.Errorf("invalid main word formed: %s", result.Word.String())
 	}
 
 	result.Valid = true
@@ -81,10 +71,10 @@ func (p Processor) Commit(result Result) error {
 	if !result.Valid {
 		return fmt.Errorf("cannot commit an invalid move")
 	}
-	move := result.Move
-	if move == nil {
+	tilesToPlace := result.TilePlacements
+	if tilesToPlace == nil {
 		return fmt.Errorf("cannot commit a nil move")
 	}
 	// Apply the move to the board
-	return p.Board.ApplyMove(*move)
+	return p.Board.SetTile(tilesToPlace...)
 }

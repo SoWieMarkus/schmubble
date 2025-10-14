@@ -1,6 +1,9 @@
 package game
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestTile_NewTile(t *testing.T) {
 	tile := NewTile('A', 1)
@@ -49,5 +52,26 @@ func TestTile_DeepCopy(t *testing.T) {
 				t.Errorf("Modifying the copy affected the original. Original: %v, Copied: %v", tt.Tile, copied)
 			}
 		})
+	}
+}
+
+func TestTilePlacement_DeepCopy(t *testing.T) {
+	original := TilePlacement{
+		Coordinate: Coordinate{Row: 1, Column: 2},
+		Tile:       Tile{Letter: 'A', Score: 1},
+	}
+
+	copy := original.DeepCopy()
+
+	if !reflect.DeepEqual(original, copy) {
+		t.Errorf("DeepCopy() = %v, want %v", copy, original)
+	}
+
+	// Modify the copy and ensure the original is not affected
+	copy.Coordinate.Row = 3
+	copy.Tile.Letter = 'B'
+
+	if reflect.DeepEqual(original, copy) {
+		t.Errorf("DeepCopy() did not create a true deep copy; original = %v, modified copy = %v", original, copy)
 	}
 }

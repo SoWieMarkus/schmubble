@@ -105,13 +105,16 @@ func (board *Board) GetCell(coordinate Coordinate) (*Cell, error) {
 // Set a tile at the specified coordinate, marking the cell as locked.
 // Existing locked tiles cannot be overwritten.
 // If a tile is set, but the cell is not locked, it will overwrite the existing tile.
-func (board *Board) SetTile(coordinate Coordinate, tile Tile) error {
-	cell, err := board.GetCell(coordinate)
-	if err != nil || cell == nil || cell.IsLocked {
-		return fmt.Errorf("cannot set tile at (%d, %d): %v", coordinate.Row, coordinate.Column, err)
+func (board *Board) SetTile(placements ...TilePlacement) error {
+	for _, placement := range placements {
+		coordinate := placement.Coordinate
+		cell, err := board.GetCell(coordinate)
+		if err != nil || cell == nil || cell.IsLocked {
+			return fmt.Errorf("cannot set tile at (%d, %d): %v", coordinate.Row, coordinate.Column, err)
+		}
+		cell.Tile = &placement.Tile
+		cell.IsLocked = true
 	}
-	cell.Tile = &tile
-	cell.IsLocked = true
 	return nil
 }
 
@@ -119,40 +122,5 @@ func (board *Board) SetTile(coordinate Coordinate, tile Tile) error {
 func (board *Board) HasAdjacentTileInDirection(coordinate Coordinate, direction Direction) bool {
 	adjacentCoordinate := coordinate.Move(direction)
 	adjacentCell, err := board.GetCell(adjacentCoordinate)
-	// true if there is an adjacent cell (!= nil) and it is not empty
 	return err == nil && adjacentCell != nil && !adjacentCell.IsEmpty()
-}
-
-// Apply a move to the board, updating the state accordingly
-// This does not validate the move, it assumes the move is valid
-func (board *Board) ApplyMove(move Move) error {
-	for _, subMove := range move.TilesToPlace {
-		cell, err := board.GetCell(subMove.Coordinate)
-		if err != nil {
-			return fmt.Errorf("error applying move: %v", err)
-		}
-		if cell == nil {
-			return fmt.Errorf("error applying move: Cell at (%d, %d) does not exist", subMove.Coordinate.Row, subMove.Coordinate.Column)
-		}
-		if cell.IsLocked {
-			return fmt.Errorf("error applying move: Cell at (%d, %d) is already occupied", subMove.Coordinate.Row, subMove.Coordinate.Column)
-		}
-		cell.Tile = &subMove.Tile
-		cell.IsLocked = true
-	}
-	return nil
-}
-
-// Get all new words formed by the move
-func (board Board) GetAdjacentWords(move Move) []Word {
-	// TODO
-	words := []Word{}
-	return words
-}
-
-// Get the main word formed by the move
-func (board Board) GetWord(move Move) Word {
-	// TODO
-	var word Word
-	return word
 }

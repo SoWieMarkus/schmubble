@@ -53,7 +53,7 @@ func getEffectPrint(effect *game.Effect) (string, rune) {
 // Print the board with optional effects and highlights for the move
 // New tiles in the move are highlighted with yellow text on magenta background
 // Existing tiles are highlighted with magenta background
-func print(board *game.Board, move game.Move, showEffects bool) {
+func print(board *game.Board, tilesToPlace []game.TilePlacement, showEffects bool) {
 	// Create display and highlights matrices
 	display := make([][]string, board.Height())
 	highlights := make([][]string, board.Height())
@@ -91,7 +91,7 @@ func print(board *game.Board, move game.Move, showEffects bool) {
 	}
 
 	// Highlight the new move tiles with yellow text and magenta background
-	for _, placement := range move.TilesToPlace {
+	for _, placement := range tilesToPlace {
 		row, col := placement.Coordinate.Row, placement.Coordinate.Column
 		if row >= 0 && row < board.Height() && col >= 0 && col < board.Width() {
 			letter := string(placement.Tile.Letter)
@@ -119,8 +119,8 @@ func print(board *game.Board, move game.Move, showEffects bool) {
 	}
 
 	// Add move information
-	result.WriteString(fmt.Sprintf("\nMove: %d tiles placed\n", len(move.TilesToPlace)))
-	for i, placement := range move.TilesToPlace {
+	result.WriteString(fmt.Sprintf("\nMove: %d tiles placed\n", len(tilesToPlace)))
+	for i, placement := range tilesToPlace {
 		result.WriteString(fmt.Sprintf("  %d: %c at (%d,%d)\n",
 			i+1, placement.Tile.Letter, placement.Coordinate.Row, placement.Coordinate.Column))
 	}
@@ -135,16 +135,16 @@ func main() {
 		panic(err)
 	}
 
+	initialState := []game.TilePlacement{
+		{Tile: game.Tile{Letter: 'H', Score: 4}, Coordinate: game.Coordinate{Row: 7, Column: 5}},
+		{Tile: game.Tile{Letter: 'E', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 6}},
+		{Tile: game.Tile{Letter: 'L', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 7}},
+		{Tile: game.Tile{Letter: 'L', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 8}},
+		{Tile: game.Tile{Letter: 'O', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 9}},
+	}
+
 	// Place hello on the board
-	if err := board.ApplyMove(game.Move{
-		TilesToPlace: []game.Placement{
-			{Tile: game.Tile{Letter: 'H', Score: 4}, Coordinate: game.Coordinate{Row: 7, Column: 5}},
-			{Tile: game.Tile{Letter: 'E', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 6}},
-			{Tile: game.Tile{Letter: 'L', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 7}},
-			{Tile: game.Tile{Letter: 'L', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 8}},
-			{Tile: game.Tile{Letter: 'O', Score: 1}, Coordinate: game.Coordinate{Row: 7, Column: 9}},
-		},
-	}); err != nil {
+	if err := board.SetTile(initialState...); err != nil {
 		panic(err)
 	}
 
@@ -163,15 +163,15 @@ func main() {
 		Board: *board,
 	}
 
-	moves, err := solver.Solve(rack)
+	results, err := solver.Solve(rack)
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Printf("Total moves found: %d\n", len(moves))
+	fmt.Printf("Total moves found: %d\n", len(results))
 
-	for _, move := range moves {
-		fmt.Printf("Found move with %d placements\n", len(move.TilesToPlace))
-		print(board, move, true)
+	for _, result := range results {
+		fmt.Printf("Found move with %d placements\n", len(result.Placements))
+		print(board, result.Placements, true)
 	}
 }

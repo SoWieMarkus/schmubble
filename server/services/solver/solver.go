@@ -11,11 +11,11 @@ type Solver struct {
 }
 
 type SolveResult struct {
-	Placements []game.Placement
+	Placements []game.TilePlacement
 	Score      int
 }
 
-func (solver Solver) Solve(Rack []game.Tile) ([]game.Move, error) {
+func (solver Solver) Solve(Rack []game.Tile) ([]SolveResult, error) {
 	// TODO Implement the solver logic
 
 	// To do find patterns
@@ -26,9 +26,9 @@ func (solver Solver) Solve(Rack []game.Tile) ([]game.Move, error) {
 
 	// calculate scores of patterns
 
-	return []game.Move{
+	return []SolveResult{
 		{
-			TilesToPlace: []game.Placement{
+			Placements: []game.TilePlacement{
 				{
 					Coordinate: game.Coordinate{Row: 7, Column: 4},
 					Tile:       game.Tile{Letter: 'H', Score: 4},

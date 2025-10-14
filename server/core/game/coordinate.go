@@ -35,8 +35,8 @@ type Axis struct {
 }
 
 var (
-	horizontal = Axis{Forward: Right(), Backward: Left(), name: "horizontal"}
-	vertical   = Axis{Forward: Down(), Backward: Up(), name: "vertical"}
+	horizontal = Axis{Forward: right, Backward: left, name: "horizontal"}
+	vertical   = Axis{Forward: down, Backward: up, name: "vertical"}
 )
 
 // Get the horizontal axis
@@ -72,7 +72,7 @@ func (c Coordinate) Move(direction Direction) Coordinate {
 	return Coordinate{Row: c.Row + direction.RowDelta, Column: c.Column + direction.ColumnDelta}
 }
 
-// Create a deep copy of the coordinate
+// Deep copy a coordinate
 func (c Coordinate) DeepCopy() Coordinate {
 	return Coordinate{Row: c.Row, Column: c.Column}
 }

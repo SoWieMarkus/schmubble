@@ -1,5 +1,21 @@
 package game
 
+// Represents a position on the board and a tile to be placed there
+type TilePlacement struct {
+	// The position where the tile will be placed
+	Coordinate Coordinate
+	// The tile that will be placed
+	Tile Tile
+}
+
+// Deep copy a placement
+func (placement *TilePlacement) DeepCopy() TilePlacement {
+	return TilePlacement{
+		Coordinate: placement.Coordinate.DeepCopy(),
+		Tile:       placement.Tile.DeepCopy(),
+	}
+}
+
 const JokerTileLetter = '?'
 
 // Represents a tile in the game

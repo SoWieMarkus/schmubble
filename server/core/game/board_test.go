@@ -15,14 +15,6 @@ var (
 	startEffect        = StartEffect()
 )
 
-func getSafeMove(subMoves []Placement) Move {
-	move, err := NewMove(subMoves)
-	if err != nil {
-		panic(err)
-	}
-	return *move
-}
-
 //go:embed boards/test.board
 var testBoard string
 
@@ -350,105 +342,6 @@ func TestBoard_hasAdjacentTileInDirection(t *testing.T) {
 	}
 }
 
-func TestBoard_ApplyMove(t *testing.T) {
-	// .....
-	// .....
-	// -.A.-
-	// .....
-	// .....
-
-	tests := []struct {
-		Name        string
-		Move        Move
-		ExpectError bool
-	}{
-		{
-			Name: "Valid move",
-			Move: getSafeMove([]Placement{
-				{Coordinate: Coordinate{Row: 2, Column: 1}, Tile: Tile{Letter: 'B', Score: 3}},
-				{Coordinate: Coordinate{Row: 2, Column: 3}, Tile: Tile{Letter: 'C', Score: 3}},
-			}),
-			ExpectError: false,
-		},
-		{
-			Name: "Valid move with exisiting non locked tile",
-			Move: getSafeMove([]Placement{
-				{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: Tile{Letter: 'B', Score: 3}},
-				{Coordinate: Coordinate{Row: 0, Column: 1}, Tile: Tile{Letter: 'C', Score: 3}},
-			}),
-			ExpectError: false,
-		},
-		{
-			Name: "Invalid move - cell is nil",
-			Move: getSafeMove([]Placement{
-				{Coordinate: Coordinate{Row: 2, Column: 0}, Tile: Tile{Letter: 'B', Score: 3}},
-			}),
-			ExpectError: true,
-		},
-		{
-			Name: "Invalid move - cell out of bounds min",
-			Move: getSafeMove([]Placement{
-				{Coordinate: Coordinate{Row: -1, Column: -1}, Tile: Tile{Letter: 'B', Score: 3}},
-			}),
-			ExpectError: true,
-		},
-		{
-			Name: "Invalid move - cell out of bounds max",
-			Move: getSafeMove([]Placement{
-				{Coordinate: Coordinate{Row: 100, Column: 100}, Tile: Tile{Letter: 'B', Score: 3}},
-			}),
-			ExpectError: true,
-		},
-		{
-			Name: "Invalid move - cell is already occupied",
-			Move: getSafeMove([]Placement{
-				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: Tile{Letter: 'B', Score: 3}},
-			}),
-			ExpectError: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.Name, func(t *testing.T) {
-			board, err := FromString(testBoard)
-			if err != nil {
-				t.Fatalf("Failed to create board from string: %v", err)
-			}
-
-			board.Cells[2][2].Tile = &Tile{Letter: 'A', Score: 1}
-			board.Cells[2][2].IsLocked = true
-
-			// Check to see if we can place tile on non locked but not empty cell
-			board.Cells[0][0].Tile = &Tile{Letter: 'A', Score: 1}
-			board.Cells[0][0].IsLocked = false
-
-			err = board.ApplyMove(tt.Move)
-			if (err != nil) != tt.ExpectError {
-				t.Errorf("ApplyMove(%v) error = %v, expect error %v", tt.Move, err, tt.ExpectError)
-			}
-
-			// No need to check further if we expected an error
-			if tt.ExpectError {
-				return
-			}
-
-			// Check that all cells are updated correctly
-			for _, subMove := range tt.Move.TilesToPlace {
-				cell, err := board.GetCell(subMove.Coordinate)
-				if err != nil {
-					t.Fatalf("Failed to get cell at %v: %v", subMove.Coordinate, err)
-				}
-				if cell.Tile == nil || *cell.Tile != subMove.Tile {
-					t.Errorf("Cell at %v has tile %v; want %v", subMove.Coordinate, cell.Tile, subMove.Tile)
-				}
-				if !cell.IsLocked {
-					t.Errorf("Cell at %v is not locked after move", subMove.Coordinate)
-				}
-			}
-		})
-	}
-}
-
 func TestBoard_SetTile(t *testing.T) {
 	board, err := FromString(testBoard)
 	if err != nil {
@@ -462,85 +355,80 @@ func TestBoard_SetTile(t *testing.T) {
 	board.Cells[0][0].IsLocked = false
 
 	tests := []struct {
-		Name        string
-		Coordinate  Coordinate
-		Tile        Tile
-		ExpectError bool
+		Name          string
+		TilePlacement []TilePlacement
+		ExpectError   bool
 	}{
 		{
-			Name:        "Valid cell (1,1) - empty cell",
-			Coordinate:  Coordinate{Row: 1, Column: 1},
-			Tile:        Tile{Letter: 'A', Score: 1},
+			Name: "Valid cell (1,1) - empty cell",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 1, Column: 1}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
 			ExpectError: false,
 		},
 		{
-			Name:        "Valid cell (0,0) - with non locked existing tile",
-			Coordinate:  Coordinate{Row: 0, Column: 0},
-			Tile:        Tile{Letter: 'A', Score: 1},
+			Name: "Valid cell (0,0) - with non locked existing tile",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: Tile{Letter: 'C', Score: 3}},
+			},
 			ExpectError: false,
 		},
 		{
-			Name:        "Invalid cell (-1,0)",
-			Coordinate:  Coordinate{Row: -1, Column: 0},
-			Tile:        Tile{Letter: 'A', Score: 1},
+			Name: "Invalid cell (-1,0)",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: -1, Column: 0}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
 			ExpectError: true,
 		},
 		{
-			Name:        "Invalid cell (0,-1)",
-			Coordinate:  Coordinate{Row: 0, Column: -1},
-			Tile:        Tile{Letter: 'A', Score: 1},
+			Name: "Invalid cell (0,-1)",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 0, Column: -1}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
 			ExpectError: true,
 		},
 		{
-			Name:        "Invalid cell (5,0)",
-			Coordinate:  Coordinate{Row: 5, Column: 0},
-			Tile:        Tile{Letter: 'A', Score: 1},
+			Name: "Invalid cell (5,0)",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 5, Column: 0}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
 			ExpectError: true,
 		},
 		{
-			Name:        "Invalid cell (0,5)",
-			Coordinate:  Coordinate{Row: 0, Column: 5},
-			Tile:        Tile{Letter: 'A', Score: 1},
+			Name: "Invalid cell (0,5)",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 0, Column: 5}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
 			ExpectError: true,
 		},
 		{
-			Name:        "Invalid cell (2,2) - locked cell",
-			Coordinate:  Coordinate{Row: 2, Column: 2},
-			Tile:        Tile{Letter: 'A', Score: 1},
+			Name: "Invalid cell (2,2) - locked cell",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
 			ExpectError: true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
-			err := board.SetTile(tt.Coordinate, tt.Tile)
+			err := board.SetTile(tt.TilePlacement...)
 			if (err != nil) != tt.ExpectError {
-				t.Errorf("SetCell(%d, %d) error = %v, expect error %v", tt.Coordinate.Row, tt.Coordinate.Column, err, tt.ExpectError)
-				return
+				t.Errorf("SetTile(%v) error = %v, expect error %v", tt.TilePlacement, err, tt.ExpectError)
 			}
 			if tt.ExpectError {
 				return
 			}
 
-			cell, err := board.GetCell(tt.Coordinate)
-			if err != nil {
-				t.Fatalf("Failed to get cell at %v: %v", tt.Coordinate, err)
-			}
-			if cell.Tile == nil || *cell.Tile != tt.Tile || !cell.IsLocked {
-				t.Errorf("Cell at %v has tile %v; want %v", tt.Coordinate, cell.Tile, tt.Tile)
+			for _, placement := range tt.TilePlacement {
+				cell, err := board.GetCell(placement.Coordinate)
+				if err != nil {
+					t.Fatalf("Failed to get cell at %v: %v", placement.Coordinate, err)
+				}
+				if cell.Tile == nil || *cell.Tile != placement.Tile || cell.IsLocked {
+					t.Errorf("Cell at %v has tile %v; want %v", placement.Coordinate, cell.Tile, placement.Tile)
+				}
 			}
 		})
 	}
-}
-
-func TestBoard_DetermineSinglePlacementAxis(t *testing.T) {
-	// TODO
-}
-
-func TestBoard_GetAdjacentWords(t *testing.T) {
-	// TODO
-}
-
-func TestBoard_GetWord(t *testing.T) {
-	// TODO
 }

@@ -9,7 +9,7 @@ on:
       - '*'
 
 jobs:
-  check-server:
+  lint:
     name: Lint Go Modules
     runs-on: ubuntu-latest
     steps:

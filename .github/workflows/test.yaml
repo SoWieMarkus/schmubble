@@ -13,12 +13,8 @@ on:
       - 'server/**'
 
 jobs:
-  test-server:
+  test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./server
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v5

@@ -226,7 +226,9 @@ func TestConsoleRenderer_buildDisplayMatrix(t *testing.T) {
 		},
 	}
 
-	testBoard.SetTile(placements...)
+	if err := testBoard.SetTile(placements...); err != nil {
+		t.Fatalf("Failed to set tiles: %v", err)
+	}
 
 	tests := []struct {
 		Name       string

@@ -25,16 +25,16 @@ type Board struct {
 func initialize(width int, height int) (*Board, error) {
 	// Check if the dimensions of the board are within the allowed range
 	if width < MinBoardSize {
-		return nil, fmt.Errorf("The provided width %d is less than the expected minimal board size of %d", width, MinBoardSize)
+		return nil, fmt.Errorf("the provided width %d is less than the expected minimal board size of %d", width, MinBoardSize)
 	}
 	if height < MinBoardSize {
-		return nil, fmt.Errorf("The provided height %d is less than the expected minimal board size of %d", height, MinBoardSize)
+		return nil, fmt.Errorf("the provided height %d is less than the expected minimal board size of %d", height, MinBoardSize)
 	}
 	if width > MaxBoardSize {
-		return nil, fmt.Errorf("The provided width %d is greater than the expected maximal board size of %d", width, MaxBoardSize)
+		return nil, fmt.Errorf("the provided width %d is greater than the expected maximal board size of %d", width, MaxBoardSize)
 	}
 	if height > MaxBoardSize {
-		return nil, fmt.Errorf("The provided height %d is greater than the expected maximal board size of %d", height, MaxBoardSize)
+		return nil, fmt.Errorf("the provided height %d is greater than the expected maximal board size of %d", height, MaxBoardSize)
 	}
 	// Initialize the 2D slice for the board cells with empty cells
 	cells := make([][]*Cell, height)
@@ -129,13 +129,13 @@ func (board *Board) ApplyMove(move Move) error {
 	for _, subMove := range move.TilesToPlace {
 		cell, err := board.GetCell(subMove.Coordinate)
 		if err != nil {
-			return fmt.Errorf("Error applying move: %v", err)
+			return fmt.Errorf("error applying move: %v", err)
 		}
 		if cell == nil {
-			return fmt.Errorf("Error applying move: Cell at (%d, %d) does not exist", subMove.Coordinate.Row, subMove.Coordinate.Column)
+			return fmt.Errorf("error applying move: Cell at (%d, %d) does not exist", subMove.Coordinate.Row, subMove.Coordinate.Column)
 		}
 		if cell.IsLocked {
-			return fmt.Errorf("Error applying move: Cell at (%d, %d) is already occupied", subMove.Coordinate.Row, subMove.Coordinate.Column)
+			return fmt.Errorf("error applying move: Cell at (%d, %d) is already occupied", subMove.Coordinate.Row, subMove.Coordinate.Column)
 		}
 		cell.Tile = &subMove.Tile
 		cell.IsLocked = true

@@ -36,11 +36,8 @@ services:
       - .env
 
   solver:
-    build: ./server
+    build: ./solver
     command: [ "./solver" ]
-    depends_on:
-      migrations:
-        condition: service_completed_successfully
     env_file:
       - .env
 

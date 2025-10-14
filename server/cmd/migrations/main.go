@@ -3,14 +3,24 @@ package main
 import (
 	"context"
 
-	"github.com/SoWieMarkus/schmubble/core/config"
-	"github.com/SoWieMarkus/schmubble/core/db"
+	"github.com/SoWieMarkus/schmubble/server/internal/config"
+	"github.com/SoWieMarkus/schmubble/server/internal/db"
+	"github.com/SoWieMarkus/schmubble/server/internal/db/models"
 )
 
 // List of all tables that are required by the application.
 // Note: Removing a table from this list will NOT delete it from the database.
 // It will only prevent it from being created if it does not exist.
-var tables []db.Table = []db.Table{}
+var tables []db.Table = []db.Table{
+	&models.Ban{},
+	&models.Bot{},
+	&models.Friendship{},
+	&models.GameParticipant{},
+	&models.Game{},
+	&models.Player{},
+	&models.Statistics{},
+	&models.User{},
+}
 
 func main() {
 	config, err := config.LoadDatabaseConfig()

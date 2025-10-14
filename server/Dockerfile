@@ -13,7 +13,6 @@ COPY . .
 # Build all three binaries
 RUN CGO_ENABLED=0 GOOS=linux go build -o bin/migrations ./cmd/migrations
 RUN CGO_ENABLED=0 GOOS=linux go build -o bin/api ./cmd/api
-RUN CGO_ENABLED=0 GOOS=linux go build -o bin/solver ./cmd/solver
 
 # Final stage
 FROM alpine:latest
@@ -24,10 +23,9 @@ WORKDIR /root/
 # Copy all binaries
 COPY --from=builder /app/bin/migrations ./
 COPY --from=builder /app/bin/api ./
-COPY --from=builder /app/bin/solver ./solver
 
 
-RUN chmod +x ./migrations ./api ./solver
+RUN chmod +x ./migrations ./api
 
 # Default to API
 CMD ["./api"]

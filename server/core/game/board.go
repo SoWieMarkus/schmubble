@@ -97,7 +97,7 @@ func (board *Board) Height() int {
 // Get the cell at the specified row and column
 func (board *Board) GetCell(coordinate Coordinate) (*Cell, error) {
 	if coordinate.Row < 0 || coordinate.Row >= board.Height() || coordinate.Column < 0 || coordinate.Column >= board.Width() {
-		return nil, fmt.Errorf("Cell position (%d, %d) is out of bounds for board of size %dx%d", coordinate.Row, coordinate.Column, board.height, board.width)
+		return nil, fmt.Errorf("cell position (%d, %d) is out of bounds for board of size %dx%d", coordinate.Row, coordinate.Column, board.height, board.width)
 	}
 	return board.Cells[coordinate.Row][coordinate.Column], nil
 }
@@ -108,7 +108,7 @@ func (board *Board) GetCell(coordinate Coordinate) (*Cell, error) {
 func (board *Board) SetTile(coordinate Coordinate, tile Tile) error {
 	cell, err := board.GetCell(coordinate)
 	if err != nil || cell == nil || cell.IsLocked {
-		return fmt.Errorf("Cannot set tile at (%d, %d): %v", coordinate.Row, coordinate.Column, err)
+		return fmt.Errorf("cannot set tile at (%d, %d): %v", coordinate.Row, coordinate.Column, err)
 	}
 	cell.Tile = &tile
 	cell.IsLocked = true

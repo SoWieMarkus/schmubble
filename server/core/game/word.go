@@ -29,7 +29,7 @@ func deepCopyCells(cells []Cell) []Cell {
 func NewWord(originalCells []Cell) (*Word, error) {
 	// Check if the word contains at least two cells
 	if len(originalCells) < 2 {
-		return nil, fmt.Errorf("A word must contain at least two cells")
+		return nil, fmt.Errorf("a word must contain at least two cells")
 	}
 
 	// Deep copy the cells to avoid modifying the original slice
@@ -42,7 +42,7 @@ func NewWord(originalCells []Cell) (*Word, error) {
 	for _, cell := range cells {
 		// Check if all cells contain a tile
 		if cell.Tile == nil {
-			return nil, fmt.Errorf("All cells in the word must contain a tile")
+			return nil, fmt.Errorf("all cells in the word must contain a tile")
 		}
 
 		if cell.Coordinate.Row != cells[0].Coordinate.Row {
@@ -54,11 +54,11 @@ func NewWord(originalCells []Cell) (*Word, error) {
 	}
 
 	if !sameRow && !sameColumn {
-		return nil, fmt.Errorf("All cells must be in a straight line")
+		return nil, fmt.Errorf("all cells must be in a straight line")
 	}
 
 	if sameRow && sameColumn {
-		return nil, fmt.Errorf("All cells cannot be in the same position")
+		return nil, fmt.Errorf("all cells cannot be in the same position")
 	}
 
 	var axis Axis
@@ -74,7 +74,7 @@ func NewWord(originalCells []Cell) (*Word, error) {
 			previousCoordinate := cells[i-1].Coordinate
 
 			if currentCoordinate.Column != previousCoordinate.Column+1 || currentCoordinate.Row != previousCoordinate.Row {
-				return nil, fmt.Errorf("There are gaps between the cells in the word")
+				return nil, fmt.Errorf("there are gaps between the cells in the word")
 			}
 		}
 		axis = Horizontal()
@@ -89,7 +89,7 @@ func NewWord(originalCells []Cell) (*Word, error) {
 			previousCoordinate := cells[i-1].Coordinate
 
 			if currentCoordinate.Row != previousCoordinate.Row+1 || currentCoordinate.Column != previousCoordinate.Column {
-				return nil, fmt.Errorf("There are gaps between the cells in the word")
+				return nil, fmt.Errorf("there are gaps between the cells in the word")
 			}
 		}
 		axis = Vertical()

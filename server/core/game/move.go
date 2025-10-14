@@ -51,7 +51,7 @@ func deepCopyPlacements(placements []Placement) []Placement {
 // The provided tiles are copied and sorted in the correct order (left to right or top to bottom)
 func NewMove(tilesToPlace []Placement) (*Move, error) {
 	if len(tilesToPlace) < MinTilesPerMove || len(tilesToPlace) > MaxTilesPerMove {
-		return nil, fmt.Errorf("A move must place between %d and %d tiles, got %d", MinTilesPerMove, MaxTilesPerMove, len(tilesToPlace))
+		return nil, fmt.Errorf("a move must place between %d and %d tiles, got %d", MinTilesPerMove, MaxTilesPerMove, len(tilesToPlace))
 	}
 
 	// This is a special case where we don't need to check for row/column consistency
@@ -73,7 +73,7 @@ func NewMove(tilesToPlace []Placement) (*Move, error) {
 
 		// Check for duplicate coordinates
 		if coordinates[coordKey] {
-			return nil, fmt.Errorf("Duplicate coordinate found: %s", coordKey)
+			return nil, fmt.Errorf("duplicate coordinate found: %s", coordKey)
 		}
 
 		coordinates[coordKey] = true
@@ -87,12 +87,12 @@ func NewMove(tilesToPlace []Placement) (*Move, error) {
 	}
 
 	if !sameRow && !sameColumn {
-		return nil, fmt.Errorf("All sub moves must be in the same row or column")
+		return nil, fmt.Errorf("all tiles to be placed must be in the same row or column")
 	}
 
 	if sameRow && sameColumn {
 		// This is only possible if there is only one placement, which is handled above
-		return nil, fmt.Errorf("All sub moves cannot be in the same position")
+		return nil, fmt.Errorf("all tiles to be placed cannot be in the same position")
 	}
 
 	var axis Axis

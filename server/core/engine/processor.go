@@ -63,13 +63,13 @@ func (processor Processor) Process(tiles []game.Placement) (Result, error) {
 	// Check if all words are valid
 	for _, w := range result.AdjacentWords {
 		if !processor.Trie.HasWord(w.String()) {
-			return result, fmt.Errorf("Invalid word formed: %s", w.String())
+			return result, fmt.Errorf("invalid word formed: %s", w.String())
 		}
 	}
 
 	// Check main word
 	if !processor.Trie.HasWord(word.String()) {
-		return result, fmt.Errorf("Invalid main word formed: %s", word.String())
+		return result, fmt.Errorf("invalid main word formed: %s", word.String())
 	}
 
 	result.Valid = true
@@ -79,11 +79,11 @@ func (processor Processor) Process(tiles []game.Placement) (Result, error) {
 // Commit a move to the board, updating its state
 func (p Processor) Commit(result Result) error {
 	if result.Valid == false {
-		return fmt.Errorf("Cannot commit an invalid move")
+		return fmt.Errorf("cannot commit an invalid move")
 	}
 	move := result.Move
 	if move == nil {
-		return fmt.Errorf("Cannot commit a nil move")
+		return fmt.Errorf("cannot commit a nil move")
 	}
 	// Apply the move to the board
 	return p.Board.ApplyMove(*move)

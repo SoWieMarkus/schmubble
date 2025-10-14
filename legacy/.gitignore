@@ -1,0 +1,12 @@
+node_modules
+dist
+dep
+assets/dictionaries
+.turbo
+.env
+/generated/prisma
+
+prisma/dev.db
+prisma/dev.db-journal
+
+logs

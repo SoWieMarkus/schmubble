@@ -1,0 +1,36 @@
+name: Server Module Tests
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - 'server/**'
+  pull_request:
+    branches:
+      - '*'
+    paths:
+      - 'server/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: 'server/go.mod'
+      - name: Run tests in server module
+        run: |
+          cd server
+          go test -v ./...
+      - name: Run tests in core module
+        run: |
+          cd core
+          go test -v ./...
+      - name: Run tests in solver module
+        run: |
+          cd solver
+          go test -v ./...

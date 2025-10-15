@@ -17,6 +17,8 @@ type GameParticipant struct {
 	Forfeited bool `db:"forfeited"`
 	// The order in which the participant takes their turn
 	TurnOrder int `db:"turn_order"`
+	// Current rack of letters for the participant
+	Rack []byte `db:"rack"`
 }
 
 func (GameParticipant) TableName() string {

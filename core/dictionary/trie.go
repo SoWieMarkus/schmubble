@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	OpeningParenthesis = '{'
-	ClosingParenthesis = '}'
+	openingParenthesis = '{'
+	closingParenthesis = '}'
 )
 
 // Helper function to get sorted keys of a map
@@ -110,7 +110,7 @@ func exportNode(node *Node, character string) string {
 			childNode := node.Edges[letter]
 			edges += exportNode(childNode, string(letter))
 		}
-		addition := string(character) + string(OpeningParenthesis) + edges + string(ClosingParenthesis)
+		addition := string(character) + string(openingParenthesis) + edges + string(closingParenthesis)
 		dictionary += addition
 	}
 	return dictionary
@@ -137,9 +137,9 @@ func Import(dictionary string) (*Trie, error) {
 
 		i++
 
-		if character == ClosingParenthesis {
+		if character == closingParenthesis {
 			if len(stack) == 0 {
-				return nil, fmt.Errorf("syntax error: misplaced \"%c\"", ClosingParenthesis)
+				return nil, fmt.Errorf("syntax error: misplaced \"%c\"", closingParenthesis)
 			}
 
 			nextNode := stack[len(stack)-1]
@@ -148,11 +148,11 @@ func Import(dictionary string) (*Trie, error) {
 			continue
 		}
 
-		if nextCharacter == ClosingParenthesis {
+		if nextCharacter == closingParenthesis {
 			node.Edges[character] = &Node{IsWord: true, Edges: make(map[rune]*Node)}
 
 			if len(stack) == 0 {
-				return nil, fmt.Errorf("syntax error: misplaced \"%c\"", ClosingParenthesis)
+				return nil, fmt.Errorf("syntax error: misplaced \"%c\"", closingParenthesis)
 			}
 
 			nextNode := stack[len(stack)-1]
@@ -162,7 +162,7 @@ func Import(dictionary string) (*Trie, error) {
 			continue
 		}
 
-		if nextCharacter == OpeningParenthesis {
+		if nextCharacter == openingParenthesis {
 			stack = append(stack, node) // push
 
 			var newNode *Node
@@ -184,7 +184,7 @@ func Import(dictionary string) (*Trie, error) {
 	}
 
 	if len(stack) > 0 {
-		return nil, fmt.Errorf("syntax error: misplaced \"%c\"", OpeningParenthesis)
+		return nil, fmt.Errorf("syntax error: misplaced \"%c\"", openingParenthesis)
 	}
 	return &trie, nil
 }

@@ -1,13 +1,15 @@
 package solver
 
 import (
+	"fmt"
+
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 )
 
 type Solver struct {
-	Board board.Board
-	Trie  dictionary.Trie
+	Board    board.Board
+	Language dictionary.Language
 }
 
 type SolveResult struct {
@@ -15,7 +17,19 @@ type SolveResult struct {
 	Score      int
 }
 
-func (solver Solver) Solve(Rack []board.Tile) ([]SolveResult, error) {
+func NewSolver(board board.Board, languageCode dictionary.LanguageCode) (*Solver, error) {
+	language, exists := dictionary.Languages[languageCode]
+	if !exists {
+		return nil, fmt.Errorf("language with code %s not found", languageCode)
+	}
+
+	return &Solver{
+		Board:    board,
+		Language: language,
+	}, nil
+}
+
+func (solver *Solver) Solve(Rack []board.Tile) ([]SolveResult, error) {
 	// TODO Implement the solver logic
 
 	// To do find patterns

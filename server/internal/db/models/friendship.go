@@ -9,9 +9,13 @@ import (
 type FriendshipStatus string
 
 const (
-	FriendshipStatusPending  FriendshipStatus = "pending"
+	// Friendship request was not yet answered
+	FriendshipStatusPending FriendshipStatus = "pending"
+	// Friendship request was accepted, the users are now friends
 	FriendshipStatusAccepted FriendshipStatus = "accepted"
-	FriendshipStatusBlocked  FriendshipStatus = "blocked"
+	// One user has blocked the other user. They are not friends and cannot send requests.
+	FriendshipStatusBlocked FriendshipStatus = "blocked"
+	// Friendship request was declined by the addressee.
 	FriendshipStatusDeclined FriendshipStatus = "declined"
 )
 

@@ -30,6 +30,14 @@ type Game struct {
 	Language string `db:"language"`
 	// Board used in the game
 	Board string `db:"board"`
+	// Current turn number
+	Turn int `db:"turn"`
+	// ID of the participant whose turn it is
+	CurrentParticipantID int64 `db:"current_participant_id"`
+	// Time when the last move was made
+	LastMoveAt time.Time `db:"last_move_at"`
+	// Remaining tiles in the bag
+	TileBag []byte `db:"tile_bag"`
 }
 
 func (Game) TableName() string {

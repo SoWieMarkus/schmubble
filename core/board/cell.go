@@ -8,8 +8,6 @@ type Cell struct {
 	Tile *Tile
 	// Special effect of the cell, nil if none
 	Effect *Effect
-	// IsLocked indicates if the cell is locked and cannot be changed
-	IsLocked bool
 }
 
 // Create a new cell with given row, column, and effect
@@ -18,7 +16,6 @@ func NewCell(row, column int, effect *Effect) *Cell {
 		Coordinate: Coordinate{Row: row, Column: column},
 		Tile:       nil,
 		Effect:     effect,
-		IsLocked:   false,
 	}
 }
 
@@ -45,6 +42,5 @@ func (c Cell) DeepCopy() Cell {
 		Coordinate: c.Coordinate.DeepCopy(),
 		Tile:       tileCopy,
 		Effect:     effectCopy,
-		IsLocked:   c.IsLocked,
 	}
 }

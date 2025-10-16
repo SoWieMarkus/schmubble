@@ -190,57 +190,57 @@ func TestBoard_GetCell(t *testing.T) {
 		Name         string
 		Coordinate   Coordinate
 		ExpectedCell *Cell
-		ExpectError  bool
+		ExpectCell   bool
 	}{
 		{
 			Name:         "Valid cell (2,2)",
 			Coordinate:   Coordinate{Row: 2, Column: 2},
 			ExpectedCell: NewCell(2, 2, &startEffect),
-			ExpectError:  false,
+			ExpectCell:   true,
 		},
 		{
 			Name:         "Valid cell (0,0)",
 			Coordinate:   Coordinate{Row: 0, Column: 0},
 			ExpectedCell: NewCell(0, 0, &tripleWordEffect),
-			ExpectError:  false,
+			ExpectCell:   true,
 		},
 		{
 			Name:         "Valid cell (4,4)",
 			Coordinate:   Coordinate{Row: 4, Column: 4},
 			ExpectedCell: NewCell(4, 4, &tripleWordEffect),
-			ExpectError:  false,
+			ExpectCell:   true,
 		},
 		{
 			Name:         "Invalid cell (-1,0)",
 			Coordinate:   Coordinate{Row: -1, Column: 0},
 			ExpectedCell: nil,
-			ExpectError:  true,
+			ExpectCell:   false,
 		},
 		{
 			Name:         "Invalid cell (0,-1)",
 			Coordinate:   Coordinate{Row: 0, Column: -1},
 			ExpectedCell: nil,
-			ExpectError:  true,
+			ExpectCell:   false,
 		},
 		{
 			Name:         "Invalid cell (5,0)",
 			Coordinate:   Coordinate{Row: 5, Column: 0},
 			ExpectedCell: nil,
-			ExpectError:  true,
+			ExpectCell:   false,
 		},
 		{
 			Name:         "Invalid cell (0,5)",
 			Coordinate:   Coordinate{Row: 0, Column: 5},
 			ExpectedCell: nil,
-			ExpectError:  true,
+			ExpectCell:   false,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
-			cell, err := board.GetCell(tt.Coordinate)
-			if (err != nil) != tt.ExpectError {
-				t.Errorf("GetCell(%d, %d) error = %v, expect error %v", tt.Coordinate.Row, tt.Coordinate.Column, err, tt.ExpectError)
+			cell := board.GetCell(tt.Coordinate)
+			if (cell != nil) != tt.ExpectCell {
+				t.Errorf("GetCell(%d, %d) error = %v, expect error %v", tt.Coordinate.Row, tt.Coordinate.Column, err, tt.ExpectCell)
 				return
 			}
 			if !reflect.DeepEqual(cell, tt.ExpectedCell) {
@@ -250,7 +250,7 @@ func TestBoard_GetCell(t *testing.T) {
 	}
 }
 
-func TestBoard_hasAdjacentTileInDirection(t *testing.T) {
+func TestBoard_HasAdjacentTileInDirection(t *testing.T) {
 	// .....
 	// .....
 	// -.A.-
@@ -349,10 +349,6 @@ func TestBoard_SetTile(t *testing.T) {
 	}
 
 	board.cells[2][2].Tile = &Tile{Letter: 'B', Score: 1} // Place a tile at (2,2)
-	board.cells[2][2].IsLocked = true
-
-	board.cells[0][0].Tile = &Tile{Letter: 'B', Score: 1} // Place a tile at (0,0)
-	board.cells[0][0].IsLocked = false
 
 	tests := []struct {
 		Name          string
@@ -367,7 +363,7 @@ func TestBoard_SetTile(t *testing.T) {
 			ExpectError: false,
 		},
 		{
-			Name: "Valid cell (0,0) - with non locked existing tile",
+			Name: "Valid cell (0,0) - empty cell",
 			TilePlacement: []TilePlacement{
 				{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: Tile{Letter: 'C', Score: 3}},
 			},
@@ -402,11 +398,27 @@ func TestBoard_SetTile(t *testing.T) {
 			ExpectError: true,
 		},
 		{
-			Name: "Invalid cell (2,2) - locked cell",
+			Name: "Invalid cell (2,2) - not empty cell",
 			TilePlacement: []TilePlacement{
 				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: true,
+		},
+		{
+			Name: "Check no partial update on error (2,2) - not empty cell",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 0, Column: 2}, Tile: Tile{Letter: 'C', Score: 3}},
+				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
+			ExpectError: true,
+		},
+		{
+			Name: "Multiple placements (all valid)",
+			TilePlacement: []TilePlacement{
+				{Coordinate: Coordinate{Row: 0, Column: 2}, Tile: Tile{Letter: 'C', Score: 3}},
+				{Coordinate: Coordinate{Row: 1, Column: 2}, Tile: Tile{Letter: 'A', Score: 1}},
+			},
+			ExpectError: false,
 		},
 	}
 
@@ -417,13 +429,20 @@ func TestBoard_SetTile(t *testing.T) {
 				t.Errorf("SetTile(%v) error = %v, expect error %v", tt.TilePlacement, err, tt.ExpectError)
 			}
 			if tt.ExpectError {
+				// Check no partial update happened
+				for _, placement := range tt.TilePlacement {
+					cell := board.GetCell(placement.Coordinate)
+					if cell != nil && cell.Tile != nil && *cell.Tile == placement.Tile {
+						t.Errorf("SetTile(%v) partially updated cell at %v despite error", tt.TilePlacement, placement.Coordinate)
+					}
+				}
 				return
 			}
 
 			for _, placement := range tt.TilePlacement {
-				cell, err := board.GetCell(placement.Coordinate)
-				if err != nil {
-					t.Fatalf("Failed to get cell at %v: %v", placement.Coordinate, err)
+				cell := board.GetCell(placement.Coordinate)
+				if cell == nil {
+					t.Fatalf("Failed to get cell at %v", placement.Coordinate)
 				}
 				if cell.Tile == nil {
 					t.Fatalf("Cell at %v has no tile after placement", placement.Coordinate)
@@ -431,9 +450,215 @@ func TestBoard_SetTile(t *testing.T) {
 				if !reflect.DeepEqual(*cell.Tile, placement.Tile) {
 					t.Errorf("Cell at %v has tile %v; want %v", placement.Coordinate, cell.Tile, placement.Tile)
 				}
-				if !cell.IsLocked {
-					t.Errorf("Cell at %v is locked after placement; want unlocked", placement.Coordinate)
+				if cell.IsEmpty() {
+					t.Errorf("Cell at %v is empty after placement; want not empty", placement.Coordinate)
 				}
+			}
+		})
+	}
+}
+
+func TestBoard_HasAdjacentTile(t *testing.T) {
+	board, err := FromString(testBoard)
+	if err != nil {
+		t.Fatalf("Failed to create board from string: %v", err)
+	}
+
+	board.cells[2][2].Tile = &Tile{Letter: 'A', Score: 1} // Place a tile at (2,2)
+
+	tests := []struct {
+		Name       string
+		Coordinate Coordinate
+		Expected   bool
+	}{
+		{
+			Name:       "Adjacent tile above",
+			Coordinate: Coordinate{Row: 3, Column: 2},
+			Expected:   true,
+		},
+		{
+			Name:       "Adjacent tile below",
+			Coordinate: Coordinate{Row: 1, Column: 2},
+			Expected:   true,
+		},
+		{
+			Name:       "Adjacent tile left",
+			Coordinate: Coordinate{Row: 2, Column: 3},
+			Expected:   true,
+		},
+		{
+			Name:       "Adjacent tile right",
+			Coordinate: Coordinate{Row: 2, Column: 1},
+			Expected:   true,
+		},
+		{
+			Name:       "No adjacent tile (out of bounds)",
+			Coordinate: Coordinate{Row: 0, Column: 0},
+			Expected:   false,
+		},
+		{
+			Name:       "No adjacent tiles top left",
+			Coordinate: Coordinate{Row: 1, Column: 1},
+			Expected:   false,
+		},
+		{
+			Name:       "No adjacent tiles top right",
+			Coordinate: Coordinate{Row: 1, Column: 3},
+			Expected:   false,
+		},
+		{
+			Name:       "No adjacent tiles bottom left",
+			Coordinate: Coordinate{Row: 3, Column: 1},
+			Expected:   false,
+		},
+		{
+			Name:       "No adjacent tiles bottom right",
+			Coordinate: Coordinate{Row: 3, Column: 3},
+			Expected:   false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			result := board.HasAdjacentTile(tt.Coordinate)
+			if result != tt.Expected {
+				t.Errorf("HasAdjacentTile(%v) = %v; want %v", tt.Coordinate, result, tt.Expected)
+			}
+		})
+	}
+}
+
+func TestBoard_GetColumn(t *testing.T) {
+	board, err := FromString(testBoard)
+	if err != nil {
+		t.Fatalf("Failed to create board from string: %v", err)
+	}
+
+	tests := []struct {
+		Name           string
+		ColumnIndex    int
+		ExpectedColumn []*Cell
+		ExpectError    bool
+	}{
+		{
+			Name:        "Valid column index 0",
+			ColumnIndex: 0,
+			ExpectedColumn: []*Cell{
+				NewCell(0, 0, &tripleWordEffect),
+				NewCell(1, 0, nil),
+				nil,
+				NewCell(3, 0, nil),
+				NewCell(4, 0, &tripleWordEffect),
+			},
+			ExpectError: false,
+		},
+		{
+			Name:        "Valid column index 2",
+			ColumnIndex: 2,
+			ExpectedColumn: []*Cell{
+				NewCell(0, 2, &doubleWordEffect),
+				NewCell(1, 2, nil),
+				NewCell(2, 2, &startEffect),
+				NewCell(3, 2, nil),
+				NewCell(4, 2, &doubleWordEffect),
+			},
+			ExpectError: false,
+		},
+		{
+			Name:           "Invalid column index -1",
+			ColumnIndex:    -1,
+			ExpectedColumn: nil,
+			ExpectError:    true,
+		},
+		{
+			Name:           "Invalid column index 5",
+			ColumnIndex:    5,
+			ExpectedColumn: nil,
+			ExpectError:    true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			column, err := board.GetColumn(tt.ColumnIndex)
+			if (err != nil) != tt.ExpectError {
+				t.Errorf("GetColumn(%d) error = %v, expect error %v", tt.ColumnIndex, err, tt.ExpectError)
+				return
+			}
+			if (column == nil) != (tt.ExpectedColumn == nil) {
+				t.Errorf("GetColumn(%d) column = %v, expect column %v", tt.ColumnIndex, column, tt.ExpectedColumn)
+				return
+			}
+			if !reflect.DeepEqual(column, tt.ExpectedColumn) {
+				t.Errorf("GetColumn(%d) = %v; want %v", tt.ColumnIndex, column, tt.ExpectedColumn)
+			}
+		})
+	}
+}
+
+func TestBoard_GetRow(t *testing.T) {
+	board, err := FromString(testBoard)
+	if err != nil {
+		t.Fatalf("Failed to create board from string: %v", err)
+	}
+
+	tests := []struct {
+		Name        string
+		RowIndex    int
+		ExpectedRow []*Cell
+		ExpectError bool
+	}{
+		{
+			Name:     "Valid row index 0",
+			RowIndex: 0,
+			ExpectedRow: []*Cell{
+				NewCell(0, 0, &tripleWordEffect),
+				NewCell(0, 1, nil),
+				NewCell(0, 2, &doubleWordEffect),
+				NewCell(0, 3, nil),
+				NewCell(0, 4, &tripleWordEffect),
+			},
+			ExpectError: false,
+		},
+		{
+			Name:     "Valid row index 2",
+			RowIndex: 2,
+			ExpectedRow: []*Cell{
+				nil,
+				NewCell(2, 1, nil),
+				NewCell(2, 2, &startEffect),
+				NewCell(2, 3, nil),
+				nil,
+			},
+			ExpectError: false,
+		},
+		{
+			Name:        "Invalid row index -1",
+			RowIndex:    -1,
+			ExpectedRow: nil,
+			ExpectError: true,
+		},
+		{
+			Name:        "Invalid row index 5",
+			RowIndex:    5,
+			ExpectedRow: nil,
+			ExpectError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			row, err := board.GetRow(tt.RowIndex)
+			if (err != nil) != tt.ExpectError {
+				t.Errorf("GetRow(%d) error = %v, expect error %v", tt.RowIndex, err, tt.ExpectError)
+				return
+			}
+			if (row == nil) != (tt.ExpectedRow == nil) {
+				t.Errorf("GetRow(%d) row = %v, expect row %v", tt.RowIndex, row, tt.ExpectedRow)
+				return
+			}
+			if !reflect.DeepEqual(row, tt.ExpectedRow) {
+				t.Errorf("GetRow(%d) = %v; want %v", tt.RowIndex, row, tt.ExpectedRow)
 			}
 		})
 	}

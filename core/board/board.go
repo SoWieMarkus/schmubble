@@ -95,25 +95,35 @@ func (board *Board) Height() int {
 }
 
 // Get the cell at the specified row and column
-func (board *Board) GetCell(coordinate Coordinate) (*Cell, error) {
+func (board *Board) GetCell(coordinate Coordinate) *Cell {
 	if coordinate.Row < 0 || coordinate.Row >= board.Height() || coordinate.Column < 0 || coordinate.Column >= board.Width() {
-		return nil, fmt.Errorf("cell position (%d, %d) is out of bounds for board of size %dx%d", coordinate.Row, coordinate.Column, board.height, board.width)
+		return nil
 	}
-	return board.cells[coordinate.Row][coordinate.Column], nil
+	return board.cells[coordinate.Row][coordinate.Column]
 }
 
-// Set a tile at the specified coordinate, marking the cell as locked.
-// Existing locked tiles cannot be overwritten.
-// If a tile is set, but the cell is not locked, it will overwrite the existing tile.
+// Set a tile at the specified coordinate.
+// Existing tiles cannot be overwritten.
 func (board *Board) SetTile(placements ...TilePlacement) error {
+	// Early return if invalid input is provided to avoid partial updates
 	for _, placement := range placements {
 		coordinate := placement.Coordinate
-		cell, err := board.GetCell(coordinate)
-		if err != nil || cell == nil || cell.IsLocked {
-			return fmt.Errorf("cannot set tile at (%d, %d): %v", coordinate.Row, coordinate.Column, err)
+		cell := board.GetCell(coordinate)
+		if cell == nil {
+			return fmt.Errorf("cannot set tile at (%d, %d): cell is nil", coordinate.Row, coordinate.Column)
+		}
+		if !cell.IsEmpty() {
+			return fmt.Errorf("cannot set tile at (%d, %d): cell is not empty", coordinate.Row, coordinate.Column)
+		}
+	}
+
+	for _, placement := range placements {
+		coordinate := placement.Coordinate
+		cell := board.GetCell(coordinate)
+		if cell == nil || !cell.IsEmpty() {
+			panic("this should never happen due to the earlier validation")
 		}
 		cell.Tile = &placement.Tile
-		cell.IsLocked = true
 	}
 	return nil
 }
@@ -121,6 +131,40 @@ func (board *Board) SetTile(placements ...TilePlacement) error {
 // Check if there is an adjacent tile in the given direction from the coordinate
 func (board *Board) HasAdjacentTileInDirection(coordinate Coordinate, direction Direction) bool {
 	adjacentCoordinate := coordinate.Move(direction)
-	adjacentCell, err := board.GetCell(adjacentCoordinate)
-	return err == nil && adjacentCell != nil && !adjacentCell.IsEmpty()
+	adjacentCell := board.GetCell(adjacentCoordinate)
+	return adjacentCell != nil && !adjacentCell.IsEmpty()
+}
+
+// Check if there is any adjacent tile (up, down, left, right) from the coordinate
+func (board *Board) HasAdjacentTile(coordinate Coordinate) bool {
+	return board.HasAdjacentTileInDirection(coordinate, Up()) ||
+		board.HasAdjacentTileInDirection(coordinate, Down()) ||
+		board.HasAdjacentTileInDirection(coordinate, Left()) ||
+		board.HasAdjacentTileInDirection(coordinate, Right())
+}
+
+// Get all sorted cells in the specified column
+func (board *Board) GetColumn(columnIndex int) ([]*Cell, error) {
+	if columnIndex < 0 || columnIndex >= board.Width() {
+		return nil, fmt.Errorf("invalid column index: %d", columnIndex)
+	}
+	column := make([]*Cell, board.Height())
+	for rowIndex := 0; rowIndex < board.Height(); rowIndex++ {
+		cell := board.GetCell(Coordinate{Row: rowIndex, Column: columnIndex})
+		column[rowIndex] = cell
+	}
+	return column, nil
+}
+
+// Get all sorted cells in the specified row
+func (board *Board) GetRow(rowIndex int) ([]*Cell, error) {
+	if rowIndex < 0 || rowIndex >= board.Height() {
+		return nil, fmt.Errorf("invalid row index: %d", rowIndex)
+	}
+	row := make([]*Cell, board.Width())
+	for colIndex := 0; colIndex < board.Width(); colIndex++ {
+		cell := board.GetCell(Coordinate{Row: rowIndex, Column: colIndex})
+		row[colIndex] = cell
+	}
+	return row, nil
 }

@@ -119,8 +119,8 @@ func (w Word) GetScore() int {
 		characterMultiplier := 1
 		wordMultiplier := 1
 
-		// Ignore effects on locked cells (because effect was used already)
-		if cell.Effect != nil && !cell.IsLocked {
+		// Ignore effects on cells with tiles (because effect was used already)
+		if cell.Effect != nil && cell.IsEmpty() {
 			characterMultiplier = cell.Effect.CharacterMultiplier
 			wordMultiplier = cell.Effect.WordMultiplier
 		}

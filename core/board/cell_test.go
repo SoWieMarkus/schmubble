@@ -87,11 +87,6 @@ func TestCell_DeepCopy(t *testing.T) {
 			Cell:     Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil},
 			expected: Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil},
 		},
-		{
-			Name:     "Cell with locked status",
-			Cell:     Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil, IsLocked: true},
-			expected: Cell{Coordinate: Coordinate{Row: 3, Column: 3}, Tile: nil, Effect: nil, IsLocked: true},
-		},
 	}
 
 	for _, tt := range tests {

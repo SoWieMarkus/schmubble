@@ -8,8 +8,8 @@ import (
 )
 
 type Processor struct {
-	Board board.Board
-	Trie  dictionary.Trie
+	Board    board.Board
+	Language dictionary.Language
 }
 
 type Result struct {
@@ -31,38 +31,50 @@ func (result Result) Score() int {
 }
 
 // Process a move and return the result
-func (processor Processor) Process(tiles []board.TilePlacement) (Result, error) {
-	result := Result{
-		Valid:          false,
-		TilePlacements: nil,
-		AdjacentWords:  []board.Word{},
-		Word:           nil,
+func (processor Processor) Process(tiles []board.TilePlacement) (*Result, error) {
+	validator := NewValidator(&processor.Board)
+
+	if err := validator.ValidateCellsExistAndAreEmpty(tiles); err != nil {
+		return nil, fmt.Errorf("one or more placements are on invalid or already taken positions: %w", err)
 	}
 
-	// TODO Validates:
-	// - tiles are placed in a row or column
-	// - amount of tiles is within the allowed range
-	// - no duplicate placements
+	if err := validator.ValidateNoDuplicates(tiles); err != nil {
+		return nil, fmt.Errorf("duplicate placements found: %w", err)
+	}
 
-	// TODO check that it touches existing tiles (if not the first move)
-	// TODO check that if blocked cells are used
-	// TODO check direction if only one tile is placed
-	// TODO get adjacent words
-	// TODO get word
+	axis, err := validator.ValidateAxis(tiles)
+	if err != nil {
+		return nil, fmt.Errorf("invalid axis: %w", err)
+	}
 
-	// Check if all words are valid
-	for _, w := range result.AdjacentWords {
-		if !processor.Trie.HasWord(w.String()) {
-			return result, fmt.Errorf("invalid word formed: %s", w.String())
+	extractor := NewExtractor(&processor.Board)
+
+	mainWord, err := extractor.ExtractMainWord(tiles, *axis)
+	if err != nil {
+		return nil, fmt.Errorf("failed to extract main word: %w", err)
+	}
+	if processor.Language.HasWord(mainWord.String()) {
+		return nil, fmt.Errorf("invalid main word formed: %s", mainWord.String())
+	}
+
+	adjacentWords, err := extractor.ExtractAdjacentWords(tiles)
+	if err != nil {
+		return nil, fmt.Errorf("failed to extract adjacent words: %w", err)
+	}
+
+	for _, w := range adjacentWords {
+		if !processor.Language.HasWord(w.String()) {
+			return nil, fmt.Errorf("invalid word formed: %s", w.String())
 		}
 	}
 
-	// Check main word
-	if !processor.Trie.HasWord(result.Word.String()) {
-		return result, fmt.Errorf("invalid main word formed: %s", result.Word.String())
+	result := &Result{
+		Valid:          true,
+		TilePlacements: tiles,
+		AdjacentWords:  adjacentWords,
+		Word:           mainWord,
 	}
 
-	result.Valid = true
 	return result, nil
 }
 

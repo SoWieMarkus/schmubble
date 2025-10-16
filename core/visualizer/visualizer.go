@@ -12,9 +12,12 @@ const (
 )
 
 type VisualizerOptions struct {
+	// Whether to show cell effects (like double letter score) on the board, if the cell is empty
 	ShowEffects bool
-	ColorTheme  ColorTheme
-	BorderCell  rune
+	// Color theme to use for rendering
+	ColorTheme ColorTheme
+	// Character to use for border cells
+	BorderCell rune
 }
 
 type BoardRenderer interface {
@@ -27,6 +30,7 @@ type ConsoleRenderer struct {
 	options        VisualizerOptions
 }
 
+// Create a new console renderer with the given board, placements, and options
 func NewConsoleRenderer(board *board.Board, placements []board.TilePlacement, options VisualizerOptions) *ConsoleRenderer {
 	return &ConsoleRenderer{
 		board:          board,
@@ -35,46 +39,45 @@ func NewConsoleRenderer(board *board.Board, placements []board.TilePlacement, op
 	}
 }
 
-type DisplayCell struct {
-	DisplayChar     rune
-	BackgroundColor string
-	LetterColor     string
+// Internal struct to represent how a cell should be displayed
+type displayCell struct {
+	displayChar     rune
+	backgroundColor string
+	letterColor     string
 }
 
-func (r *ConsoleRenderer) buildDisplayMatrix() ([][]DisplayCell, error) {
-	display := make([][]DisplayCell, r.board.Height())
+// Build the matrix that represents how each cell of the board should be displayed
+func (r *ConsoleRenderer) buildDisplayMatrix() ([][]displayCell, error) {
+	display := make([][]displayCell, r.board.Height())
 	for i := range display {
-		display[i] = make([]DisplayCell, r.board.Width())
+		display[i] = make([]displayCell, r.board.Width())
 	}
 
 	for row := 0; row < r.board.Height(); row++ {
 		for col := 0; col < r.board.Width(); col++ {
 			coordinate := board.Coordinate{Row: row, Column: col}
-			cell, err := r.board.GetCell(coordinate)
-			if err != nil {
-				return nil, err
-			}
+			cell := r.board.GetCell(coordinate)
 
 			// Cell is border
 			if cell == nil {
-				display[row][col] = DisplayCell{
-					DisplayChar:     r.options.BorderCell,
-					BackgroundColor: r.options.ColorTheme.BorderBackgroundColor,
-					LetterColor:     "",
+				display[row][col] = displayCell{
+					displayChar:     r.options.BorderCell,
+					backgroundColor: r.options.ColorTheme.BorderBackgroundColor,
+					letterColor:     "",
 				}
 				continue
 			}
 
 			// Cell has tile
 			if !cell.IsEmpty() {
-				displayCell := DisplayCell{
-					DisplayChar:     cell.Tile.Letter,
-					LetterColor:     r.options.ColorTheme.ExistingTileLetter,
-					BackgroundColor: r.options.ColorTheme.ExistingTileBackground,
+				displayCell := displayCell{
+					displayChar:     cell.Tile.Letter,
+					letterColor:     r.options.ColorTheme.ExistingTileLetter,
+					backgroundColor: r.options.ColorTheme.ExistingTileBackground,
 				}
 
 				if cell.Tile.IsJoker {
-					displayCell.LetterColor = r.options.ColorTheme.JokerTileColor
+					displayCell.letterColor = r.options.ColorTheme.JokerTileColor
 				}
 				display[row][col] = displayCell
 				continue
@@ -82,18 +85,18 @@ func (r *ConsoleRenderer) buildDisplayMatrix() ([][]DisplayCell, error) {
 
 			if !r.options.ShowEffects {
 				// Empty cell without effect
-				display[row][col] = DisplayCell{
-					DisplayChar:     ' ',
-					BackgroundColor: "",
-					LetterColor:     "",
+				display[row][col] = displayCell{
+					displayChar:     ' ',
+					backgroundColor: "",
+					letterColor:     "",
 				}
 				continue
 			}
 			// Empty cell with effect
-			display[row][col] = DisplayCell{
-				DisplayChar:     r.getEffectCode(cell.Effect),
-				BackgroundColor: r.getEffectColor(cell.Effect),
-				LetterColor:     "",
+			display[row][col] = displayCell{
+				displayChar:     r.getEffectCode(cell.Effect),
+				backgroundColor: r.getEffectColor(cell.Effect),
+				letterColor:     "",
 			}
 		}
 	}
@@ -103,22 +106,20 @@ func (r *ConsoleRenderer) buildDisplayMatrix() ([][]DisplayCell, error) {
 	}
 
 	for _, placement := range r.tilePlacements {
-		cell, err := r.board.GetCell(placement.Coordinate)
-		if err != nil {
-			return nil, err
-		}
+		cell := r.board.GetCell(placement.Coordinate)
 		if cell == nil {
 			return nil, fmt.Errorf("placement coordinate (%d, %d) is a border cell", placement.Coordinate.Row, placement.Coordinate.Column)
 		}
-		display[placement.Coordinate.Row][placement.Coordinate.Column] = DisplayCell{
-			DisplayChar:     placement.Tile.Letter,
-			LetterColor:     r.options.ColorTheme.NewTileLetter,
-			BackgroundColor: r.options.ColorTheme.NewTileBackground,
+		display[placement.Coordinate.Row][placement.Coordinate.Column] = displayCell{
+			displayChar:     placement.Tile.Letter,
+			letterColor:     r.options.ColorTheme.NewTileLetter,
+			backgroundColor: r.options.ColorTheme.NewTileBackground,
 		}
 	}
 	return display, nil
 }
 
+// Helper to map effect to color code
 func (r *ConsoleRenderer) getEffectColor(effect *board.Effect) string {
 	if effect == nil {
 		return ""
@@ -142,6 +143,7 @@ func (r *ConsoleRenderer) getEffectColor(effect *board.Effect) string {
 	}
 }
 
+// Helper to map effect to display character
 func (r *ConsoleRenderer) getEffectCode(effect *board.Effect) rune {
 	if effect == nil {
 		return board.EffectCodeEmpty
@@ -163,6 +165,7 @@ func (r *ConsoleRenderer) getEffectCode(effect *board.Effect) rune {
 	}
 }
 
+// Render information about the move (tile placements)
 func (cr *ConsoleRenderer) renderMoveInfo() string {
 	var result strings.Builder
 	result.WriteString(fmt.Sprintf("\nMove: %d tiles placed\n", len(cr.tilePlacements)))
@@ -173,6 +176,7 @@ func (cr *ConsoleRenderer) renderMoveInfo() string {
 	return result.String()
 }
 
+// Render the board and placements to a string suitable for console output
 func (cr *ConsoleRenderer) Render() (string, error) {
 	displayMatrix, err := cr.buildDisplayMatrix()
 	if err != nil {
@@ -187,7 +191,7 @@ func (cr *ConsoleRenderer) Render() (string, error) {
 	for row := 0; row < cr.board.Height(); row++ {
 		for col := 0; col < cr.board.Width(); col++ {
 			cell := &displayMatrix[row][col]
-			result.WriteString(cell.BackgroundColor + cell.LetterColor + string(cell.DisplayChar) + RESET)
+			result.WriteString(cell.backgroundColor + cell.letterColor + string(cell.displayChar) + RESET)
 		}
 		result.WriteString("\n")
 	}

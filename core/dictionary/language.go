@@ -28,6 +28,14 @@ type Language struct {
 	trie *Trie
 }
 
+func (l *Language) HasWord(word string) bool {
+	return l.trie.HasWord(word)
+}
+
+func (l *Language) HasPrefix(word string) bool {
+	return l.trie.HasPrefix(word)
+}
+
 // Generate a bag of tiles based on the language's letter distribution and joker count
 func (l *Language) GetBag() []board.Tile {
 	bag := []board.Tile{}

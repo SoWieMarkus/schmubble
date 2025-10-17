@@ -10,7 +10,9 @@ func createMockLanguage() Language {
 	words := []string{"AB", "ABC", "ABC", "ABCDE"}
 	trie := NewTrie()
 	for _, word := range words {
-		trie.Insert(word)
+		if err := trie.Insert(word); err != nil {
+			panic(err)
+		}
 	}
 
 	return Language{

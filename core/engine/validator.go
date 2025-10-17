@@ -61,12 +61,10 @@ func (v *Validator) ValidateAxis(placements []board.TilePlacement) (*board.Axis,
 	}
 
 	if sameRow {
-		axis := board.Horizontal()
-		return &axis, nil
+		return &horizontal, nil
 	}
 
-	axis := board.Vertical()
-	return &axis, nil
+	return &vertical, nil
 }
 
 // Validates that there are no duplicate placements

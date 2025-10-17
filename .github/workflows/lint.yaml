@@ -39,18 +39,11 @@ jobs:
               - 'tools/dictionary/**'
             website:
               - 'website/**'
-      - name: Debug outputs
-        run: |
-          echo "server: ${{ steps.filter.outputs.server }}"
-          echo "core: ${{ steps.filter.outputs.core }}"
-          echo "solver: ${{ steps.filter.outputs.solver }}"
-          echo "dictionary: ${{ steps.filter.outputs.dictionary }}"
-          echo "website: ${{ steps.filter.outputs.website }}"
 
   lint-server:
     name: Lint server module
     needs: detect-changes
-    if: needs.detect-changes.outputs.server == true
+    if: needs.detect-changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -69,7 +62,7 @@ jobs:
   lint-core:
     name: Lint core module
     needs: detect-changes
-    if: needs.detect-changes.outputs.core == true
+    if: needs.detect-changes.outputs.core == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -88,7 +81,7 @@ jobs:
   lint-solver:
     name: Lint solver module
     needs: detect-changes
-    if: needs.detect-changes.outputs.solver == true
+    if: needs.detect-changes.outputs.solver == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -107,7 +100,7 @@ jobs:
   lint-dictionary:
     name: Lint dictionary tools
     needs: detect-changes
-    if: needs.detect-changes.outputs.dictionary == true
+    if: needs.detect-changes.outputs.dictionary == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -126,7 +119,7 @@ jobs:
   lint-website:
     name: Lint website
     needs: detect-changes
-    if: needs.detect-changes.outputs.website == true
+    if: needs.detect-changes.outputs.website == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:

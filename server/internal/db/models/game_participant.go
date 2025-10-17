@@ -4,11 +4,11 @@ import "github.com/SoWieMarkus/schmubble/server/internal/db"
 
 type GameParticipant struct {
 	// The ID of the game
-	GameID int64 `db:"game_id"`
+	GameID int64 `db:"game_id,primarykey"`
 	// The ID of the participant (user or bot)
-	ParticipantID int64 `db:"participant_id"`
+	ParticipantID int64 `db:"participant_id,primarykey"`
 	// Indicates if the participant is a bot
-	IsBot bool `db:"is_bot"`
+	IsBot bool `db:"is_bot,primarykey"`
 	// The score of the participant in the game
 	Score int `db:"score"`
 	// Indicates if the participant accepted the game invitation

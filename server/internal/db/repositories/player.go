@@ -6,32 +6,21 @@ import (
 )
 
 type PlayerRepository interface {
+	Repository[models.Player]
 	FindByUserId(userID int64) (*models.Player, error)
-	Create(userID int64, displayName string) (*models.Player, error)
 }
 
 type PostgresPlayerRepository struct {
-	DB *db.Database
+	*PostgresRepository[models.Player]
 }
 
 func NewPostgresPlayerRepository(db *db.Database) *PostgresPlayerRepository {
-	return &PostgresPlayerRepository{DB: db}
+	return &PostgresPlayerRepository{
+		PostgresRepository: NewPostgresRepository[models.Player](db),
+	}
 }
 
-func (r *PostgresPlayerRepository) Create(userID int64, displayName string) (*models.Player, error) {
-	player := &models.Player{
-		UserID:      userID,
-		DisplayName: displayName,
-		AvatarID:    nil,
-		Elo:         100,
-		Online:      false,
-	}
-	if err := r.DB.Insert(player); err != nil {
-		return nil, err
-	}
-	return player, nil
-}
-
+// Retrieve a player by their associated user ID
 func (r *PostgresPlayerRepository) FindByUserId(userID int64) (*models.Player, error) {
 	var player models.Player
 	tableName := models.Player{}.TableName()

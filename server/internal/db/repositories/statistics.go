@@ -6,23 +6,15 @@ import (
 )
 
 type StatisticsRepository interface {
-	Create(userID int64) (*models.Statistics, error)
+	Repository[models.Statistics]
 }
 
 type PostgresStatisticsRepository struct {
-	DB *db.Database
+	*PostgresRepository[models.Statistics]
 }
 
 func NewPostgresStatisticsRepository(db *db.Database) *PostgresStatisticsRepository {
-	return &PostgresStatisticsRepository{DB: db}
-}
-
-func (r *PostgresStatisticsRepository) Create(userID int64) (*models.Statistics, error) {
-	stats := &models.Statistics{
-		UserID: userID,
+	return &PostgresStatisticsRepository{
+		PostgresRepository: NewPostgresRepository[models.Statistics](db),
 	}
-	if err := r.DB.Insert(stats); err != nil {
-		return nil, err
-	}
-	return stats, nil
 }

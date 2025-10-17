@@ -1,6 +1,8 @@
 package services
 
 import (
+	"time"
+
 	"github.com/SoWieMarkus/schmubble/server/internal/db/models"
 	"github.com/SoWieMarkus/schmubble/server/internal/db/repositories"
 	"golang.org/x/crypto/bcrypt"
@@ -28,19 +30,34 @@ func (s *UserService) CreateUser(username string, email string, password string)
 	}
 
 	// Create the user with role "user"
-	user, err := s.userRepository.Create(username, email, string(bytes), models.UserRoleUser)
-	if err != nil {
+	user := &models.User{
+		Username:  username,
+		Email:     email,
+		Password:  string(bytes),
+		UserRole:  models.UserRoleUser,
+		CreatedAt: time.Now(),
+	}
+
+	if err := s.userRepository.Create(user); err != nil {
 		return err
 	}
 
-	// Create associated player and statistics records
-	_, err = s.playerRepository.Create(user.ID, username)
-	if err != nil {
+	// Create an associated player record
+	player := &models.Player{
+		UserID:      user.ID,
+		DisplayName: username,
+		Elo:         500,
+		Online:      false,
+	}
+	if err := s.playerRepository.Create(player); err != nil {
 		return err
 	}
 
-	_, err = s.statisticsRepository.Create(user.ID)
-	if err != nil {
+	// Create associated statistics record
+	statistics := &models.Statistics{
+		UserID: user.ID,
+	}
+	if err := s.statisticsRepository.Create(statistics); err != nil {
 		return err
 	}
 

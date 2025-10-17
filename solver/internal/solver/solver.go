@@ -51,3 +51,20 @@ func (solver *Solver) Solve(Rack []board.Tile) ([]SolveResult, error) {
 		},
 	}, nil
 }
+
+func (s *Solver) FindAnchorCells() []board.Coordinate {
+	anchors := []board.Coordinate{}
+	for row := 0; row < s.Board.Height(); row++ {
+		for col := 0; col < s.Board.Width(); col++ {
+			coordinate := board.Coordinate{Row: row, Column: col}
+			cell := s.Board.GetCell(coordinate)
+			if cell == nil || !cell.IsEmpty() {
+				continue
+			}
+			if s.Board.HasAdjacentTile(coordinate) {
+				anchors = append(anchors, coordinate)
+			}
+		}
+	}
+	return anchors
+}

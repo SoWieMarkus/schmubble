@@ -3,6 +3,7 @@ package models
 import (
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 )
 
@@ -27,15 +28,13 @@ type Game struct {
 	// Timestamp when the game was created
 	CreatedAt time.Time `db:"created_at"`
 	// Language of the game (e.g., "en", "de")
-	Language string `db:"language"`
-	// Board used in the game
-	Board string `db:"board"`
+	Language dictionary.LanguageCode `db:"language"`
+	// Board used in the game. Nil if default board is used
+	Board *string `db:"board"`
 	// Current turn number
 	Turn int `db:"turn"`
-	// ID of the participant whose turn it is
-	CurrentParticipantID int64 `db:"current_participant_id"`
-	// Time when the last move was made
-	LastMoveAt time.Time `db:"last_move_at"`
+	// Index of the current participant
+	CurrentParticipant int64 `db:"current_participant"`
 	// Remaining tiles in the bag
 	TileBag []byte `db:"tile_bag"`
 }

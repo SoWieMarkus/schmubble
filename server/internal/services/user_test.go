@@ -1,6 +1,7 @@
 package services
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
@@ -68,5 +69,63 @@ func TestUserService_CreateUser(t *testing.T) {
 	err := userService.CreateUser(username, email, password)
 	if err != nil {
 		t.Errorf("Failed to create user: %v", err)
+	}
+
+	user := models.User{}
+	userTableName := models.User{}.TableName()
+	if err := dbEnv.DbMap.SelectOne(&user, "SELECT * FROM "+userTableName+" WHERE username=$1", username); err != nil {
+		t.Errorf("Failed to retrieve user: %v", err)
+		return
+	}
+	if user.Username != username {
+		t.Errorf("Expected username %s, got %s", username, user.Username)
+	}
+	if user.Email != email {
+		t.Errorf("Expected email %s, got %s", email, user.Email)
+	}
+
+	// Check that password was hashed
+	if user.Password == password {
+		t.Errorf("Expected password to be hashed, but it matches the plain text")
+	}
+	if user.CreatedAt.IsZero() {
+		t.Errorf("Expected CreatedAt to be set, but it is zero")
+	}
+
+	if user.UserRole != models.UserRoleUser {
+		t.Errorf("Expected UserRole to be 'user', got %s", user.UserRole)
+	}
+
+	player := models.Player{}
+	playerTableName := models.Player{}.TableName()
+	if err := dbEnv.DbMap.SelectOne(&player, "SELECT * FROM "+playerTableName+" WHERE user_id=$1", user.ID); err != nil {
+		t.Errorf("Failed to retrieve player: %v", err)
+		return
+	}
+
+	expectedPlayer := models.Player{
+		UserID:      1,
+		DisplayName: username,
+		Elo:         500,
+		Online:      false,
+	}
+
+	if !reflect.DeepEqual(expectedPlayer, player) {
+		t.Errorf("Expected player %+v, but got %+v", expectedPlayer, player)
+	}
+
+	expectedStatistics := models.Statistics{
+		UserID: 1,
+	}
+
+	statistics := models.Statistics{}
+	statisticsTableName := models.Statistics{}.TableName()
+	if err := dbEnv.DbMap.SelectOne(&statistics, "SELECT * FROM "+statisticsTableName+" WHERE user_id=$1", user.ID); err != nil {
+		t.Errorf("Failed to retrieve statistics: %v", err)
+		return
+	}
+
+	if !reflect.DeepEqual(expectedStatistics, statistics) {
+		t.Errorf("Expected statistics %+v, but got %+v", expectedStatistics, &statistics)
 	}
 }

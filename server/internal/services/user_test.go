@@ -73,7 +73,7 @@ func TestUserService_CreateUser(t *testing.T) {
 
 	user := models.User{}
 	userTableName := models.User{}.TableName()
-	if err := dbEnv.DbMap.SelectOne(&user, "SELECT * FROM "+userTableName+" WHERE username=$1", username); err != nil {
+	if err := dbEnv.SelectOne(&user, "SELECT * FROM "+userTableName+" WHERE username=$1", username); err != nil {
 		t.Errorf("Failed to retrieve user: %v", err)
 		return
 	}
@@ -98,7 +98,7 @@ func TestUserService_CreateUser(t *testing.T) {
 
 	player := models.Player{}
 	playerTableName := models.Player{}.TableName()
-	if err := dbEnv.DbMap.SelectOne(&player, "SELECT * FROM "+playerTableName+" WHERE user_id=$1", user.ID); err != nil {
+	if err := dbEnv.SelectOne(&player, "SELECT * FROM "+playerTableName+" WHERE user_id=$1", user.ID); err != nil {
 		t.Errorf("Failed to retrieve player: %v", err)
 		return
 	}
@@ -120,7 +120,7 @@ func TestUserService_CreateUser(t *testing.T) {
 
 	statistics := models.Statistics{}
 	statisticsTableName := models.Statistics{}.TableName()
-	if err := dbEnv.DbMap.SelectOne(&statistics, "SELECT * FROM "+statisticsTableName+" WHERE user_id=$1", user.ID); err != nil {
+	if err := dbEnv.SelectOne(&statistics, "SELECT * FROM "+statisticsTableName+" WHERE user_id=$1", user.ID); err != nil {
 		t.Errorf("Failed to retrieve statistics: %v", err)
 		return
 	}

@@ -1,15 +1,35 @@
-name: Server Module Tests
+name: Tests
 
 on:
   push:
-    branches:
-      - 'main'
+    branches: ['main']
   pull_request:
-    branches:
-      - '*'
+    branches: ['*']
 
 jobs:
-  test:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      core: ${{ steps.filter.outputs.core }}
+      solver: ${{ steps.filter.outputs.solver }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v2
+        id: filter
+        with:
+          filters: |
+            server:
+              - 'server/**'
+            core:
+              - 'core/**'
+            solver:
+              - 'solver/**'
+
+  test-server:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -18,15 +38,39 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: 'server/go.mod'
-      - name: Run tests in server module
+      - name: Run server tests
         run: |
           cd server
           go test -v ./...
-      - name: Run tests in core module
+
+  test-core:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: 'core/go.mod'
+      - name: Run core tests
         run: |
           cd core
           go test -v ./...
-      - name: Run tests in solver module
+
+  test-solver:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.solver == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: 'solver/go.mod'
+      - name: Run solver tests
         run: |
           cd solver
           go test -v ./...

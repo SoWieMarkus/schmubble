@@ -1,16 +1,42 @@
-name: Check Server Module
+name: Lint
 
 on:
   push:
-    branches:
-      - main
+    branches: ['main']
   pull_request:
-    branches:
-      - '*'
+    branches: ['*']
 
 jobs:
-  lint-go:
-    name: Lint go modules
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      core: ${{ steps.filter.outputs.core }}
+      solver: ${{ steps.filter.outputs.solver }}
+      dictionary: ${{ steps.filter.outputs.dictionary }}
+      website: ${{ steps.filter.outputs.website }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v2
+        id: filter
+        with:
+          filters: |
+            server:
+              - 'server/**'
+            core:
+              - 'core/**'
+            solver:
+              - 'solver/**'
+            dictionary:
+              - 'tools/dictionary/**'
+            website:
+              - 'website/**'
+
+  lint-server:
+    name: Lint server module
+    needs: detect-changes
+    if: needs.detect-changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -20,22 +46,64 @@ jobs:
         with:
           check-latest: true
           go-version-file: 'server/go.mod'
-      - name: Run golangci-lint in server module
+      - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
           version: latest
           working-directory: ./server
-      - name: Run golangci-lint in core module
+
+  lint-core:
+    name: Lint core module
+    needs: detect-changes
+    if: needs.detect-changes.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          check-latest: true
+          go-version-file: 'core/go.mod'
+      - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
           version: latest
           working-directory: ./core
-      - name: Run golangci-lint in solver module
+
+  lint-solver:
+    name: Lint solver module
+    needs: detect-changes
+    if: needs.detect-changes.outputs.solver == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          check-latest: true
+          go-version-file: 'solver/go.mod'
+      - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
           version: latest
           working-directory: ./solver
-      - name: Run golangci-lint in tools/dictionary module
+
+  lint-dictionary:
+    name: Lint dictionary tools
+    needs: detect-changes
+    if: needs.detect-changes.outputs.dictionary == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          check-latest: true
+          go-version-file: 'tools/dictionary/go.mod'
+      - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
           version: latest
@@ -43,20 +111,18 @@ jobs:
 
   lint-website:
     name: Lint website
+    needs: detect-changes
+    if: needs.detect-changes.outputs.website == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./website
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
       - name: Install dependencies
         run: npm install
-
       - name: Build the project
         run: npm run build
-
       - name: Run Biome CI check
         run: npx @biomejs/biome ci

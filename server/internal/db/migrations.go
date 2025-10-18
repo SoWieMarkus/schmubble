@@ -60,21 +60,6 @@ func NewMigrater(db *Database) *Migrater {
 	}
 }
 
-// Create all the required tables if they do not exist
-func (m *Migrater) CreateTableIfNotExists(tables ...Table) error {
-	for _, table := range tables {
-		if m.DB.TableExists(table) {
-			slog.Info("Table already exists, skipping creation", "table", table.TableName())
-			continue
-		}
-		slog.Info("Creating table", "table", table.TableName())
-		if err := m.DB.CreateTable(m.DB.AddTable(table)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func (m *Migrater) Migrate() error {
 	// Ensure the migrations table exists
 	if !m.DB.TableExists(&Migration{}) {

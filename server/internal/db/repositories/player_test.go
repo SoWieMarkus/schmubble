@@ -16,9 +16,6 @@ func TestPostgresPlayerRepository_FindByUserId(t *testing.T) {
 	defer dbEnv.Close()
 
 	playerRepo := NewPostgresPlayerRepository(&db)
-	if err := db.CreateTable(db.AddTable(models.Player{})); err != nil {
-		t.Fatalf("failed to create existing table: %v", err)
-	}
 
 	// Insert a test player
 	testPlayer := &models.Player{UserID: 1, DisplayName: "Test Player"}

@@ -13,11 +13,8 @@ func TestPostgresBotRepository_FindById(t *testing.T) {
 	db := db.Database{DbMap: dbEnv.DbMap}
 	defer db.Close()
 	defer dbEnv.Close()
-	botRepository := NewPostgresBotRepository(&db)
 
-	if err := db.CreateTable(db.AddTable(models.Bot{})); err != nil {
-		t.Fatalf("failed to create Bot table: %v", err)
-	}
+	botRepository := NewPostgresBotRepository(&db)
 
 	// Insert test bots
 	bots := []any{

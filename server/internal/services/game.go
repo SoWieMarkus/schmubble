@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
+	"github.com/SoWieMarkus/schmubble/server/internal/db"
 	"github.com/SoWieMarkus/schmubble/server/internal/db/models"
 	"github.com/SoWieMarkus/schmubble/server/internal/db/repositories"
 )
@@ -12,6 +13,7 @@ import (
 const MaxGamesPerPlayer = 10
 
 type GameService struct {
+	db                        *db.Database
 	playerRepository          repositories.PlayerRepository
 	gameRepository            repositories.GameRepository
 	botRepository             repositories.BotRepository
@@ -87,6 +89,7 @@ func (s *GameService) NewGame(options NewGameOptions) error {
 	if err != nil {
 		return err
 	}
+
 	if !canCreate {
 		return fmt.Errorf("player %d has reached the maximum number of games", options.CreatorID)
 	}

@@ -14,9 +14,6 @@ func TestPostgresGameParticipantRepository_FindByGameID(t *testing.T) {
 	defer db.Close()
 	defer dbEnv.Close()
 	participantRepo := NewPostgresGameParticipantRepository(&db)
-	if err := db.CreateTable(db.AddTable(models.GameParticipant{})); err != nil {
-		t.Fatalf("failed to create existing table: %v", err)
-	}
 
 	// Insert test participants
 	participants := []any{

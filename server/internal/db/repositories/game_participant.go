@@ -7,6 +7,7 @@ import (
 
 type GameParticipantRepository interface {
 	Repository[models.GameParticipant]
+	FindByGameID(gameID int64) ([]models.GameParticipant, error)
 }
 
 type PostgresGameParticipantRepository struct {

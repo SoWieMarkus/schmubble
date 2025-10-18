@@ -9,11 +9,11 @@ import (
 	"github.com/SoWieMarkus/schmubble/server/testlib"
 )
 
-func createGameService(db db.Database) *GameService {
-	gameRepository := repositories.NewPostgresGameRepository(&db)
-	gameParticipantRepository := repositories.NewPostgresGameParticipantRepository(&db)
-	playerRepository := repositories.NewPostgresPlayerRepository(&db)
-	botRepository := repositories.NewPostgresBotRepository(&db)
+func createGameService(db *db.Database) *GameService {
+	gameRepository := repositories.NewPostgresGameRepository(db)
+	gameParticipantRepository := repositories.NewPostgresGameParticipantRepository(db)
+	playerRepository := repositories.NewPostgresPlayerRepository(db)
+	botRepository := repositories.NewPostgresBotRepository(db)
 	return NewGameService(playerRepository, gameRepository, gameParticipantRepository, botRepository)
 }
 
@@ -98,7 +98,7 @@ func TestGameService_validateParticipants(t *testing.T) {
 			defer db.Close()
 			defer dbEnv.Close()
 
-			gameService := createGameService(db)
+			gameService := createGameService(&db)
 
 			if err := db.CreateTable(
 				db.AddTable(models.Bot{}),

@@ -2,25 +2,13 @@ package main
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/config"
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
-	"github.com/SoWieMarkus/schmubble/server/internal/db/models"
+	"github.com/SoWieMarkus/schmubble/server/internal/db/repositories"
+	"github.com/SoWieMarkus/schmubble/server/internal/services"
 )
-
-// List of all tables that are required by the application.
-// Note: Removing a table from this list will NOT delete it from the database.
-// It will only prevent it from being created if it does not exist.
-var tables []db.Table = []db.Table{
-	&models.Ban{},
-	&models.Bot{},
-	&models.Friendship{},
-	&models.GameParticipant{},
-	&models.Game{},
-	&models.Player{},
-	&models.Statistics{},
-	&models.User{},
-}
 
 func main() {
 	config, err := config.LoadDatabaseConfig()
@@ -37,13 +25,23 @@ func main() {
 	// Initialize new migrater
 	migrater := db.NewMigrater(postgres)
 
-	// Create all necessary tables if they do not exist
-	if err := migrater.CreateTableIfNotExists(tables...); err != nil {
-		panic("Failed to create tables: " + err.Error())
-	}
-
 	// Run migrations
 	if err := migrater.Migrate(); err != nil {
 		panic("Failed to run migrations: " + err.Error())
 	}
+
+	userRepository := repositories.NewPostgresUserRepository(postgres)
+	playerRepository := repositories.NewPostgresPlayerRepository(postgres)
+	statisticsRepository := repositories.NewPostgresStatisticsRepository(postgres)
+	botRepository := repositories.NewPostgresBotRepository(postgres)
+	friendshipRepository := repositories.NewPostgresFriendshipRepository(postgres)
+	gameRepository := repositories.NewPostgresGameRepository(postgres)
+	gameParticipantRepository := repositories.NewPostgresGameParticipantRepository(postgres)
+
+	userService := services.NewUserService(userRepository, playerRepository, statisticsRepository)
+	friendshipService := services.NewFriendshipService(playerRepository, friendshipRepository)
+	gameService := services.NewGameService(playerRepository, gameRepository, gameParticipantRepository, botRepository)
+
+	slog.Info("initialized services", "user", userService, "friendship", friendshipService, "game", gameService)
+
 }

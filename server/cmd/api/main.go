@@ -49,12 +49,12 @@ func NewBodyValidator() *BodyValidator {
 		}
 
 		// Check for at least one special character
-		if hasSpecial, err := regexp.MatchString(`[@$!%*?&]`, password); !hasSpecial || err != nil {
+		if hasSpecial, err := regexp.MatchString(`[@$!%*?&#\.,]`, password); !hasSpecial || err != nil {
 			return false
 		}
 
 		// Check that password only contains allowed characters
-		if validChars, err := regexp.MatchString(`^[A-Za-z\d@$!%*?&]+$`, password); !validChars || err != nil {
+		if validChars, err := regexp.MatchString(`^[A-Za-z\d@$!%*?&#\.,]+$`, password); !validChars || err != nil {
 			return false
 		}
 		return true

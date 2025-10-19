@@ -19,18 +19,6 @@ func (m migrationMockTable) Indexes() []Index {
 	return nil
 }
 
-type otherMigrationMockTable struct {
-	ID int `db:"id,primarykey"`
-}
-
-func (m otherMigrationMockTable) TableName() string {
-	return "other_migration_mock_table"
-}
-
-func (m otherMigrationMockTable) Indexes() []Index {
-	return nil
-}
-
 func TestMigrater_NewMigrater(t *testing.T) {
 	dbEnv := testlib.SQLite(t)
 	db := Database{DbMap: dbEnv.DbMap}

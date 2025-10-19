@@ -1,6 +1,9 @@
 package repositories
 
 import (
+	"database/sql"
+	"log/slog"
+
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 )
@@ -75,7 +78,11 @@ func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.U
 	if err != nil {
 		return err
 	}
-	defer transaction.Rollback()
+	defer func() {
+		if err := transaction.Rollback(); err != nil && err != sql.ErrTxDone {
+			slog.Error("failed to rollback transaction", "error", err)
+		}
+	}()
 	if err := transaction.Insert(user); err != nil {
 		return err
 	}
@@ -92,7 +99,12 @@ func (r *PostgresUserRepository) DeleteUser(userId int64) error {
 	if err != nil {
 		return err
 	}
-	defer transaction.Rollback()
+
+	defer func() {
+		if err := transaction.Rollback(); err != nil && err != sql.ErrTxDone {
+			slog.Error("failed to rollback transaction", "error", err)
+		}
+	}()
 
 	user := &models.User{ID: userId}
 	profile := &models.UserProfile{UserID: userId}

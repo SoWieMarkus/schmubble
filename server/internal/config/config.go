@@ -16,3 +16,34 @@ func LoadDatabaseConfig() (*DatabaseConfig, error) {
 	err := envconfig.Process("", &config)
 	return &config, err
 }
+
+type AuthenticationConfig struct {
+	JWTSecret        string `envconfig:"JWT_SECRET" required:"true"`
+	TokenExpiryHours int    `envconfig:"TOKEN_EXPIRY_HOURS" default:""`
+}
+
+func LoadAuthenticationConfig() (*AuthenticationConfig, error) {
+	var config AuthenticationConfig
+	err := envconfig.Process("", &config)
+	return &config, err
+}
+
+type Config struct {
+	Database       *DatabaseConfig
+	Authentication *AuthenticationConfig
+}
+
+func LoadConfig() (*Config, error) {
+	dbConfig, err := LoadDatabaseConfig()
+	if err != nil {
+		return nil, err
+	}
+	authConfig, err := LoadAuthenticationConfig()
+	if err != nil {
+		return nil, err
+	}
+	return &Config{
+		Database:       dbConfig,
+		Authentication: authConfig,
+	}, nil
+}

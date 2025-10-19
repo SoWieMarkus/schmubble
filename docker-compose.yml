@@ -16,7 +16,9 @@ services:
       retries: 5
 
   migrations:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     command: [ "./migrations" ]
     depends_on:
       postgres:
@@ -25,19 +27,15 @@ services:
       - .env
 
   api:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     command: [ "./api" ]
     depends_on:
       migrations:
         condition: service_completed_successfully
     ports:
       - "8080:8080"
-    env_file:
-      - .env
-
-  solver:
-    build: ./solver
-    command: [ "./solver" ]
     env_file:
       - .env
 

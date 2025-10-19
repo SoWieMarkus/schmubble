@@ -1,0 +1,87 @@
+package handler
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+
+	"github.com/SoWieMarkus/schmubble/server/internal/services"
+	"github.com/labstack/echo/v4"
+)
+
+type UserHandler struct {
+	userService *services.UserService
+}
+
+func NewUserHandler(userService *services.UserService) *UserHandler {
+	return &UserHandler{
+		userService: userService,
+	}
+}
+
+// Handles user login endpoint
+func (h *UserHandler) Login(c echo.Context) error {
+	b, _ := io.ReadAll(c.Request().Body)
+
+	type LoginRequestBody struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	var body LoginRequestBody
+	if err := json.Unmarshal(b, &body); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request payload")
+	}
+
+	token, err := h.userService.Login(body.Email, body.Password)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+
+	response := map[string]string{
+		"token": *token,
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
+
+// Handles user registration endpoint
+func (h *UserHandler) Register(c echo.Context) error {
+	b, _ := io.ReadAll(c.Request().Body)
+
+	type RegisterRequestBody struct {
+		Username string `json:"username" validate:"required,min=2,max=32"`
+		Email    string `json:"email" validate:"required,email"`
+		Password string `json:"password" validate:"required,min=8,max=256"`
+	}
+
+	var body RegisterRequestBody
+	if err := json.Unmarshal(b, &body); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request payload")
+	}
+
+	token, err := h.userService.Register(body.Username, body.Email, body.Password)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+
+	response := map[string]string{
+		"token": *token,
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
+
+// Handles getting public user profile endpoint
+func (h *UserHandler) GetPublicUserProfile(c echo.Context) error {
+	userID, ok := c.Get("id").(int64)
+	if !ok {
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid user ID")
+	}
+
+	profile, err := h.userService.GetPublicUserProfile(userID)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+
+	return c.JSON(http.StatusOK, profile)
+}

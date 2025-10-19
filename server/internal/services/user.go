@@ -1,65 +1,137 @@
 package services
 
 import (
+	"fmt"
+	"log/slog"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/server/internal/db/models"
-	"github.com/SoWieMarkus/schmubble/server/internal/db/repositories"
+	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
+	"github.com/SoWieMarkus/schmubble/server/internal/events"
+	"github.com/SoWieMarkus/schmubble/server/internal/models"
+	"github.com/SoWieMarkus/schmubble/server/internal/repositories"
 	"golang.org/x/crypto/bcrypt"
 )
 
+const (
+	MinPasswordLength = 8
+	MaxPasswordLength = 256
+	MinUsernameLength = 2
+	MaxUsernameLength = 32
+	HashCost          = bcrypt.DefaultCost
+)
+
 type UserService struct {
-	userRepository       repositories.UserRepository
-	playerRepository     repositories.PlayerRepository
-	statisticsRepository repositories.StatisticsRepository
+	authentication authentication.AuthenticationManager
+	events         events.EventBusInterface
+	users          repositories.UserRepository
 }
 
-func NewUserService(userRepo repositories.UserRepository, playerRepo repositories.PlayerRepository, statisticsRepo repositories.StatisticsRepository) *UserService {
+func NewUserService(
+	authentication authentication.AuthenticationManager,
+	eventBus events.EventBusInterface,
+	users repositories.UserRepository,
+) *UserService {
 	return &UserService{
-		userRepository:       userRepo,
-		playerRepository:     playerRepo,
-		statisticsRepository: statisticsRepo,
+		authentication: authentication,
+		events:         eventBus,
+		users:          users,
 	}
 }
 
-func (s *UserService) CreateUser(username string, email string, password string) error {
-	// Hash the password
-	bytes, err := bcrypt.GenerateFromPassword([]byte(password), 14)
-	if err != nil {
-		return err
+// Deletes a user by their ID
+func (s *UserService) DeleteUser(userID int64) error {
+	if err := s.users.DeleteUser(userID); err != nil {
+		slog.Error("Failed to delete user", "error", err)
+		return fmt.Errorf("failed to delete user: %w", err)
 	}
+
+	// Notify other services about the user deletion
+	userDeletedEvent := events.UserDeleted{UserID: userID}
+	s.events.Publish(userDeletedEvent)
+	return nil
+}
+
+// Logs in a user with the given email and password
+func (s *UserService) Login(email, password string) (*string, error) {
+	// Check if a user with the given email exists
+	user, err := s.users.GetUserByEmail(email)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find user by email")
+	}
+
+	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
+	if err != nil {
+		return nil, fmt.Errorf("invalid password")
+	}
+
+	token, err := s.authentication.CreateToken(user.ID)
+	if err != nil {
+		slog.Error("Failed to create token", "error", err)
+		return nil, fmt.Errorf("failed to create authentication token")
+	}
+	return token, nil
+}
+
+// Registers a new user with the given username, email, and password
+func (s *UserService) Register(username, email, password string) (*string, error) {
+	if existingUser, _ := s.users.GetUserByEmail(email); existingUser != nil {
+		return nil, fmt.Errorf("email is already registered")
+	}
+
+	// Hash the password
+	bytes, err := bcrypt.GenerateFromPassword([]byte(password), HashCost)
+	if err != nil {
+		slog.Error("Failed to hash password", "error", err)
+		return nil, fmt.Errorf("failed to hash the password")
+	}
+	hashedPassword := string(bytes)
 
 	// Create the user with role "user"
 	user := &models.User{
-		Username:  username,
 		Email:     email,
-		Password:  string(bytes),
+		Password:  hashedPassword,
 		UserRole:  models.UserRoleUser,
 		CreatedAt: time.Now(),
 	}
-
-	if err := s.userRepository.Create(user); err != nil {
-		return err
-	}
-
-	// Create an associated player record
-	player := &models.Player{
-		UserID:      user.ID,
+	profile := &models.UserProfile{
 		DisplayName: username,
 		Elo:         500,
 		Online:      false,
 	}
-	if err := s.playerRepository.Create(player); err != nil {
-		return err
+	statistics := &models.Statistics{}
+
+	// Save the user, profile, and statistics in a transaction
+	if err := s.users.CreateUser(user, profile, statistics); err != nil {
+		slog.Error("Failed to create user", "error", err)
+		return nil, fmt.Errorf("failed to create the user")
 	}
 
-	// Create associated statistics record
-	statistics := &models.Statistics{
-		UserID: user.ID,
-	}
-	if err := s.statisticsRepository.Create(statistics); err != nil {
-		return err
-	}
+	// Publish user creation for mail service
+	userCreatedEvent := events.UserCreated{UserID: user.ID}
+	s.events.Publish(userCreatedEvent)
 
-	return nil
+	token, err := s.authentication.CreateToken(user.ID)
+	if err != nil {
+		slog.Error("Failed to create token", "error", err)
+		return nil, fmt.Errorf("failed to create authentication token")
+	}
+	return token, nil
+}
+
+// Retrieves the public profile of a user by their ID
+func (s *UserService) GetPublicUserProfile(userID int64) (*models.PublicUserProfile, error) {
+	// Get the user profile by user ID
+	profile, err := s.users.GetProfileByUserId(userID)
+	if err != nil || profile == nil {
+		return nil, fmt.Errorf("user not found")
+	}
+	statistics, err := s.users.GetStatisticsByUserId(userID)
+	if err != nil || statistics == nil {
+		return nil, fmt.Errorf("user statistics not found")
+	}
+	publicProfile := &models.PublicUserProfile{
+		Profile:    *profile,
+		Statistics: *statistics,
+	}
+	return publicProfile, nil
 }

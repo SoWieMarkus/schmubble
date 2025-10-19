@@ -1,131 +1,199 @@
 package services
 
 import (
-	"reflect"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/server/internal/db"
-	"github.com/SoWieMarkus/schmubble/server/internal/db/models"
-	"github.com/SoWieMarkus/schmubble/server/internal/db/repositories"
+	"github.com/SoWieMarkus/schmubble/server/internal/events"
 	"github.com/SoWieMarkus/schmubble/server/testlib"
+
+	testRepos "github.com/SoWieMarkus/schmubble/server/testlib/repositories"
 )
 
-func createUserService(db db.Database) *UserService {
-	userRepository := repositories.NewPostgresUserRepository(&db)
-	playerRepository := repositories.NewPostgresPlayerRepository(&db)
-	statisticsRepository := repositories.NewPostgresStatisticsRepository(&db)
-	return NewUserService(userRepository, playerRepository, statisticsRepository)
-}
-
 func TestUserService_NewUserService(t *testing.T) {
-	dbEnv := testlib.SQLite(t)
-	db := db.Database{DbMap: dbEnv.DbMap}
-	defer db.Close()
-	defer dbEnv.Close()
+	events := &testlib.MockEventBus{}
+	userRepository := testRepos.NewMockUserRepository()
+	authentication := testlib.NewMockAuthenticationManager()
 
-	userRepository := repositories.NewPostgresUserRepository(&db)
-	playerRepository := repositories.NewPostgresPlayerRepository(&db)
-	statisticsRepository := repositories.NewPostgresStatisticsRepository(&db)
-	userService := NewUserService(userRepository, playerRepository, statisticsRepository)
+	userService := NewUserService(authentication, events, userRepository)
 	if userService == nil {
 		panic("Failed to create UserService")
 	}
-
-	if userService.userRepository != userRepository {
-		t.Errorf("Expected userRepository to be set correctly")
+	if userService.events != events {
+		t.Errorf("Expected events to be set correctly")
 	}
-	if userService.playerRepository != playerRepository {
-		t.Errorf("Expected playerRepository to be set correctly")
-	}
-	if userService.statisticsRepository != statisticsRepository {
-		t.Errorf("Expected statisticsRepository to be set correctly")
+	if userService.users == nil {
+		t.Errorf("Expected users to be set correctly")
 	}
 }
 
-func TestUserService_CreateUser(t *testing.T) {
-	dbEnv := testlib.SQLite(t)
-	db := db.Database{DbMap: dbEnv.DbMap}
-	defer db.Close()
-	defer dbEnv.Close()
-
-	if err := db.CreateTable(
-		db.AddTable(models.User{}),
-		db.AddTable(models.Player{}),
-		db.AddTable(models.Statistics{}),
-	); err != nil {
-		t.Fatalf("failed to create User table: %v", err)
+func TestUserService_Register(t *testing.T) {
+	tests := []struct {
+		name     string
+		seeding  []testRepos.UserSeeding
+		username string
+		email    string
+		password string
+		wantErr  bool
+	}{
+		{
+			name:     "Successful registration",
+			username: "newuser",
+			email:    "newuser@example.com",
+			password: "StrongPass1!",
+			wantErr:  false,
+		},
+		{
+			name: "Registration different email",
+			seeding: []testRepos.UserSeeding{
+				{
+					Email:    "existinguser@example.com",
+					Username: "existinguser",
+				},
+			},
+			username: "anotheruser",
+			email:    "anotheruser@example.com",
+			password: "StrongPass1!",
+			wantErr:  false,
+		},
+		{
+			name: "Registration existing email",
+			seeding: []testRepos.UserSeeding{
+				{
+					Email:    "existinguser@example.com",
+					Username: "existinguser",
+				},
+			},
+			username: "anotheruser",
+			email:    "existinguser@example.com",
+			password: "StrongPass1!",
+			wantErr:  true,
+		},
+		{
+			name: "Registration existing username",
+			seeding: []testRepos.UserSeeding{
+				{
+					Email:    "existinguser@example.com",
+					Username: "existinguser",
+				},
+			},
+			username: "existinguser",
+			email:    "anotheruser@example.com",
+			password: "StrongPass1!",
+			wantErr:  false,
+		},
 	}
 
-	userService := createUserService(db)
-	if userService == nil {
-		t.Errorf("Failed to create UserService")
-		return
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			eventsBus := &testlib.MockEventBus{}
+			userRepository := testRepos.NewMockUserRepository()
+			authentication := testlib.NewMockAuthenticationManager()
+
+			userRepository.Seed(tt.seeding...)
+
+			userService := NewUserService(authentication, eventsBus, userRepository)
+
+			token, err := userService.Register(tt.username, tt.email, tt.password)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("UserService.Register() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if tt.wantErr {
+				return
+			}
+			if token == nil {
+				t.Errorf("Expected token to be returned, got nil")
+			}
+
+			newUserId := int64(len(tt.seeding) + 1)
+			expectedToken, err := authentication.CreateToken(newUserId)
+			if err != nil {
+				t.Fatalf("Failed to create expected token: %v", err)
+			}
+
+			if *token != *expectedToken {
+				t.Errorf("Expected token to be %q, got %q", *expectedToken, *token)
+			}
+
+			publishedEvents := eventsBus.GetPublishedEvents()
+			if len(publishedEvents) == 0 {
+				t.Errorf("Expected at least one event to be published, got none")
+			}
+
+			if event, ok := publishedEvents[0].(events.UserCreated); !ok {
+				t.Errorf("Expected event of type UserCreated, got %T", publishedEvents[0])
+			} else if event.UserID != newUserId {
+				t.Errorf("Expected UserCreated event with UserID %d, got %d", newUserId, event.UserID)
+			}
+		})
+	}
+}
+
+func TestUserService_DeleteUser(t *testing.T) {
+	tests := []struct {
+		name           string
+		seeding        []testRepos.UserSeeding
+		userToDeleteId int64
+		wantErr        bool
+	}{
+		{
+			name: "Successful deletion",
+			seeding: []testRepos.UserSeeding{
+				{
+					Email:    "userToDelete@example.com",
+					Username: "userToDelete",
+				},
+			},
+			userToDeleteId: 1,
+			wantErr:        false,
+		},
+		{
+			name:           "Deletion of non-existing user",
+			seeding:        []testRepos.UserSeeding{},
+			userToDeleteId: 999,
+			wantErr:        true,
+		},
+		{
+			name: "Deletion with multiple users",
+			seeding: []testRepos.UserSeeding{
+				{
+					Email:    "user1@example.com",
+					Username: "user1",
+				},
+				{
+					Email:    "user2@example.com",
+					Username: "user2",
+				},
+			},
+			userToDeleteId: 2,
+			wantErr:        false,
+		},
 	}
 
-	username := "testuser"
-	email := "test@example.com"
-	password := "securepassword"
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			eventsBus := &testlib.MockEventBus{}
+			userRepository := testRepos.NewMockUserRepository()
+			authentication := testlib.NewMockAuthenticationManager()
 
-	err := userService.CreateUser(username, email, password)
-	if err != nil {
-		t.Errorf("Failed to create user: %v", err)
-	}
+			userRepository.Seed(tt.seeding...)
+			userService := NewUserService(authentication, eventsBus, userRepository)
 
-	user := models.User{}
-	userTableName := models.User{}.TableName()
-	if err := dbEnv.SelectOne(&user, "SELECT * FROM "+userTableName+" WHERE username=$1", username); err != nil {
-		t.Errorf("Failed to retrieve user: %v", err)
-		return
-	}
-	if user.Username != username {
-		t.Errorf("Expected username %s, got %s", username, user.Username)
-	}
-	if user.Email != email {
-		t.Errorf("Expected email %s, got %s", email, user.Email)
-	}
+			err := userService.DeleteUser(tt.userToDeleteId)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("UserService.DeleteUser() error = %v, wantErr %v", err, tt.wantErr)
+			}
 
-	// Check that password was hashed
-	if user.Password == password {
-		t.Errorf("Expected password to be hashed, but it matches the plain text")
-	}
-	if user.CreatedAt.IsZero() {
-		t.Errorf("Expected CreatedAt to be set, but it is zero")
+			if tt.wantErr {
+				return
+			}
+
+			// Verify user is deleted
+			deletedUser, err := userRepository.GetUserById(tt.userToDeleteId)
+			if err == nil {
+				t.Errorf("Expected user to be deleted, got %v", deletedUser)
+			}
+		})
 	}
 
-	if user.UserRole != models.UserRoleUser {
-		t.Errorf("Expected UserRole to be 'user', got %s", user.UserRole)
-	}
-
-	player := models.Player{}
-	playerTableName := models.Player{}.TableName()
-	if err := dbEnv.SelectOne(&player, "SELECT * FROM "+playerTableName+" WHERE user_id=$1", user.ID); err != nil {
-		t.Errorf("Failed to retrieve player: %v", err)
-		return
-	}
-
-	expectedPlayer := models.Player{
-		UserID:      1,
-		DisplayName: username,
-		Elo:         500,
-		Online:      false,
-	}
-
-	if !reflect.DeepEqual(expectedPlayer, player) {
-		t.Errorf("Expected player %+v, but got %+v", expectedPlayer, player)
-	}
-
-	expectedStatistics := models.Statistics{
-		UserID: 1,
-	}
-
-	statistics := models.Statistics{}
-	statisticsTableName := models.Statistics{}.TableName()
-	if err := dbEnv.SelectOne(&statistics, "SELECT * FROM "+statisticsTableName+" WHERE user_id=$1", user.ID); err != nil {
-		t.Errorf("Failed to retrieve statistics: %v", err)
-		return
-	}
-
-	if !reflect.DeepEqual(expectedStatistics, statistics) {
-		t.Errorf("Expected statistics %+v, but got %+v", expectedStatistics, &statistics)
-	}
 }

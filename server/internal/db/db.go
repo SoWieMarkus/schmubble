@@ -28,6 +28,8 @@ type Index struct {
 	Name string
 	// Columns that make up the index.
 	ColumnNames []string
+	// Whether the index is unique.
+	Unique bool
 }
 
 type Database struct {
@@ -77,7 +79,8 @@ func (db *Database) AddTable(table Table) *gorp.TableMap {
 	tablemap := db.AddTableWithName(table, tableName)
 	for _, index := range table.Indexes() {
 		slog.Info("adding index", "index", index.Name, "table", tableName, "columns", index.ColumnNames)
-		tablemap.AddIndex(index.Name, "Btree", index.ColumnNames)
+		idx := tablemap.AddIndex(index.Name, "Btree", index.ColumnNames)
+		idx.SetUnique(index.Unique)
 	}
 	return tablemap
 }
@@ -97,7 +100,16 @@ func (db *Database) CreateTable(table ...*gorp.TableMap) error {
 			return tx.Rollback()
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		slog.Error("failed to commit transaction", "error", err)
+		return tx.Rollback()
+	}
+
+	if err := db.CreateIndex(); err != nil {
+		slog.Error("failed to create indexes", "error", err)
+		return err
+	}
+	return nil
 }
 
 // Check if a table exists in the database.

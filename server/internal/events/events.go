@@ -6,6 +6,11 @@ type Event interface {
 	Name() string
 }
 
+type EventBusInterface interface {
+	On(eventName string, handler EventHandler)
+	Publish(event Event)
+}
+
 type EventHandler func(event Event)
 
 type EventBus struct {
@@ -19,7 +24,7 @@ func NewEventBus() *EventBus {
 	}
 }
 
-func (eb *EventBus) Subscribe(eventName string, handler EventHandler) {
+func (eb *EventBus) On(eventName string, handler EventHandler) {
 	eb.mu.Lock()
 	defer eb.mu.Unlock()
 	eb.handlers[eventName] = append(eb.handlers[eventName], handler)

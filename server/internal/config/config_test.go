@@ -136,3 +136,88 @@ func Test_LoadDatabaseConfig(t *testing.T) {
 		})
 	}
 }
+
+func Test_loadAuthenticationConfig(t *testing.T) {
+	tests := []struct {
+		Name        string
+		EnvVars     map[string]string
+		Expected    *AuthenticationConfig
+		ExpectError bool
+	}{
+		{
+			Name: "Set JWT_SECRET",
+			EnvVars: map[string]string{
+				"JWT_SECRET": "mysecretkey",
+			},
+			Expected: &AuthenticationConfig{
+				JWTSecret: "mysecretkey",
+			},
+			ExpectError: false,
+		},
+		{
+			Name:        "Missing JWT_SECRET",
+			EnvVars:     map[string]string{},
+			Expected:    &AuthenticationConfig{},
+			ExpectError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			// Set environment variables
+			for key, value := range tt.EnvVars {
+				t.Setenv(key, value)
+			}
+
+			config, err := LoadAuthenticationConfig()
+			if tt.ExpectError != (err != nil) {
+				t.Errorf("Expected error: %v, but got error: %v", tt.ExpectError, err)
+			}
+
+			if tt.ExpectError {
+				return
+			}
+
+			if !reflect.DeepEqual(config, tt.Expected) {
+				t.Errorf("Expected config %+v but got %+v", tt.Expected, config)
+			}
+		})
+	}
+}
+
+func Test_LoadConfig(t *testing.T) {
+	// Set environment variables for both database and authentication
+	t.Setenv("DB_HOST", "db.example.com")
+	t.Setenv("DB_PORT", "6543")
+	t.Setenv("DB_USER", "envuser")
+	t.Setenv("DB_PASSWORD", "secret")
+	t.Setenv("DB_NAME", "envdb")
+	t.Setenv("DB_SSLMODE", "require")
+	t.Setenv("JWT_SECRET", "mysecretkey")
+
+	expectedDatabaseConfig := &DatabaseConfig{
+		HostName:     "db.example.com",
+		Port:         6543,
+		User:         "envuser",
+		Password:     "secret",
+		DatabaseName: "envdb",
+		SSLMode:      "require",
+	}
+
+	expectedAuthenticationConfig := &AuthenticationConfig{
+		JWTSecret: "mysecretkey",
+	}
+
+	config, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("Expected no error, but got: %v", err)
+	}
+
+	if !reflect.DeepEqual(config.Database, expectedDatabaseConfig) {
+		t.Errorf("Expected database config %+v but got %+v", expectedDatabaseConfig, config.Database)
+	}
+
+	if !reflect.DeepEqual(config.Authentication, expectedAuthenticationConfig) {
+		t.Errorf("Expected authentication config %+v but got %+v", expectedAuthenticationConfig, config.Authentication)
+	}
+}

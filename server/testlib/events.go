@@ -1,0 +1,37 @@
+package testlib
+
+import "github.com/SoWieMarkus/schmubble/server/internal/events"
+
+type MockEventBus struct {
+	subscribedEvents map[string][]events.EventHandler
+	publishedEvents  []events.Event
+}
+
+func NewMockEventBus() *MockEventBus {
+	return &MockEventBus{
+		subscribedEvents: make(map[string][]events.EventHandler),
+		publishedEvents:  make([]events.Event, 0),
+	}
+}
+
+func (m *MockEventBus) On(eventName string, handler events.EventHandler) {
+	m.subscribedEvents[eventName] = append(m.subscribedEvents[eventName], handler)
+}
+
+func (m *MockEventBus) Publish(event events.Event) {
+	m.publishedEvents = append(m.publishedEvents, event)
+	// Optionally trigger handlers for testing
+	if handlers, ok := m.subscribedEvents[event.Name()]; ok {
+		for _, handler := range handlers {
+			handler(event)
+		}
+	}
+}
+
+func (m *MockEventBus) GetPublishedEvents() []events.Event {
+	return m.publishedEvents
+}
+
+func (m *MockEventBus) GetSubscribedEvents() map[string][]events.EventHandler {
+	return m.subscribedEvents
+}

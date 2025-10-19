@@ -34,32 +34,30 @@ func NewBodyValidator() *BodyValidator {
 		}
 
 		// Check for at least one lowercase letter
-		hasLower, _ := regexp.MatchString(`[a-z]`, password)
-		if !hasLower {
+		if hasLower, err := regexp.MatchString(`[a-z]`, password); !hasLower || err != nil {
 			return false
 		}
 
 		// Check for at least one uppercase letter
-		hasUpper, _ := regexp.MatchString(`[A-Z]`, password)
-		if !hasUpper {
+		if hasUpper, err := regexp.MatchString(`[A-Z]`, password); !hasUpper || err != nil {
 			return false
 		}
 
 		// Check for at least one digit
-		hasDigit, _ := regexp.MatchString(`\d`, password)
-		if !hasDigit {
+		if hasDigit, err := regexp.MatchString(`\d`, password); !hasDigit || err != nil {
 			return false
 		}
 
 		// Check for at least one special character
-		hasSpecial, _ := regexp.MatchString(`[@$!%*?&]`, password)
-		if !hasSpecial {
+		if hasSpecial, err := regexp.MatchString(`[@$!%*?&]`, password); !hasSpecial || err != nil {
 			return false
 		}
 
 		// Check that password only contains allowed characters
-		validChars, _ := regexp.MatchString(`^[A-Za-z\d@$!%*?&]+$`, password)
-		return validChars
+		if validChars, err := regexp.MatchString(`^[A-Za-z\d@$!%*?&]+$`, password); !validChars || err != nil {
+			return false
+		}
+		return true
 	})
 	if err != nil {
 		panic(err)

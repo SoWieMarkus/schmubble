@@ -112,12 +112,21 @@ func (r *PostgresUserRepository) DeleteUser(userId int64) error {
 		}
 	}()
 
-	user := &models.User{ID: userId}
+	user := &models.User{
+		ID:       userId,
+		Email:    "",
+		Password: "",
+		Deleted:  true,
+	}
 	profile := &models.UserProfile{UserID: userId}
 	statistics := &models.Statistics{UserID: userId}
 
-	count, err := transaction.Delete(user, profile, statistics)
+	count, err := transaction.Update(user)
 	if err != nil || count == 0 {
+		return err
+	}
+
+	if _, err := transaction.Delete(profile, statistics); err != nil {
 		return err
 	}
 	return transaction.Commit()

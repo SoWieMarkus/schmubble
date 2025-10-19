@@ -13,8 +13,9 @@ func TestUserService_NewUserService(t *testing.T) {
 	events := &testlib.MockEventBus{}
 	userRepository := testRepos.NewMockUserRepository()
 	authentication := testlib.NewMockAuthenticationManager()
+	friendRepository := testRepos.NewMockFriendshipRepository()
 
-	userService := NewUserService(authentication, events, userRepository)
+	userService := NewUserService(authentication, events, userRepository, friendRepository)
 	if userService == nil {
 		panic("Failed to create UserService")
 	}
@@ -87,11 +88,12 @@ func TestUserService_Register(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			eventsBus := &testlib.MockEventBus{}
 			userRepository := testRepos.NewMockUserRepository()
+			friendRepository := testRepos.NewMockFriendshipRepository()
 			authentication := testlib.NewMockAuthenticationManager()
 
 			userRepository.Seed(tt.seeding...)
 
-			userService := NewUserService(authentication, eventsBus, userRepository)
+			userService := NewUserService(authentication, eventsBus, userRepository, friendRepository)
 
 			token, err := userService.Register(tt.username, tt.email, tt.password)
 			if (err != nil) != tt.wantErr {
@@ -208,10 +210,11 @@ func TestUserService_DeleteUser(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			eventsBus := &testlib.MockEventBus{}
 			userRepository := testRepos.NewMockUserRepository()
+			friendRepository := testRepos.NewMockFriendshipRepository()
 			authentication := testlib.NewMockAuthenticationManager()
 
 			userRepository.Seed(tt.seeding...)
-			userService := NewUserService(authentication, eventsBus, userRepository)
+			userService := NewUserService(authentication, eventsBus, userRepository, friendRepository)
 
 			err := userService.DeleteUser(tt.userToDeleteId)
 			if (err != nil) != tt.wantErr {
@@ -222,12 +225,20 @@ func TestUserService_DeleteUser(t *testing.T) {
 				return
 			}
 
-			// Verify user is deleted
+			// Verify user is soft deleted
 			deletedUser, err := userRepository.GetUserById(tt.userToDeleteId)
-			if err == nil {
-				t.Errorf("Expected user to be deleted, got %v", deletedUser)
+			if err != nil {
+				t.Errorf("Expected user to be soft deleted, got %v", deletedUser)
+			}
+			if !deletedUser.Deleted {
+				t.Errorf("Expected user Deleted flag to be true")
+			}
+			if deletedUser.Password != "" {
+				t.Errorf("Expected user Password to be cleared")
+			}
+			if deletedUser.Email != "" {
+				t.Errorf("Expected user Email to be cleared")
 			}
 		})
 	}
-
 }

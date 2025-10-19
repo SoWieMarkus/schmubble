@@ -98,9 +98,10 @@ func main() {
 	eventBus := events.NewEventBus()
 
 	userRepository := repositories.NewPostgresUserRepository(postgres)
+	friendRepository := repositories.NewPostgresFriendRepository(postgres)
 	jwtAuthentication := authentication.NewJWTAuthenticationManager(config.Authentication)
 
-	userService := services.NewUserService(jwtAuthentication, eventBus, userRepository)
+	userService := services.NewUserService(jwtAuthentication, eventBus, userRepository, friendRepository)
 	userHandler := handler.NewUserHandler(userService)
 
 	authentication := e.Group("/user")

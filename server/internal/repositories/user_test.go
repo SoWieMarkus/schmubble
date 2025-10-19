@@ -243,11 +243,20 @@ func TestPostgresUserRepository_DeleteUser(t *testing.T) {
 		t.Fatalf("Failed to delete user: %v", err)
 	}
 
-	// Verify user was deleted
+	// Verify user was soft deleted
 	var deletedUser models.User
 	err := db.SelectOne(&deletedUser, "SELECT * FROM "+models.User{}.TableName()+" WHERE id = $1", user.ID)
-	if err == nil {
-		t.Fatalf("Expected user to be deleted, but got: %+v", deletedUser)
+	if err != nil {
+		t.Fatalf("Expected user to be soft deleted, but got: %+v", deletedUser)
+	}
+	if !deletedUser.Deleted {
+		t.Fatalf("Expected user Deleted flag to be true")
+	}
+	if deletedUser.Password != "" {
+		t.Fatalf("Expected user Password to be cleared")
+	}
+	if deletedUser.Email != "" {
+		t.Fatalf("Expected user Email to be cleared")
 	}
 
 	// Verify profile was deleted

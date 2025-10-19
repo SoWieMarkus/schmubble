@@ -74,17 +74,19 @@ func (m *MockUserRepository) CreateUser(user *models.User, profile *models.UserP
 }
 
 func (m *MockUserRepository) DeleteUser(userId int64) error {
-	var userEmail string
-	for email, user := range m.users {
+	found := false
+	for _, user := range m.users {
 		if user.ID == userId {
-			userEmail = email
+			user.Password = ""
+			user.Deleted = true
+			user.Email = ""
+			found = true
 			break
 		}
 	}
-	if userEmail == "" {
+	if !found {
 		return fmt.Errorf("user not found")
 	}
-	delete(m.users, userEmail)
 	delete(m.profiles, userId)
 	delete(m.stats, userId)
 	return nil

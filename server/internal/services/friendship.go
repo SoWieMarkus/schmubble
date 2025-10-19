@@ -7,8 +7,7 @@ type FriendshipService struct {
 }
 
 func NewFriendshipService(eventsBus events.EventBusInterface) *FriendshipService {
-	service := &FriendshipService{
+	return &FriendshipService{
 		events: eventsBus,
 	}
-	return service
 }

@@ -2,7 +2,6 @@ package services
 
 import (
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
@@ -44,8 +43,12 @@ func NewUserService(
 // Deletes a user by their ID
 func (s *UserService) DeleteUser(userID int64) error {
 	if err := s.users.DeleteUser(userID); err != nil {
-		slog.Error("Failed to delete user", "error", err)
 		return fmt.Errorf("failed to delete user: %w", err)
+	}
+
+	// Delete friendships associated with the user
+	if err := s.friends.DeleteFriendshipsByUserId(userID); err != nil {
+		return fmt.Errorf("failed to delete friendships: %w", err)
 	}
 
 	// Notify other services about the user deletion
@@ -71,8 +74,7 @@ func (s *UserService) Login(email, password string) (*string, error) {
 	// Create an authentication token for the user
 	token, err := s.authentication.CreateToken(user.ID)
 	if err != nil {
-		slog.Error("Failed to create token", "error", err)
-		return nil, fmt.Errorf("failed to create authentication token")
+		return nil, fmt.Errorf("failed to create authentication token: %w", err)
 	}
 	return token, nil
 }
@@ -86,7 +88,6 @@ func (s *UserService) Register(username, email, password string) (*string, error
 	// Hash the password
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), HashCost)
 	if err != nil {
-		slog.Error("Failed to hash password", "error", err)
 		return nil, fmt.Errorf("failed to hash the password")
 	}
 	hashedPassword := string(bytes)
@@ -107,8 +108,7 @@ func (s *UserService) Register(username, email, password string) (*string, error
 
 	// Save the user, profile, and statistics in a transaction
 	if err := s.users.CreateUser(user, profile, statistics); err != nil {
-		slog.Error("Failed to create user", "error", err)
-		return nil, fmt.Errorf("failed to create the user")
+		return nil, fmt.Errorf("failed to create the user: %w", err)
 	}
 
 	// Publish user creation for mail service
@@ -117,8 +117,7 @@ func (s *UserService) Register(username, email, password string) (*string, error
 
 	token, err := s.authentication.CreateToken(user.ID)
 	if err != nil {
-		slog.Error("Failed to create token", "error", err)
-		return nil, fmt.Errorf("failed to create authentication token")
+		return nil, fmt.Errorf("failed to create authentication token: %w", err)
 	}
 	return token, nil
 }

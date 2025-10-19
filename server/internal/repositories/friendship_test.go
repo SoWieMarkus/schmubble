@@ -69,6 +69,17 @@ func TestPostgresFriendshipRepository_DeleteFriendshipsByUserId(t *testing.T) {
 			defer dbEnv.Close()
 			friendshipRepository := NewPostgresFriendRepository(&db)
 
+			// Since we are only deleting one direction of the friendship,
+			// we need to account for the remaining friendships in the other direction.
+			expectedRemainingFriendships := 0
+			for _, item := range tt.existing {
+				if _, ok := item.(*models.Friendship); ok {
+					if item.(*models.Friendship).UserID != tt.userId {
+						expectedRemainingFriendships++
+					}
+				}
+			}
+
 			// Insert test data
 			if err := db.Insert(tt.existing...); err != nil {
 				t.Fatalf("failed to insert test data: %v", err)
@@ -80,12 +91,21 @@ func TestPostgresFriendshipRepository_DeleteFriendshipsByUserId(t *testing.T) {
 
 			// Verify friendships deleted
 			var count int
-			err := db.SelectOne(&count, "SELECT COUNT(*) FROM "+models.Friendship{}.TableName()+" WHERE user_id = $1 OR friend_id = $1", tt.userId)
+			err := db.SelectOne(&count, "SELECT COUNT(*) FROM "+models.Friendship{}.TableName()+" WHERE user_id = $1", tt.userId)
 			if err != nil {
 				t.Fatalf("failed to count friendships: %v", err)
 			}
 			if count != 0 {
 				t.Fatalf("expected no friendships to be found, got %d", count)
+			}
+
+			var countExistingFriendships int
+			err = db.SelectOne(&countExistingFriendships, "SELECT COUNT(*) FROM "+models.Friendship{}.TableName())
+			if err != nil {
+				t.Fatalf("failed to count existing friendships: %v", err)
+			}
+			if countExistingFriendships != expectedRemainingFriendships {
+				t.Fatalf("expected %d existing friendships, got %d", expectedRemainingFriendships, countExistingFriendships)
 			}
 
 			// Verify friendship requests deleted
@@ -97,5 +117,76 @@ func TestPostgresFriendshipRepository_DeleteFriendshipsByUserId(t *testing.T) {
 				t.Fatalf("expected no friendship requests to be found, got %d", count)
 			}
 		})
+	}
+}
+
+func TestPostgresFriendshipRepository_GetOutgoingFriendRequests(t *testing.T) {
+	dbEnv := testlib.SQLite(t)
+	db := db.Database{DbMap: dbEnv.DbMap}
+	defer db.Close()
+	defer dbEnv.Close()
+
+	friendshipRepository := NewPostgresFriendRepository(&db)
+
+	// Insert test data
+	requests := []any{
+		&models.FriendshipRequest{RequesterID: 1, AddresseeID: 2},
+		&models.FriendshipRequest{RequesterID: 1, AddresseeID: 3},
+		&models.FriendshipRequest{RequesterID: 2, AddresseeID: 1},
+	}
+	if err := db.Insert(requests...); err != nil {
+		t.Fatalf("failed to insert test data: %v", err)
+	}
+
+	expectedAddressees := map[int64]bool{2: true, 3: true}
+
+	outgoingRequests, err := friendshipRepository.GetOutgoingFriendRequests(1)
+	if err != nil {
+		t.Fatalf("failed to get outgoing friend requests: %v", err)
+	}
+
+	if len(outgoingRequests) != len(expectedAddressees) {
+		t.Fatalf("expected %d outgoing friend requests, got %d", len(expectedAddressees), len(outgoingRequests))
+	}
+
+	for _, req := range outgoingRequests {
+		if !expectedAddressees[req.AddresseeID] {
+			t.Fatalf("unexpected addressee ID %d in outgoing requests", req.AddresseeID)
+		}
+	}
+}
+
+func TestPostgresFriendshipRepository_GetIncomingFriendRequests(t *testing.T) {
+	dbEnv := testlib.SQLite(t)
+	db := db.Database{DbMap: dbEnv.DbMap}
+	defer db.Close()
+	defer dbEnv.Close()
+	friendshipRepository := NewPostgresFriendRepository(&db)
+
+	// Insert test data
+	requests := []any{
+		&models.FriendshipRequest{RequesterID: 2, AddresseeID: 1},
+		&models.FriendshipRequest{RequesterID: 3, AddresseeID: 1},
+		&models.FriendshipRequest{RequesterID: 1, AddresseeID: 2},
+	}
+	if err := db.Insert(requests...); err != nil {
+		t.Fatalf("failed to insert test data: %v", err)
+	}
+
+	expectedRequesters := map[int64]bool{2: true, 3: true}
+
+	incomingRequests, err := friendshipRepository.GetIncomingFriendRequests(1)
+	if err != nil {
+		t.Fatalf("failed to get incoming friend requests: %v", err)
+	}
+
+	if len(incomingRequests) != len(expectedRequesters) {
+		t.Fatalf("expected %d incoming friend requests, got %d", len(expectedRequesters), len(incomingRequests))
+	}
+
+	for _, req := range incomingRequests {
+		if !expectedRequesters[req.RequesterID] {
+			t.Fatalf("unexpected requester ID %d in incoming requests", req.RequesterID)
+		}
 	}
 }

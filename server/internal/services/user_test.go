@@ -225,19 +225,26 @@ func TestUserService_DeleteUser(t *testing.T) {
 				return
 			}
 
-			// Verify user is soft deleted
-			deletedUser, err := userRepository.GetUserById(tt.userToDeleteId)
-			if err != nil {
-				t.Errorf("Expected user to be soft deleted, got %v", deletedUser)
+			// Verify delete user called
+			if !userRepository.DeleteUserCalledWith[tt.userToDeleteId] {
+				t.Errorf("Expected DeleteUser to be called with user ID %d", tt.userToDeleteId)
 			}
-			if !deletedUser.Deleted {
-				t.Errorf("Expected user Deleted flag to be true")
+
+			// Verify delete friendships called
+			if !friendRepository.DeleteFriendshipsByUserIdCalledWith[tt.userToDeleteId] {
+				t.Errorf("Expected DeleteFriendshipsByUserId to be called with user ID %d", tt.userToDeleteId)
 			}
-			if deletedUser.Password != "" {
-				t.Errorf("Expected user Password to be cleared")
+
+			// Verify that UserDeleted event was published
+			publishedEvents := eventsBus.GetPublishedEvents()
+			if len(publishedEvents) == 0 {
+				t.Errorf("Expected at least one event to be published, got none")
 			}
-			if deletedUser.Email != "" {
-				t.Errorf("Expected user Email to be cleared")
+
+			if event, ok := publishedEvents[0].(events.UserDeleted); !ok {
+				t.Errorf("Expected event of type UserDeleted, got %T", publishedEvents[0])
+			} else if event.UserID != tt.userToDeleteId {
+				t.Errorf("Expected UserDeleted event with UserID %d, got %d", tt.userToDeleteId, event.UserID)
 			}
 		})
 	}

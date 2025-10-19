@@ -9,11 +9,17 @@ import (
 )
 
 type UserRepository interface {
+	// Get a user by their ID
 	GetUserById(userId int64) (*models.User, error)
+	// Get a user by their email address
 	GetUserByEmail(email string) (*models.User, error)
+	// Get profile for a user by their user ID
 	GetProfileByUserId(userId int64) (*models.UserProfile, error)
+	// Get statistics for a user by their user ID
 	GetStatisticsByUserId(userId int64) (*models.Statistics, error)
+	// Create a new user along with their profile and statistics in a transaction
 	CreateUser(user *models.User, profile *models.UserProfile, statistics *models.Statistics) error
+	// Delete a user along with their profile and statistics in a transaction
 	DeleteUser(userId int64) error
 }
 
@@ -33,7 +39,6 @@ func NewPostgresUserRepository(db *db.Database) *PostgresUserRepository {
 	return &PostgresUserRepository{db: db}
 }
 
-// Get a user by their ID
 func (r *PostgresUserRepository) GetUserById(userId int64) (*models.User, error) {
 	var user models.User
 	tableName := models.User{}.TableName()
@@ -44,7 +49,6 @@ func (r *PostgresUserRepository) GetUserById(userId int64) (*models.User, error)
 	return &user, nil
 }
 
-// Get a user by their email address
 func (r *PostgresUserRepository) GetUserByEmail(email string) (*models.User, error) {
 	var user models.User
 	tableName := models.User{}.TableName()
@@ -55,7 +59,6 @@ func (r *PostgresUserRepository) GetUserByEmail(email string) (*models.User, err
 	return &user, nil
 }
 
-// Get profile for a user by their user ID
 func (r *PostgresUserRepository) GetProfileByUserId(userId int64) (*models.UserProfile, error) {
 	var profile models.UserProfile
 	tableName := models.UserProfile{}.TableName()
@@ -66,7 +69,6 @@ func (r *PostgresUserRepository) GetProfileByUserId(userId int64) (*models.UserP
 	return &profile, nil
 }
 
-// Get statistics for a user by their user ID
 func (r *PostgresUserRepository) GetStatisticsByUserId(userId int64) (*models.Statistics, error) {
 	var statistics models.Statistics
 	tableName := models.Statistics{}.TableName()
@@ -77,7 +79,6 @@ func (r *PostgresUserRepository) GetStatisticsByUserId(userId int64) (*models.St
 	return &statistics, nil
 }
 
-// Create a new user along with their profile and statistics in a transaction
 func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.UserProfile, statistics *models.Statistics) error {
 	transaction, err := r.db.Begin()
 	if err != nil {
@@ -99,7 +100,6 @@ func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.U
 	return transaction.Commit()
 }
 
-// Delete a user along with their profile and statistics in a transaction
 func (r *PostgresUserRepository) DeleteUser(userId int64) error {
 	transaction, err := r.db.Begin()
 	if err != nil {

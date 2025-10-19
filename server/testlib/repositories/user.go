@@ -12,18 +12,20 @@ type UserSeeding struct {
 }
 
 type MockUserRepository struct {
-	users    map[string]*models.User
-	profiles map[int64]*models.UserProfile
-	stats    map[int64]*models.Statistics
-	nextID   int64
+	users                map[string]*models.User
+	profiles             map[int64]*models.UserProfile
+	stats                map[int64]*models.Statistics
+	DeleteUserCalledWith map[int64]bool
+	nextID               int64
 }
 
 func NewMockUserRepository() *MockUserRepository {
 	return &MockUserRepository{
-		users:    make(map[string]*models.User),
-		profiles: make(map[int64]*models.UserProfile),
-		stats:    make(map[int64]*models.Statistics),
-		nextID:   1,
+		users:                make(map[string]*models.User),
+		profiles:             make(map[int64]*models.UserProfile),
+		stats:                make(map[int64]*models.Statistics),
+		DeleteUserCalledWith: make(map[int64]bool),
+		nextID:               1,
 	}
 }
 
@@ -74,21 +76,10 @@ func (m *MockUserRepository) CreateUser(user *models.User, profile *models.UserP
 }
 
 func (m *MockUserRepository) DeleteUser(userId int64) error {
-	found := false
-	for _, user := range m.users {
-		if user.ID == userId {
-			user.Password = ""
-			user.Deleted = true
-			user.Email = ""
-			found = true
-			break
-		}
-	}
-	if !found {
+	m.DeleteUserCalledWith[userId] = true
+	if _, err := m.GetUserById(userId); err != nil {
 		return fmt.Errorf("user not found")
 	}
-	delete(m.profiles, userId)
-	delete(m.stats, userId)
 	return nil
 }
 

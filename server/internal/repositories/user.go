@@ -77,13 +77,11 @@ func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.U
 	}
 	defer transaction.Rollback()
 	if err := transaction.Insert(user); err != nil {
-		transaction.Rollback()
 		return err
 	}
 	profile.UserID = user.ID
 	statistics.UserID = user.ID
 	if err := transaction.Insert(profile, statistics); err != nil {
-		transaction.Rollback()
 		return err
 	}
 	return transaction.Commit()
@@ -102,7 +100,6 @@ func (r *PostgresUserRepository) DeleteUser(userId int64) error {
 
 	count, err := transaction.Delete(user, profile, statistics)
 	if err != nil || count == 0 {
-		transaction.Rollback()
 		return err
 	}
 	return transaction.Commit()

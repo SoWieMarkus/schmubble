@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -24,13 +25,16 @@ type BodyValidator struct {
 
 func NewBodyValidator() *BodyValidator {
 	v := validator.New()
-	v.RegisterValidation("password", func(fl validator.FieldLevel) bool {
+	err := v.RegisterValidation("password", func(fl validator.FieldLevel) bool {
 		password := fl.Field().String()
 		// Password must contain at least 8 characters, one lowercase, one uppercase, one digit, and one special character
 		regex := `^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$`
 		matched, _ := regexp.MatchString(regex, password)
 		return matched
 	})
+	if err != nil {
+		panic(err)
+	}
 	return &BodyValidator{
 		validator: v,
 	}
@@ -79,5 +83,7 @@ func main() {
 		authentication.GET("/profile/:id", userHandler.GetPublicUserProfile)
 	}
 
-	e.Start(":8080")
+	if err := e.Start(":8080"); err != nil {
+		panic(fmt.Sprintf("failed to start server: %v", err))
+	}
 }

@@ -176,7 +176,7 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 
 	// Verify user was created
 	var createdUser models.User
-	err = db.DbMap.SelectOne(&createdUser, "SELECT * FROM "+models.User{}.TableName()+" WHERE id = $1", user.ID)
+	err = db.SelectOne(&createdUser, "SELECT * FROM "+models.User{}.TableName()+" WHERE id = $1", user.ID)
 	if err != nil {
 		t.Fatalf("Failed to retrieve created user (id %d): %v", user.ID, err)
 	}
@@ -186,7 +186,7 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 
 	// Verify profile was created
 	var createdProfile models.UserProfile
-	err = db.DbMap.SelectOne(&createdProfile, "SELECT * FROM "+models.UserProfile{}.TableName()+" WHERE user_id = $1", user.ID)
+	err = db.SelectOne(&createdProfile, "SELECT * FROM "+models.UserProfile{}.TableName()+" WHERE user_id = $1", user.ID)
 	if err != nil {
 		t.Fatalf("Failed to retrieve created profile (userid %d): %v", user.ID, err)
 	}
@@ -196,7 +196,7 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 
 	// Verify statistics was created
 	var createdStatistics models.Statistics
-	err = db.DbMap.SelectOne(&createdStatistics, "SELECT * FROM "+models.Statistics{}.TableName()+" WHERE user_id = $1", user.ID)
+	err = db.SelectOne(&createdStatistics, "SELECT * FROM "+models.Statistics{}.TableName()+" WHERE user_id = $1", user.ID)
 	if err != nil {
 		t.Fatalf("Failed to retrieve created statistics (userid %d): %v", user.ID, err)
 	}
@@ -245,21 +245,21 @@ func TestPostgresUserRepository_DeleteUser(t *testing.T) {
 
 	// Verify user was deleted
 	var deletedUser models.User
-	err := db.DbMap.SelectOne(&deletedUser, "SELECT * FROM "+models.User{}.TableName()+" WHERE id = $1", user.ID)
+	err := db.SelectOne(&deletedUser, "SELECT * FROM "+models.User{}.TableName()+" WHERE id = $1", user.ID)
 	if err == nil {
 		t.Fatalf("Expected user to be deleted, but got: %+v", deletedUser)
 	}
 
 	// Verify profile was deleted
 	var deletedProfile models.UserProfile
-	err = db.DbMap.SelectOne(&deletedProfile, "SELECT * FROM "+models.UserProfile{}.TableName()+" WHERE user_id = $1", user.ID)
+	err = db.SelectOne(&deletedProfile, "SELECT * FROM "+models.UserProfile{}.TableName()+" WHERE user_id = $1", user.ID)
 	if err == nil {
 		t.Fatalf("Expected profile to be deleted, but got: %+v", deletedProfile)
 	}
 
 	// Verify statistics was deleted
 	var deletedStatistics models.Statistics
-	err = db.DbMap.SelectOne(&deletedStatistics, "SELECT * FROM "+models.Statistics{}.TableName()+" WHERE user_id = $1", user.ID)
+	err = db.SelectOne(&deletedStatistics, "SELECT * FROM "+models.Statistics{}.TableName()+" WHERE user_id = $1", user.ID)
 	if err == nil {
 		t.Fatalf("Expected statistics to be deleted, but got: %+v", deletedStatistics)
 	}

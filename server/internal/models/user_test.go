@@ -63,7 +63,7 @@ func TestUser_UniqueEmailConstraint(t *testing.T) {
 	}
 
 	var results []User
-	_, err := db.DbMap.Select(&results, "SELECT * FROM users WHERE email = ?", "test@example.com")
+	_, err := db.Select(&results, "SELECT * FROM users WHERE email = ?", "test@example.com")
 	if err != nil {
 		t.Fatalf("Failed to select users: %v", err)
 	}

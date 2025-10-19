@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"regexp"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
 	"github.com/SoWieMarkus/schmubble/server/internal/config"
@@ -21,7 +22,21 @@ type BodyValidator struct {
 	validator *validator.Validate
 }
 
-func (bv *BodyValidator) Validate(i interface{}) error {
+func NewBodyValidator() *BodyValidator {
+	v := validator.New()
+	v.RegisterValidation("password", func(fl validator.FieldLevel) bool {
+		password := fl.Field().String()
+		// Password must contain at least 8 characters, one lowercase, one uppercase, one digit, and one special character
+		regex := `^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$`
+		matched, _ := regexp.MatchString(regex, password)
+		return matched
+	})
+	return &BodyValidator{
+		validator: v,
+	}
+}
+
+func (bv *BodyValidator) Validate(i any) error {
 	if err := bv.validator.Struct(i); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}
@@ -43,7 +58,8 @@ func main() {
 	slog.Info("Connected to Postgres database")
 
 	e := echo.New()
-	e.Validator = &BodyValidator{validator: validator.New()}
+
+	e.Validator = NewBodyValidator()
 
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())

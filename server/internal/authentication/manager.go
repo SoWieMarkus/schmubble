@@ -21,16 +21,17 @@ func NewJWTAuthenticationManager(cfg *config.AuthenticationConfig) *JWTAuthentic
 
 func (m *JWTAuthenticationManager) CreateToken(userId int64) (*string, error) {
 	expiresIn := time.Duration(m.config.TokenExpiryHours) * time.Hour
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256,
+	token := jwt.NewWithClaims(
+		jwt.SigningMethodHS256,
 		jwt.MapClaims{
 			"userId": userId,
 			"exp":    time.Now().Add(expiresIn).Unix(),
-		})
-
-	tokenString, err := token.SignedString(m.config.JWTSecret)
+		},
+	)
+	secret := []byte(m.config.JWTSecret)
+	tokenString, err := token.SignedString(secret)
 	if err != nil {
 		return nil, err
 	}
-
 	return &tokenString, nil
 }

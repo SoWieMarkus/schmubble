@@ -59,6 +59,10 @@ func (h *UserHandler) Register(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request payload")
 	}
 
+	if err := c.Validate(&body); err != nil {
+		return err
+	}
+
 	token, err := h.userService.Register(body.Username, body.Email, body.Password)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())

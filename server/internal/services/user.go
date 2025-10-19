@@ -59,11 +59,13 @@ func (s *UserService) Login(email, password string) (*string, error) {
 		return nil, fmt.Errorf("failed to find user by email")
 	}
 
+	// Check if the provided password matches the stored hashed password
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
 	if err != nil {
 		return nil, fmt.Errorf("invalid password")
 	}
 
+	// Create an authentication token for the user
 	token, err := s.authentication.CreateToken(user.ID)
 	if err != nil {
 		slog.Error("Failed to create token", "error", err)

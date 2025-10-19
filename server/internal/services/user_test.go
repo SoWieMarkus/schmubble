@@ -115,6 +115,40 @@ func TestUserService_Register(t *testing.T) {
 				t.Errorf("Expected token to be %q, got %q", *expectedToken, *token)
 			}
 
+			user, err := userRepository.GetUserByEmail(tt.email)
+			if err != nil {
+				t.Fatalf("Failed to retrieve newly registered user: %v", err)
+			}
+			if user == nil {
+				t.Fatalf("Expected newly registered user to exist, got nil")
+			}
+			if user.Email != tt.email {
+				t.Errorf("Expected email to be %q, got %q", tt.email, user.Email)
+			}
+			if user.Password == tt.password {
+				t.Errorf("Expected password to be hashed, but it matches the plain password")
+			}
+
+			profile, err := userRepository.GetProfileByUserId(newUserId)
+			if err != nil {
+				t.Fatalf("Failed to retrieve user profile: %v", err)
+			}
+			if profile == nil {
+				t.Fatalf("Expected user profile to be created, got nil")
+			}
+			if profile.DisplayName != tt.username {
+				t.Errorf("Expected display name to be %q, got %q", tt.username, profile.DisplayName)
+			}
+
+			statistics, err := userRepository.GetStatisticsByUserId(newUserId)
+			if err != nil {
+				t.Fatalf("Failed to retrieve user statistics: %v", err)
+			}
+			if statistics == nil {
+				t.Fatalf("Expected user statistics to be created, got nil")
+			}
+
+			// Verify that UserCreated event was published
 			publishedEvents := eventsBus.GetPublishedEvents()
 			if len(publishedEvents) == 0 {
 				t.Errorf("Expected at least one event to be published, got none")

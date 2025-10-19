@@ -17,7 +17,13 @@ func (m mockTable) TableName() string {
 }
 
 func (m mockTable) Indexes() []Index {
-	return nil
+	return []Index{
+		{
+			Name:        "idx_mock_table_name",
+			ColumnNames: []string{"name"},
+			Unique:      true,
+		},
+	}
 }
 
 func TestHelper_getDatabaseUrl(t *testing.T) {
@@ -42,13 +48,30 @@ func TestDB_CreateTable(t *testing.T) {
 	defer dbEnv.Close()
 
 	table := db.AddTable(mockTable{})
-	err := db.CreateTable(table)
-	if err != nil {
+	if err := db.CreateTable(table); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
 	if !db.TableExists(mockTable{}) {
 		t.Fatal("expected table to exist")
+	}
+
+	mockEntry := &mockTable{ID: 1, Name: "testname"}
+
+	// Check that index was created
+	if err := db.Insert(mockEntry); err != nil {
+		t.Fatalf("expected no error inserting with unique index, got %v", err)
+	}
+	// Inserting duplicate (based on unique index) should fail
+	if err := db.Insert(&mockTable{ID: 2, Name: "testname"}); err == nil {
+		t.Fatal("expected error inserting duplicate index, got nil")
+	}
+
+	// Create table again.
+	// The gorp.CreateIndex() throws an error if the index already exists.
+	// We want to ignore this specific case.
+	if err := db.CreateTable(table); err != nil {
+		t.Fatalf("expected no error creating existing table, got %v", err)
 	}
 }
 

@@ -78,7 +78,7 @@ func (db *Database) AddTable(table Table) *gorp.TableMap {
 	slog.Info("adding table", "table", tableName, "model", table)
 	tablemap := db.AddTableWithName(table, tableName)
 	for _, index := range table.Indexes() {
-		slog.Info("adding index", "index", index.Name, "table", tableName, "columns", index.ColumnNames)
+		slog.Info("adding index", "index", index.Name, "table", tableName, "columns", index.ColumnNames, "unique", index.Unique)
 		idx := tablemap.AddIndex(index.Name, "Btree", index.ColumnNames)
 		idx.SetUnique(index.Unique)
 	}
@@ -106,8 +106,10 @@ func (db *Database) CreateTable(table ...*gorp.TableMap) error {
 	}
 
 	if err := db.CreateIndex(); err != nil {
-		slog.Error("failed to create indexes", "error", err)
-		return err
+		if !strings.Contains(err.Error(), "already exists") {
+			return err
+		}
+		slog.Info("successfully created index")
 	}
 	return nil
 }

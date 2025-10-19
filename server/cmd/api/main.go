@@ -27,10 +27,39 @@ func NewBodyValidator() *BodyValidator {
 	v := validator.New()
 	err := v.RegisterValidation("password", func(fl validator.FieldLevel) bool {
 		password := fl.Field().String()
-		// Password must contain at least 8 characters, one lowercase, one uppercase, one digit, and one special character
-		regex := `^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$`
-		matched, _ := regexp.MatchString(regex, password)
-		return matched
+
+		// Check minimum length
+		if len(password) < 8 {
+			return false
+		}
+
+		// Check for at least one lowercase letter
+		hasLower, _ := regexp.MatchString(`[a-z]`, password)
+		if !hasLower {
+			return false
+		}
+
+		// Check for at least one uppercase letter
+		hasUpper, _ := regexp.MatchString(`[A-Z]`, password)
+		if !hasUpper {
+			return false
+		}
+
+		// Check for at least one digit
+		hasDigit, _ := regexp.MatchString(`\d`, password)
+		if !hasDigit {
+			return false
+		}
+
+		// Check for at least one special character
+		hasSpecial, _ := regexp.MatchString(`[@$!%*?&]`, password)
+		if !hasSpecial {
+			return false
+		}
+
+		// Check that password only contains allowed characters
+		validChars, _ := regexp.MatchString(`^[A-Za-z\d@$!%*?&]+$`, password)
+		return validChars
 	})
 	if err != nil {
 		panic(err)

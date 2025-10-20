@@ -27,8 +27,6 @@ type User struct {
 	UserRole UserRole `db:"user_role" json:"userRole"`
 	// Whether the user's email is confirmed
 	EmailConfirmed bool `db:"email_confirmed" json:"-"`
-	// Whether the user is deleted
-	Deleted bool `db:"deleted" json:"-"`
 }
 
 func (User) TableName() string {

@@ -10,7 +10,7 @@ import (
 
 type GameRepository interface {
 	CreateGame(game *models.Game, participants []*models.GameParticipant) error
-	GetGameInivitationsByUserId(userID int64) ([]*models.Game, error)
+	GetNumberOfCreatedGamesByUserId(userID int) (int, error)
 }
 
 type PostgresGameRepository struct {
@@ -50,4 +50,14 @@ func (r *PostgresGameRepository) CreateGame(game *models.Game, participants []*m
 		}
 	}
 	return transaction.Commit()
+}
+
+func (r *PostgresGameRepository) GetNumberOfCreatedGamesByUserId(userID int) (int, error) {
+	var count int
+	tableName := models.Game{}.TableName()
+	err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE creator_id = $1", userID)
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
 }

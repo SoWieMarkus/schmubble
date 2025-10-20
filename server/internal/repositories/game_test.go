@@ -123,3 +123,62 @@ func TestPostgresGameRepository_CreateGame(t *testing.T) {
 		})
 	}
 }
+
+func TestPostgresGameRepository_GetNumberOfCreatedGamesByUserId(t *testing.T) {
+	tests := []struct {
+		name          string
+		existingGames []any
+		userID        int
+		expectedCount int
+	}{
+		{
+			name: "No games for user",
+			existingGames: []any{
+				&models.Game{ID: 1, CreatorID: 2},
+				&models.Game{ID: 2, CreatorID: 3},
+			},
+			userID:        1,
+			expectedCount: 0,
+		},
+		{
+			name: "Multiple games for user",
+			existingGames: []any{
+				&models.Game{ID: 1, CreatorID: 1},
+				&models.Game{ID: 2, CreatorID: 1},
+				&models.Game{ID: 3, CreatorID: 2},
+			},
+			userID:        1,
+			expectedCount: 2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			if err := db.CreateTable(
+				db.AddTable(models.Game{}),
+			); err != nil {
+				t.Fatalf("Failed to create Game table: %v", err)
+			}
+
+			if err := db.Insert(tt.existingGames...); err != nil {
+				t.Fatalf("Failed to insert existing game: %v", err)
+			}
+
+			repo := NewPostgresGameRepository(&db)
+
+			count, err := repo.GetNumberOfCreatedGamesByUserId(tt.userID)
+			if err != nil {
+				t.Fatalf("GetNumberOfCreatedGamesByUserId() error: %v", err)
+			}
+
+			if count != tt.expectedCount {
+				t.Errorf("GetNumberOfCreatedGamesByUserId() = %d, want %d", count, tt.expectedCount)
+			}
+		})
+	}
+}

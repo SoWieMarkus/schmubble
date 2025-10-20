@@ -11,7 +11,7 @@ import (
 
 type GameRepository interface {
 	CreateGame(game *models.Game, participants []models.GameParticipant) error
-	GetActiveGamesCountByCreatorId(creatorId int64) (int, error)
+	GetActiveGamesCountByCreatorId(creatorId int64) int64
 }
 
 type PostgresGameRepository struct {
@@ -64,12 +64,12 @@ func (r *PostgresGameRepository) CreateGame(game *models.Game, participants []*m
 	return transaction.Commit()
 }
 
-func (r *PostgresGameRepository) GetNumberOfCreatedGamesByUserId(userID int64) (int, error) {
-	var count int
+func (r *PostgresGameRepository) GetNumberOfCreatedGamesByUserId(userID int64) int64 {
 	tableName := models.Game{}.TableName()
-	err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE creator_id = $1 AND active = $2", userID, true)
+	count, err := r.db.SelectInt("SELECT COUNT(*) FROM "+tableName+" WHERE creator_id = $1 AND active = $2", userID, true)
 	if err != nil {
-		return 0, err
+		slog.Error("failed to count created games", "error", err)
+		return 0
 	}
-	return count, nil
+	return count
 }

@@ -149,7 +149,7 @@ func TestPostgresGameRepository_GetNumberOfCreatedGamesByCreatorId(t *testing.T)
 		name          string
 		existingGames []any
 		userID        int64
-		expectedCount int
+		expectedCount int64
 	}{
 		{
 			name: "No games for user",
@@ -200,10 +200,7 @@ func TestPostgresGameRepository_GetNumberOfCreatedGamesByCreatorId(t *testing.T)
 
 			repo := NewPostgresGameRepository(&db)
 
-			count, err := repo.GetNumberOfCreatedGamesByUserId(tt.userID)
-			if err != nil {
-				t.Fatalf("GetNumberOfCreatedGamesByUserId() error: %v", err)
-			}
+			count := repo.GetNumberOfCreatedGamesByUserId(tt.userID)
 
 			if count != tt.expectedCount {
 				t.Errorf("GetNumberOfCreatedGamesByUserId() = %d, want %d", count, tt.expectedCount)

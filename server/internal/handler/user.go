@@ -89,9 +89,9 @@ func (h *UserHandler) GetPublicUserProfile(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid user ID")
 	}
 
-	profile, err := h.userService.GetPublicUserProfile(userId)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	profile := h.userService.GetPublicUserProfile(userId)
+	if profile == nil {
+		return echo.NewHTTPError(http.StatusNotFound, "User not found")
 	}
 
 	return c.JSON(http.StatusOK, profile)

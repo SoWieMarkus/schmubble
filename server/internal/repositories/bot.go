@@ -1,12 +1,14 @@
 package repositories
 
 import (
+	"log/slog"
+
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 )
 
 type BotRepository interface {
-	GetBotById(id int64) (*models.Bot, error)
+	GetBotById(id int64) *models.Bot
 }
 
 type PostgresBotRepository struct {
@@ -23,11 +25,12 @@ func NewPostgresBotRepository(db *db.Database) *PostgresBotRepository {
 	return &PostgresBotRepository{db: db}
 }
 
-func (r *PostgresBotRepository) GetBotById(id int64) (*models.Bot, error) {
+func (r *PostgresBotRepository) GetBotById(id int64) *models.Bot {
 	var bot models.Bot
 	tableName := models.Bot{}.TableName()
 	if err := r.db.SelectOne(&bot, "SELECT * FROM "+tableName+" WHERE id = $1", id); err != nil {
-		return nil, err
+		slog.Error("failed to get bot by id", "error", err)
+		return nil
 	}
-	return &bot, nil
+	return &bot
 }

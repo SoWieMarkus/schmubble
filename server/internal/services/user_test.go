@@ -1,18 +1,42 @@
 package services
 
 import (
+	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
+	"github.com/SoWieMarkus/schmubble/server/internal/models"
 	"github.com/SoWieMarkus/schmubble/server/testlib"
 
 	testRepos "github.com/SoWieMarkus/schmubble/server/testlib/repositories"
 )
 
+type mockAuthenticationManager struct {
+	JWT             string
+	HashedPassword  string
+	PasswordMatches bool
+}
+
+func (m *mockAuthenticationManager) CreateJWTToken(userId int64) (*string, error) {
+	return &m.JWT, nil
+}
+
+func (m *mockAuthenticationManager) HashPassword(password string) (*string, error) {
+	return &m.HashedPassword, nil
+}
+
+func (m *mockAuthenticationManager) ComparePassword(hashedPassword, password string) error {
+	if m.PasswordMatches {
+		return nil
+	}
+	return fmt.Errorf("passwords do not match")
+}
+
 func TestUserService_NewUserService(t *testing.T) {
 	events := &testlib.MockEventBus{}
-	userRepository := testRepos.NewMockUserRepository()
-	authentication := testlib.NewMockAuthenticationManager()
+	userRepository := &testRepos.MockUserRepository{}
+	authentication := &mockAuthenticationManager{}
 
 	userService := NewUserService(authentication, events, userRepository)
 	if userService == nil {
@@ -24,53 +48,76 @@ func TestUserService_NewUserService(t *testing.T) {
 	if userService.users == nil {
 		t.Errorf("Expected users to be set correctly")
 	}
+	if userService.authentication != authentication {
+		t.Errorf("Expected authentication to be set correctly")
+	}
 }
 
 func TestUserService_Register(t *testing.T) {
 	tests := []struct {
-		name     string
-		seeding  []testRepos.UserSeeding
-		username string
-		password string
-		wantErr  bool
+		name               string
+		usernameExists     bool
+		expectedUser       *models.User
+		expectedProfile    *models.UserProfile
+		expectedStatistics *models.UserStatistics
+		username           string
+		password           string
+		wantErr            bool
 	}{
 		{
-			name:     "No existing users",
-			username: "newuser",
-			password: "StrongPass1!",
-			wantErr:  false,
+			name:           "user with username already exists",
+			usernameExists: true,
+			username:       "existinguser",
+			password:       "securepassword",
+			wantErr:        true,
 		},
 		{
-			name: "Registration different username",
-			seeding: []testRepos.UserSeeding{
-				{
-					Username: "existinguser",
-				},
+			name:           "successful registration",
+			usernameExists: false,
+			username:       "newuser",
+			password:       "securepassword",
+			wantErr:        false,
+			expectedUser: &models.User{
+				Username: "newuser",
+				Password: "hashedpassword",
+				UserRole: models.UserRoleUser,
 			},
-			username: "anotheruser",
-			password: "StrongPass1!",
-			wantErr:  false,
-		},
-		{
-			name: "Registration existing username",
-			seeding: []testRepos.UserSeeding{
-				{
-					Username: "existinguser",
-				},
+			expectedProfile: &models.UserProfile{
+				DisplayName: "newuser",
+				Avatar:      "default",
+				Elo:         500,
 			},
-			username: "existinguser",
-			password: "StrongPass1!",
-			wantErr:  true,
+			expectedStatistics: &models.UserStatistics{},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			eventsBus := &testlib.MockEventBus{}
-			userRepository := testRepos.NewMockUserRepository()
-			authentication := testlib.NewMockAuthenticationManager()
+			userRepository := &testRepos.MockUserRepository{
+				MockUsernameExists: tt.usernameExists,
+				CreateUserFunc: func(user *models.User, profile *models.UserProfile, statistics *models.UserStatistics) error {
+					if !reflect.DeepEqual(user, tt.expectedUser) {
+						t.Errorf("Expected user = %+v, got = %+v", tt.expectedUser, user)
+					}
+					if !reflect.DeepEqual(profile, tt.expectedProfile) {
+						t.Errorf("Expected profile = %+v, got = %+v", tt.expectedProfile, profile)
+					}
+					if !reflect.DeepEqual(statistics, tt.expectedStatistics) {
+						t.Errorf("Expected statistics = %+v, got = %+v", tt.expectedStatistics, statistics)
+					}
 
-			userRepository.Seed(tt.seeding...)
+					// Simulate setting the user ID after creation
+					user.ID = 1
+					profile.UserID = 1
+					statistics.UserID = 1
+					return nil
+				},
+			}
+			authentication := &mockAuthenticationManager{
+				JWT:            "jwt-token",
+				HashedPassword: "hashedpassword",
+			}
 
 			userService := NewUserService(authentication, eventsBus, userRepository)
 
@@ -82,51 +129,9 @@ func TestUserService_Register(t *testing.T) {
 			if tt.wantErr {
 				return
 			}
-			if token == nil {
-				t.Errorf("Expected token to be returned, got nil")
-			}
 
-			newUserId := int64(len(tt.seeding) + 1)
-			expectedToken, err := authentication.CreateToken(newUserId)
-			if err != nil {
-				t.Fatalf("Failed to create expected token: %v", err)
-			}
-
-			if *token != *expectedToken {
-				t.Errorf("Expected token to be %q, got %q", *expectedToken, *token)
-			}
-
-			user, err := userRepository.GetUserByUsername(tt.username)
-			if err != nil {
-				t.Fatalf("Failed to retrieve newly registered user: %v", err)
-			}
-			if user == nil {
-				t.Fatalf("Expected newly registered user to exist, got nil")
-			}
-			if user.Username != tt.username {
-				t.Errorf("Expected username to be %q, got %q", tt.username, user.Username)
-			}
-			if user.Password == tt.password {
-				t.Errorf("Expected password to be hashed, but it matches the plain password")
-			}
-
-			profile, err := userRepository.GetProfileByUserId(newUserId)
-			if err != nil {
-				t.Fatalf("Failed to retrieve user profile: %v", err)
-			}
-			if profile == nil {
-				t.Fatalf("Expected user profile to be created, got nil")
-			}
-			if profile.DisplayName != tt.username {
-				t.Errorf("Expected display name to be %q, got %q", tt.username, profile.DisplayName)
-			}
-
-			statistics, err := userRepository.GetStatisticsByUserId(newUserId)
-			if err != nil {
-				t.Fatalf("Failed to retrieve user statistics: %v", err)
-			}
-			if statistics == nil {
-				t.Fatalf("Expected user statistics to be created, got nil")
+			if !reflect.DeepEqual(token, &authentication.JWT) {
+				t.Errorf("Expected token = %v, got = %v", authentication.JWT, token)
 			}
 
 			// Verify that UserCreated event was published
@@ -137,8 +142,8 @@ func TestUserService_Register(t *testing.T) {
 
 			if event, ok := publishedEvents[0].(events.UserCreated); !ok {
 				t.Errorf("Expected event of type UserCreated, got %T", publishedEvents[0])
-			} else if event.UserID != newUserId {
-				t.Errorf("Expected UserCreated event with UserID %d, got %d", newUserId, event.UserID)
+			} else if event.UserID != 1 {
+				t.Errorf("Expected UserCreated event with UserID %d, got %d", 1, event.UserID)
 			}
 		})
 	}

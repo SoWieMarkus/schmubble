@@ -110,7 +110,7 @@ func main() {
 	eventBus := events.NewEventBus()
 
 	userRepository := repositories.NewPostgresUserRepository(postgres)
-	jwtAuthentication := authentication.NewJWTAuthenticationManager(config.Authentication)
+	jwtAuthentication := authentication.NewAuthenticationManager(config.Authentication)
 
 	userService := services.NewUserService(jwtAuthentication, eventBus, userRepository)
 

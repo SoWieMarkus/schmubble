@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
@@ -33,7 +34,7 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 		name          string
 		exisitingBots []any
 		botId         int64
-		wantErr       bool
+		expectedBot   *models.Bot
 	}{
 		{
 			name: "bot exists",
@@ -43,8 +44,8 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 				// Will automatically assign ID 2
 				&models.Bot{Name: "bottwo"},
 			},
-			botId:   1,
-			wantErr: false,
+			botId:       1,
+			expectedBot: &models.Bot{ID: 1, Name: "botone"},
 		},
 		{
 			name: "bot does not exist",
@@ -54,8 +55,8 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 				// Will automatically assign ID 2
 				&models.Bot{Name: "bottwo"},
 			},
-			botId:   999,
-			wantErr: true,
+			botId:       999,
+			expectedBot: nil,
 		},
 	}
 
@@ -72,23 +73,9 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 				t.Fatalf("Failed to insert test bots: %v", err)
 			}
 
-			bot, err := botRepository.GetBotById(tt.botId)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
-			}
-			if tt.wantErr && bot != nil {
-				t.Fatalf("Expected to get nil bot, but got: %+v", bot)
-			}
-			if !tt.wantErr && bot == nil {
-				t.Fatalf("Expected bot, but got: %+v", bot)
-			}
-
-			if tt.wantErr {
-				return
-			}
-
-			if bot.ID != tt.botId {
-				t.Fatalf("expected bot_id = %v, got = %v", tt.botId, bot.ID)
+			bot := botRepository.GetBotById(tt.botId)
+			if !reflect.DeepEqual(bot, tt.expectedBot) {
+				t.Errorf("GetBotById() = %+v, want %+v", bot, tt.expectedBot)
 			}
 		})
 	}

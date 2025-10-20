@@ -5,21 +5,24 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/server/internal/config"
 	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
-type AuthenticationManager interface {
-	CreateToken(userId int64) (*string, error)
+type AuthenticationManagerInterface interface {
+	CreateJWTToken(userId int64) (*string, error)
+	HashPassword(password string) (*string, error)
+	ComparePassword(hashedPassword, password string) error
 }
 
-type JWTAuthenticationManager struct {
+type AuthenticationManager struct {
 	config *config.AuthenticationConfig
 }
 
-func NewJWTAuthenticationManager(cfg *config.AuthenticationConfig) *JWTAuthenticationManager {
-	return &JWTAuthenticationManager{config: cfg}
+func NewAuthenticationManager(cfg *config.AuthenticationConfig) *AuthenticationManager {
+	return &AuthenticationManager{config: cfg}
 }
 
-func (m *JWTAuthenticationManager) CreateToken(userId int64) (*string, error) {
+func (m *AuthenticationManager) CreateJWTToken(userId int64) (*string, error) {
 	expiresIn := time.Duration(m.config.TokenExpiryHours) * time.Hour
 	token := jwt.NewWithClaims(
 		jwt.SigningMethodHS256,
@@ -34,4 +37,17 @@ func (m *JWTAuthenticationManager) CreateToken(userId int64) (*string, error) {
 		return nil, err
 	}
 	return &tokenString, nil
+}
+
+func (m *AuthenticationManager) HashPassword(password string) (*string, error) {
+	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, err
+	}
+	hashedPassword := string(hashedBytes)
+	return &hashedPassword, nil
+}
+
+func (m *AuthenticationManager) ComparePassword(hashedPassword, password string) error {
+	return bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password))
 }

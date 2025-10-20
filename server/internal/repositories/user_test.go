@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
@@ -38,7 +39,7 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 		name           string
 		exisitingUsers []any
 		userId         int64
-		wantErr        bool
+		expectedUser   *models.User
 	}{
 		{
 			name: "user exists",
@@ -48,8 +49,8 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 				// Will automatically assign ID 2
 				&models.User{Username: "usertwo"},
 			},
-			userId:  1,
-			wantErr: false,
+			userId:       1,
+			expectedUser: &models.User{ID: 1, Username: "userone"},
 		},
 		{
 			name: "user does not exist",
@@ -59,8 +60,8 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 				// Will automatically assign ID 2
 				&models.User{Username: "usertwo"},
 			},
-			userId:  999,
-			wantErr: true,
+			userId:       999,
+			expectedUser: nil,
 		},
 	}
 
@@ -77,23 +78,9 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 				t.Fatalf("Failed to insert test users: %v", err)
 			}
 
-			user, err := userRepository.GetUserById(tt.userId)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
-			}
-			if tt.wantErr && user != nil {
-				t.Fatalf("Expected to get nil user, but got: %+v", user)
-			}
-			if !tt.wantErr && user == nil {
-				t.Fatalf("Didn't expect nil user, but got: %+v", user)
-			}
-
-			if tt.wantErr {
-				return
-			}
-
-			if user.ID != tt.userId {
-				t.Fatalf("expected user_id = %v, got = %v", tt.userId, user.ID)
+			user := userRepository.GetUserById(tt.userId)
+			if !reflect.DeepEqual(user, tt.expectedUser) {
+				t.Fatalf("expected user = %+v, got = %+v", tt.expectedUser, user)
 			}
 		})
 	}
@@ -104,7 +91,7 @@ func TestPostgresUserRepository_GetUserByUsername(t *testing.T) {
 		name           string
 		exisitingUsers []any
 		username       string
-		wantErr        bool
+		expected       *models.User
 	}{
 		{
 			name: "user exists",
@@ -113,7 +100,7 @@ func TestPostgresUserRepository_GetUserByUsername(t *testing.T) {
 				&models.User{Username: "usertwo"},
 			},
 			username: "userone",
-			wantErr:  false,
+			expected: &models.User{ID: 1, Username: "userone"},
 		},
 		{
 			name: "user does not exist",
@@ -121,7 +108,7 @@ func TestPostgresUserRepository_GetUserByUsername(t *testing.T) {
 				&models.User{Username: "userone"},
 			},
 			username: "usertwo",
-			wantErr:  true,
+			expected: nil,
 		},
 	}
 
@@ -138,145 +125,9 @@ func TestPostgresUserRepository_GetUserByUsername(t *testing.T) {
 				t.Fatalf("Failed to insert test users: %v", err)
 			}
 
-			user, err := userRepository.GetUserByUsername(tt.username)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
-			}
-			if tt.wantErr && user != nil {
-				t.Fatalf("Expected to get nil user, but got: %+v", user)
-			}
-			if !tt.wantErr && user == nil {
-				t.Fatalf("Didn't expect nil user, but got: %+v", user)
-			}
-
-			if tt.wantErr {
-				return
-			}
-
-			if user.Username != tt.username {
-				t.Fatalf("expected username = %v, got = %v", tt.username, user.Username)
-			}
-		})
-	}
-}
-
-func TestPostgresUserRepository_GetProfileByUserId(t *testing.T) {
-	tests := []struct {
-		name              string
-		exisitingProfiles []any
-		userId            int64
-		wantErr           bool
-	}{
-		{
-			name: "profile exists",
-			exisitingProfiles: []any{
-				&models.UserProfile{UserID: 1, DisplayName: "UserOne"},
-				&models.UserProfile{UserID: 2, DisplayName: "UserTwo"},
-			},
-			userId:  1,
-			wantErr: false,
-		},
-		{
-			name: "profile does not exist",
-			exisitingProfiles: []any{
-				&models.UserProfile{UserID: 1, DisplayName: "UserOne"},
-			},
-			userId:  2,
-			wantErr: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dbEnv := testlib.SQLite(t)
-			db := db.Database{DbMap: dbEnv.DbMap}
-			defer db.Close()
-			defer dbEnv.Close()
-
-			userRepository := NewPostgresUserRepository(&db)
-
-			if err := db.Insert(tt.exisitingProfiles...); err != nil {
-				t.Fatalf("Failed to insert test users: %v", err)
-			}
-
-			profile, err := userRepository.GetProfileByUserId(tt.userId)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
-			}
-			if tt.wantErr && profile != nil {
-				t.Fatalf("Expected to get nil profile, but got: %+v", profile)
-			}
-			if !tt.wantErr && profile == nil {
-				t.Fatalf("Didn't expect nil profile, but got: %+v", profile)
-			}
-
-			if tt.wantErr {
-				return
-			}
-
-			if profile.UserID != tt.userId {
-				t.Fatalf("expected user_id = %v, got = %v", tt.userId, profile.UserID)
-			}
-		})
-	}
-}
-
-func TestPostgresUserRepository_GetStatisticsByUserId(t *testing.T) {
-	tests := []struct {
-		name                string
-		exisitingStatistics []any
-		userId              int64
-		wantErr             bool
-	}{
-		{
-			name: "statistics exists",
-			exisitingStatistics: []any{
-				&models.UserStatistics{UserID: 1},
-				&models.UserStatistics{UserID: 2},
-			},
-			userId:  1,
-			wantErr: false,
-		},
-		{
-			name: "statistics does not exist",
-			exisitingStatistics: []any{
-				&models.UserStatistics{UserID: 1},
-			},
-			userId:  2,
-			wantErr: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dbEnv := testlib.SQLite(t)
-			db := db.Database{DbMap: dbEnv.DbMap}
-			defer db.Close()
-			defer dbEnv.Close()
-
-			userRepository := NewPostgresUserRepository(&db)
-
-			if err := db.Insert(tt.exisitingStatistics...); err != nil {
-				t.Fatalf("Failed to insert test users: %v", err)
-			}
-
-			stats, err := userRepository.GetStatisticsByUserId(tt.userId)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
-			}
-			if tt.wantErr && stats != nil {
-				t.Fatalf("Expected to get nil statistics, but got: %+v", stats)
-			}
-			if !tt.wantErr && stats == nil {
-				t.Fatalf("Didn't expect nil statistics, but got: %+v", stats)
-			}
-
-			if tt.wantErr {
-				return
-			}
-
-			if stats.UserID != tt.userId {
-				t.Fatalf("expected user_id = %v, got = %v", tt.userId, stats.UserID)
+			user := userRepository.GetUserByUsername(tt.username)
+			if !reflect.DeepEqual(user, tt.expected) {
+				t.Fatalf("expected user = %+v, got = %+v", tt.expected, user)
 			}
 		})
 	}
@@ -433,7 +284,7 @@ func TestPostgresUserRepository_GetUserProfileWithStatistics(t *testing.T) {
 		name      string
 		exisiting []any
 		userId    int64
-		wantErr   bool
+		expected  *models.UserProfileWithStatistics
 	}{
 		{
 			name: "profile and statistics exist",
@@ -445,24 +296,32 @@ func TestPostgresUserRepository_GetUserProfileWithStatistics(t *testing.T) {
 					},
 				},
 			},
-			userId:  1,
-			wantErr: false,
+			userId: 1,
+			expected: &models.UserProfileWithStatistics{
+				UserProfile: models.UserProfile{
+					UserID:      1,
+					DisplayName: "UserOne",
+				},
+				Statistics: models.Statistics{
+					GamesPlayed: 10,
+				},
+			},
 		},
 		{
 			name: "profile does not exist",
 			exisiting: []any{
 				&models.UserStatistics{UserID: 2},
 			},
-			userId:  2,
-			wantErr: true,
+			userId:   2,
+			expected: nil,
 		},
 		{
 			name: "statistics do not exist",
 			exisiting: []any{
 				&models.UserProfile{UserID: 3, DisplayName: "UserThree"},
 			},
-			userId:  3,
-			wantErr: true,
+			userId:   3,
+			expected: nil,
 		},
 	}
 
@@ -479,27 +338,56 @@ func TestPostgresUserRepository_GetUserProfileWithStatistics(t *testing.T) {
 				t.Fatalf("Failed to insert test data: %v", err)
 			}
 
-			profileWithStats, err := userRepository.GetUserProfileWithStatistics(tt.userId)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
+			profileWithStats := userRepository.GetUserProfileWithStatistics(tt.userId)
+			if !reflect.DeepEqual(profileWithStats, tt.expected) {
+				t.Fatalf("expected profile with statistics = %+v, got = %+v", tt.expected, profileWithStats)
 			}
-			if tt.wantErr && profileWithStats != nil {
-				t.Fatalf("Expected to get nil profile with statistics, but got: %+v", profileWithStats)
-			}
-			if !tt.wantErr && profileWithStats == nil {
-				t.Fatalf("Didn't expect nil profile with statistics, but got: %+v", profileWithStats)
+		})
+	}
+}
+
+func TestPostgresUserRepository_UsernameExists(t *testing.T) {
+	tests := []struct {
+		name           string
+		exisitingUsers []any
+		username       string
+		expectedExists bool
+	}{
+		{
+			name: "username exists",
+			exisitingUsers: []any{
+				&models.User{Username: "userone"},
+				&models.User{Username: "usertwo"},
+			},
+			username:       "userone",
+			expectedExists: true,
+		},
+		{
+			name: "username does not exist",
+			exisitingUsers: []any{
+				&models.User{Username: "userone"},
+			},
+			username:       "usertwo",
+			expectedExists: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			userRepository := NewPostgresUserRepository(&db)
+
+			if err := db.Insert(tt.exisitingUsers...); err != nil {
+				t.Fatalf("Failed to insert test users: %v", err)
 			}
 
-			if tt.wantErr {
-				return
-			}
-
-			if profileWithStats.UserID != tt.userId {
-				t.Fatalf("expected user_id = %v, got = %v", tt.userId, profileWithStats.UserID)
-			}
-
-			if profileWithStats.GamesPlayed != 10 {
-				t.Fatalf("expected GamesPlayed = %v, got = %v", 10, profileWithStats.GamesPlayed)
+			exists := userRepository.UsernameExists(tt.username)
+			if exists != tt.expectedExists {
+				t.Fatalf("expected exists = %v, got = %v", tt.expectedExists, exists)
 			}
 		})
 	}

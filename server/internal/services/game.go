@@ -37,10 +37,7 @@ type CreateGameOptions struct {
 
 func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error {
 	// Check if the user has reached the maximum number of active games that the user created
-	activeGamesCount, err := s.games.GetActiveGamesCountByCreatorId(userId)
-	if err != nil {
-		return fmt.Errorf("failed to select active games count: %w", err)
-	}
+	activeGamesCount := s.games.GetActiveGamesCountByCreatorId(userId)
 	if activeGamesCount >= MaxGamesPerCreator {
 		return fmt.Errorf("user has reached the maximum number of active games they can create")
 	}
@@ -49,9 +46,9 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 	// Validate all participants
 	for _, participant := range options.Participants {
 		if !participant.IsBot {
-			user, err := s.users.GetUserById(participant.ID)
-			if err != nil {
-				return fmt.Errorf("failed to get user by id %d: %w", participant.ID, err)
+			user := s.users.GetUserById(participant.ID)
+			if user == nil {
+				return fmt.Errorf("failed to get user by id %d", participant.ID)
 			}
 			participants = append(participants, models.GameParticipant{
 				ParticipantID: user.ID,
@@ -60,9 +57,9 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 			})
 			continue
 		}
-		bot, err := s.bots.GetBotById(participant.ID)
-		if err != nil {
-			return fmt.Errorf("failed to get bot by id %d: %w", participant.ID, err)
+		bot := s.bots.GetBotById(participant.ID)
+		if bot == nil {
+			return fmt.Errorf("failed to get bot by id %d", participant.ID)
 		}
 		// Auto accept bot participants
 		participants = append(participants, models.GameParticipant{

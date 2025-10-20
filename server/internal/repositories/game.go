@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
@@ -35,11 +36,8 @@ func (r *PostgresGameRepository) CreateGame(game *models.Game, participants []*m
 	if game == nil {
 		return fmt.Errorf("passed nil pointer as game")
 	}
-
-	for _, participant := range participants {
-		if participant == nil {
-			return fmt.Errorf("passed nil pointer as participant")
-		}
+	if slices.Contains(participants, nil) {
+		return fmt.Errorf("passed nil pointer in participants slice")
 	}
 
 	transaction, err := r.db.Begin()

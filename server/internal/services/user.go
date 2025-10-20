@@ -40,23 +40,6 @@ func NewUserService(
 	}
 }
 
-// Deletes a user by their ID
-func (s *UserService) DeleteUser(userID int64) error {
-	if err := s.users.DeleteUser(userID); err != nil {
-		return fmt.Errorf("failed to delete user: %w", err)
-	}
-
-	// Delete friendships associated with the user
-	if err := s.friends.DeleteFriendshipsByUserId(userID); err != nil {
-		return fmt.Errorf("failed to delete friendships: %w", err)
-	}
-
-	// Notify other services about the user deletion
-	userDeletedEvent := events.UserDeleted{UserID: userID}
-	s.events.Publish(userDeletedEvent)
-	return nil
-}
-
 // Logs in a user with the given email and password
 func (s *UserService) Login(email, password string) (*string, error) {
 	// Check if a user with the given email exists

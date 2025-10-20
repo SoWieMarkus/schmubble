@@ -19,8 +19,6 @@ type UserRepository interface {
 	GetStatisticsByUserId(userId int64) (*models.Statistics, error)
 	// Create a new user along with their profile and statistics in a transaction
 	CreateUser(user *models.User, profile *models.UserProfile, statistics *models.Statistics) error
-	// Delete a user along with their profile and statistics in a transaction
-	DeleteUser(userId int64) error
 }
 
 type PostgresUserRepository struct {
@@ -95,38 +93,6 @@ func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.U
 	profile.UserID = user.ID
 	statistics.UserID = user.ID
 	if err := transaction.Insert(profile, statistics); err != nil {
-		return err
-	}
-	return transaction.Commit()
-}
-
-func (r *PostgresUserRepository) DeleteUser(userId int64) error {
-	transaction, err := r.db.Begin()
-	if err != nil {
-		return err
-	}
-
-	defer func() {
-		if err := transaction.Rollback(); err != nil && err != sql.ErrTxDone {
-			slog.Error("failed to rollback transaction", "error", err)
-		}
-	}()
-
-	user := &models.User{
-		ID:       userId,
-		Email:    "",
-		Password: "",
-		Deleted:  true,
-	}
-	profile := &models.UserProfile{UserID: userId}
-	statistics := &models.Statistics{UserID: userId}
-
-	count, err := transaction.Update(user)
-	if err != nil || count == 0 {
-		return err
-	}
-
-	if _, err := transaction.Delete(profile, statistics); err != nil {
 		return err
 	}
 	return transaction.Commit()

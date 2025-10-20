@@ -9,6 +9,7 @@ import (
 type UserSeeding struct {
 	Email    string
 	Username string
+	Deleted  bool
 }
 
 type MockUserRepository struct {
@@ -72,14 +73,6 @@ func (m *MockUserRepository) CreateUser(user *models.User, profile *models.UserP
 	m.users[user.Email] = user
 	m.profiles[profile.UserID] = profile
 	m.stats[statistics.UserID] = statistics
-	return nil
-}
-
-func (m *MockUserRepository) DeleteUser(userId int64) error {
-	m.DeleteUserCalledWith[userId] = true
-	if _, err := m.GetUserById(userId); err != nil {
-		return fmt.Errorf("user not found")
-	}
 	return nil
 }
 

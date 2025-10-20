@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
@@ -104,6 +105,8 @@ func (s *UserService) Register(username, password string) (*string, error) {
 	if token == nil {
 		return nil, ErrUserServiceUnknown
 	}
+
+	slog.Info("registered new user", "username", username)
 	return token, nil
 }
 

@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
@@ -144,7 +145,7 @@ func TestPostgresGameRepository_CreateGame(t *testing.T) {
 	}
 }
 
-func TestPostgresGameRepository_GetNumberOfCreatedGamesByCreatorId(t *testing.T) {
+func TestPostgresGameRepository_GetActiveGamesCountByCreatorId(t *testing.T) {
 	tests := []struct {
 		name          string
 		existingGames []any
@@ -200,10 +201,67 @@ func TestPostgresGameRepository_GetNumberOfCreatedGamesByCreatorId(t *testing.T)
 
 			repo := NewPostgresGameRepository(&db)
 
-			count := repo.GetNumberOfCreatedGamesByUserId(tt.userID)
+			count := repo.GetActiveGamesCountByCreatorId(tt.userID)
 
 			if count != tt.expectedCount {
-				t.Errorf("GetNumberOfCreatedGamesByUserId() = %d, want %d", count, tt.expectedCount)
+				t.Errorf("GetActiveGamesCountByCreatorId() = %d, want %d", count, tt.expectedCount)
+			}
+		})
+	}
+}
+
+func TestPostgresGameRepository_GetParticipantsOfGame(t *testing.T) {
+	tests := []struct {
+		name                 string
+		existingParticipants []any
+		gameId               int64
+		expectedParticipants []models.GameParticipant
+	}{
+		{
+			name: "Get participants for existing game",
+			existingParticipants: []any{
+				&models.GameParticipant{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
+				&models.GameParticipant{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
+				&models.GameParticipant{GameID: 2, ParticipantID: 3, IsBot: false, TurnOrder: 1},
+			},
+			gameId: 1,
+			expectedParticipants: []models.GameParticipant{
+				{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
+				{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
+			},
+		},
+		{
+			name: "No participants for non-existing game",
+			existingParticipants: []any{
+				&models.GameParticipant{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
+				&models.GameParticipant{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
+			},
+			gameId:               2,
+			expectedParticipants: []models.GameParticipant{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repo := NewPostgresGameRepository(&db)
+
+			if err := db.Insert(tt.existingParticipants...); err != nil {
+				t.Fatalf("Failed to insert existing participants: %v", err)
+			}
+
+			participants := repo.GetParticipantsOfGame(tt.gameId)
+
+			if len(participants) != len(tt.expectedParticipants) {
+				t.Fatalf("GetParticipantsOfGame() returned %d participants, expected %d", len(participants), len(tt.expectedParticipants))
+			}
+
+			if !reflect.DeepEqual(participants, tt.expectedParticipants) {
+				t.Errorf("GetParticipantsOfGame() = %+v, want %+v", participants, tt.expectedParticipants)
 			}
 		})
 	}

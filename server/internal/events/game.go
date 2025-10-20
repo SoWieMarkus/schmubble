@@ -11,11 +11,18 @@ func (GameCreated) Name() string {
 }
 
 // Emitted after a participant answered a game invitation
-type GameParticipantInvitationAnswered struct {
-	GameID        int64
-	ParticipantID int64
+type GameInvitationAnswered struct {
+	GameID int64
 }
 
-func (GameParticipantInvitationAnswered) Name() string {
+func (GameInvitationAnswered) Name() string {
 	return "game.participant.invitation_answered"
+}
+
+type GameStarted struct {
+	GameID int64
+}
+
+func (GameStarted) Name() string {
+	return "game.started"
 }

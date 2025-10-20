@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
@@ -135,6 +136,8 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 	if err := s.games.CreateGame(game, validatedParticipants); err != nil {
 		return ErrGameServiceUnknown
 	}
+
+	slog.Info("created new game", "game_id", game.ID, "creator_id", userId, "participants", len(validatedParticipants))
 
 	gameCreatedEvent := events.GameCreated{GameID: game.ID, CreatorID: userId}
 	s.events.Publish(gameCreatedEvent)

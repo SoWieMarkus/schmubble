@@ -1,0 +1,33 @@
+package repositories
+
+import (
+	"github.com/SoWieMarkus/schmubble/server/internal/db"
+	"github.com/SoWieMarkus/schmubble/server/internal/models"
+)
+
+type BotRepository interface {
+	GetBotByID(id int64) (*models.Bot, error)
+}
+
+type PostgresBotRepository struct {
+	db *db.Database
+}
+
+func NewPostgresBotRepository(db *db.Database) *PostgresBotRepository {
+	// Ensure the bots table exists
+	if err := db.CreateTable(
+		db.AddTable(models.Bot{}),
+	); err != nil {
+		panic(err)
+	}
+	return &PostgresBotRepository{db: db}
+}
+
+func (r *PostgresBotRepository) GetBotByID(id int64) (*models.Bot, error) {
+	var bot models.Bot
+	tableName := models.Bot{}.TableName()
+	if err := r.db.SelectOne(&bot, "SELECT * FROM "+tableName+" WHERE id = $1", id); err != nil {
+		return nil, err
+	}
+	return &bot, nil
+}

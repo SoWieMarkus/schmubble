@@ -11,8 +11,8 @@ type Bot struct {
 	Name string `db:"name"`
 	// The average score the solving algorithm aims for
 	AverageScore int `db:"average_score"`
-	// AvatarID is the ID of the avatar associated with the bot, if any
-	AvatarID *int64 `db:"avatar_id"`
+	// Avatar is the URL of the avatar associated with the bot, if any
+	Avatar string `db:"avatar"`
 }
 
 func (Bot) TableName() string {

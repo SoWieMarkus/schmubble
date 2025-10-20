@@ -31,55 +31,36 @@ func TestUserService_Register(t *testing.T) {
 		name     string
 		seeding  []testRepos.UserSeeding
 		username string
-		email    string
 		password string
 		wantErr  bool
 	}{
 		{
-			name:     "Successful registration",
+			name:     "No existing users",
 			username: "newuser",
-			email:    "newuser@example.com",
 			password: "StrongPass1!",
 			wantErr:  false,
 		},
 		{
-			name: "Registration different email",
+			name: "Registration different username",
 			seeding: []testRepos.UserSeeding{
 				{
-					Email:    "existinguser@example.com",
 					Username: "existinguser",
 				},
 			},
 			username: "anotheruser",
-			email:    "anotheruser@example.com",
 			password: "StrongPass1!",
 			wantErr:  false,
-		},
-		{
-			name: "Registration existing email",
-			seeding: []testRepos.UserSeeding{
-				{
-					Email:    "existinguser@example.com",
-					Username: "existinguser",
-				},
-			},
-			username: "anotheruser",
-			email:    "existinguser@example.com",
-			password: "StrongPass1!",
-			wantErr:  true,
 		},
 		{
 			name: "Registration existing username",
 			seeding: []testRepos.UserSeeding{
 				{
-					Email:    "existinguser@example.com",
 					Username: "existinguser",
 				},
 			},
 			username: "existinguser",
-			email:    "anotheruser@example.com",
 			password: "StrongPass1!",
-			wantErr:  false,
+			wantErr:  true,
 		},
 	}
 
@@ -93,7 +74,7 @@ func TestUserService_Register(t *testing.T) {
 
 			userService := NewUserService(authentication, eventsBus, userRepository)
 
-			token, err := userService.Register(tt.username, tt.email, tt.password)
+			token, err := userService.Register(tt.username, tt.password)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("UserService.Register() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -115,15 +96,15 @@ func TestUserService_Register(t *testing.T) {
 				t.Errorf("Expected token to be %q, got %q", *expectedToken, *token)
 			}
 
-			user, err := userRepository.GetUserByEmail(tt.email)
+			user, err := userRepository.GetUserByUsername(tt.username)
 			if err != nil {
 				t.Fatalf("Failed to retrieve newly registered user: %v", err)
 			}
 			if user == nil {
 				t.Fatalf("Expected newly registered user to exist, got nil")
 			}
-			if user.Email != tt.email {
-				t.Errorf("Expected email to be %q, got %q", tt.email, user.Email)
+			if user.Username != tt.username {
+				t.Errorf("Expected username to be %q, got %q", tt.username, user.Username)
 			}
 			if user.Password == tt.password {
 				t.Errorf("Expected password to be hashed, but it matches the plain password")

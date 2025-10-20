@@ -28,7 +28,7 @@ func TestPostgresUserRepository_NewPostgresUserRepository(t *testing.T) {
 	if !db.TableExists(models.UserProfile{}) {
 		t.Fatalf("Expected Profile table to be created")
 	}
-	if !db.TableExists(models.Statistics{}) {
+	if !db.TableExists(models.UserStatistics{}) {
 		t.Fatalf("Expected Statistics table to be created")
 	}
 }
@@ -44,9 +44,9 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 			name: "user exists",
 			exisitingUsers: []any{
 				// Will automatically assign ID 1
-				&models.User{Email: "userone@example.com"},
+				&models.User{Username: "userone"},
 				// Will automatically assign ID 2
-				&models.User{Email: "usertwo@example.com"},
+				&models.User{Username: "usertwo"},
 			},
 			userId:  1,
 			wantErr: false,
@@ -55,9 +55,9 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 			name: "user does not exist",
 			exisitingUsers: []any{
 				// Will automatically assign ID 1
-				&models.User{Email: "userone@example.com"},
+				&models.User{Username: "userone"},
 				// Will automatically assign ID 2
-				&models.User{Email: "usertwo@example.com"},
+				&models.User{Username: "usertwo"},
 			},
 			userId:  999,
 			wantErr: true,
@@ -99,29 +99,29 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 	}
 }
 
-func TestPostgresUserRepository_GetUserByEmail(t *testing.T) {
+func TestPostgresUserRepository_GetUserByUsername(t *testing.T) {
 	tests := []struct {
 		name           string
 		exisitingUsers []any
-		email          string
+		username       string
 		wantErr        bool
 	}{
 		{
 			name: "user exists",
 			exisitingUsers: []any{
-				&models.User{Email: "userone@example.com"},
-				&models.User{Email: "usertwo@example.com"},
+				&models.User{Username: "userone"},
+				&models.User{Username: "usertwo"},
 			},
-			email:   "userone@example.com",
-			wantErr: false,
+			username: "userone",
+			wantErr:  false,
 		},
 		{
 			name: "user does not exist",
 			exisitingUsers: []any{
-				&models.User{Email: "userone@example.com"},
+				&models.User{Username: "userone"},
 			},
-			email:   "usertwo@example.com",
-			wantErr: true,
+			username: "usertwo",
+			wantErr:  true,
 		},
 	}
 
@@ -138,7 +138,7 @@ func TestPostgresUserRepository_GetUserByEmail(t *testing.T) {
 				t.Fatalf("Failed to insert test users: %v", err)
 			}
 
-			user, err := userRepository.GetUserByEmail(tt.email)
+			user, err := userRepository.GetUserByUsername(tt.username)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
 			}
@@ -153,8 +153,8 @@ func TestPostgresUserRepository_GetUserByEmail(t *testing.T) {
 				return
 			}
 
-			if user.Email != tt.email {
-				t.Fatalf("expected email = %v, got = %v", tt.email, user.Email)
+			if user.Username != tt.username {
+				t.Fatalf("expected username = %v, got = %v", tt.username, user.Username)
 			}
 		})
 	}
@@ -231,8 +231,8 @@ func TestPostgresUserRepository_GetStatisticsByUserId(t *testing.T) {
 		{
 			name: "statistics exists",
 			exisitingStatistics: []any{
-				&models.Statistics{UserID: 1},
-				&models.Statistics{UserID: 2},
+				&models.UserStatistics{UserID: 1},
+				&models.UserStatistics{UserID: 2},
 			},
 			userId:  1,
 			wantErr: false,
@@ -240,7 +240,7 @@ func TestPostgresUserRepository_GetStatisticsByUserId(t *testing.T) {
 		{
 			name: "statistics does not exist",
 			exisitingStatistics: []any{
-				&models.Statistics{UserID: 1},
+				&models.UserStatistics{UserID: 1},
 			},
 			userId:  2,
 			wantErr: true,
@@ -288,7 +288,7 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 		exisiting      []any
 		user           *models.User
 		profile        *models.UserProfile
-		statistics     *models.Statistics
+		statistics     *models.UserStatistics
 		expectedUserId int64
 		wantErr        bool
 	}{
@@ -296,27 +296,27 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 			name: "Valid user",
 			exisiting: []any{
 				// Will automatically assign ID 1
-				&models.User{Email: "userone@example.com"},
+				&models.User{Username: "userone"},
 				// Will automatically assign ID 2
-				&models.User{Email: "usertwo@example.com"},
+				&models.User{Username: "usertwo"},
 			},
-			user:           &models.User{Email: "newuser@example.com"},
+			user:           &models.User{Username: "newuser"},
 			profile:        &models.UserProfile{DisplayName: "New User"},
-			statistics:     &models.Statistics{},
+			statistics:     &models.UserStatistics{},
 			expectedUserId: 3,
 			wantErr:        false,
 		},
 		{
-			name: "User with existing email exists",
+			name: "User with existing username exists",
 			exisiting: []any{
 				// Will automatically assign ID 1
-				&models.User{Email: "userone@example.com"},
+				&models.User{Username: "userone"},
 				// Will automatically assign ID 2
-				&models.User{Email: "usertwo@example.com"},
+				&models.User{Username: "usertwo"},
 			},
-			user:           &models.User{Email: "userone@example.com"},
+			user:           &models.User{Username: "userone"},
 			profile:        &models.UserProfile{DisplayName: "User One"},
-			statistics:     &models.Statistics{},
+			statistics:     &models.UserStatistics{},
 			expectedUserId: 3,
 			wantErr:        true,
 		},
@@ -325,21 +325,21 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 			exisiting:  []any{},
 			user:       nil,
 			profile:    &models.UserProfile{DisplayName: "User One"},
-			statistics: &models.Statistics{},
+			statistics: &models.UserStatistics{},
 			wantErr:    true,
 		},
 		{
 			name:       "Pass nil as profile",
 			exisiting:  []any{},
-			user:       &models.User{Email: "userone@example.com"},
+			user:       &models.User{Username: "userone"},
 			profile:    nil,
-			statistics: &models.Statistics{},
+			statistics: &models.UserStatistics{},
 			wantErr:    true,
 		},
 		{
 			name:       "Pass nil as statistics",
 			exisiting:  []any{},
-			user:       &models.User{Email: "userone@example.com"},
+			user:       &models.User{Username: "userone"},
 			profile:    &models.UserProfile{DisplayName: "User One"},
 			statistics: nil,
 			wantErr:    true,
@@ -367,24 +367,30 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 
 			userTableName := models.User{}.TableName()
 			profileTableName := models.UserProfile{}.TableName()
-			statsTableName := models.Statistics{}.TableName()
+			statsTableName := models.UserStatistics{}.TableName()
 
 			if tt.wantErr {
 				// Validate rollback of transaction
 				var userCount int
-				db.SelectOne(&userCount, "SELECT COUNT(*) FROM "+userTableName+" WHERE id = ?", tt.expectedUserId)
+				if err := db.SelectOne(&userCount, "SELECT COUNT(*) FROM "+userTableName+" WHERE id = ?", tt.expectedUserId); err != nil {
+					t.Errorf("failed to count users: %v", err)
+				}
 				if userCount > 0 {
 					t.Errorf("User creation should have been rolled back")
 				}
 
 				var profileCount int
-				db.SelectOne(&profileCount, "SELECT COUNT(*) FROM "+profileTableName+" WHERE user_id = ?", tt.expectedUserId)
+				if err := db.SelectOne(&profileCount, "SELECT COUNT(*) FROM "+profileTableName+" WHERE user_id = ?", tt.expectedUserId); err != nil {
+					t.Errorf("failed to count profiles: %v", err)
+				}
 				if profileCount > 0 {
 					t.Errorf("Profile creation should have been rolled back")
 				}
 
 				var statsCount int
-				db.SelectOne(&statsCount, "SELECT COUNT(*) FROM "+statsTableName+" WHERE user_id = ?", tt.expectedUserId)
+				if err := db.SelectOne(&statsCount, "SELECT COUNT(*) FROM "+statsTableName+" WHERE user_id = ?", tt.expectedUserId); err != nil {
+					t.Errorf("failed to count statistics: %v", err)
+				}
 				if statsCount > 0 {
 					t.Errorf("Statistics creation should have been rolled back")
 				}
@@ -397,18 +403,16 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 
 			// Validate user created
 			var createdUser models.User
-			err = db.SelectOne(&createdUser, "SELECT * FROM "+userTableName+" WHERE id = ?", tt.expectedUserId)
-			if err != nil {
+			if err = db.SelectOne(&createdUser, "SELECT * FROM "+userTableName+" WHERE id = ?", tt.expectedUserId); err != nil {
 				t.Errorf("Expected user to be created with id %v: %v", tt.expectedUserId, err)
 			}
-			if createdUser.Email != tt.user.Email {
-				t.Errorf("Expected user email %v, got %v", tt.user.Email, createdUser.Email)
+			if createdUser.Username != tt.user.Username {
+				t.Errorf("Expected user username %v, got %v", tt.user.Username, createdUser.Username)
 			}
 
 			// Verify profile was created
 			var createdProfile models.UserProfile
-			err = db.SelectOne(&createdProfile, "SELECT * FROM "+profileTableName+" WHERE user_id = ?", tt.expectedUserId)
-			if err != nil {
+			if err = db.SelectOne(&createdProfile, "SELECT * FROM "+profileTableName+" WHERE user_id = ?", tt.expectedUserId); err != nil {
 				t.Errorf("Expected profile to be created for user %v: %v", tt.expectedUserId, err)
 			}
 			if createdProfile.DisplayName != tt.profile.DisplayName {
@@ -416,10 +420,86 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 			}
 
 			// Verify statistics were created
-			var createdStats models.Statistics
-			err = db.SelectOne(&createdStats, "SELECT * FROM "+statsTableName+" WHERE user_id = ?", tt.expectedUserId)
-			if err != nil {
+			var createdStats models.UserStatistics
+			if err = db.SelectOne(&createdStats, "SELECT * FROM "+statsTableName+" WHERE user_id = ?", tt.expectedUserId); err != nil {
 				t.Errorf("Expected statistics to be created for user %v: %v", tt.expectedUserId, err)
+			}
+		})
+	}
+}
+
+func TestPostgresUserRepository_GetUserProfileWithStatistics(t *testing.T) {
+	tests := []struct {
+		name      string
+		exisiting []any
+		userId    int64
+		wantErr   bool
+	}{
+		{
+			name: "profile and statistics exist",
+			exisiting: []any{
+				&models.UserProfile{UserID: 1, DisplayName: "UserOne"},
+				&models.UserStatistics{UserID: 1,
+					Statistics: models.Statistics{
+						GamesPlayed: 10,
+					},
+				},
+			},
+			userId:  1,
+			wantErr: false,
+		},
+		{
+			name: "profile does not exist",
+			exisiting: []any{
+				&models.UserStatistics{UserID: 2},
+			},
+			userId:  2,
+			wantErr: true,
+		},
+		{
+			name: "statistics do not exist",
+			exisiting: []any{
+				&models.UserProfile{UserID: 3, DisplayName: "UserThree"},
+			},
+			userId:  3,
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			userRepository := NewPostgresUserRepository(&db)
+
+			if err := db.Insert(tt.exisiting...); err != nil {
+				t.Fatalf("Failed to insert test data: %v", err)
+			}
+
+			profileWithStats, err := userRepository.GetUserProfileWithStatistics(tt.userId)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
+			}
+			if tt.wantErr && profileWithStats != nil {
+				t.Fatalf("Expected to get nil profile with statistics, but got: %+v", profileWithStats)
+			}
+			if !tt.wantErr && profileWithStats == nil {
+				t.Fatalf("Didn't expect nil profile with statistics, but got: %+v", profileWithStats)
+			}
+
+			if tt.wantErr {
+				return
+			}
+
+			if profileWithStats.UserProfile.UserID != tt.userId {
+				t.Fatalf("expected user_id = %v, got = %v", tt.userId, profileWithStats.UserProfile.UserID)
+			}
+
+			if profileWithStats.Statistics.GamesPlayed != 10 {
+				t.Fatalf("expected GamesPlayed = %v, got = %v", 10, profileWithStats.Statistics.GamesPlayed)
 			}
 		})
 	}

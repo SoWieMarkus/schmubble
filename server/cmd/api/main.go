@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -18,6 +19,17 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 )
+
+//go:embed assets/avatars/default.jpg
+var defaultAvatar []byte
+
+//go:embed assets/avatars/chester.jpg
+var chesterAvatar []byte
+
+var avatars = map[string][]byte{
+	"default": defaultAvatar,
+	"chester": chesterAvatar,
+}
 
 type BodyValidator struct {
 	validator *validator.Validate
@@ -101,14 +113,13 @@ func main() {
 	jwtAuthentication := authentication.NewJWTAuthenticationManager(config.Authentication)
 
 	userService := services.NewUserService(jwtAuthentication, eventBus, userRepository)
-	userHandler := handler.NewUserHandler(userService)
 
-	authentication := e.Group("/user")
-	{
-		authentication.POST("/register", userHandler.Register)
-		authentication.POST("/login", userHandler.Login)
-		authentication.GET("/profile/:id", userHandler.GetPublicUserProfile)
-	}
+	api := e.Group("/api")
+	userHandler := handler.NewUserHandler(userService)
+	userHandler.RegisterRoutes(api)
+
+	avatarHandler := handler.NewAvatarHandler(avatars)
+	avatarHandler.RegisterRoutes(api)
 
 	if err := e.Start(":8080"); err != nil {
 		panic(fmt.Sprintf("failed to start server: %v", err))

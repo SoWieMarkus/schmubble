@@ -105,7 +105,7 @@ func TestPostgresGameRepository_CreateGame(t *testing.T) {
 				// No games should be created
 				var count int
 				gameTable := models.Game{}.TableName()
-				if err = db.DbMap.SelectOne(&count, "SELECT COUNT(*) FROM "+gameTable); err != nil {
+				if err = db.SelectOne(&count, "SELECT COUNT(*) FROM "+gameTable); err != nil {
 					t.Errorf("failed to count games: %v", err)
 					return
 				}
@@ -116,7 +116,7 @@ func TestPostgresGameRepository_CreateGame(t *testing.T) {
 				// No participants should be created
 				var pCount int
 				participantTable := models.GameParticipant{}.TableName()
-				if err = db.DbMap.SelectOne(&pCount, "SELECT COUNT(*) FROM "+participantTable); err != nil {
+				if err = db.SelectOne(&pCount, "SELECT COUNT(*) FROM "+participantTable); err != nil {
 					t.Errorf("failed to count game participants: %v", err)
 					return
 				}

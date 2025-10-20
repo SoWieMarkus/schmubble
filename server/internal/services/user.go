@@ -37,12 +37,12 @@ func NewUserService(
 	}
 }
 
-// Logs in a user with the given email and password
-func (s *UserService) Login(email, password string) (*string, error) {
-	// Check if a user with the given email exists
-	user, err := s.users.GetUserByEmail(email)
+// Logs in a user with the given username and password
+func (s *UserService) Login(username, password string) (*string, error) {
+	// Check if a user with the given username exists
+	user, err := s.users.GetUserByUsername(username)
 	if err != nil {
-		return nil, fmt.Errorf("failed to find user by email: %w", err)
+		return nil, fmt.Errorf("failed to find user by username: %w", err)
 	}
 
 	// Check if the provided password matches the stored hashed password
@@ -59,10 +59,10 @@ func (s *UserService) Login(email, password string) (*string, error) {
 	return token, nil
 }
 
-// Registers a new user with the given username, email, and password
-func (s *UserService) Register(username, email, password string) (*string, error) {
-	if existingUser, _ := s.users.GetUserByEmail(email); existingUser != nil {
-		return nil, fmt.Errorf("email is already registered")
+// Registers a new user with the given username, and password
+func (s *UserService) Register(username, password string) (*string, error) {
+	if existingUser, _ := s.users.GetUserByUsername(username); existingUser != nil {
+		return nil, fmt.Errorf("username is already registered")
 	}
 
 	// Hash the password
@@ -74,17 +74,18 @@ func (s *UserService) Register(username, email, password string) (*string, error
 
 	// Create the user with role "user"
 	user := &models.User{
-		Email:     email,
+		Username:  username,
 		Password:  hashedPassword,
 		UserRole:  models.UserRoleUser,
 		CreatedAt: time.Now(),
 	}
 	profile := &models.UserProfile{
 		DisplayName: username,
+		Avatar:      "default",
 		Elo:         500,
 		Online:      false,
 	}
-	statistics := &models.Statistics{}
+	statistics := &models.UserStatistics{}
 
 	// Save the user, profile, and statistics in a transaction
 	if err := s.users.CreateUser(user, profile, statistics); err != nil {
@@ -103,25 +104,10 @@ func (s *UserService) Register(username, email, password string) (*string, error
 }
 
 // Retrieves the public profile of a user by their ID
-func (s *UserService) GetPublicUserProfile(userID int64) (*models.PublicUserProfile, error) {
-	// Get the user profile by user ID
-	profile, err := s.users.GetProfileByUserId(userID)
+func (s *UserService) GetPublicUserProfile(userID int64) (*models.UserProfileWithStatistics, error) {
+	profile, err := s.users.GetUserProfileWithStatistics(userID)
 	if err != nil {
-		return nil, fmt.Errorf("user profile not found: %w", err)
+		return nil, fmt.Errorf("failed to get user profile with statistics: %w", err)
 	}
-	if profile == nil {
-		return nil, fmt.Errorf("user profile not found")
-	}
-	statistics, err := s.users.GetStatisticsByUserId(userID)
-	if err != nil {
-		return nil, fmt.Errorf("user statistics not found: %w", err)
-	}
-	if statistics == nil {
-		return nil, fmt.Errorf("user statistics not found")
-	}
-	publicProfile := &models.PublicUserProfile{
-		Profile:    *profile,
-		Statistics: *statistics,
-	}
-	return publicProfile, nil
+	return profile, nil
 }

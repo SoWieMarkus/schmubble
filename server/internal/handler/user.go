@@ -20,12 +20,19 @@ func NewUserHandler(userService *services.UserService) *UserHandler {
 	}
 }
 
+func (h *UserHandler) RegisterRoutes(router *echo.Group) {
+	group := router.Group("/user")
+	group.POST("/register", h.Register)
+	group.POST("/login", h.Login)
+	group.GET("/profile/:id", h.GetPublicUserProfile)
+}
+
 // Handles user login endpoint
 func (h *UserHandler) Login(c echo.Context) error {
 	b, _ := io.ReadAll(c.Request().Body)
 
 	type LoginRequestBody struct {
-		Email    string `json:"email"`
+		Username string `json:"username"`
 		Password string `json:"password"`
 	}
 	var body LoginRequestBody
@@ -33,7 +40,7 @@ func (h *UserHandler) Login(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request payload")
 	}
 
-	token, err := h.userService.Login(body.Email, body.Password)
+	token, err := h.userService.Login(body.Username, body.Password)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
@@ -51,7 +58,6 @@ func (h *UserHandler) Register(c echo.Context) error {
 
 	type RegisterRequestBody struct {
 		Username string `json:"username" validate:"required,min=2,max=32"`
-		Email    string `json:"email" validate:"required,email"`
 		Password string `json:"password" validate:"required,min=8,max=256,password"`
 	}
 
@@ -64,7 +70,7 @@ func (h *UserHandler) Register(c echo.Context) error {
 		return err
 	}
 
-	token, err := h.userService.Register(body.Username, body.Email, body.Password)
+	token, err := h.userService.Register(body.Username, body.Password)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}

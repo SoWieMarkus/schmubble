@@ -7,8 +7,6 @@ import (
 )
 
 type Statistics struct {
-	// The ID of the user these statistics belong to
-	UserID int64 `db:"user_id,primarykey" json:"userId"`
 	// Total number of games played by the user
 	GamesPlayed int `db:"games_played" json:"gamesPlayed"`
 	// Total number of games won by the user
@@ -37,10 +35,16 @@ type Statistics struct {
 	TotalWordsPlayed int `db:"total_words_played" json:"totalWordsPlayed"`
 }
 
-func (Statistics) TableName() string {
+type UserStatistics struct {
+	// The ID of the user these statistics belong to
+	UserID int64 `db:"user_id,primarykey" json:"userId"`
+	Statistics
+}
+
+func (UserStatistics) TableName() string {
 	return "user_statistics"
 }
 
-func (Statistics) Indexes() []db.Index {
+func (UserStatistics) Indexes() []db.Index {
 	return []db.Index{}
 }

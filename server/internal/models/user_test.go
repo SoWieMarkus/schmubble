@@ -11,12 +11,11 @@ import (
 
 func TestUser_JsonMarshaling(t *testing.T) {
 	user := User{
-		ID:             1,
-		Email:          "test@example.com",
-		Password:       "hashedpassword",
-		CreatedAt:      time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC),
-		UserRole:       UserRoleUser,
-		EmailConfirmed: true,
+		ID:        1,
+		Username:  "testuser1",
+		Password:  "hashedpassword",
+		CreatedAt: time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC),
+		UserRole:  UserRoleUser,
 	}
 
 	marshaled, err := json.Marshal(user)
@@ -30,7 +29,7 @@ func TestUser_JsonMarshaling(t *testing.T) {
 	}
 }
 
-func TestUser_UniqueEmailConstraint(t *testing.T) {
+func TestUser_UniqueUsernameConstraint(t *testing.T) {
 	dbEnv := testlib.SQLite(t)
 	db := db.Database{DbMap: dbEnv.DbMap}
 	defer db.Close()
@@ -38,13 +37,13 @@ func TestUser_UniqueEmailConstraint(t *testing.T) {
 
 	user1 := User{
 		ID:       1,
-		Email:    "test@example.com",
+		Username: "testuser1",
 		Password: "hashedpassword1",
 		UserRole: UserRoleUser,
 	}
 	user2 := User{
 		ID:       2,
-		Email:    "test@example.com",
+		Username: "testuser1",
 		Password: "hashedpassword2",
 		UserRole: UserRoleUser,
 	}
@@ -63,12 +62,11 @@ func TestUser_UniqueEmailConstraint(t *testing.T) {
 	}
 
 	var results []User
-	_, err := db.Select(&results, "SELECT * FROM users WHERE email = ?", "test@example.com")
+	_, err := db.Select(&results, "SELECT * FROM users WHERE username = ?", "testuser1")
 	if err != nil {
 		t.Fatalf("Failed to select users: %v", err)
 	}
 	for _, u := range results {
-		t.Logf("User in database: ID=%d, Email=%s", u.ID, u.Email)
+		t.Logf("User in database: ID=%d, Username=%s", u.ID, u.Username)
 	}
-
 }

@@ -12,14 +12,16 @@ import (
 type UserRepository interface {
 	// Get a user by their ID
 	GetUserById(userId int64) (*models.User, error)
-	// Get a user by their email address
-	GetUserByEmail(email string) (*models.User, error)
+	// Get a user by their username address
+	GetUserByUsername(username string) (*models.User, error)
 	// Get profile for a user by their user ID
 	GetProfileByUserId(userId int64) (*models.UserProfile, error)
 	// Get statistics for a user by their user ID
-	GetStatisticsByUserId(userId int64) (*models.Statistics, error)
+	GetStatisticsByUserId(userId int64) (*models.UserStatistics, error)
+	// Get user profile along with statistics by user ID
+	GetUserProfileWithStatistics(userId int64) (*models.UserProfileWithStatistics, error)
 	// Create a new user along with their profile and statistics in a transaction
-	CreateUser(user *models.User, profile *models.UserProfile, statistics *models.Statistics) error
+	CreateUser(user *models.User, profile *models.UserProfile, statistics *models.UserStatistics) error
 }
 
 type PostgresUserRepository struct {
@@ -30,7 +32,7 @@ func NewPostgresUserRepository(db *db.Database) *PostgresUserRepository {
 	if err := db.CreateTable(
 		db.AddTable(models.User{}),
 		db.AddTable(models.UserProfile{}),
-		db.AddTable(models.Statistics{}),
+		db.AddTable(models.UserStatistics{}),
 	); err != nil {
 		panic(err)
 	}
@@ -48,10 +50,10 @@ func (r *PostgresUserRepository) GetUserById(userId int64) (*models.User, error)
 	return &user, nil
 }
 
-func (r *PostgresUserRepository) GetUserByEmail(email string) (*models.User, error) {
+func (r *PostgresUserRepository) GetUserByUsername(username string) (*models.User, error) {
 	var user models.User
 	tableName := models.User{}.TableName()
-	err := r.db.SelectOne(&user, "SELECT * FROM "+tableName+" WHERE email = $1", email)
+	err := r.db.SelectOne(&user, "SELECT * FROM "+tableName+" WHERE username = $1", username)
 	if err != nil {
 		return nil, err
 	}
@@ -68,9 +70,9 @@ func (r *PostgresUserRepository) GetProfileByUserId(userId int64) (*models.UserP
 	return &profile, nil
 }
 
-func (r *PostgresUserRepository) GetStatisticsByUserId(userId int64) (*models.Statistics, error) {
-	var statistics models.Statistics
-	tableName := models.Statistics{}.TableName()
+func (r *PostgresUserRepository) GetStatisticsByUserId(userId int64) (*models.UserStatistics, error) {
+	var statistics models.UserStatistics
+	tableName := models.UserStatistics{}.TableName()
 	err := r.db.SelectOne(&statistics, "SELECT * FROM "+tableName+" WHERE user_id = $1", userId)
 	if err != nil {
 		return nil, err
@@ -78,7 +80,7 @@ func (r *PostgresUserRepository) GetStatisticsByUserId(userId int64) (*models.St
 	return &statistics, nil
 }
 
-func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.UserProfile, statistics *models.Statistics) error {
+func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.UserProfile, statistics *models.UserStatistics) error {
 	// Validate input values to avoid panic of db.Insert()
 	if user == nil {
 		return fmt.Errorf("passed nil pointer as user")
@@ -108,4 +110,16 @@ func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.U
 		return err
 	}
 	return transaction.Commit()
+}
+
+func (r *PostgresUserRepository) GetUserProfileWithStatistics(userId int64) (*models.UserProfileWithStatistics, error) {
+	var profile models.UserProfileWithStatistics
+	profilesTable := models.UserProfile{}.TableName()
+	statisticTable := models.UserStatistics{}.TableName()
+
+	err := r.db.SelectOne(&profile, "SELECT * FROM "+profilesTable+" p JOIN "+statisticTable+" s ON p.user_id = s.user_id WHERE p.user_id = $1", userId)
+	if err != nil {
+		return nil, err
+	}
+	return &profile, nil
 }

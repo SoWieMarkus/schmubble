@@ -28,7 +28,7 @@ func TestPostgresBotRepository_NewPostgresBotRepository(t *testing.T) {
 	}
 }
 
-func TestPostgresBotRepository_GetBotByID(t *testing.T) {
+func TestPostgresBotRepository_GetBotById(t *testing.T) {
 	tests := []struct {
 		name          string
 		exisitingBots []any
@@ -72,7 +72,7 @@ func TestPostgresBotRepository_GetBotByID(t *testing.T) {
 				t.Fatalf("Failed to insert test bots: %v", err)
 			}
 
-			bot, err := botRepository.GetBotByID(tt.botId)
+			bot, err := botRepository.GetBotById(tt.botId)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("wantErr = %v, got = %v", tt.wantErr, err)
 			}

@@ -13,10 +13,16 @@ type GameService struct {
 	events events.EventBusInterface
 	games  repositories.GameRepository
 	users  repositories.UserRepository
+	bots   repositories.BotRepository
 }
 
-func NewGameService(events events.EventBusInterface, games repositories.GameRepository, users repositories.UserRepository) *GameService {
-	return &GameService{events: events, games: games, users: users}
+func NewGameService(
+	events events.EventBusInterface,
+	games repositories.GameRepository,
+	users repositories.UserRepository,
+	bots repositories.BotRepository,
+) *GameService {
+	return &GameService{events: events, games: games, users: users, bots: bots}
 }
 
 const MaxGamesPerCreator = 10
@@ -52,8 +58,26 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 				IsBot:         false,
 				InviteStatus:  models.GameParticipantInvitePending,
 			})
+			continue
 		}
+		bot, err := s.bots.GetBotById(participant.ID)
+		if err != nil {
+			return fmt.Errorf("failed to get bot by id %d: %w", participant.ID, err)
+		}
+		// Auto accept bot participants
+		participants = append(participants, models.GameParticipant{
+			ParticipantID: bot.ID,
+			IsBot:         true,
+			InviteStatus:  models.GameParticipantInviteAccepted,
+		})
 	}
+
+	// Create participant for the creator and auto-accept
+	participants = append(participants, models.GameParticipant{
+		ParticipantID: userId,
+		IsBot:         false,
+		InviteStatus:  models.GameParticipantInviteAccepted,
+	})
 
 	game := &models.Game{
 		CreatorID: userId,

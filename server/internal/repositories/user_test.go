@@ -494,12 +494,12 @@ func TestPostgresUserRepository_GetUserProfileWithStatistics(t *testing.T) {
 				return
 			}
 
-			if profileWithStats.UserProfile.UserID != tt.userId {
-				t.Fatalf("expected user_id = %v, got = %v", tt.userId, profileWithStats.UserProfile.UserID)
+			if profileWithStats.UserID != tt.userId {
+				t.Fatalf("expected user_id = %v, got = %v", tt.userId, profileWithStats.UserID)
 			}
 
-			if profileWithStats.Statistics.GamesPlayed != 10 {
-				t.Fatalf("expected GamesPlayed = %v, got = %v", 10, profileWithStats.Statistics.GamesPlayed)
+			if profileWithStats.GamesPlayed != 10 {
+				t.Fatalf("expected GamesPlayed = %v, got = %v", 10, profileWithStats.GamesPlayed)
 			}
 		})
 	}

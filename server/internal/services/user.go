@@ -23,20 +23,17 @@ type UserService struct {
 	authentication authentication.AuthenticationManager
 	events         events.EventBusInterface
 	users          repositories.UserRepository
-	friends        repositories.FriendRepository
 }
 
 func NewUserService(
 	authentication authentication.AuthenticationManager,
 	eventBus events.EventBusInterface,
 	users repositories.UserRepository,
-	friends repositories.FriendRepository,
 ) *UserService {
 	return &UserService{
 		authentication: authentication,
 		events:         eventBus,
 		users:          users,
-		friends:        friends,
 	}
 }
 

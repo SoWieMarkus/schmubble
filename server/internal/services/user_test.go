@@ -13,9 +13,8 @@ func TestUserService_NewUserService(t *testing.T) {
 	events := &testlib.MockEventBus{}
 	userRepository := testRepos.NewMockUserRepository()
 	authentication := testlib.NewMockAuthenticationManager()
-	friendRepository := testRepos.NewMockFriendshipRepository()
 
-	userService := NewUserService(authentication, events, userRepository, friendRepository)
+	userService := NewUserService(authentication, events, userRepository)
 	if userService == nil {
 		panic("Failed to create UserService")
 	}
@@ -88,12 +87,11 @@ func TestUserService_Register(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			eventsBus := &testlib.MockEventBus{}
 			userRepository := testRepos.NewMockUserRepository()
-			friendRepository := testRepos.NewMockFriendshipRepository()
 			authentication := testlib.NewMockAuthenticationManager()
 
 			userRepository.Seed(tt.seeding...)
 
-			userService := NewUserService(authentication, eventsBus, userRepository, friendRepository)
+			userService := NewUserService(authentication, eventsBus, userRepository)
 
 			token, err := userService.Register(tt.username, tt.email, tt.password)
 			if (err != nil) != tt.wantErr {

@@ -36,7 +36,7 @@ type Game struct {
 	// Index of the current participant
 	CurrentParticipant int64 `db:"current_participant"`
 	// Remaining tiles in the bag
-	TileBag []byte `db:"tile_bag"`
+	TileBag []byte `db:"tile_bag" json:"-"`
 }
 
 func (Game) TableName() string {
@@ -47,6 +47,17 @@ func (Game) Indexes() []db.Index {
 	return []db.Index{}
 }
 
+type GameParticipantInviteStatus string
+
+const (
+	// Participant has accepted the game invitation
+	GameParticipantInviteAccepted GameParticipantInviteStatus = "accepted"
+	// Participant has not yet accepted the game invitation
+	GameParticipantInvitePending GameParticipantInviteStatus = "pending"
+	// Participant has declined the game invitation
+	GameParticipantInviteDeclined GameParticipantInviteStatus = "declined"
+)
+
 type GameParticipant struct {
 	// The ID of the game
 	GameID int64 `db:"game_id,primarykey"`
@@ -56,8 +67,8 @@ type GameParticipant struct {
 	IsBot bool `db:"is_bot,primarykey"`
 	// The score of the participant in the game
 	Score int `db:"score"`
-	// Indicates if the participant accepted the game invitation
-	Accepted bool `db:"accepted"`
+	// Can be "pending", "accepted", or "declined"
+	InviteStatus GameParticipantInviteStatus `db:"invite_status"`
 	// Indicates if the participant has forfeited the game
 	Forfeited bool `db:"forfeited"`
 	// The order in which the participant takes their turn
@@ -71,7 +82,13 @@ func (GameParticipant) TableName() string {
 }
 
 func (GameParticipant) Indexes() []db.Index {
-	return []db.Index{}
+	return []db.Index{
+		{
+			Name:        "idx_game_participants_game_id",
+			ColumnNames: []string{"game_id", "participant_id", "is_bot"},
+			Unique:      true,
+		},
+	}
 }
 
 type GameMoveType string

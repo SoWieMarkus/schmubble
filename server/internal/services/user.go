@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
@@ -36,23 +37,30 @@ func NewUserService(
 	}
 }
 
+var (
+	ErrUserServiceUsernameAlreadyRegistered = errors.New("username is already registered")
+	ErrUserServiceUserNotFound              = errors.New("user not found")
+	ErrUserServicePasswordMismatch          = errors.New("password does not match")
+	ErrUserServiceUnknown                   = errors.New("unknown error occurred")
+)
+
 // Logs in a user with the given username and password
 func (s *UserService) Login(username, password string) (*string, error) {
 	// Check if a user with the given username exists
 	user := s.users.GetUserByUsername(username)
 	if user == nil {
-		return nil, fmt.Errorf("failed to find user by username")
+		return nil, ErrUserServiceUserNotFound
 	}
 
 	// Check if the provided password matches the stored hashed password
-	if err := s.authentication.ComparePassword(user.Password, password); err != nil {
-		return nil, fmt.Errorf("invalid password: %w", err)
+	if !s.authentication.ComparePassword(user.Password, password) {
+		return nil, ErrUserServicePasswordMismatch
 	}
 
 	// Create an authentication token for the user
-	token, err := s.authentication.CreateJWTToken(user.ID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create authentication token: %w", err)
+	token := s.authentication.CreateJWTToken(user.ID)
+	if token == nil {
+		return nil, ErrUserServiceUnknown
 	}
 	return token, nil
 }
@@ -60,13 +68,13 @@ func (s *UserService) Login(username, password string) (*string, error) {
 // Registers a new user with the given username, and password
 func (s *UserService) Register(username, password string) (*string, error) {
 	if exists := s.users.UsernameExists(username); exists {
-		return nil, fmt.Errorf("username is already registered")
+		return nil, ErrUserServiceUsernameAlreadyRegistered
 	}
 
 	// Hash the password
-	hashedPassword, err := s.authentication.HashPassword(password)
-	if err != nil || hashedPassword == nil {
-		return nil, fmt.Errorf("failed to hash password: %w", err)
+	hashedPassword := s.authentication.HashPassword(password)
+	if hashedPassword == nil {
+		return nil, ErrUserServiceUnknown
 	}
 
 	// Create the user with role "user"
@@ -92,9 +100,9 @@ func (s *UserService) Register(username, password string) (*string, error) {
 	userCreatedEvent := events.UserCreated{UserID: user.ID}
 	s.events.Publish(userCreatedEvent)
 
-	token, err := s.authentication.CreateJWTToken(user.ID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create authentication token: %w", err)
+	token := s.authentication.CreateJWTToken(user.ID)
+	if token == nil {
+		return nil, ErrUserServiceUnknown
 	}
 	return token, nil
 }

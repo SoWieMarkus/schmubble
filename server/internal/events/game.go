@@ -1,19 +1,21 @@
 package events
 
 // Emitted after a game starts
-type GameStarted struct {
-	GameID int64
+type GameCreated struct {
+	GameID    int64
+	CreatorID int64
 }
 
-func (GameStarted) Name() string {
-	return "game.started"
+func (GameCreated) Name() string {
+	return "game.created"
 }
 
-// Emitted after a game ends
-type GameEnded struct {
-	GameID int64
+// Emitted after a participant answered a game invitation
+type GameParticipantInvitationAnswered struct {
+	GameID        int64
+	ParticipantID int64
 }
 
-func (GameEnded) Name() string {
-	return "game.ended"
+func (GameParticipantInvitationAnswered) Name() string {
+	return "game.participant.invitation_answered"
 }

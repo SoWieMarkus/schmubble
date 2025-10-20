@@ -392,3 +392,53 @@ func TestPostgresUserRepository_UsernameExists(t *testing.T) {
 		})
 	}
 }
+
+func TestPostgresUserRepository_UserWithIdExists(t *testing.T) {
+	tests := []struct {
+		name           string
+		exisitingUsers []any
+		userId         int64
+		expectedExists bool
+	}{
+		{
+			name: "user with id exists",
+			exisitingUsers: []any{
+				// Will automatically assign ID 1
+				&models.User{Username: "userone"},
+				// Will automatically assign ID 2
+				&models.User{Username: "usertwo"},
+			},
+			userId:         1,
+			expectedExists: true,
+		},
+		{
+			name: "user with id does not exist",
+			exisitingUsers: []any{
+				// Will automatically assign ID 1
+				&models.User{Username: "userone"},
+			},
+			userId:         999,
+			expectedExists: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			userRepository := NewPostgresUserRepository(&db)
+
+			if err := db.Insert(tt.exisitingUsers...); err != nil {
+				t.Fatalf("Failed to insert test users: %v", err)
+			}
+
+			exists := userRepository.UserWithIdExists(tt.userId)
+			if exists != tt.expectedExists {
+				t.Fatalf("expected exists = %v, got = %v", tt.expectedExists, exists)
+			}
+		})
+	}
+}

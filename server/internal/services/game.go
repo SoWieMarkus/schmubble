@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
@@ -26,54 +27,103 @@ func NewGameService(
 }
 
 const MaxGamesPerCreator = 10
+const MinParticipants = 1
+const MaxParticipants = 3
 
-type CreateGameOptions struct {
-	Participants []struct {
-		IsBot bool
-		ID    int64
-	}
-	Language dictionary.LanguageCode
+type CreateGameOptionsParticipant struct {
+	IsBot bool
+	ID    int64
 }
 
+type CreateGameOptions struct {
+	Participants []CreateGameOptionsParticipant
+	Language     dictionary.LanguageCode
+}
+
+var (
+	ErrGameServiceNotEnoughParticipants   = fmt.Errorf("a minimum of %d participants is required (excluding the creator)", MinParticipants)
+	ErrGameServiceTooManyParticipants     = fmt.Errorf("a maximum of %d participants is allowed (excluding the creator)", MaxParticipants)
+	ErrGameServiceCreatorNotFound         = errors.New("creator does not exist")
+	ErrGameServiceMaxActiveGamesReached   = errors.New("user has reached the maximum number of active games they can create")
+	ErrGameServiceInvalidLanguageCode     = errors.New("invalid language code")
+	ErrGameServiceParticipantDoesNotExist = func(participantId int64, isBot bool) error {
+		return fmt.Errorf("participant with id %d does not exist (isBot: %t)", participantId, isBot)
+	}
+	ErrGameServiceDuplicateParticipant = func(participantId int64, isBot bool) error {
+		return fmt.Errorf("duplicate participant with id %d (isBot: %t)", participantId, isBot)
+	}
+	ErrGameServiceUnknown = errors.New("unknown error occurred")
+)
+
 func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error {
+	if len(options.Participants) < MinParticipants {
+		return ErrGameServiceNotEnoughParticipants
+	}
+
+	if len(options.Participants) > MaxParticipants {
+		return ErrGameServiceTooManyParticipants
+	}
+	if _, ok := dictionary.Languages[options.Language]; !ok {
+		return ErrGameServiceInvalidLanguageCode
+	}
+
+	// Check that the creator exists
+	if !s.users.UserWithIdExists(userId) {
+		return ErrGameServiceCreatorNotFound
+	}
+
 	// Check if the user has reached the maximum number of active games that the user created
 	activeGamesCount := s.games.GetActiveGamesCountByCreatorId(userId)
 	if activeGamesCount >= MaxGamesPerCreator {
-		return fmt.Errorf("user has reached the maximum number of active games they can create")
+		return ErrGameServiceMaxActiveGamesReached
 	}
 
-	participants := []models.GameParticipant{}
-	// Validate all participants
+	// Store found participants to prevent duplicates
+	foundParticipant := make(map[string]bool)
+	// Mark creator as found to prevent duplicates
+	creatorKey := fmt.Sprintf("%t-%d", false, userId)
+	foundParticipant[creatorKey] = true
+
+	validatedParticipants := []models.GameParticipant{}
+	// Validate all participants exist
+	index := 1
 	for _, participant := range options.Participants {
-		if !participant.IsBot {
-			user := s.users.GetUserById(participant.ID)
-			if user == nil {
-				return fmt.Errorf("failed to get user by id %d", participant.ID)
-			}
-			participants = append(participants, models.GameParticipant{
-				ParticipantID: user.ID,
-				IsBot:         false,
-				InviteStatus:  models.GameParticipantInvitePending,
-			})
-			continue
+		if participant.IsBot && !s.bots.BotWithIdExists(participant.ID) {
+			return ErrGameServiceParticipantDoesNotExist(participant.ID, participant.IsBot)
 		}
-		bot := s.bots.GetBotById(participant.ID)
-		if bot == nil {
-			return fmt.Errorf("failed to get bot by id %d", participant.ID)
+		if !participant.IsBot && !s.users.UserWithIdExists(participant.ID) {
+			return ErrGameServiceParticipantDoesNotExist(participant.ID, participant.IsBot)
 		}
-		// Auto accept bot participants
-		participants = append(participants, models.GameParticipant{
-			ParticipantID: bot.ID,
-			IsBot:         true,
-			InviteStatus:  models.GameParticipantInviteAccepted,
-		})
+
+		// Check if a participant does already exists
+		key := fmt.Sprintf("%t-%d", participant.IsBot, participant.ID)
+		if _, exists := foundParticipant[key]; exists {
+			return ErrGameServiceDuplicateParticipant(participant.ID, participant.IsBot)
+		}
+		foundParticipant[key] = true
+
+		inviteStatus := models.GameParticipantInvitePending
+		if participant.IsBot {
+			// Set invite status for bots to auto-accept
+			inviteStatus = models.GameParticipantInviteAccepted
+		}
+
+		validatedParticipant := models.GameParticipant{
+			ParticipantID: participant.ID,
+			IsBot:         participant.IsBot,
+			InviteStatus:  inviteStatus,
+			TurnOrder:     index,
+		}
+		validatedParticipants = append(validatedParticipants, validatedParticipant)
+		index++
 	}
 
 	// Create participant for the creator and auto-accept
-	participants = append(participants, models.GameParticipant{
+	validatedParticipants = append(validatedParticipants, models.GameParticipant{
 		ParticipantID: userId,
 		IsBot:         false,
 		InviteStatus:  models.GameParticipantInviteAccepted,
+		TurnOrder:     index,
 	})
 
 	game := &models.Game{
@@ -82,8 +132,12 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 		Started:   false,
 	}
 
-	if err := s.games.CreateGame(game, participants); err != nil {
-		return fmt.Errorf("failed to create game: %w", err)
+	if err := s.games.CreateGame(game, validatedParticipants); err != nil {
+		return ErrGameServiceUnknown
 	}
+
+	gameCreatedEvent := events.GameCreated{GameID: game.ID, CreatorID: userId}
+	s.events.Publish(gameCreatedEvent)
+
 	return nil
 }

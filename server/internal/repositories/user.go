@@ -21,6 +21,8 @@ type UserRepository interface {
 	CreateUser(user *models.User, profile *models.UserProfile, statistics *models.UserStatistics) error
 	// Check if a username already exists
 	UsernameExists(username string) bool
+	// Check if a user with the given ID exists
+	UserWithIdExists(userId int64) bool
 }
 
 type PostgresUserRepository struct {
@@ -112,6 +114,16 @@ func (r *PostgresUserRepository) UsernameExists(username string) bool {
 	tableName := models.User{}.TableName()
 	if err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE username = $1", username); err != nil {
 		slog.Error("failed to check if username exists", "error", err)
+		return false
+	}
+	return count > 0
+}
+
+func (r *PostgresUserRepository) UserWithIdExists(userId int64) bool {
+	var count int
+	tableName := models.User{}.TableName()
+	if err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE id = $1", userId); err != nil {
+		slog.Error("failed to check if user with id exists", "error", err)
 		return false
 	}
 	return count > 0

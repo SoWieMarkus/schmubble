@@ -1,7 +1,6 @@
 package services
 
 import (
-	"fmt"
 	"reflect"
 	"testing"
 
@@ -18,19 +17,16 @@ type mockAuthenticationManager struct {
 	PasswordMatches bool
 }
 
-func (m *mockAuthenticationManager) CreateJWTToken(userId int64) (*string, error) {
-	return &m.JWT, nil
+func (m *mockAuthenticationManager) CreateJWTToken(userId int64) *string {
+	return &m.JWT
 }
 
-func (m *mockAuthenticationManager) HashPassword(password string) (*string, error) {
-	return &m.HashedPassword, nil
+func (m *mockAuthenticationManager) HashPassword(password string) *string {
+	return &m.HashedPassword
 }
 
-func (m *mockAuthenticationManager) ComparePassword(hashedPassword, password string) error {
-	if m.PasswordMatches {
-		return nil
-	}
-	return fmt.Errorf("passwords do not match")
+func (m *mockAuthenticationManager) ComparePassword(hashedPassword, password string) bool {
+	return m.PasswordMatches
 }
 
 func TestUserService_NewUserService(t *testing.T) {
@@ -62,21 +58,21 @@ func TestUserService_Register(t *testing.T) {
 		expectedStatistics *models.UserStatistics
 		username           string
 		password           string
-		wantErr            bool
+		expectedError      error
 	}{
 		{
 			name:           "user with username already exists",
 			usernameExists: true,
 			username:       "existinguser",
 			password:       "securepassword",
-			wantErr:        true,
+			expectedError:  ErrUserServiceUsernameAlreadyRegistered,
 		},
 		{
 			name:           "successful registration",
 			usernameExists: false,
 			username:       "newuser",
 			password:       "securepassword",
-			wantErr:        false,
+			expectedError:  nil,
 			expectedUser: &models.User{
 				Username: "newuser",
 				Password: "hashedpassword",
@@ -122,11 +118,12 @@ func TestUserService_Register(t *testing.T) {
 			userService := NewUserService(authentication, eventsBus, userRepository)
 
 			token, err := userService.Register(tt.username, tt.password)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("UserService.Register() error = %v, wantErr %v", err, tt.wantErr)
+
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("CreateGame() error = %v, want %v", err, tt.expectedError)
 			}
 
-			if tt.wantErr {
+			if tt.expectedError != nil {
 				return
 			}
 

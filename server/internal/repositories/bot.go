@@ -9,6 +9,7 @@ import (
 
 type BotRepository interface {
 	GetBotById(id int64) *models.Bot
+	BotWithIdExists(botId int64) bool
 }
 
 type PostgresBotRepository struct {
@@ -33,4 +34,14 @@ func (r *PostgresBotRepository) GetBotById(id int64) *models.Bot {
 		return nil
 	}
 	return &bot
+}
+
+func (r *PostgresBotRepository) BotWithIdExists(botId int64) bool {
+	var count int
+	tableName := models.Bot{}.TableName()
+	if err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE id = $1", botId); err != nil {
+		slog.Error("failed to check if bot with id exists", "error", err)
+		return false
+	}
+	return count > 0
 }

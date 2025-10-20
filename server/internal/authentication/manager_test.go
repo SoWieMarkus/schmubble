@@ -14,10 +14,7 @@ func TestAuthenticationManager_CreateJWTToken(t *testing.T) {
 	manager := NewAuthenticationManager(cfg)
 	userId := int64(12345)
 
-	token, err := manager.CreateJWTToken(userId)
-	if err != nil {
-		t.Fatalf("Expected no error, got %v", err)
-	}
+	token := manager.CreateJWTToken(userId)
 	if token == nil {
 		t.Fatalf("Expected token, got nil")
 	}

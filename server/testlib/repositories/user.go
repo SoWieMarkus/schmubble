@@ -6,6 +6,7 @@ import (
 
 type MockUserRepository struct {
 	MockUsernameExists   bool
+	MockUserWithIdExists map[int64]bool
 	MockUserByUsername   *models.User
 	MockUserById         *models.User
 	MockProfileWithStats *models.UserProfileWithStatistics
@@ -30,4 +31,9 @@ func (m *MockUserRepository) UsernameExists(username string) bool {
 
 func (m *MockUserRepository) GetUserProfileWithStatistics(userId int64) *models.UserProfileWithStatistics {
 	return m.MockProfileWithStats
+}
+
+func (m *MockUserRepository) UserWithIdExists(userId int64) bool {
+	exists, ok := m.MockUserWithIdExists[userId]
+	return exists && ok
 }

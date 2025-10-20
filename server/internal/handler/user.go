@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strconv"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/services"
 	"github.com/labstack/echo/v4"
@@ -77,12 +78,12 @@ func (h *UserHandler) Register(c echo.Context) error {
 
 // Handles getting public user profile endpoint
 func (h *UserHandler) GetPublicUserProfile(c echo.Context) error {
-	userID, ok := c.Get("id").(int64)
-	if !ok {
+	userId, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid user ID")
 	}
 
-	profile, err := h.userService.GetPublicUserProfile(userID)
+	profile, err := h.userService.GetPublicUserProfile(userId)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}

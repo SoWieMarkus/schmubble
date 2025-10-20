@@ -80,7 +80,7 @@ func TestPostgresBotRepository_GetBotByID(t *testing.T) {
 				t.Fatalf("Expected to get nil bot, but got: %+v", bot)
 			}
 			if !tt.wantErr && bot == nil {
-				t.Fatalf("Didn't expect nil bot, but got: %+v", bot)
+				t.Fatalf("Expected bot, but got: %+v", bot)
 			}
 
 			if tt.wantErr {

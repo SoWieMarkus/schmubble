@@ -9,20 +9,18 @@ import (
 
 type GameStatus string
 
-const (
-	// Waiting for players to accept invitation
-	GameStatusWaiting GameStatus = "waiting"
-	// Game is currently in progress
-	GameStatusInProgress GameStatus = "in_progress"
-	// Game has finished
-	GameStatusFinished GameStatus = "finished" // Spiel beendet
-)
-
 type Game struct {
 	// Unique identifier for the game
 	ID int64 `db:"id,primarykey,autoincrement"`
-	// Indicates if the game is currently active
-	Status GameStatus `db:"status"`
+	// Flags to indicate current state of the game
+	// active	| started	| state
+	// --------------------------------
+	// false	| false  	| abandoned
+	// false 	| true		| game is over
+	// true 	| false		| waiting for participants
+	// true		| true		| running
+	Active  bool `db:"active"`
+	Started bool `db:"started"`
 	// ID of the user who created the game
 	CreatorID int64 `db:"creator_id"`
 	// Timestamp when the game was created

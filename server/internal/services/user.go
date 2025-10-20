@@ -42,13 +42,13 @@ func (s *UserService) Login(email, password string) (*string, error) {
 	// Check if a user with the given email exists
 	user, err := s.users.GetUserByEmail(email)
 	if err != nil {
-		return nil, fmt.Errorf("failed to find user by email")
+		return nil, fmt.Errorf("failed to find user by email: %w", err)
 	}
 
 	// Check if the provided password matches the stored hashed password
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
 	if err != nil {
-		return nil, fmt.Errorf("invalid password")
+		return nil, fmt.Errorf("invalid password: %w", err)
 	}
 
 	// Create an authentication token for the user
@@ -68,7 +68,7 @@ func (s *UserService) Register(username, email, password string) (*string, error
 	// Hash the password
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), HashCost)
 	if err != nil {
-		return nil, fmt.Errorf("failed to hash the password")
+		return nil, fmt.Errorf("failed to hash the password: %w", err)
 	}
 	hashedPassword := string(bytes)
 
@@ -106,11 +106,17 @@ func (s *UserService) Register(username, email, password string) (*string, error
 func (s *UserService) GetPublicUserProfile(userID int64) (*models.PublicUserProfile, error) {
 	// Get the user profile by user ID
 	profile, err := s.users.GetProfileByUserId(userID)
-	if err != nil || profile == nil {
-		return nil, fmt.Errorf("user not found")
+	if err != nil {
+		return nil, fmt.Errorf("user profile not found: %w", err)
+	}
+	if profile == nil {
+		return nil, fmt.Errorf("user profile not found")
 	}
 	statistics, err := s.users.GetStatisticsByUserId(userID)
-	if err != nil || statistics == nil {
+	if err != nil {
+		return nil, fmt.Errorf("user statistics not found: %w", err)
+	}
+	if statistics == nil {
 		return nil, fmt.Errorf("user statistics not found")
 	}
 	publicProfile := &models.PublicUserProfile{

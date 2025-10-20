@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"database/sql"
+	"fmt"
 	"log/slog"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
@@ -78,6 +79,17 @@ func (r *PostgresUserRepository) GetStatisticsByUserId(userId int64) (*models.St
 }
 
 func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.UserProfile, statistics *models.Statistics) error {
+	// Validate input values to avoid panic of db.Insert()
+	if user == nil {
+		return fmt.Errorf("passed nil pointer as user")
+	}
+	if profile == nil {
+		return fmt.Errorf("passed nil pointer as profile")
+	}
+	if statistics == nil {
+		return fmt.Errorf("passed nil pointer as statistics")
+	}
+
 	transaction, err := r.db.Begin()
 	if err != nil {
 		return err

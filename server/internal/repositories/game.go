@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"database/sql"
+	"fmt"
 	"log/slog"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
@@ -9,8 +10,8 @@ import (
 )
 
 type GameRepository interface {
-	CreateGame(game *models.Game, participants []*models.GameParticipant) error
-	GetNumberOfCreatedGamesByUserId(userID int) (int, error)
+	CreateGame(game *models.Game, participants []models.GameParticipant) error
+	GetActiveGamesCountByCreatorId(creatorId int64) (int, error)
 }
 
 type PostgresGameRepository struct {
@@ -30,6 +31,17 @@ func NewPostgresGameRepository(db *db.Database) *PostgresGameRepository {
 }
 
 func (r *PostgresGameRepository) CreateGame(game *models.Game, participants []*models.GameParticipant) error {
+	// Nil checks to avoid panic of db.Insert()
+	if game == nil {
+		return fmt.Errorf("passed nil pointer as game")
+	}
+
+	for _, participant := range participants {
+		if participant == nil {
+			return fmt.Errorf("passed nil pointer as participant")
+		}
+	}
+
 	transaction, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -52,10 +64,10 @@ func (r *PostgresGameRepository) CreateGame(game *models.Game, participants []*m
 	return transaction.Commit()
 }
 
-func (r *PostgresGameRepository) GetNumberOfCreatedGamesByUserId(userID int) (int, error) {
+func (r *PostgresGameRepository) GetNumberOfCreatedGamesByUserId(userID int64) (int, error) {
 	var count int
 	tableName := models.Game{}.TableName()
-	err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE creator_id = $1", userID)
+	err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE creator_id = $1 AND active = $2", userID, true)
 	if err != nil {
 		return 0, err
 	}

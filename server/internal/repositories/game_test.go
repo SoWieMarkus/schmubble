@@ -63,6 +63,26 @@ func TestPostgresGameRepository_CreateGame(t *testing.T) {
 			},
 			wantErr: true,
 		},
+		{
+			name: "Transaction rollback on participant nil value",
+			game: &models.Game{
+				ID: 2,
+			},
+			participants: []*models.GameParticipant{
+				{ParticipantID: 1, IsBot: false},
+				// This participant will violate the unique constraint if we insert it twice
+				nil,
+			},
+			wantErr: true,
+		},
+		{
+			name: "Transaction rollback on participant nil value",
+			game: nil,
+			participants: []*models.GameParticipant{
+				{ParticipantID: 1, IsBot: false},
+			},
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -124,18 +144,18 @@ func TestPostgresGameRepository_CreateGame(t *testing.T) {
 	}
 }
 
-func TestPostgresGameRepository_GetNumberOfCreatedGamesByUserId(t *testing.T) {
+func TestPostgresGameRepository_GetNumberOfCreatedGamesByCreatorId(t *testing.T) {
 	tests := []struct {
 		name          string
 		existingGames []any
-		userID        int
+		userID        int64
 		expectedCount int
 	}{
 		{
 			name: "No games for user",
 			existingGames: []any{
-				&models.Game{ID: 1, CreatorID: 2},
-				&models.Game{ID: 2, CreatorID: 3},
+				&models.Game{ID: 1, CreatorID: 2, Active: true},
+				&models.Game{ID: 2, CreatorID: 3, Active: true},
 			},
 			userID:        1,
 			expectedCount: 0,
@@ -143,12 +163,21 @@ func TestPostgresGameRepository_GetNumberOfCreatedGamesByUserId(t *testing.T) {
 		{
 			name: "Multiple games for user",
 			existingGames: []any{
-				&models.Game{ID: 1, CreatorID: 1},
-				&models.Game{ID: 2, CreatorID: 1},
-				&models.Game{ID: 3, CreatorID: 2},
+				&models.Game{ID: 1, CreatorID: 1, Active: true},
+				&models.Game{ID: 2, CreatorID: 1, Active: true},
+				&models.Game{ID: 3, CreatorID: 2, Active: true},
 			},
 			userID:        1,
 			expectedCount: 2,
+		},
+		{
+			name: "Inactive exist games for user",
+			existingGames: []any{
+				&models.Game{ID: 1, CreatorID: 1, Active: true},
+				&models.Game{ID: 2, CreatorID: 1, Active: false},
+			},
+			userID:        1,
+			expectedCount: 1,
 		},
 	}
 

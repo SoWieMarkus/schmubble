@@ -27,8 +27,8 @@ func (m *JsonWebTokenGenerator) Generate(userID int64) (*string, error) {
 	token := jwt.NewWithClaims(
 		jwt.SigningMethodHS256,
 		jwt.MapClaims{
-			"userID": userID,
-			"exp":    time.Now().Add(expiresIn).Unix(),
+			"user_id": userID,
+			"exp":     time.Now().Add(expiresIn).Unix(),
 		},
 	)
 	secret := []byte(m.config.JWTSecret)
@@ -57,7 +57,7 @@ func (m *JsonWebTokenGenerator) Validate(tokenString string) (int64, error) {
 	}
 
 	// JWT store numbers as float64
-	userIDFloat, ok := claims["userID"].(float64)
+	userIDFloat, ok := claims["user_id"].(float64)
 	if !ok {
 		return 0, jwt.ErrTokenMalformed
 	}

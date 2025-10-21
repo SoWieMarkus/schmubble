@@ -29,7 +29,7 @@ func (h *GameHandler) RegisterRoutes(router *echo.Group, authMiddleware echo.Mid
 }
 
 func (h *GameHandler) CreateGame(c echo.Context) error {
-	userID, ok := c.Get("userID").(int64)
+	userID, ok := c.Get("user_id").(int64)
 	if !ok {
 		return echo.ErrUnauthorized
 	}
@@ -53,7 +53,7 @@ func (h *GameHandler) CreateGame(c echo.Context) error {
 }
 
 func (h *GameHandler) AnswerGameInvitation(c echo.Context) error {
-	userID, ok := c.Get("userID").(int64)
+	userID, ok := c.Get("user_id").(int64)
 	if !ok {
 		return echo.ErrUnauthorized
 	}

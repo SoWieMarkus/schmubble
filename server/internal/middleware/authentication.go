@@ -37,7 +37,7 @@ func RequiresAuthentication(generator authentication.TokenGenerator) echo.Middle
 			}
 
 			// Add userID to the context
-			c.Set("userID", userID)
+			c.Set("user_id", userID)
 
 			// Call the next handler
 			return next(c)

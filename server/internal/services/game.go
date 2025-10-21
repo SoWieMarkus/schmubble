@@ -150,11 +150,11 @@ func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error 
 }
 
 func (s *GameService) ProcessGameStart(gameID int64) {
-	slog.Info("checking if game can start", "gameID", gameID)
+	slog.Info("checking if game can start", "game_id", gameID)
 
 	participants := s.games.GetParticipantsOfGame(gameID)
 	if len(participants) == 0 {
-		slog.Error("no participants found for game", "gameID", gameID)
+		slog.Error("no participants found for game", "game_id", gameID)
 		return
 	}
 
@@ -170,23 +170,26 @@ func (s *GameService) ProcessGameStart(gameID int64) {
 		}
 	}
 	if pendingParticipants > 0 {
-		slog.Info("game still has pending participants", "gameID", gameID, "pendingParticipants", pendingParticipants)
+		slog.Info("game still has pending participants", "game_id", gameID, "pendingParticipants", pendingParticipants)
 		return
 	}
 
 	if activeParticipants < MinRequiredParticipantsToStart {
-		slog.Info("not enough active participants to start the game. Abandoning game", "gameID", gameID, "activeParticipants", activeParticipants)
+		slog.Info("not enough active participants to start the game. Abandoning game", "game_id", gameID, "activeParticipants", activeParticipants)
 		if err := s.games.AbandonGame(gameID); err != nil {
-			slog.Error("failed to abandon game", "gameID", gameID, "error", err)
+			slog.Error("failed to abandon game", "game_id", gameID, "error", err)
 			return
 		}
 		s.events.Publish(events.GameAbandoned{GameID: gameID})
 		return
 	}
 
-	slog.Info("starting game", "gameID", gameID)
+	slog.Info("starting game", "game_id", gameID)
+	// TODO: distribute tiles to participants
+	// TODO: set current participant to random number among participants
+
 	if err := s.games.StartGame(gameID); err != nil {
-		slog.Error("failed to start game", "gameID", gameID, "error", err)
+		slog.Error("failed to start game", "game_id", gameID, "error", err)
 		return
 	}
 

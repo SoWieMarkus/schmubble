@@ -19,6 +19,7 @@ type GameRepository interface {
 	StartGame(gameID int64) error
 	EndGame(gameID int64) error
 	GetGameById(gameID int64) *models.Game
+	GameExists(gameID int64) bool
 	AnswerGameInvitation(gameID int64, userID int64, accept bool) error
 }
 
@@ -162,4 +163,14 @@ func (r *PostgresGameRepository) GetGameById(gameID int64) *models.Game {
 		return nil
 	}
 	return &game
+}
+
+func (r *PostgresGameRepository) GameExists(gameID int64) bool {
+	var count int
+	tableName := models.Game{}.TableName()
+	if err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE id = $1", gameID); err != nil {
+		slog.Error("failed to check if game with id exists", "error", err)
+		return false
+	}
+	return count > 0
 }

@@ -17,7 +17,9 @@ import (
 	"github.com/SoWieMarkus/schmubble/server/internal/services"
 	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
+	echoMiddleware "github.com/labstack/echo/v4/middleware"
+
+	"github.com/SoWieMarkus/schmubble/server/internal/middleware"
 )
 
 //go:embed assets/avatars/default.jpg
@@ -104,8 +106,8 @@ func main() {
 
 	e.Validator = NewBodyValidator()
 
-	e.Use(middleware.Logger())
-	e.Use(middleware.Recover())
+	e.Use(echoMiddleware.Logger())
+	e.Use(echoMiddleware.Recover())
 
 	eventBus := events.NewEventBus()
 
@@ -115,6 +117,8 @@ func main() {
 
 	jwtGenerator := authentication.NewJsonWebTokenGenerator(config.Authentication)
 	bcryptHasher := authentication.NewBcryptHasher()
+
+	authenticationMiddleware := middleware.RequiresAuthentication(jwtGenerator)
 
 	userService := services.NewUserService(bcryptHasher, jwtGenerator, eventBus, userRepository)
 	gameService := services.NewGameService(eventBus, gamesRepository, userRepository, bots)
@@ -155,7 +159,7 @@ func main() {
 	avatarHandler.RegisterRoutes(api)
 
 	gameHandler := handler.NewGameHandler(gameService)
-	gameHandler.RegisterRoutes(api)
+	gameHandler.RegisterRoutes(api, authenticationMiddleware)
 
 	if err := e.Start(":8080"); err != nil {
 		panic(fmt.Sprintf("failed to start server: %v", err))

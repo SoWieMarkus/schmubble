@@ -19,7 +19,7 @@ func LoadDatabaseConfig() (*DatabaseConfig, error) {
 
 type AuthenticationConfig struct {
 	JWTSecret        string `envconfig:"JWT_SECRET" required:"true"`
-	TokenExpiryHours int    `envconfig:"TOKEN_EXPIRY_HOURS" default:""`
+	TokenExpiryHours int    `envconfig:"TOKEN_EXPIRY_HOURS" default:"24"`
 }
 
 func LoadAuthenticationConfig() (*AuthenticationConfig, error) {

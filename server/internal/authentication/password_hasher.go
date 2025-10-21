@@ -13,6 +13,7 @@ func NewBcryptHasher() *BcryptHasher {
 	return &BcryptHasher{}
 }
 
+// Hash a string using bcrypt
 func (BcryptHasher) Hash(password string) (*string, error) {
 	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -22,6 +23,7 @@ func (BcryptHasher) Hash(password string) (*string, error) {
 	return &hashedPassword, nil
 }
 
+// Compare if a hashed string matches another one
 func (BcryptHasher) Compare(hashedPassword, password string) bool {
 	if err := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password)); err != nil {
 		return false

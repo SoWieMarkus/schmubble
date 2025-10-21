@@ -512,3 +512,50 @@ func TestGameService_GetGameById(t *testing.T) {
 		})
 	}
 }
+
+func TestPostgresGameRepository_GameExists(t *testing.T) {
+	tests := []struct {
+		name           string
+		existingGames  []any
+		gameID         int64
+		expectedExists bool
+	}{
+		{
+			name: "Game exists",
+			existingGames: []any{
+				&models.Game{ID: 1},
+				&models.Game{ID: 2},
+			},
+			gameID:         1,
+			expectedExists: true,
+		},
+		{
+			name: "Game does not exist",
+			existingGames: []any{
+				&models.Game{ID: 1},
+				&models.Game{ID: 2},
+			},
+			gameID:         3,
+			expectedExists: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repo := NewPostgresGameRepository(&db)
+			if err := db.Insert(tt.existingGames...); err != nil {
+				t.Fatalf("Failed to insert existing games: %v", err)
+			}
+
+			exists := repo.GameExists(tt.gameID)
+			if exists != tt.expectedExists {
+				t.Errorf("GameExists() = %v, want %v", exists, tt.expectedExists)
+			}
+		})
+	}
+}

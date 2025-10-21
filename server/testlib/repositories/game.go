@@ -13,6 +13,7 @@ type MockGameRepository struct {
 	MockEndGame                     func(gameID int64) error
 	MockGameById                    map[int64]*models.Game
 	MockAnswerGameInvitation        func(gameID int64, userID int64, accept bool) error
+	MockGameExists                  map[int64]bool
 }
 
 func (m *MockGameRepository) CreateGame(game *models.Game, participants []*models.GameParticipant) error {
@@ -43,4 +44,9 @@ func (m *MockGameRepository) GetGameById(gameID int64) *models.Game {
 
 func (m *MockGameRepository) AnswerGameInvitation(gameID int64, userID int64, accept bool) error {
 	return m.MockAnswerGameInvitation(gameID, userID, accept)
+}
+
+func (m *MockGameRepository) GameExists(gameID int64) bool {
+	exists, ok := m.MockGameExists[gameID]
+	return ok && exists
 }

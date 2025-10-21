@@ -150,7 +150,8 @@ func Test_loadAuthenticationConfig(t *testing.T) {
 				"JWT_SECRET": "mysecretkey",
 			},
 			Expected: &AuthenticationConfig{
-				JWTSecret: "mysecretkey",
+				JWTSecret:        "mysecretkey",
+				TokenExpiryHours: 24,
 			},
 			ExpectError: false,
 		},
@@ -159,6 +160,18 @@ func Test_loadAuthenticationConfig(t *testing.T) {
 			EnvVars:     map[string]string{},
 			Expected:    &AuthenticationConfig{},
 			ExpectError: true,
+		},
+		{
+			Name: "Set JWT_SECRET with default TokenExpiryHours",
+			EnvVars: map[string]string{
+				"JWT_SECRET":         "mysecretkey",
+				"TOKEN_EXPIRY_HOURS": "72",
+			},
+			Expected: &AuthenticationConfig{
+				JWTSecret:        "mysecretkey",
+				TokenExpiryHours: 72,
+			},
+			ExpectError: false,
 		},
 	}
 
@@ -205,7 +218,8 @@ func Test_LoadConfig(t *testing.T) {
 	}
 
 	expectedAuthenticationConfig := &AuthenticationConfig{
-		JWTSecret: "mysecretkey",
+		JWTSecret:        "mysecretkey",
+		TokenExpiryHours: 24,
 	}
 
 	config, err := LoadConfig()

@@ -33,12 +33,12 @@ const MinParticipants = 1
 const MaxParticipants = 3
 
 type CreateGameOptionsParticipant struct {
-	IsBot bool  `validate:"required"`
-	ID    int64 `validate:"required"`
+	IsBot bool  `validate:"required" json:"isBot"`
+	ID    int64 `validate:"required" json:"id"`
 }
 
 type CreateGameOptions struct {
-	Participants []CreateGameOptionsParticipant `validate:"required"`
+	Participants []CreateGameOptionsParticipant `validate:"required" json:"participants"`
 	Language     dictionary.LanguageCode        `validate:"required"`
 }
 
@@ -210,4 +210,8 @@ func (s *GameService) AnswerGameInvitation(gameID int64, userID int64, accept bo
 	s.events.Publish(event)
 
 	return nil
+}
+
+func (s *GameService) GetGameById(gameID int64) *models.Game {
+	return s.games.GetGameById(gameID)
 }

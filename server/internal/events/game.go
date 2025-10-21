@@ -12,7 +12,9 @@ func (GameCreated) Name() string {
 
 // Emitted after a participant answered a game invitation
 type GameInvitationAnswered struct {
-	GameID int64
+	GameID   int64
+	UserID   int64
+	Accepted bool
 }
 
 func (GameInvitationAnswered) Name() string {
@@ -25,4 +27,12 @@ type GameStarted struct {
 
 func (GameStarted) Name() string {
 	return "game.started"
+}
+
+type GameAbandoned struct {
+	GameID int64
+}
+
+func (GameAbandoned) Name() string {
+	return "game.abandoned"
 }

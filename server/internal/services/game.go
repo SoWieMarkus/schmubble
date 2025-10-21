@@ -28,17 +28,18 @@ func NewGameService(
 }
 
 const MaxGamesPerCreator = 10
+const MinRequiredParticipantsToStart = 2
 const MinParticipants = 1
 const MaxParticipants = 3
 
 type CreateGameOptionsParticipant struct {
-	IsBot bool
-	ID    int64
+	IsBot bool  `validate:"required"`
+	ID    int64 `validate:"required"`
 }
 
 type CreateGameOptions struct {
-	Participants []CreateGameOptionsParticipant
-	Language     dictionary.LanguageCode
+	Participants []CreateGameOptionsParticipant `validate:"required"`
+	Language     dictionary.LanguageCode        `validate:"required"`
 }
 
 var (
@@ -53,10 +54,13 @@ var (
 	ErrGameServiceDuplicateParticipant = func(participantId int64, isBot bool) error {
 		return fmt.Errorf("duplicate participant with id %d (isBot: %t)", participantId, isBot)
 	}
-	ErrGameServiceUnknown = errors.New("unknown error occurred")
+	ErrGameServiceUnknown                         = errors.New("unknown error occurred")
+	ErrGameServiceGameNotFound                    = errors.New("game not found")
+	ErrGameServiceGameIsNotWaitingForParticipants = errors.New("game is not waiting for participants")
+	ErrGameServiceFailedToAnswerInvitation        = errors.New("failed to answer game invitation")
 )
 
-func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error {
+func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error {
 	if len(options.Participants) < MinParticipants {
 		return ErrGameServiceNotEnoughParticipants
 	}
@@ -69,12 +73,12 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 	}
 
 	// Check that the creator exists
-	if !s.users.UserWithIdExists(userId) {
+	if !s.users.UserWithIdExists(userID) {
 		return ErrGameServiceCreatorNotFound
 	}
 
 	// Check if the user has reached the maximum number of active games that the user created
-	activeGamesCount := s.games.GetActiveGamesCountByCreatorId(userId)
+	activeGamesCount := s.games.GetActiveGamesCountByCreatorId(userID)
 	if activeGamesCount >= MaxGamesPerCreator {
 		return ErrGameServiceMaxActiveGamesReached
 	}
@@ -82,10 +86,10 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 	// Store found participants to prevent duplicates
 	foundParticipant := make(map[string]bool)
 	// Mark creator as found to prevent duplicates
-	creatorKey := fmt.Sprintf("%t-%d", false, userId)
+	creatorKey := fmt.Sprintf("%t-%d", false, userID)
 	foundParticipant[creatorKey] = true
 
-	validatedParticipants := []models.GameParticipant{}
+	validatedParticipants := []*models.GameParticipant{}
 	// Validate all participants exist
 	index := 1
 	for _, participant := range options.Participants {
@@ -115,20 +119,20 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 			InviteStatus:  inviteStatus,
 			TurnOrder:     index,
 		}
-		validatedParticipants = append(validatedParticipants, validatedParticipant)
+		validatedParticipants = append(validatedParticipants, &validatedParticipant)
 		index++
 	}
 
 	// Create participant for the creator and auto-accept
-	validatedParticipants = append(validatedParticipants, models.GameParticipant{
-		ParticipantID: userId,
+	validatedParticipants = append(validatedParticipants, &models.GameParticipant{
+		ParticipantID: userID,
 		IsBot:         false,
 		InviteStatus:  models.GameParticipantInviteAccepted,
 		TurnOrder:     index,
 	})
 
 	game := &models.Game{
-		CreatorID: userId,
+		CreatorID: userID,
 		Active:    true,
 		Started:   false,
 	}
@@ -137,10 +141,73 @@ func (s *GameService) CreateGame(userId int64, options CreateGameOptions) error 
 		return ErrGameServiceUnknown
 	}
 
-	slog.Info("created new game", "game_id", game.ID, "creator_id", userId, "participants", len(validatedParticipants))
+	slog.Info("created new game", "game_id", game.ID, "creator_id", userID, "participants", len(validatedParticipants))
 
-	gameCreatedEvent := events.GameCreated{GameID: game.ID, CreatorID: userId}
+	gameCreatedEvent := events.GameCreated{GameID: game.ID, CreatorID: userID}
 	s.events.Publish(gameCreatedEvent)
+
+	return nil
+}
+
+func (s *GameService) ProcessGameStart(gameID int64) {
+	slog.Info("checking if game can start", "gameID", gameID)
+
+	participants := s.games.GetParticipantsOfGame(gameID)
+	if len(participants) == 0 {
+		slog.Error("no participants found for game", "gameID", gameID)
+		return
+	}
+
+	pendingParticipants := 0
+	activeParticipants := 0
+
+	for _, participant := range participants {
+		switch participant.InviteStatus {
+		case models.GameParticipantInvitePending:
+			pendingParticipants++
+		case models.GameParticipantInviteAccepted:
+			activeParticipants++
+		}
+	}
+	if pendingParticipants > 0 {
+		slog.Info("game still has pending participants", "gameID", gameID, "pendingParticipants", pendingParticipants)
+		return
+	}
+
+	if activeParticipants < MinRequiredParticipantsToStart {
+		slog.Info("not enough active participants to start the game. Abandoning game", "gameID", gameID, "activeParticipants", activeParticipants)
+		if err := s.games.AbandonGame(gameID); err != nil {
+			slog.Error("failed to abandon game", "gameID", gameID, "error", err)
+			return
+		}
+		s.events.Publish(events.GameAbandoned{GameID: gameID})
+		return
+	}
+
+	slog.Info("starting game", "gameID", gameID)
+	if err := s.games.StartGame(gameID); err != nil {
+		slog.Error("failed to start game", "gameID", gameID, "error", err)
+		return
+	}
+
+	s.events.Publish(events.GameStarted{GameID: gameID})
+}
+
+func (s *GameService) AnswerGameInvitation(gameID int64, userID int64, accept bool) error {
+	game := s.games.GetGameById(gameID)
+	if game == nil {
+		return ErrGameServiceGameNotFound
+	}
+	if !game.IsWaitingForParticipants() {
+		return ErrGameServiceGameIsNotWaitingForParticipants
+	}
+
+	if err := s.games.AnswerGameInvitation(gameID, userID, accept); err != nil {
+		return ErrGameServiceFailedToAnswerInvitation
+	}
+
+	event := events.GameInvitationAnswered{GameID: gameID, UserID: userID, Accepted: accept}
+	s.events.Publish(event)
 
 	return nil
 }

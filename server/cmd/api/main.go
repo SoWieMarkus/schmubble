@@ -110,9 +110,42 @@ func main() {
 	eventBus := events.NewEventBus()
 
 	userRepository := repositories.NewPostgresUserRepository(postgres)
-	jwtAuthentication := authentication.NewAuthenticationManager(config.Authentication)
+	gamesRepository := repositories.NewPostgresGameRepository(postgres)
+	bots := repositories.NewPostgresBotRepository(postgres)
 
-	userService := services.NewUserService(jwtAuthentication, eventBus, userRepository)
+	jwtGenerator := authentication.NewJsonWebTokenGenerator(config.Authentication)
+	bcryptHasher := authentication.NewBcryptHasher()
+
+	userService := services.NewUserService(bcryptHasher, jwtGenerator, eventBus, userRepository)
+	gameService := services.NewGameService(eventBus, gamesRepository, userRepository, bots)
+
+	if err := eventBus.On(events.GameCreated{}, func(e events.Event) {
+		event, ok := e.(events.GameCreated)
+		if !ok {
+			slog.Error("failed to cast event to GameCreated")
+			return
+		}
+
+		// Check if all participants have accepted the invitation (e.g. if only bots were invited)
+		gameService.ProcessGameStart(event.GameID)
+		// TODO: Notify invited players via websocket
+	}); err != nil {
+		panic("failed to register game created event")
+	}
+
+	if err := eventBus.On(events.GameInvitationAnswered{}, func(e events.Event) {
+		event, ok := e.(events.GameInvitationAnswered)
+		if !ok {
+			slog.Error("failed to cast event to GameInvitationAnswered")
+			return
+		}
+
+		// Check if the game can be started after a participant answered the invitation
+		gameService.ProcessGameStart(event.GameID)
+		// TODO: Notify the invited players via websocket
+	}); err != nil {
+		panic("failed to register game invitation answered event")
+	}
 
 	api := e.Group("/api")
 	userHandler := handler.NewUserHandler(userService)
@@ -120,6 +153,9 @@ func main() {
 
 	avatarHandler := handler.NewAvatarHandler(avatars)
 	avatarHandler.RegisterRoutes(api)
+
+	gameHandler := handler.NewGameHandler(gameService)
+	gameHandler.RegisterRoutes(api)
 
 	if err := e.Start(":8080"); err != nil {
 		panic(fmt.Sprintf("failed to start server: %v", err))

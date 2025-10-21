@@ -1,6 +1,10 @@
 package testlib
 
-import "github.com/SoWieMarkus/schmubble/server/internal/events"
+import (
+	"fmt"
+
+	"github.com/SoWieMarkus/schmubble/server/internal/events"
+)
 
 type MockEventBus struct {
 	subscribedEvents map[string][]events.EventHandler
@@ -14,8 +18,18 @@ func NewMockEventBus() *MockEventBus {
 	}
 }
 
-func (m *MockEventBus) On(eventName string, handler events.EventHandler) {
+func (m *MockEventBus) On(event any, handler events.EventHandler) error {
+	var eventName string
+	switch v := event.(type) {
+	case string:
+		eventName = v
+	case events.Event:
+		eventName = v.Name()
+	default:
+		return fmt.Errorf("invalid event name type: %T", event)
+	}
 	m.subscribedEvents[eventName] = append(m.subscribedEvents[eventName], handler)
+	return nil
 }
 
 func (m *MockEventBus) Publish(event events.Event) {

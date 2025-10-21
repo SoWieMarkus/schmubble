@@ -12,7 +12,9 @@ type GameStatus string
 type Game struct {
 	// Unique identifier for the game
 	ID int64 `db:"id,primarykey,autoincrement"`
-	// Flags to indicate current state of the game
+	// Flags to indicate current state of the game.
+	// Active means if the game is currently still ongoing.
+	// Started indicates if the game has ever been started.
 	// active	| started	| state
 	// --------------------------------
 	// false	| false  	| abandoned
@@ -43,6 +45,22 @@ func (Game) TableName() string {
 
 func (Game) Indexes() []db.Index {
 	return []db.Index{}
+}
+
+func (g *Game) IsOver() bool {
+	return g.Started && !g.Active
+}
+
+func (g *Game) IsWaitingForParticipants() bool {
+	return !g.Started && g.Active
+}
+
+func (g *Game) IsRunning() bool {
+	return g.Started && g.Active
+}
+
+func (g *Game) IsAbandoned() bool {
+	return !g.Started && !g.Active
 }
 
 type GameParticipantInviteStatus string

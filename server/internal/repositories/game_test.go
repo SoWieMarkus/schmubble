@@ -214,7 +214,7 @@ func TestPostgresGameRepository_GetParticipantsOfGame(t *testing.T) {
 	tests := []struct {
 		name                 string
 		existingParticipants []any
-		gameId               int64
+		gameID               int64
 		expectedParticipants []models.GameParticipant
 	}{
 		{
@@ -224,7 +224,7 @@ func TestPostgresGameRepository_GetParticipantsOfGame(t *testing.T) {
 				&models.GameParticipant{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
 				&models.GameParticipant{GameID: 2, ParticipantID: 3, IsBot: false, TurnOrder: 1},
 			},
-			gameId: 1,
+			gameID: 1,
 			expectedParticipants: []models.GameParticipant{
 				{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
 				{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
@@ -236,7 +236,7 @@ func TestPostgresGameRepository_GetParticipantsOfGame(t *testing.T) {
 				&models.GameParticipant{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
 				&models.GameParticipant{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
 			},
-			gameId:               2,
+			gameID:               2,
 			expectedParticipants: []models.GameParticipant{},
 		},
 	}
@@ -254,7 +254,7 @@ func TestPostgresGameRepository_GetParticipantsOfGame(t *testing.T) {
 				t.Fatalf("Failed to insert existing participants: %v", err)
 			}
 
-			participants := repo.GetParticipantsOfGame(tt.gameId)
+			participants := repo.GetParticipantsOfGame(tt.gameID)
 
 			if len(participants) != len(tt.expectedParticipants) {
 				t.Fatalf("GetParticipantsOfGame() returned %d participants, expected %d", len(participants), len(tt.expectedParticipants))
@@ -262,6 +262,252 @@ func TestPostgresGameRepository_GetParticipantsOfGame(t *testing.T) {
 
 			if !reflect.DeepEqual(participants, tt.expectedParticipants) {
 				t.Errorf("GetParticipantsOfGame() = %+v, want %+v", participants, tt.expectedParticipants)
+			}
+		})
+	}
+}
+
+func TestPostgresGameRepository_AbandonGame(t *testing.T) {
+	tests := []struct {
+		name     string
+		existing []any
+		gameID   int64
+		wantErr  bool
+	}{
+		{
+			name: "Abandon existing active game",
+			existing: []any{
+				&models.Game{
+					ID:      1,
+					Active:  true,
+					Started: true,
+				},
+			},
+			gameID:  1,
+			wantErr: false,
+		},
+		{
+			name:     "Abandon non-existing game",
+			existing: []any{},
+			gameID:   2,
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repo := NewPostgresGameRepository(&db)
+
+			if err := db.Insert(tt.existing...); err != nil {
+				t.Fatalf("Failed to insert existing game: %v", err)
+			}
+
+			err := repo.AbandonGame(tt.gameID)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("AbandonGame() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+
+			if tt.wantErr {
+				return
+			}
+
+			game := models.Game{}
+			if err := db.SelectOne(&game, "SELECT * FROM "+models.Game{}.TableName()+" WHERE id = $1", tt.gameID); err != nil {
+				t.Errorf("failed to select game with id %d", tt.gameID)
+			}
+			if game.Active {
+				t.Errorf("expected game to be inactive after abandonment")
+			}
+			if game.Started {
+				t.Errorf("expected game to be not started after abandonment")
+			}
+		})
+	}
+}
+
+func TestPostgresGameRepository_StartGame(t *testing.T) {
+	tests := []struct {
+		name     string
+		existing []any
+		gameID   int64
+		wantErr  bool
+	}{
+		{
+			name: "Start existing game",
+			existing: []any{
+				&models.Game{
+					ID:      1,
+					Active:  true,
+					Started: false,
+				},
+			},
+			gameID:  1,
+			wantErr: false,
+		},
+		{
+			name:     "Start non-existing game",
+			existing: []any{},
+			gameID:   2,
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repo := NewPostgresGameRepository(&db)
+
+			if err := db.Insert(tt.existing...); err != nil {
+				t.Fatalf("Failed to insert existing game: %v", err)
+			}
+
+			err := repo.StartGame(tt.gameID)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("StartGame() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+
+			if tt.wantErr {
+				return
+			}
+
+			game := models.Game{}
+			if err := db.SelectOne(&game, "SELECT * FROM "+models.Game{}.TableName()+" WHERE id = $1", tt.gameID); err != nil {
+				t.Errorf("failed to select game with id %d", tt.gameID)
+			}
+			if !game.Active {
+				t.Errorf("expected game to be active after starting")
+			}
+			if !game.Started {
+				t.Errorf("expected game to be started after starting")
+			}
+		})
+	}
+}
+
+func TestPostgresGameRepository_EndGame(t *testing.T) {
+	tests := []struct {
+		name     string
+		existing []any
+		gameID   int64
+		wantErr  bool
+	}{
+		{
+			name: "End existing game",
+			existing: []any{
+				&models.Game{
+					ID:      1,
+					Active:  true,
+					Started: true,
+				},
+			},
+			gameID:  1,
+			wantErr: false,
+		},
+		{
+			name:     "End non-existing game",
+			existing: []any{},
+			gameID:   2,
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repo := NewPostgresGameRepository(&db)
+
+			if err := db.Insert(tt.existing...); err != nil {
+				t.Fatalf("Failed to insert existing game: %v", err)
+			}
+
+			err := repo.EndGame(tt.gameID)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("StartGame() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+
+			if tt.wantErr {
+				return
+			}
+
+			game := models.Game{}
+			if err := db.SelectOne(&game, "SELECT * FROM "+models.Game{}.TableName()+" WHERE id = $1", tt.gameID); err != nil {
+				t.Errorf("failed to select game with id %d", tt.gameID)
+			}
+			if game.Active {
+				t.Errorf("expected game to be inactive after ending")
+			}
+			if !game.Started {
+				t.Errorf("expected game to have started flag after ending")
+			}
+		})
+	}
+}
+
+func TestGameService_GetGameById(t *testing.T) {
+	tests := []struct {
+		name           string
+		gameID         int64
+		exisitingGames []any
+		expectedGame   *models.Game
+	}{
+		{
+			name:   "Get existing game by ID",
+			gameID: 1,
+			exisitingGames: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 10,
+					Active:    true,
+					Started:   false,
+				},
+			},
+			expectedGame: &models.Game{
+				ID:        1,
+				CreatorID: 10,
+				Active:    true,
+				Started:   false,
+			},
+		},
+		{
+			name:           "Get non-existing game by ID",
+			gameID:         2,
+			exisitingGames: []any{},
+			expectedGame:   nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repos := NewPostgresGameRepository(&db)
+
+			if err := db.Insert(tt.exisitingGames...); err != nil {
+				t.Fatalf("Failed to insert existing games: %v", err)
+			}
+
+			game := repos.GetGameById(tt.gameID)
+			if !reflect.DeepEqual(game, tt.expectedGame) {
+				t.Errorf("GetGameById() = %+v, want %+v", game, tt.expectedGame)
 			}
 		})
 	}

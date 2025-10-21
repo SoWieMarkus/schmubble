@@ -89,3 +89,76 @@ func TestGameParticipant_UniqueConstraint(t *testing.T) {
 		})
 	}
 }
+
+func TestGame_States(t *testing.T) {
+	tests := []struct {
+		name                     string
+		game                     Game
+		expectedIsOver           bool
+		expectedIsRunning        bool
+		expectedIsAbandoned      bool
+		expectedIsWaitingToStart bool
+	}{
+		{
+			name: "Game is over (started, !active)",
+			game: Game{
+				Active:  false,
+				Started: true,
+			},
+			expectedIsOver:           true,
+			expectedIsRunning:        false,
+			expectedIsAbandoned:      false,
+			expectedIsWaitingToStart: false,
+		},
+		{
+			name: "Game is running (started, active)",
+			game: Game{
+				Active:  true,
+				Started: true,
+			},
+			expectedIsOver:           false,
+			expectedIsRunning:        true,
+			expectedIsAbandoned:      false,
+			expectedIsWaitingToStart: false,
+		},
+		{
+			name: "Game is abandoned (!started, !active)",
+			game: Game{
+				Active:  false,
+				Started: false,
+			},
+			expectedIsOver:           false,
+			expectedIsRunning:        false,
+			expectedIsAbandoned:      true,
+			expectedIsWaitingToStart: false,
+		},
+		{
+			name: "Game is waiting for player (!started, active)",
+			game: Game{
+				Active:  true,
+				Started: false,
+			},
+			expectedIsOver:           false,
+			expectedIsRunning:        false,
+			expectedIsAbandoned:      false,
+			expectedIsWaitingToStart: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.game.IsOver() != tt.expectedIsOver {
+				t.Errorf("IsOver() = %v, expected %v", tt.game.IsOver(), tt.expectedIsOver)
+			}
+			if tt.game.IsRunning() != tt.expectedIsRunning {
+				t.Errorf("IsRunning() = %v, expected %v", tt.game.IsRunning(), tt.expectedIsRunning)
+			}
+			if tt.game.IsAbandoned() != tt.expectedIsAbandoned {
+				t.Errorf("IsAbandoned() = %v, expected %v", tt.game.IsAbandoned(), tt.expectedIsAbandoned)
+			}
+			if tt.game.IsWaitingForParticipants() != tt.expectedIsWaitingToStart {
+				t.Errorf("IsWaitingForParticipants() = %v, expected %v", tt.game.IsWaitingForParticipants(), tt.expectedIsWaitingToStart)
+			}
+		})
+	}
+}

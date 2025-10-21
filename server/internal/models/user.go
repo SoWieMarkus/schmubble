@@ -43,7 +43,7 @@ func (User) Indexes() []db.Index {
 
 type UserProfile struct {
 	// The ID of the user who is the player
-	UserID int64 `db:"user_id,primarykey" json:"userId"`
+	UserID int64 `db:"user_id,primarykey" json:"userID"`
 	// The display name of the player
 	DisplayName string `db:"display_name" json:"displayName"`
 	// The ID of the avatar associated with the player, if any

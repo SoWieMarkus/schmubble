@@ -12,12 +12,14 @@ import (
 )
 
 type GameRepository interface {
-	CreateGame(game *models.Game, participants []models.GameParticipant) error
+	CreateGame(game *models.Game, participants []*models.GameParticipant) error
 	GetActiveGamesCountByCreatorId(creatorId int64) int64
-	GetParticipantsOfGame(gameId int64) []models.GameParticipant
-	AbandonGame(gameId int64) error
-	StartGame(gameId int64) error
-	EndGame(gameId int64) error
+	GetParticipantsOfGame(gameID int64) []models.GameParticipant
+	AbandonGame(gameID int64) error
+	StartGame(gameID int64) error
+	EndGame(gameID int64) error
+	GetGameById(gameID int64) *models.Game
+	AnswerGameInvitation(gameID int64, userID int64, accept bool) error
 }
 
 type PostgresGameRepository struct {
@@ -78,17 +80,17 @@ func (r *PostgresGameRepository) GetActiveGamesCountByCreatorId(userID int64) in
 	return count
 }
 
-func (r *PostgresGameRepository) GetParticipantsOfGame(gameId int64) []models.GameParticipant {
+func (r *PostgresGameRepository) GetParticipantsOfGame(gameID int64) []models.GameParticipant {
 	var participants []models.GameParticipant
-	if _, err := r.db.Select(&participants, "SELECT * FROM "+models.GameParticipant{}.TableName()+" WHERE game_id = $1 ORDER BY turn_order", gameId); err != nil {
+	if _, err := r.db.Select(&participants, "SELECT * FROM "+models.GameParticipant{}.TableName()+" WHERE game_id = $1 ORDER BY turn_order", gameID); err != nil {
 		slog.Error("failed to get game participants", "error", err)
 		return nil
 	}
 	return participants
 }
 
-func (r *PostgresGameRepository) AbandonGame(gameId int64) error {
-	result, err := r.db.Exec("UPDATE "+models.Game{}.TableName()+" SET started = $1, active = $2 WHERE id = $3", false, false, gameId)
+func (r *PostgresGameRepository) AbandonGame(gameID int64) error {
+	result, err := r.db.Exec("UPDATE "+models.Game{}.TableName()+" SET started = $1, active = $2 WHERE id = $3", false, false, gameID)
 	if err != nil {
 		return err
 	}
@@ -97,13 +99,13 @@ func (r *PostgresGameRepository) AbandonGame(gameId int64) error {
 		return err
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("no game found with id %d", gameId)
+		return fmt.Errorf("no game found with id %d", gameID)
 	}
 	return nil
 }
 
-func (r *PostgresGameRepository) StartGame(gameId int64) error {
-	result, err := r.db.Exec("UPDATE "+models.Game{}.TableName()+" SET started = $1, active = $2 WHERE id = $3", true, true, gameId)
+func (r *PostgresGameRepository) StartGame(gameID int64) error {
+	result, err := r.db.Exec("UPDATE "+models.Game{}.TableName()+" SET started = $1, active = $2 WHERE id = $3", true, true, gameID)
 	if err != nil {
 		return err
 	}
@@ -112,13 +114,13 @@ func (r *PostgresGameRepository) StartGame(gameId int64) error {
 		return err
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("no game found with id %d", gameId)
+		return fmt.Errorf("no game found with id %d", gameID)
 	}
 	return nil
 }
 
-func (r *PostgresGameRepository) EndGame(gameId int64) error {
-	result, err := r.db.Exec("UPDATE "+models.Game{}.TableName()+" SET started = $1, active = $2 WHERE id = $3", true, false, gameId)
+func (r *PostgresGameRepository) EndGame(gameID int64) error {
+	result, err := r.db.Exec("UPDATE "+models.Game{}.TableName()+" SET started = $1, active = $2 WHERE id = $3", true, false, gameID)
 	if err != nil {
 		return err
 	}
@@ -127,7 +129,37 @@ func (r *PostgresGameRepository) EndGame(gameId int64) error {
 		return err
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("no game found with id %d", gameId)
+		return fmt.Errorf("no game found with id %d", gameID)
 	}
 	return nil
+}
+
+func (r *PostgresGameRepository) AnswerGameInvitation(gameID int64, userID int64, accept bool) error {
+	answer := models.GameParticipantInviteDeclined
+	if accept {
+		answer = models.GameParticipantInviteAccepted
+	}
+
+	result, err := r.db.Exec("UPDATE "+models.GameParticipant{}.TableName()+" SET invite_status = $1 WHERE game_id = $2 AND participant_id = $3 AND is_bot = $4 AND invite_status = $5",
+		answer, gameID, userID, false, models.GameParticipantInvitePending)
+	if err != nil {
+		return err
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return fmt.Errorf("no game found with id %d", gameID)
+	}
+	return nil
+}
+
+func (r *PostgresGameRepository) GetGameById(gameID int64) *models.Game {
+	var game models.Game
+	if err := r.db.SelectOne(&game, "SELECT * FROM "+models.Game{}.TableName()+" WHERE id = $1", gameID); err != nil {
+		slog.Error("failed to get game by id", "error", err)
+		return nil
+	}
+	return &game
 }

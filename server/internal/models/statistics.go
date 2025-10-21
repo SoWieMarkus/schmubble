@@ -37,7 +37,7 @@ type Statistics struct {
 
 type UserStatistics struct {
 	// The ID of the user these statistics belong to
-	UserID int64 `db:"user_id,primarykey" json:"userId"`
+	UserID int64 `db:"user_id,primarykey" json:"userID"`
 	Statistics
 }
 

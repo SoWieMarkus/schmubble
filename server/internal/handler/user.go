@@ -32,17 +32,21 @@ func (h *UserHandler) Login(c echo.Context) error {
 	b, _ := io.ReadAll(c.Request().Body)
 
 	type LoginRequestBody struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
+		Username string `json:"username" validate:"required,min=2,max=32"`
+		Password string `json:"password" validate:"required,min=8,max=256"`
 	}
 	var body LoginRequestBody
 	if err := json.Unmarshal(b, &body); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request payload")
+		return echo.ErrBadRequest
+	}
+
+	if err := c.Validate(&body); err != nil {
+		return echo.ErrBadRequest
 	}
 
 	token, err := h.userService.Login(body.Username, body.Password)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		return echo.ErrInternalServerError
 	}
 
 	response := map[string]string{
@@ -63,16 +67,16 @@ func (h *UserHandler) Register(c echo.Context) error {
 
 	var body RegisterRequestBody
 	if err := json.Unmarshal(b, &body); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request payload")
+		return echo.ErrBadRequest
 	}
 
 	if err := c.Validate(&body); err != nil {
-		return err
+		return echo.ErrBadRequest
 	}
 
 	token, err := h.userService.Register(body.Username, body.Password)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		return echo.ErrInternalServerError
 	}
 
 	response := map[string]string{
@@ -84,14 +88,14 @@ func (h *UserHandler) Register(c echo.Context) error {
 
 // Handles getting public user profile endpoint
 func (h *UserHandler) GetPublicUserProfile(c echo.Context) error {
-	userId, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	userID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, "Invalid user ID")
+		return echo.ErrBadRequest
 	}
 
-	profile := h.userService.GetPublicUserProfile(userId)
+	profile := h.userService.GetPublicUserProfile(userID)
 	if profile == nil {
-		return echo.NewHTTPError(http.StatusNotFound, "User not found")
+		return echo.ErrNotFound
 	}
 
 	return c.JSON(http.StatusOK, profile)

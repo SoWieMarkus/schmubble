@@ -11,30 +11,26 @@ import (
 	testRepos "github.com/SoWieMarkus/schmubble/server/testlib/repositories"
 )
 
-type mockAuthenticationManager struct {
-	JWT             string
+type mockPasswordHasher struct {
 	HashedPassword  string
 	PasswordMatches bool
 }
 
-func (m *mockAuthenticationManager) CreateJWTToken(userId int64) *string {
-	return &m.JWT
+func (m *mockPasswordHasher) Hash(password string) (*string, error) {
+	return &m.HashedPassword, nil
 }
 
-func (m *mockAuthenticationManager) HashPassword(password string) *string {
-	return &m.HashedPassword
-}
-
-func (m *mockAuthenticationManager) ComparePassword(hashedPassword, password string) bool {
+func (m *mockPasswordHasher) Compare(hashedPassword, password string) bool {
 	return m.PasswordMatches
 }
 
 func TestUserService_NewUserService(t *testing.T) {
 	events := &testlib.MockEventBus{}
 	userRepository := &testRepos.MockUserRepository{}
-	authentication := &mockAuthenticationManager{}
+	passwordHasher := &mockPasswordHasher{}
+	tokenGenerator := &testlib.MockTokenGenerator{}
 
-	userService := NewUserService(authentication, events, userRepository)
+	userService := NewUserService(passwordHasher, tokenGenerator, events, userRepository)
 	if userService == nil {
 		panic("Failed to create UserService")
 	}
@@ -44,8 +40,11 @@ func TestUserService_NewUserService(t *testing.T) {
 	if userService.users == nil {
 		t.Errorf("Expected users to be set correctly")
 	}
-	if userService.authentication != authentication {
-		t.Errorf("Expected authentication to be set correctly")
+	if userService.passwordHasher != passwordHasher {
+		t.Errorf("Expected passwordHasher to be set correctly")
+	}
+	if userService.tokenGenerator != tokenGenerator {
+		t.Errorf("Expected tokenGenerator to be set correctly")
 	}
 }
 
@@ -110,13 +109,20 @@ func TestUserService_Register(t *testing.T) {
 					return nil
 				},
 			}
-			authentication := &mockAuthenticationManager{
-				JWT:            "jwt-token",
-				HashedPassword: "hashedpassword",
+
+			passwordHasher := &mockPasswordHasher{
+				HashedPassword:  "hashedpassword",
+				PasswordMatches: true,
 			}
 
-			userService := NewUserService(authentication, eventsBus, userRepository)
+			mockToken := testlib.Ptr("mocked_jwt_token")
+			generator := &testlib.MockTokenGenerator{
+				MockGenerateFunc: func(userID int64) (*string, error) {
+					return mockToken, nil
+				},
+			}
 
+			userService := NewUserService(passwordHasher, generator, eventsBus, userRepository)
 			token, err := userService.Register(tt.username, tt.password)
 
 			if !testlib.CompareErrors(err, tt.expectedError) {
@@ -127,8 +133,8 @@ func TestUserService_Register(t *testing.T) {
 				return
 			}
 
-			if !reflect.DeepEqual(token, &authentication.JWT) {
-				t.Errorf("Expected token = %v, got = %v", authentication.JWT, token)
+			if !reflect.DeepEqual(token, mockToken) {
+				t.Errorf("Expected token = %v, got = %v", mockToken, token)
 			}
 
 			// Verify that UserCreated event was published

@@ -17,7 +17,7 @@ func (m *MockUserRepository) GetUserByUsername(username string) *models.User {
 	return m.MockUserByUsername
 }
 
-func (m *MockUserRepository) GetUserById(userId int64) *models.User {
+func (m *MockUserRepository) GetUserById(userID int64) *models.User {
 	return m.MockUserById
 }
 
@@ -29,11 +29,11 @@ func (m *MockUserRepository) UsernameExists(username string) bool {
 	return m.MockUsernameExists
 }
 
-func (m *MockUserRepository) GetUserProfileWithStatistics(userId int64) *models.UserProfileWithStatistics {
+func (m *MockUserRepository) GetUserProfileWithStatistics(userID int64) *models.UserProfileWithStatistics {
 	return m.MockProfileWithStats
 }
 
-func (m *MockUserRepository) UserWithIdExists(userId int64) bool {
-	exists, ok := m.MockUserWithIdExists[userId]
+func (m *MockUserRepository) UserWithIdExists(userID int64) bool {
+	exists, ok := m.MockUserWithIdExists[userID]
 	return exists && ok
 }

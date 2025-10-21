@@ -21,18 +21,21 @@ const (
 )
 
 type UserService struct {
-	authentication authentication.AuthenticationManagerInterface
+	passwordHasher authentication.PasswordHasher
+	tokenGenerator authentication.TokenGenerator
 	events         events.EventBusInterface
 	users          repositories.UserRepository
 }
 
 func NewUserService(
-	authentication authentication.AuthenticationManagerInterface,
+	passwordHasher authentication.PasswordHasher,
+	tokenGenerator authentication.TokenGenerator,
 	eventBus events.EventBusInterface,
 	users repositories.UserRepository,
 ) *UserService {
 	return &UserService{
-		authentication: authentication,
+		passwordHasher: passwordHasher,
+		tokenGenerator: tokenGenerator,
 		events:         eventBus,
 		users:          users,
 	}
@@ -54,13 +57,14 @@ func (s *UserService) Login(username, password string) (*string, error) {
 	}
 
 	// Check if the provided password matches the stored hashed password
-	if !s.authentication.ComparePassword(user.Password, password) {
+	if !s.passwordHasher.Compare(user.Password, password) {
 		return nil, ErrUserServicePasswordMismatch
 	}
 
 	// Create an authentication token for the user
-	token := s.authentication.CreateJWTToken(user.ID)
-	if token == nil {
+	token, err := s.tokenGenerator.Generate(user.ID)
+	if err != nil {
+		slog.Error("failed to generate token", "err", err)
 		return nil, ErrUserServiceUnknown
 	}
 	return token, nil
@@ -73,8 +77,9 @@ func (s *UserService) Register(username, password string) (*string, error) {
 	}
 
 	// Hash the password
-	hashedPassword := s.authentication.HashPassword(password)
-	if hashedPassword == nil {
+	hashedPassword, err := s.passwordHasher.Hash(password)
+	if err != nil {
+		slog.Error("failed to hash password", "err", err)
 		return nil, ErrUserServiceUnknown
 	}
 
@@ -94,15 +99,16 @@ func (s *UserService) Register(username, password string) (*string, error) {
 
 	// Save the user, profile, and statistics in a transaction
 	if err := s.users.CreateUser(user, profile, statistics); err != nil {
-		return nil, fmt.Errorf("failed to create the user: %w", err)
+		return nil, fmt.Errorf("failed to create the user: %v", err)
 	}
 
 	// Publish user creation for mail service
 	userCreatedEvent := events.UserCreated{UserID: user.ID}
 	s.events.Publish(userCreatedEvent)
 
-	token := s.authentication.CreateJWTToken(user.ID)
-	if token == nil {
+	token, err := s.tokenGenerator.Generate(user.ID)
+	if err != nil {
+		slog.Error("failed to generate token", "err", err)
 		return nil, ErrUserServiceUnknown
 	}
 

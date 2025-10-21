@@ -12,17 +12,17 @@ import (
 
 type UserRepository interface {
 	// Get a user by their ID
-	GetUserById(userId int64) *models.User
+	GetUserById(userID int64) *models.User
 	// Get a user by their username address
 	GetUserByUsername(username string) *models.User
 	// Get user profile along with statistics by user ID
-	GetUserProfileWithStatistics(userId int64) *models.UserProfileWithStatistics
+	GetUserProfileWithStatistics(userID int64) *models.UserProfileWithStatistics
 	// Create a new user along with their profile and statistics in a transaction
 	CreateUser(user *models.User, profile *models.UserProfile, statistics *models.UserStatistics) error
 	// Check if a username already exists
 	UsernameExists(username string) bool
 	// Check if a user with the given ID exists
-	UserWithIdExists(userId int64) bool
+	UserWithIdExists(userID int64) bool
 }
 
 type PostgresUserRepository struct {
@@ -41,10 +41,10 @@ func NewPostgresUserRepository(db *db.Database) *PostgresUserRepository {
 	return &PostgresUserRepository{db: db}
 }
 
-func (r *PostgresUserRepository) GetUserById(userId int64) *models.User {
+func (r *PostgresUserRepository) GetUserById(userID int64) *models.User {
 	var user models.User
 	tableName := models.User{}.TableName()
-	err := r.db.SelectOne(&user, "SELECT * FROM "+tableName+" WHERE id = $1", userId)
+	err := r.db.SelectOne(&user, "SELECT * FROM "+tableName+" WHERE id = $1", userID)
 	if err != nil {
 		slog.Error("failed to get user by id", "error", err)
 		return nil
@@ -96,12 +96,12 @@ func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.U
 	return transaction.Commit()
 }
 
-func (r *PostgresUserRepository) GetUserProfileWithStatistics(userId int64) *models.UserProfileWithStatistics {
+func (r *PostgresUserRepository) GetUserProfileWithStatistics(userID int64) *models.UserProfileWithStatistics {
 	var profile models.UserProfileWithStatistics
 	profilesTable := models.UserProfile{}.TableName()
 	statisticTable := models.UserStatistics{}.TableName()
 
-	err := r.db.SelectOne(&profile, "SELECT * FROM "+profilesTable+" p JOIN "+statisticTable+" s ON p.user_id = s.user_id WHERE p.user_id = $1", userId)
+	err := r.db.SelectOne(&profile, "SELECT * FROM "+profilesTable+" p JOIN "+statisticTable+" s ON p.user_id = s.user_id WHERE p.user_id = $1", userID)
 	if err != nil {
 		slog.Error("failed to get user profile with statistics", "error", err)
 		return nil
@@ -119,10 +119,10 @@ func (r *PostgresUserRepository) UsernameExists(username string) bool {
 	return count > 0
 }
 
-func (r *PostgresUserRepository) UserWithIdExists(userId int64) bool {
+func (r *PostgresUserRepository) UserWithIdExists(userID int64) bool {
 	var count int
 	tableName := models.User{}.TableName()
-	if err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE id = $1", userId); err != nil {
+	if err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE id = $1", userID); err != nil {
 		slog.Error("failed to check if user with id exists", "error", err)
 		return false
 	}

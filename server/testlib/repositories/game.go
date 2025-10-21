@@ -5,15 +5,17 @@ import (
 )
 
 type MockGameRepository struct {
-	MockCreateGameFunc              func(game *models.Game, participants []models.GameParticipant) error
+	MockCreateGameFunc              func(game *models.Game, participants []*models.GameParticipant) error
 	MockActiveGamesCountByCreatorId int64
 	MockParticipantsOfGame          map[int64][]models.GameParticipant
-	MockAbandonGame                 func(gameId int64) error
-	MockStartGame                   func(gameId int64) error
-	MockEndGame                     func(gameId int64) error
+	MockAbandonGame                 func(gameID int64) error
+	MockStartGame                   func(gameID int64) error
+	MockEndGame                     func(gameID int64) error
+	MockGameById                    map[int64]*models.Game
+	MockAnswerGameInvitation        func(gameID int64, userID int64, accept bool) error
 }
 
-func (m *MockGameRepository) CreateGame(game *models.Game, participants []models.GameParticipant) error {
+func (m *MockGameRepository) CreateGame(game *models.Game, participants []*models.GameParticipant) error {
 	return m.MockCreateGameFunc(game, participants)
 }
 
@@ -21,16 +23,24 @@ func (m *MockGameRepository) GetActiveGamesCountByCreatorId(creatorId int64) int
 	return m.MockActiveGamesCountByCreatorId
 }
 
-func (m *MockGameRepository) GetParticipantsOfGame(gameId int64) []models.GameParticipant {
-	return m.MockParticipantsOfGame[gameId]
+func (m *MockGameRepository) GetParticipantsOfGame(gameID int64) []models.GameParticipant {
+	return m.MockParticipantsOfGame[gameID]
 }
 
-func (m *MockGameRepository) AbandonGame(gameId int64) error {
-	return m.MockAbandonGame(gameId)
+func (m *MockGameRepository) AbandonGame(gameID int64) error {
+	return m.MockAbandonGame(gameID)
 }
-func (m *MockGameRepository) StartGame(gameId int64) error {
-	return m.MockStartGame(gameId)
+func (m *MockGameRepository) StartGame(gameID int64) error {
+	return m.MockStartGame(gameID)
 }
-func (m *MockGameRepository) EndGame(gameId int64) error {
-	return m.MockEndGame(gameId)
+func (m *MockGameRepository) EndGame(gameID int64) error {
+	return m.MockEndGame(gameID)
+}
+
+func (m *MockGameRepository) GetGameById(gameID int64) *models.Game {
+	return m.MockGameById[gameID]
+}
+
+func (m *MockGameRepository) AnswerGameInvitation(gameID int64, userID int64, accept bool) error {
+	return m.MockAnswerGameInvitation(gameID, userID, accept)
 }

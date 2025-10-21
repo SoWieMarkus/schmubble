@@ -33,7 +33,7 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 	tests := []struct {
 		name          string
 		exisitingBots []any
-		botId         int64
+		botID         int64
 		expectedBot   *models.Bot
 	}{
 		{
@@ -44,7 +44,7 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 				// Will automatically assign ID 2
 				&models.Bot{Name: "bottwo"},
 			},
-			botId:       1,
+			botID:       1,
 			expectedBot: &models.Bot{ID: 1, Name: "botone"},
 		},
 		{
@@ -55,7 +55,7 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 				// Will automatically assign ID 2
 				&models.Bot{Name: "bottwo"},
 			},
-			botId:       999,
+			botID:       999,
 			expectedBot: nil,
 		},
 	}
@@ -73,7 +73,7 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 				t.Fatalf("Failed to insert test bots: %v", err)
 			}
 
-			bot := botRepository.GetBotById(tt.botId)
+			bot := botRepository.GetBotById(tt.botID)
 			if !reflect.DeepEqual(bot, tt.expectedBot) {
 				t.Errorf("GetBotById() = %+v, want %+v", bot, tt.expectedBot)
 			}

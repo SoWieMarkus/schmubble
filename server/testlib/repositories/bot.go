@@ -13,7 +13,7 @@ func (m *MockBotRepository) GetBotById(id int64) *models.Bot {
 	return m.MockBotById
 }
 
-func (m *MockBotRepository) BotWithIdExists(botId int64) bool {
-	exists, ok := m.MockBotWithIdExists[botId]
+func (m *MockBotRepository) BotWithIdExists(botID int64) bool {
+	exists, ok := m.MockBotWithIdExists[botID]
 	return exists && ok
 }

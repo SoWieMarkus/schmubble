@@ -39,30 +39,30 @@ func TestGameService_NewGameService(t *testing.T) {
 func TestGameService_CreateGame(t *testing.T) {
 	tests := []struct {
 		name                     string
-		userId                   int64
+		userID                   int64
 		options                  CreateGameOptions
 		expectedError            error
 		expectedGame             *models.Game
-		expectedGameParticipants []models.GameParticipant
-		botIdExists              map[int64]bool
-		userIdExists             map[int64]bool
+		expectedGameParticipants []*models.GameParticipant
+		botIDExists              map[int64]bool
+		userIDExists             map[int64]bool
 		createdGameCount         int64
 	}{
 		{
 			name:   "not enough participants",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{},
 				Language:     dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 			},
 			expectedError: ErrGameServiceNotEnoughParticipants,
 		},
 		{
 			name:   "too many participants",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: false, ID: 2},
@@ -72,7 +72,7 @@ func TestGameService_CreateGame(t *testing.T) {
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 				2: true,
 				3: true,
@@ -83,14 +83,14 @@ func TestGameService_CreateGame(t *testing.T) {
 		},
 		{
 			name:   "creator does not exist",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: false, ID: 2},
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: false,
 				2: true,
 			},
@@ -98,14 +98,14 @@ func TestGameService_CreateGame(t *testing.T) {
 		},
 		{
 			name:   "user has reached max active games",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: false, ID: 2},
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 				2: true,
 			},
@@ -114,14 +114,14 @@ func TestGameService_CreateGame(t *testing.T) {
 		},
 		{
 			name:   "participant user does not exist",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: false, ID: 2},
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 				2: false,
 			},
@@ -129,24 +129,24 @@ func TestGameService_CreateGame(t *testing.T) {
 		},
 		{
 			name:   "participant bot does not exists",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: true, ID: 2},
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 			},
-			botIdExists: map[int64]bool{
+			botIDExists: map[int64]bool{
 				2: false,
 			},
 			expectedError: ErrGameServiceParticipantDoesNotExist(2, true),
 		},
 		{
 			name:   "duplicate participant",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: true, ID: 2},
@@ -154,51 +154,51 @@ func TestGameService_CreateGame(t *testing.T) {
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 			},
-			botIdExists: map[int64]bool{
+			botIDExists: map[int64]bool{
 				2: true,
 			},
 			expectedError: ErrGameServiceDuplicateParticipant(2, true),
 		},
 		{
 			name:   "duplicate participant (creator)",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: false, ID: 1},
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 			},
-			botIdExists: map[int64]bool{
+			botIDExists: map[int64]bool{
 				2: false,
 			},
 			expectedError: ErrGameServiceDuplicateParticipant(1, false),
 		},
 		{
 			name:   "invalid language code",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: false, ID: 1},
 				},
 				Language: "invalid_code",
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 			},
-			botIdExists: map[int64]bool{
+			botIDExists: map[int64]bool{
 				2: false,
 			},
 			expectedError: ErrGameServiceInvalidLanguageCode,
 		},
 		{
 			name:   "valid request",
-			userId: 1,
+			userID: 1,
 			options: CreateGameOptions{
 				Participants: []CreateGameOptionsParticipant{
 					{IsBot: false, ID: 2},
@@ -206,11 +206,11 @@ func TestGameService_CreateGame(t *testing.T) {
 				},
 				Language: dictionary.LanguageCodeEN,
 			},
-			userIdExists: map[int64]bool{
+			userIDExists: map[int64]bool{
 				1: true,
 				2: true,
 			},
-			botIdExists: map[int64]bool{
+			botIDExists: map[int64]bool{
 				2: true,
 			},
 			expectedGame: &models.Game{
@@ -218,7 +218,7 @@ func TestGameService_CreateGame(t *testing.T) {
 				Active:    true,
 				Started:   false,
 			},
-			expectedGameParticipants: []models.GameParticipant{
+			expectedGameParticipants: []*models.GameParticipant{
 				{
 					ParticipantID: 2,
 					IsBot:         false,
@@ -246,8 +246,10 @@ func TestGameService_CreateGame(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			createCalled := false
 			mockGameRepo := &testRepos.MockGameRepository{
-				MockCreateGameFunc: func(game *models.Game, participants []models.GameParticipant) error {
+				MockCreateGameFunc: func(game *models.Game, participants []*models.GameParticipant) error {
+					createCalled = true
 					if !reflect.DeepEqual(game, tt.expectedGame) {
 						t.Errorf("CreateGame() game = %v, want %v", game, tt.expectedGame)
 					}
@@ -259,23 +261,32 @@ func TestGameService_CreateGame(t *testing.T) {
 				MockActiveGamesCountByCreatorId: tt.createdGameCount,
 			}
 			mockUserRepo := &testRepos.MockUserRepository{
-				MockUserWithIdExists: tt.userIdExists,
+				MockUserWithIdExists: tt.userIDExists,
 			}
 			mockBotRepo := &testRepos.MockBotRepository{
-				MockBotWithIdExists: tt.botIdExists,
+				MockBotWithIdExists: tt.botIDExists,
 			}
 			mockEventBus := testlib.NewMockEventBus()
 
 			gameService := NewGameService(mockEventBus, mockGameRepo, mockUserRepo, mockBotRepo)
 
-			err := gameService.CreateGame(tt.userId, tt.options)
-
+			err := gameService.CreateGame(tt.userID, tt.options)
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("CreateGame() error = %v, want %v", err, tt.expectedError)
 			}
 
 			if tt.expectedError != nil {
+				if createCalled {
+					t.Errorf("Expected AnswerGameInvitation not to be called, but it was")
+				}
+				if len(mockEventBus.GetPublishedEvents()) != 0 {
+					t.Errorf("Expected no events to be published, but some were")
+				}
 				return
+			}
+
+			if !createCalled {
+				t.Errorf("Expected CreateGame to be called, but it was not")
 			}
 
 			publishedEvents := mockEventBus.GetPublishedEvents()
@@ -285,7 +296,104 @@ func TestGameService_CreateGame(t *testing.T) {
 
 			// Verify that GameCreated event was published
 			event := publishedEvents[0]
-			expectedEvent := events.GameCreated{GameID: tt.expectedGame.ID, CreatorID: tt.userId}
+			expectedEvent := events.GameCreated{GameID: tt.expectedGame.ID, CreatorID: tt.userID}
+			if !reflect.DeepEqual(event, expectedEvent) {
+				t.Errorf("Expected event = %v, got = %v", expectedEvent, event)
+			}
+		})
+	}
+}
+
+func TestGameService_AnswerGameInvitation(t *testing.T) {
+	tests := []struct {
+		name          string
+		gameID        int64
+		userID        int64
+		accept        bool
+		existingGames map[int64]*models.Game
+		expectedError error
+		answerCalled  bool
+	}{
+		{
+			name:          "game not found",
+			gameID:        1,
+			userID:        1,
+			accept:        true,
+			existingGames: map[int64]*models.Game{
+				// No games
+			},
+			expectedError: ErrGameServiceGameNotFound,
+		},
+		{
+			name:   "game is running",
+			gameID: 1,
+			userID: 1,
+			accept: true,
+			existingGames: map[int64]*models.Game{
+				1: {ID: 1, Active: true, Started: true},
+			},
+			expectedError: ErrGameServiceGameIsNotWaitingForParticipants,
+		},
+		{
+			name:   "valid answer invitation",
+			gameID: 1,
+			userID: 1,
+			accept: true,
+			existingGames: map[int64]*models.Game{
+				1: {ID: 1, Active: true, Started: false},
+			},
+			expectedError: nil,
+			answerCalled:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			answerCalled := false
+			mockGameRepo := &testRepos.MockGameRepository{
+				MockGameById: tt.existingGames,
+				MockAnswerGameInvitation: func(gameID int64, userID int64, accept bool) error {
+					if gameID != tt.gameID || userID != tt.userID || accept != tt.accept {
+						t.Errorf("AnswerGameInvitation() called with gameID=%d, userID=%d, accept=%v; want gameID=%d, userID=%d, accept=%v",
+							gameID, userID, accept, tt.gameID, tt.userID, tt.accept)
+					}
+					answerCalled = true
+					return nil
+				},
+			}
+			mockUserRepo := &testRepos.MockUserRepository{}
+			mockBotRepo := &testRepos.MockBotRepository{}
+			mockEventBus := testlib.NewMockEventBus()
+
+			gameService := NewGameService(mockEventBus, mockGameRepo, mockUserRepo, mockBotRepo)
+
+			err := gameService.AnswerGameInvitation(tt.gameID, tt.userID, tt.accept)
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("AnswerGameInvitation() error = %v, want %v", err, tt.expectedError)
+			}
+
+			if tt.expectedError != nil {
+				if answerCalled {
+					t.Errorf("Expected AnswerGameInvitation not to be called, but it was")
+				}
+				if len(mockEventBus.GetPublishedEvents()) != 0 {
+					t.Errorf("Expected no events to be published, but some were")
+				}
+				return
+			}
+
+			if answerCalled != tt.answerCalled {
+				t.Errorf("Expected AnswerGameInvitation called = %v, got %v", tt.answerCalled, answerCalled)
+			}
+
+			publishedEvents := mockEventBus.GetPublishedEvents()
+			if len(publishedEvents) == 0 {
+				t.Errorf("Expected at least one event to be published, got none")
+			}
+
+			// Verify that GameCreated event was published
+			event := publishedEvents[0]
+			expectedEvent := events.GameInvitationAnswered{GameID: tt.gameID, UserID: tt.userID, Accepted: tt.accept}
 			if !reflect.DeepEqual(event, expectedEvent) {
 				t.Errorf("Expected event = %v, got = %v", expectedEvent, event)
 			}

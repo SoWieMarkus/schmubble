@@ -35,7 +35,8 @@ func TestJsonWebTokenGenerator_GenerateAndValidate(t *testing.T) {
 		t.Errorf("expected no error, got %v", err)
 	}
 	if token == nil {
-		t.Errorf("expected token not to be nil")
+		t.Fatalf("expected token not to be nil")
+		return
 	}
 
 	userID, err := generator.Validate(*token)
@@ -60,7 +61,8 @@ func TestJsonWebTokenGenerator_Validate(t *testing.T) {
 		t.Errorf("expected no error, got %v", err)
 	}
 	if token == nil {
-		t.Errorf("expected token not to be nil")
+		t.Fatalf("expected token not to be nil")
+		return
 	}
 
 	userID, err := generator.Validate(*token)

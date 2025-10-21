@@ -10,17 +10,17 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-type AuthMiddleware struct {
+type AuthenticationMiddleware struct {
 	generator authentication.TokenGenerator
 }
 
-func NewAuthMiddleware(generator authentication.TokenGenerator) *AuthMiddleware {
-	return &AuthMiddleware{
+func NewAuthMiddleware(generator authentication.TokenGenerator) *AuthenticationMiddleware {
+	return &AuthenticationMiddleware{
 		generator: generator,
 	}
 }
 
-func (m *AuthMiddleware) RequiresAuthentication(next echo.HandlerFunc) echo.HandlerFunc {
+func (m *AuthenticationMiddleware) RequiresAuthentication(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		// Check if Authorization header is present
 		authHeader := c.Request().Header.Get("Authorization")

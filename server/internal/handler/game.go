@@ -61,7 +61,7 @@ func (h *GameHandler) AnswerGameInvitation(c echo.Context) error {
 	b, _ := io.ReadAll(c.Request().Body)
 
 	type AnswerInvitationRequestBody struct {
-		GameID int64 `json:"game_id" validate:"required"`
+		GameID int64 `json:"gameId" validate:"required"`
 		Accept bool  `json:"accept" validate:"required"`
 	}
 	var body AnswerInvitationRequestBody

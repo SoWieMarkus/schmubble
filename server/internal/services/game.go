@@ -144,6 +144,7 @@ func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error 
 		CreatorID: userID,
 		Active:    true,
 		Started:   false,
+		Language:  options.Language,
 	}
 
 	if err := s.games.CreateGame(game, validatedParticipants); err != nil {
@@ -224,10 +225,6 @@ func (s *GameService) AnswerGameInvitation(gameID int64, userID int64, accept bo
 	return nil
 }
 
-func (s *GameService) GetGameById(gameID int64) *models.Game {
-	return s.games.GetGameById(gameID)
-}
-
 func (s *GameService) Forfeit(gameID int64, userID int64) error {
 	// TODO: Check if user is part of the game
 	// TODO: Mark user as forfeited
@@ -259,4 +256,12 @@ func (s *GameService) CheckGameEnd(gameID int64) error {
 	// TODO: async Check if all players have forfeited (only one player left or only bots left)
 	// TODO: async Check if tile bag is empty and a player has used all their tiles
 	return nil
+}
+
+func (s *GameService) GetGameInvitations(userID int64) []models.GameWithCreator {
+	return s.games.GetGameInvitations(userID)
+}
+
+func (s *GameService) GetGameById(gameID int64) *models.Game {
+	return s.games.GetGameById(gameID)
 }

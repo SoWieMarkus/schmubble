@@ -21,6 +21,7 @@ type GameRepository interface {
 	GetGameById(gameID int64) *models.Game
 	GameExists(gameID int64) bool
 	AnswerGameInvitation(gameID int64, userID int64, accept bool) error
+	GetGameInvitations(userID int64) []models.GameWithCreator
 }
 
 type PostgresGameRepository struct {
@@ -32,6 +33,7 @@ func NewPostgresGameRepository(db *db.Database) *PostgresGameRepository {
 		db.AddTable(models.Game{}),
 		db.AddTable(models.GameParticipant{}),
 		db.AddTable(models.GameMove{}),
+		db.AddTable(models.UserProfile{}),
 	); err != nil {
 		panic(err)
 	}
@@ -173,4 +175,26 @@ func (r *PostgresGameRepository) GameExists(gameID int64) bool {
 		return false
 	}
 	return count > 0
+}
+
+func (r *PostgresGameRepository) GetGameInvitations(userID int64) []models.GameWithCreator {
+	var games []models.GameWithCreator
+	query := fmt.Sprintf(
+		`SELECT
+			g.*,
+			u.display_name AS creator_display_name,
+			u.avatar AS creator_avatar,
+			u.elo AS creator_elo,
+			u.online AS creator_online
+		FROM %s g
+		JOIN %s gp ON g.id = gp.game_id
+		JOIN %s u ON g.creator_id = u.user_id
+		WHERE gp.participant_id = $1 AND gp.is_bot = $2 AND gp.invite_status = $3`,
+		models.Game{}.TableName(), models.GameParticipant{}.TableName(), models.UserProfile{}.TableName(),
+	)
+	if _, err := r.db.Select(&games, query, userID, false, models.GameParticipantInvitePending); err != nil {
+		slog.Error("failed to check if game invitation exists", "error", err)
+		return nil
+	}
+	return games
 }

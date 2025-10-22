@@ -217,6 +217,7 @@ func TestGameService_CreateGame(t *testing.T) {
 				CreatorID: 1,
 				Active:    true,
 				Started:   false,
+				Language:  dictionary.LanguageCodeEN,
 			},
 			expectedGameParticipants: []*models.GameParticipant{
 				{

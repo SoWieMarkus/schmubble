@@ -559,3 +559,116 @@ func TestPostgresGameRepository_GameExists(t *testing.T) {
 		})
 	}
 }
+
+func TestPostgresGameRepository_GetGameInivations(t *testing.T) {
+	tests := []struct {
+		name     string
+		data     []any
+		expected []models.GameWithCreator
+		userID   int64
+	}{
+		{
+			name: "Get game invitations for user",
+			data: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 2,
+					IsBot:         false,
+					InviteStatus:  models.GameParticipantInvitePending,
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+			},
+			expected: []models.GameWithCreator{
+				{
+					Game: models.Game{
+						ID:        1,
+						CreatorID: 1,
+					},
+					CreatorDisplayName: "CreatorUser",
+					CreatorAvatar:      "default",
+					CreatorElo:         1500,
+					CreatorOnline:      false,
+				},
+			},
+			userID: 2,
+		},
+		{
+			name: "User does not get invitations for bot with same id",
+			data: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 2,
+					IsBot:         true,
+					InviteStatus:  models.GameParticipantInvitePending,
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+			},
+			expected: []models.GameWithCreator{},
+			userID:   2,
+		},
+		{
+			name: "User does not have invitations",
+			data: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 3,
+					IsBot:         true,
+					InviteStatus:  models.GameParticipantInvitePending,
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+			},
+			expected: []models.GameWithCreator{},
+			userID:   2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repo := NewPostgresGameRepository(&db)
+
+			if err := db.Insert(tt.data...); err != nil {
+				t.Fatalf("Failed to insert test data: %v", err)
+			}
+
+			invitations := repo.GetGameInvitations(2)
+			if !reflect.DeepEqual(invitations, tt.expected) {
+				t.Errorf("GetGameInvitations() = %+v, want %+v", invitations, tt.expected)
+			}
+		})
+	}
+}

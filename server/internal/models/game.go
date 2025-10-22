@@ -11,7 +11,7 @@ type GameStatus string
 
 type Game struct {
 	// Unique identifier for the game
-	ID int64 `db:"id,primarykey,autoincrement"`
+	ID int64 `db:"id,primarykey,autoincrement" json:"id"`
 	// Flags to indicate current state of the game.
 	// Active means if the game is currently still ongoing.
 	// Started indicates if the game has ever been started.
@@ -21,20 +21,20 @@ type Game struct {
 	// false 	| true		| game is over
 	// true 	| false		| waiting for participants
 	// true		| true		| running
-	Active  bool `db:"active"`
-	Started bool `db:"started"`
+	Active  bool `db:"active" json:"active"`
+	Started bool `db:"started" json:"started"`
 	// ID of the user who created the game
-	CreatorID int64 `db:"creator_id"`
+	CreatorID int64 `db:"creator_id" json:"creatorID"`
 	// Timestamp when the game was created
-	CreatedAt time.Time `db:"created_at"`
+	CreatedAt time.Time `db:"created_at" json:"createdAt"`
 	// Language of the game (e.g., "en", "de")
-	Language dictionary.LanguageCode `db:"language"`
+	Language dictionary.LanguageCode `db:"language" json:"language"`
 	// Board used in the game. Nil if default board is used
-	Board *string `db:"board"`
+	Board *string `db:"board" json:"board"`
 	// Current turn number
-	Turn int `db:"turn"`
+	Turn int `db:"turn" json:"turn"`
 	// Index of the current participant
-	CurrentParticipant int64 `db:"current_participant"`
+	CurrentParticipant int64 `db:"current_participant" json:"currentParticipant"`
 	// Remaining tiles in the bag
 	TileBag []byte `db:"tile_bag" json:"-"`
 }
@@ -76,21 +76,21 @@ const (
 
 type GameParticipant struct {
 	// The ID of the game
-	GameID int64 `db:"game_id,primarykey"`
+	GameID int64 `db:"game_id,primarykey" json:"gameID"`
 	// The ID of the participant (user or bot)
-	ParticipantID int64 `db:"participant_id,primarykey"`
+	ParticipantID int64 `db:"participant_id,primarykey" json:"participantID"`
 	// Indicates if the participant is a bot
-	IsBot bool `db:"is_bot,primarykey"`
+	IsBot bool `db:"is_bot,primarykey" json:"isBot"`
 	// The score of the participant in the game
-	Score int `db:"score"`
+	Score int `db:"score" json:"score"`
 	// Can be "pending", "accepted", or "declined"
-	InviteStatus GameParticipantInviteStatus `db:"invite_status"`
+	InviteStatus GameParticipantInviteStatus `db:"invite_status" json:"inviteStatus"`
 	// Indicates if the participant has forfeited the game
-	Forfeited bool `db:"forfeited"`
+	Forfeited bool `db:"forfeited" json:"forfeited"`
 	// The order in which the participant takes their turn
-	TurnOrder int `db:"turn_order"`
+	TurnOrder int `db:"turn_order" json:"turnOrder"`
 	// Current rack of letters for the participant
-	Rack []byte `db:"rack"`
+	Rack []byte `db:"rack" json:"rack"`
 }
 
 func (GameParticipant) TableName() string {
@@ -122,17 +122,17 @@ const (
 
 type GameMove struct {
 	// Game that this move belongs to
-	GameID int64 `db:"game_id,primarykey"`
+	GameID int64 `db:"game_id,primarykey" json:"gameID"`
 	// The turn number of the move
-	Turn int `db:"turn,primarykey"`
+	Turn int `db:"turn,primarykey" json:"turn"`
 	// The participant who made the move
-	ParticipantID int64 `db:"participant_id"`
+	ParticipantID int64 `db:"participant_id" json:"participantID"`
 	// Type of move, can be "play", "pass", "exchange", or "forfeit"
-	Type GameMoveType `db:"move_type"`
+	Type GameMoveType `db:"move_type" json:"type"`
 	// Data associated with the move (e.g., played tiles and their positions)
-	Data []byte `db:"move_data"`
+	Data []byte `db:"move_data" json:"data"`
 	// Timestamp when the move was created
-	CreatedAt time.Time `db:"created_at"`
+	CreatedAt time.Time `db:"created_at" json:"createdAt"`
 }
 
 func (GameMove) TableName() string {
@@ -146,4 +146,12 @@ func (GameMove) Indexes() []db.Index {
 			ColumnNames: []string{"game_id"},
 		},
 	}
+}
+
+type GameWithCreator struct {
+	Game
+	CreatorDisplayName string `db:"creator_display_name" json:"creatorDisplayName"`
+	CreatorAvatar      string `db:"creator_avatar" json:"creatorAvatar"`
+	CreatorElo         int    `db:"creator_elo" json:"creatorElo"`
+	CreatorOnline      bool   `db:"creator_online" json:"creatorOnline"`
 }

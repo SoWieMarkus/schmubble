@@ -25,6 +25,7 @@ func (h *GameHandler) RegisterRoutes(router *echo.Group, authMiddleware echo.Mid
 	group := router.Group("/game")
 	group.POST("/create", h.CreateGame, authMiddleware)
 	group.POST("/invitation/answer", h.AnswerGameInvitation, authMiddleware)
+	group.GET("/invitations", h.GetGameInvitations, authMiddleware)
 	group.GET("/:id", h.GetGameById, authMiddleware)
 }
 
@@ -89,4 +90,14 @@ func (h *GameHandler) GetGameById(c echo.Context) error {
 		return echo.ErrNotFound
 	}
 	return c.JSON(http.StatusOK, game)
+}
+
+func (h *GameHandler) GetGameInvitations(c echo.Context) error {
+	userID, ok := c.Get("user_id").(int64)
+	if !ok {
+		return echo.ErrUnauthorized
+	}
+
+	invitations := h.gameService.GetGameInvitations(userID)
+	return c.JSON(http.StatusOK, invitations)
 }

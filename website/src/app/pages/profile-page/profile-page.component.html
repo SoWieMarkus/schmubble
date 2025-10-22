@@ -1,4 +1,11 @@
 <div class="page">
-
-
+    @if(profile() == null) {
+    <mat-progress-spinner></mat-progress-spinner>
+    }
+    @else {
+    <img class="profile-image" [src]="profileAvatar()" alt="Profile Avatar" />
+    <h2>{{ profile()?.displayName }}</h2>
+    <p>{{ profile()?.createdAt | date:"shortDate" }}</p>
+    <p>{{ profile()?.online }}</p>
+    }
 </div>

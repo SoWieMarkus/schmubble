@@ -8,7 +8,7 @@ export class AuthenticationService {
 	private readonly router = inject(Router);
 
 	public readonly isFetchingData = signal(false);
-	public readonly username = signal<string | null>(null);
+	public readonly userID = signal<number | null>(null);
 
 	public getToken(): string | null {
 		return localStorage.getItem("token");
@@ -46,5 +46,10 @@ export class AuthenticationService {
 			console.error(e);
 			return null;
 		}
+	}
+
+	public isLoggedIn(): boolean {
+		const token = this.getToken();
+		return token !== null && !this.isTokenExpired();
 	}
 }

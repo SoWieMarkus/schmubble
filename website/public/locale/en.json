@@ -3,7 +3,16 @@
         "profile": {
             "error": {
                 "not_found": "Profile not found."
-            }
+            },
+            "edit": "Edit Profile",
+            "add_friend": "Add Friend",
+            "remove_friend": "Remove Friend"
+        },
+        "landing": {
+            "title": "Schmubble!",
+            "greeting": "Hello my homies!",
+            "login": "Login",
+            "register": "Register"
         }
     }
 }

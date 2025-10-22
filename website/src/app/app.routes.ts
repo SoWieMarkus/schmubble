@@ -1,18 +1,37 @@
 import type { Routes } from "@angular/router";
 import { AuthenticationGuard } from "./authentication.guard";
-import { ProfilePageComponent } from "./pages/profile-page/profile-page.component";
-import { LandingPageComponent } from "./pages/landing-page/landing-page.component";
+import { ProfilePage } from "./pages/profile-page/profile-page.component";
+import { LandingPage } from "./pages/landing-page/landing-page.component";
+import { DashboardPage } from "./pages/dashboard-page/dashboard-page.component";
+import { LoginPage } from "./pages/login-page/login-page.component";
+import { RegisterPage } from "./pages/register-page/register-page.component";
 
 export const routes: Routes = [
     {
         path: "profile/:userID",
-        component: ProfilePageComponent,
+        component: ProfilePage,
         title: "Schmubble: Profile",
     },
     {
-        path: "",
+        path: "login",
+        component: LoginPage,
+        title: "Schmubble: Login",
+    },
+    {
+        path: "register",
+        component: RegisterPage,
         title: "Schmubble",
-        component: LandingPageComponent,
+    },
+    {
+        path: "landing",
+        component: LandingPage,
+        title: "Schmubble",
+    },
+    {
+        path: "",
+        component: DashboardPage,
+        title: "Schmubble",
+        canActivate: [AuthenticationGuard],
     },
     {
         path: "**",

@@ -53,4 +53,10 @@ export class BackendService {
 			profile: (userID: number) => this.get(`user/profile/${userID}`, ProfileSchema),
 		};
 	}
+
+	public get avatar() {
+		return {
+			get: (avatar: string) => `${BACKEND_URL}/avatar/${avatar}`,
+		};
+	}
 }

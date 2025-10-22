@@ -6,4 +6,4 @@ import { Component } from "@angular/core";
 	templateUrl: "./register-page.component.html",
 	styleUrl: "./register-page.component.scss",
 })
-export class RegisterPageComponent {}
+export class RegisterPage { }

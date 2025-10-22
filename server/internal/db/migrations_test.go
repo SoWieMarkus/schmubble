@@ -32,12 +32,12 @@ func TestMigrater_NewMigrater(t *testing.T) {
 		"000_initial.sql": true,
 	}
 
-	if len(migrater.Migrations) != len(expectedMigrations) {
-		t.Fatalf("expected %d migrations, got %d", len(expectedMigrations), len(migrater.Migrations))
+	if len(migrater.migrations) != len(expectedMigrations) {
+		t.Fatalf("expected %d migrations, got %d", len(expectedMigrations), len(migrater.migrations))
 	}
 
 	for fileName := range expectedMigrations {
-		if _, exists := migrater.Migrations[fileName]; !exists {
+		if _, exists := migrater.migrations[fileName]; !exists {
 			t.Errorf("expected migration file %s to be loaded", fileName)
 		}
 	}
@@ -65,8 +65,8 @@ func TestMigrater_Migrate(t *testing.T) {
 	}
 
 	migrater := &Migrater{
-		DB: &db,
-		Migrations: map[string]string{
+		db: &db,
+		migrations: map[string]string{
 			"test.sql": `
                 ALTER TABLE migration_mock_table ADD COLUMN name TEXT DEFAULT 'default_name';
             `,

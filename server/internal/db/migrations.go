@@ -25,8 +25,8 @@ func (Migration) Indexes() []Index {
 
 type Migrater struct {
 	// Map of all available migrations. Key: Filename, Value: SQL content
-	Migrations map[string]string
-	DB         *Database
+	migrations map[string]string
+	db         *Database
 }
 
 func NewMigrater(db *Database) *Migrater {
@@ -55,16 +55,16 @@ func NewMigrater(db *Database) *Migrater {
 	}
 
 	return &Migrater{
-		DB:         db,
-		Migrations: migrations,
+		db:         db,
+		migrations: migrations,
 	}
 }
 
 func (m *Migrater) Migrate() error {
 	// Ensure the migrations table exists
-	if !m.DB.TableExists(&Migration{}) {
+	if !m.db.TableExists(&Migration{}) {
 		slog.Info("Creating migrations table")
-		if err := m.DB.CreateTable(m.DB.AddTable(Migration{})); err != nil {
+		if err := m.db.CreateTable(m.db.AddTable(Migration{})); err != nil {
 			return err
 		}
 	}
@@ -72,7 +72,7 @@ func (m *Migrater) Migrate() error {
 	// Fetch already executed migrations
 	executedMigrations := make(map[string]bool)
 	var migrations []Migration
-	if _, err := m.DB.Select(&migrations, "SELECT * FROM migrations"); err != nil {
+	if _, err := m.db.Select(&migrations, "SELECT * FROM migrations"); err != nil {
 		return err
 	}
 	for _, migration := range migrations {
@@ -80,17 +80,17 @@ func (m *Migrater) Migrate() error {
 	}
 
 	// Execute pending migrations
-	for fileName, sql := range m.Migrations {
+	for fileName, sql := range m.migrations {
 		if executedMigrations[fileName] {
 			slog.Info("Migration already executed, skipping", "file", fileName)
 			continue
 		}
 		slog.Info("Executing migration", "file", fileName)
-		if _, err := m.DB.Exec(sql); err != nil {
+		if _, err := m.db.Exec(sql); err != nil {
 			return err
 		}
 		// Record the executed migration
-		if err := m.DB.Insert(&Migration{File: fileName}); err != nil {
+		if err := m.db.Insert(&Migration{File: fileName}); err != nil {
 			return err
 		}
 	}

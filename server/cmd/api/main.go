@@ -58,11 +58,16 @@ func main() {
 	gamesRepository := repositories.NewPostgresGameRepository(postgres)
 	bots := repositories.NewPostgresBotRepository(postgres)
 
+	// Initialize services
 	userService := services.NewUserService(bcryptHasher, jwtGenerator, eventBus, userRepository)
 	gameService := services.NewGameService(eventBus, gamesRepository, userRepository, bots)
 
 	// Initialize echo client
 	e := echo.New()
+	e.Use(echoMiddleware.CORSWithConfig(echoMiddleware.CORSConfig{
+		AllowOrigins: []string{"*"},
+		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept},
+	}))
 	e.Validator = validator.NewBodyValidator()
 	e.Use(echoMiddleware.Logger())
 	e.Use(echoMiddleware.Recover())
@@ -92,8 +97,6 @@ func main() {
 
 		// Check if all participants have accepted the invitation (e.g. if only bots were invited)
 		gameService.ProcessGameStart(event.GameID)
-		websocketManager.NotifyUser(event.CreatorID, event)
-
 		// TODO: Notify invited players via websocket
 	}); err != nil {
 		panic("failed to register game created event")
@@ -122,8 +125,22 @@ func main() {
 		}
 
 		slog.Info("user connected", "user_id", event.UserID)
+		userRepository.UpdateUserOnlineStatus(event.UserID, true)
 	}); err != nil {
 		panic("failed to register user connected event")
+	}
+
+	if err := eventBus.On(events.UserDisconnected{}, func(e events.Event) {
+		event, ok := e.(events.UserDisconnected)
+		if !ok {
+			slog.Error("failed to cast event to UserDisconnected")
+			return
+		}
+
+		slog.Info("user disconnected", "user_id", event.UserID)
+		userRepository.UpdateUserOnlineStatus(event.UserID, false)
+	}); err != nil {
+		panic("failed to register user disconnected event")
 	}
 
 	if err := e.Start(":8080"); err != nil {

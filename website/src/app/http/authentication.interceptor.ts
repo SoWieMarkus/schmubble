@@ -8,10 +8,10 @@ export const authenticationInterceptor: HttpInterceptorFn = (request, next) => {
 	const token = authenticationService.getToken();
 	const modifiedRequest = token
 		? request.clone({
-				setHeaders: {
-					Authorization: token,
-				},
-			})
+			setHeaders: {
+				Authorization: `bearer ${token}`,
+			},
+		})
 		: request;
 
 	return next(modifiedRequest);

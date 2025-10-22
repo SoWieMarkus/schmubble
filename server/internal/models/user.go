@@ -52,6 +52,8 @@ type UserProfile struct {
 	Elo int `db:"elo" json:"elo"`
 	// Whether the player is currently online
 	Online bool `db:"online" json:"online"`
+	// Timestamp of profile creation
+	CreatedAt time.Time `db:"created_at" json:"createdAt"`
 }
 
 func (UserProfile) TableName() string {

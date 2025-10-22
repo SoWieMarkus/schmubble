@@ -86,7 +86,10 @@ func (r *PostgresUserRepository) CreateUser(user *models.User, profile *models.U
 			slog.Error("failed to rollback transaction", "error", err)
 		}
 	}()
-	user.CreatedAt = time.Now()
+	now := time.Now()
+	user.CreatedAt = now
+	profile.CreatedAt = now
+
 	if err := transaction.Insert(user); err != nil {
 		return err
 	}

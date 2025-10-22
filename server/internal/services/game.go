@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
@@ -12,10 +13,11 @@ import (
 )
 
 type GameService struct {
-	events events.EventBusInterface
-	games  repositories.GameRepository
-	users  repositories.UserRepository
-	bots   repositories.BotRepository
+	events          events.EventBusInterface
+	games           repositories.GameRepository
+	users           repositories.UserRepository
+	bots            repositories.BotRepository
+	processingMoves sync.Map
 }
 
 func NewGameService(
@@ -23,6 +25,7 @@ func NewGameService(
 	games repositories.GameRepository,
 	users repositories.UserRepository,
 	bots repositories.BotRepository,
+
 ) *GameService {
 	return &GameService{events: events, games: games, users: users, bots: bots}
 }
@@ -61,6 +64,12 @@ var (
 )
 
 func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error {
+	lockKey := fmt.Sprintf("create_game_user_%d", userID)
+	if _, loaded := s.processingMoves.LoadOrStore(lockKey, true); loaded {
+		return fmt.Errorf("another game creation is already in progress for user %d", userID)
+	}
+	defer s.processingMoves.Delete(lockKey)
+
 	if len(options.Participants) < MinParticipants {
 		return ErrGameServiceNotEnoughParticipants
 	}
@@ -217,4 +226,37 @@ func (s *GameService) AnswerGameInvitation(gameID int64, userID int64, accept bo
 
 func (s *GameService) GetGameById(gameID int64) *models.Game {
 	return s.games.GetGameById(gameID)
+}
+
+func (s *GameService) Forfeit(gameID int64, userID int64) error {
+	// TODO: Check if user is part of the game
+	// TODO: Mark user as forfeited
+	// TODO: Check if the current player forfeited and update current player to next player
+	// TODO: Send Player Forfeited event
+	// TODO: async Update player statistics if needed
+	// TODO: -> Trigger Game End check
+	// TODO: -> Trigger Check if next player is a bot, trigger bot move event
+	return nil
+}
+
+func (s *GameService) ProcessMove() error {
+	// TODO: Validate game exists
+	// TODO: Validate it's the player's turn
+	// TODO: Validate that the player has the tiles they want to play
+	// TODO: Validate the move
+	// TODO: Validate that the game is in state running
+	// TODO: async Apply the move
+	// TODO: async Give player new tiles if needed
+	// TODO: async Update current player to next player
+	// TODO: async Update player statistics if needed
+	// TODO: async Send Move Made event
+	// TODO: -> Trigger Game End check
+	// TODO: -> Trigger Check if next player is a bot, trigger bot move event
+	return nil
+}
+
+func (s *GameService) CheckGameEnd(gameID int64) error {
+	// TODO: async Check if all players have forfeited (only one player left or only bots left)
+	// TODO: async Check if tile bag is empty and a player has used all their tiles
+	return nil
 }

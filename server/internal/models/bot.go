@@ -20,5 +20,11 @@ func (Bot) TableName() string {
 }
 
 func (Bot) Indexes() []db.Index {
-	return []db.Index{}
+	return []db.Index{
+		{
+			Name:        "idx_bots_name",
+			ColumnNames: []string{"name"},
+			Unique:      true,
+		},
+	}
 }

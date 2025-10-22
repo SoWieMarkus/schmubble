@@ -1,0 +1,9 @@
+{
+    "pages": {
+        "profile": {
+            "error": {
+                "not_found": "Profile not found."
+            }
+        }
+    }
+}

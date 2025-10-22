@@ -2,7 +2,8 @@ import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import type { Observable } from "rxjs";
 import type * as z from "zod";
-import { environment } from "../../environments/environment.prod";
+import { environment } from "../../environments/environment";
+import { ProfileSchema } from "../models/profile";
 
 const BACKEND_URL = environment.backend;
 
@@ -45,5 +46,11 @@ export class BackendService {
 
 	private delete<T>(url: string, responseModel?: z.Schema<T>): Promise<T> {
 		return this.handleResponse(this.http.delete<T>(`${BACKEND_URL}/${url}`), responseModel);
+	}
+
+	public get user() {
+		return {
+			profile: (userID: number) => this.get(`user/profile/${userID}`, ProfileSchema),
+		};
 	}
 }

@@ -442,3 +442,107 @@ func TestPostgresUserRepository_UserWithIdExists(t *testing.T) {
 		})
 	}
 }
+
+func TestPostgresUserRepository_UpdateUserOnlineStatus(t *testing.T) {
+	tests := []struct {
+		name            string
+		exisiting       []any
+		userID          int64
+		otherUserID     int64
+		online          bool
+		otherUserOnline bool
+		expectedError   bool
+		userShouldExist bool
+	}{
+		{
+			name: "update existing user's online status to true",
+			exisiting: []any{
+				&models.UserProfile{UserID: 1, Online: false},
+				&models.UserProfile{UserID: 2, Online: false},
+			},
+			userID:          1,
+			otherUserID:     2,
+			online:          true,
+			otherUserOnline: false,
+			expectedError:   false,
+			userShouldExist: true,
+		},
+		{
+			name: "update existing user's online status to false",
+			exisiting: []any{
+				&models.UserProfile{UserID: 1, Online: true},
+				&models.UserProfile{UserID: 2, Online: true},
+			},
+			userID:          2,
+			otherUserID:     1,
+			online:          false,
+			otherUserOnline: true,
+			expectedError:   false,
+			userShouldExist: true,
+		},
+		{
+			name: "update non-existing user's online status",
+			exisiting: []any{
+				&models.UserProfile{UserID: 3, Online: true},
+			},
+			userID:          999,
+			online:          true,
+			otherUserID:     3,
+			otherUserOnline: true,
+			expectedError:   false,
+			userShouldExist: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			userRepository := NewPostgresUserRepository(&db)
+
+			if err := db.Insert(tt.exisiting...); err != nil {
+				t.Fatalf("Failed to insert test data: %v", err)
+			}
+
+			err := userRepository.UpdateUserOnlineStatus(tt.userID, tt.online)
+			if (err != nil) != tt.expectedError {
+				t.Fatalf("expected error = %v, got = %v", tt.expectedError, err)
+			}
+
+			var userProfile models.UserProfile
+			err = db.SelectOne(&userProfile, "SELECT * FROM "+models.UserProfile{}.TableName()+" WHERE user_id = ?", tt.userID)
+
+			if (err == nil) != tt.userShouldExist {
+				t.Fatalf("expected no error, got = %v", err)
+			}
+
+			if !tt.userShouldExist {
+				return
+			}
+
+			if tt.expectedError {
+				if userProfile.Online == tt.online {
+					t.Fatalf("expected online status to not be updated due to error")
+				}
+				return
+			}
+
+			if userProfile.Online != tt.online {
+				t.Fatalf("expected online status = %v, got = %v", tt.online, userProfile.Online)
+			}
+
+			var otherUser models.UserProfile
+			err = db.SelectOne(&otherUser, "SELECT * FROM "+models.UserProfile{}.TableName()+" WHERE user_id = ?", tt.otherUserID)
+			if err != nil {
+				t.Fatalf("expected no error, got = %v", err)
+			}
+
+			if otherUser.Online != tt.otherUserOnline {
+				t.Fatalf("expected online status = %v, got = %v", tt.otherUserOnline, otherUser.Online)
+			}
+		})
+	}
+}

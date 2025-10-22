@@ -23,6 +23,8 @@ type UserRepository interface {
 	UsernameExists(username string) bool
 	// Check if a user with the given ID exists
 	UserWithIdExists(userID int64) bool
+	// Update the online status of a user
+	UpdateUserOnlineStatus(userID int64, online bool) error
 }
 
 type PostgresUserRepository struct {
@@ -127,4 +129,13 @@ func (r *PostgresUserRepository) UserWithIdExists(userID int64) bool {
 		return false
 	}
 	return count > 0
+}
+
+func (r *PostgresUserRepository) UpdateUserOnlineStatus(userID int64, online bool) error {
+	tableName := models.UserProfile{}.TableName()
+	if _, err := r.db.Exec("UPDATE "+tableName+" SET online = $1 WHERE user_id = $2", online, userID); err != nil {
+		slog.Error("failed to update user online status", "error", err)
+		return err
+	}
+	return nil
 }

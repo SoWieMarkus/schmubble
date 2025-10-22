@@ -5,12 +5,13 @@ import (
 )
 
 type MockUserRepository struct {
-	MockUsernameExists   bool
-	MockUserWithIdExists map[int64]bool
-	MockUserByUsername   *models.User
-	MockUserById         *models.User
-	MockProfileWithStats *models.UserProfileWithStatistics
-	CreateUserFunc       func(user *models.User, profile *models.UserProfile, statistics *models.UserStatistics) error
+	MockUsernameExists         bool
+	MockUserWithIdExists       map[int64]bool
+	MockUserByUsername         *models.User
+	MockUserById               *models.User
+	MockProfileWithStats       *models.UserProfileWithStatistics
+	UpdateUserOnlineStatusFunc func(userID int64, online bool) error
+	CreateUserFunc             func(user *models.User, profile *models.UserProfile, statistics *models.UserStatistics) error
 }
 
 func (m *MockUserRepository) GetUserByUsername(username string) *models.User {
@@ -36,4 +37,8 @@ func (m *MockUserRepository) GetUserProfileWithStatistics(userID int64) *models.
 func (m *MockUserRepository) UserWithIdExists(userID int64) bool {
 	exists, ok := m.MockUserWithIdExists[userID]
 	return exists && ok
+}
+
+func (m *MockUserRepository) UpdateUserOnlineStatus(userID int64, online bool) error {
+	return m.UpdateUserOnlineStatusFunc(userID, online)
 }

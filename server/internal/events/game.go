@@ -2,8 +2,8 @@ package events
 
 // Emitted after a game starts
 type GameCreated struct {
-	GameID    int64
-	CreatorID int64
+	GameID    int64 `json:"gameID"`
+	CreatorID int64 `json:"creatorID"`
 }
 
 func (GameCreated) Name() string {
@@ -12,9 +12,9 @@ func (GameCreated) Name() string {
 
 // Emitted after a participant answered a game invitation
 type GameInvitationAnswered struct {
-	GameID   int64
-	UserID   int64
-	Accepted bool
+	GameID   int64 `json:"gameID"`
+	UserID   int64 `json:"userID"`
+	Accepted bool  `json:"accepted"`
 }
 
 func (GameInvitationAnswered) Name() string {
@@ -30,7 +30,7 @@ func (GameStarted) Name() string {
 }
 
 type GameAbandoned struct {
-	GameID int64
+	GameID int64 `json:"gameID"`
 }
 
 func (GameAbandoned) Name() string {

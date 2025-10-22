@@ -2,7 +2,7 @@ package events
 
 // Emitted after a user is deleted
 type UserDeleted struct {
-	UserID int64
+	UserID int64 `json:"userID"`
 }
 
 func (UserDeleted) Name() string {
@@ -11,7 +11,7 @@ func (UserDeleted) Name() string {
 
 // Emitted after a new user is created
 type UserCreated struct {
-	UserID int64
+	UserID int64 `json:"userID"`
 }
 
 func (UserCreated) Name() string {
@@ -19,7 +19,7 @@ func (UserCreated) Name() string {
 }
 
 type UserConnected struct {
-	UserID int64
+	UserID int64 `json:"userID"`
 }
 
 func (UserConnected) Name() string {
@@ -27,7 +27,7 @@ func (UserConnected) Name() string {
 }
 
 type UserDisconnected struct {
-	UserID int64
+	UserID int64 `json:"userID"`
 }
 
 func (UserDisconnected) Name() string {

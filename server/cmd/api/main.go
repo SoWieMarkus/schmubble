@@ -15,6 +15,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/server/internal/handler"
 	"github.com/SoWieMarkus/schmubble/server/internal/repositories"
 	"github.com/SoWieMarkus/schmubble/server/internal/services"
+	"github.com/SoWieMarkus/schmubble/server/internal/websocket"
 	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
 	echoMiddleware "github.com/labstack/echo/v4/middleware"
@@ -151,6 +152,18 @@ func main() {
 		panic("failed to register game invitation answered event")
 	}
 
+	if err := eventBus.On(events.UserConnected{}, func(e events.Event) {
+		event, ok := e.(events.UserConnected)
+		if !ok {
+			slog.Error("failed to cast event to UserConnected")
+			return
+		}
+
+		slog.Info("user connected", "user_id", event.UserID)
+	}); err != nil {
+		panic("failed to register user connected event")
+	}
+
 	api := e.Group("/api")
 	userHandler := handler.NewUserHandler(userService)
 	userHandler.RegisterRoutes(api)
@@ -160,6 +173,11 @@ func main() {
 
 	gameHandler := handler.NewGameHandler(gameService)
 	gameHandler.RegisterRoutes(api, authenticationMiddleware)
+
+	websocketManager := websocket.NewConnectionManager(eventBus)
+	websocketHandler := websocket.NewWebSocketHandler(websocketManager, jwtGenerator)
+	go websocketManager.Start()
+	e.GET("/ws", websocketHandler.HandleConnection)
 
 	if err := e.Start(":8080"); err != nil {
 		panic(fmt.Sprintf("failed to start server: %v", err))

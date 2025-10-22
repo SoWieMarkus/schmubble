@@ -17,3 +17,19 @@ type UserCreated struct {
 func (UserCreated) Name() string {
 	return "user.created"
 }
+
+type UserConnected struct {
+	UserID int64
+}
+
+func (UserConnected) Name() string {
+	return "user.connected"
+}
+
+type UserDisconnected struct {
+	UserID int64
+}
+
+func (UserDisconnected) Name() string {
+	return "user.disconnected"
+}

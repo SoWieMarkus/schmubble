@@ -31,6 +31,7 @@ export class LoginPage {
 	protected readonly isLoggingIn = signal(false);
 
 	protected login() {
+		this.authentication.removeToken();
 		const username = this.username().trim();
 		const password = this.password().trim();
 

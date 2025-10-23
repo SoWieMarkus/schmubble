@@ -89,7 +89,9 @@ func (conn *PlayerConnection) handleReading() {
 		slog.Error("failed to set read deadline", "error", err)
 	}
 	conn.socket.SetPongHandler(func(string) error {
-		conn.socket.SetReadDeadline(time.Now().Add(readTimeout))
+		if err := conn.socket.SetReadDeadline(time.Now().Add(readTimeout)); err != nil {
+			slog.Error("failed to set read deadline", "error", err)
+		}
 		return nil
 	})
 

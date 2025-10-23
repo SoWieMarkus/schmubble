@@ -687,6 +687,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 				&models.Game{
 					ID:        1,
 					CreatorID: 1,
+					Active:    true,
+					Started:   true,
 				},
 				&models.GameParticipant{
 					GameID:        1,
@@ -728,6 +730,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 					Game: models.Game{
 						ID:        1,
 						CreatorID: 1,
+						Active:    true,
+						Started:   true,
 					},
 					Participants: []models.GameParticipantProfile{
 						{
@@ -778,6 +782,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 				&models.Game{
 					ID:        1,
 					CreatorID: 1,
+					Active:    true,
+					Started:   true,
 				},
 				&models.GameParticipant{
 					GameID:        1,
@@ -813,6 +819,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 				&models.Game{
 					ID:        1,
 					CreatorID: 1,
+					Active:    true,
+					Started:   true,
 				},
 				&models.GameParticipant{
 					GameID:        1,
@@ -827,6 +835,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 				&models.Game{
 					ID:        2,
 					CreatorID: 1,
+					Active:    true,
+					Started:   true,
 				},
 				&models.GameParticipant{
 					GameID:        2,
@@ -856,6 +866,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 					Game: models.Game{
 						ID:        1,
 						CreatorID: 1,
+						Active:    true,
+						Started:   true,
 					},
 					Participants: []models.GameParticipantProfile{
 						{
@@ -885,6 +897,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 					Game: models.Game{
 						ID:        2,
 						CreatorID: 1,
+						Active:    true,
+						Started:   true,
 					},
 					Participants: []models.GameParticipantProfile{
 						{
@@ -919,6 +933,8 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 				&models.Game{
 					ID:        1,
 					CreatorID: 1,
+					Active:    true,
+					Started:   true,
 				},
 				&models.GameParticipant{
 					GameID:        1,
@@ -944,6 +960,89 @@ func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
 				},
 			},
 			expected: []models.GameWithParticipantProfiles{},
+		},
+		{
+			name:   "Only get active games",
+			userID: 1,
+			existingData: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+					Active:    false,
+					Started:   false,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         true,
+				},
+				&models.Game{
+					ID:        2,
+					CreatorID: 1,
+					Active:    true,
+					Started:   true,
+				},
+				&models.GameParticipant{
+					GameID:        2,
+					ParticipantID: 1,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        2,
+					ParticipantID: 1,
+					IsBot:         true,
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+				&models.Bot{
+					ID:     1,
+					Name:   "BotOne",
+					Avatar: "bot_avatar",
+				},
+			},
+			expected: []models.GameWithParticipantProfiles{
+				{
+					Game: models.Game{
+						ID:        2,
+						CreatorID: 1,
+						Active:    true,
+						Started:   true,
+					},
+					Participants: []models.GameParticipantProfile{
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        2,
+								ParticipantID: 1,
+								IsBot:         false,
+							},
+							ParticipantDisplayName: "CreatorUser",
+							ParticipantAvatar:      "default",
+							ParticipantOnline:      false,
+						},
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        2,
+								ParticipantID: 1,
+								IsBot:         true,
+							},
+							ParticipantDisplayName: "BotOne",
+							ParticipantAvatar:      "bot_avatar",
+							// Expect bots to always be online
+							ParticipantOnline: true,
+						},
+					},
+				},
+			},
 		},
 	}
 

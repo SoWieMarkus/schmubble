@@ -247,8 +247,8 @@ func (r *PostgresGameRepository) GetRunningGamesOfUser(userID int64) []models.Ga
             FROM game_participants
             WHERE participant_id = ?
 			AND is_bot = false
-        )
-    ORDER BY g.created_at DESC, gp.turn_order ASC;
+        ) AND g.active = true AND g.started = true
+    ORDER BY g.id ASC, gp.turn_order ASC;
 `
 
 	var rows []struct {
@@ -265,14 +265,14 @@ func (r *PostgresGameRepository) GetRunningGamesOfUser(userID int64) []models.Ga
 	for _, row := range rows {
 		// Check if the game already exists in the map
 		if _, exists := gamesMap[row.Game.ID]; !exists {
-			gamesMap[row.Game.ID] = &models.GameWithParticipantProfiles{
+			gamesMap[row.ID] = &models.GameWithParticipantProfiles{
 				Game:         row.Game,
 				Participants: []models.GameParticipantProfile{},
 			}
 		}
 
-		gamesMap[row.Game.ID].Participants = append(
-			gamesMap[row.Game.ID].Participants,
+		gamesMap[row.ID].Participants = append(
+			gamesMap[row.ID].Participants,
 			row.GameParticipantProfile,
 		)
 	}

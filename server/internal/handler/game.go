@@ -25,6 +25,7 @@ func (h *GameHandler) RegisterRoutes(router *echo.Group, authMiddleware echo.Mid
 	group := router.Group("/game")
 	group.POST("/create", h.CreateGame, authMiddleware)
 	group.POST("/invitation/answer", h.AnswerGameInvitation, authMiddleware)
+	group.GET("/running", h.GetRunningGamesOfUser, authMiddleware)
 	group.GET("/invitations", h.GetGameInvitations, authMiddleware)
 	group.GET("/:id", h.GetGameById, authMiddleware)
 }

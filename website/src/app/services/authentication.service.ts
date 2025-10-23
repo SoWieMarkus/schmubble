@@ -1,11 +1,13 @@
 import { Injectable, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
+import { GamesService } from "./games.service";
 
 @Injectable({
 	providedIn: "root",
 })
 export class AuthenticationService {
 	private readonly router = inject(Router);
+	private readonly gamesService = inject(GamesService);
 
 	public readonly isFetchingData = signal(false);
 	public readonly userID = signal<number | null>(null);
@@ -19,13 +21,35 @@ export class AuthenticationService {
 		await this.initialize();
 	}
 
+	public getUserIDFromToken() {
+		const token = this.getToken();
+		if (token === null) {
+			return null;
+		}
+		const payload = JSON.parse(atob(token.split(".")[1]));
+		return payload.sub ? parseInt(payload.sub) : null;
+	}
+
 	public async initialize() {
+		const token = this.getToken()
+		if (token === null) {
+			return
+		}
+
+		const userID = this.getUserIDFromToken();
+		this.userID.set(userID);
+
 		this.isFetchingData.set(true);
+		await Promise.all([
+			this.gamesService.initialize()
+		]);
 		this.isFetchingData.set(false);
 	}
 
 	public removeToken(): void {
 		localStorage.removeItem("token");
+		this.userID.set(null);
+		this.gamesService.reset();
 	}
 
 	public isTokenExpired(): boolean {

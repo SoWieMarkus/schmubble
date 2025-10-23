@@ -4,6 +4,8 @@ import type { Observable } from "rxjs";
 import type * as z from "zod";
 import { environment } from "../../environments/environment";
 import { ProfileSchema } from "../models/profile";
+import { TokenSchema } from "../models/authentication";
+import { GameWithCreatorSchema } from "../models/game";
 
 const BACKEND_URL = environment.backend;
 
@@ -51,8 +53,8 @@ export class BackendService {
 	public get user() {
 		return {
 			profile: (userID: number) => this.get(`user/profile/${userID}`, ProfileSchema),
-			register: (username: string, password: string) => this.post<{ token: string }>("user/register", { username, password }),
-			login: (username: string, password: string) => this.post<{ token: string }>("user/login", { username, password }),
+			register: (username: string, password: string) => this.post("user/register", { username, password }, TokenSchema),
+			login: (username: string, password: string) => this.post("user/login", { username, password }, TokenSchema),
 		};
 	}
 
@@ -60,5 +62,11 @@ export class BackendService {
 		return {
 			get: (avatar: string) => `${BACKEND_URL}/avatar/${avatar}`,
 		};
+	}
+
+	public get game() {
+		return {
+			invitations: () => this.get("game/invitations", GameWithCreatorSchema.array())
+		}
 	}
 }

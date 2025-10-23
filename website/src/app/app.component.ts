@@ -1,6 +1,7 @@
 import { Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
+import { AuthenticationService } from "./services/authentication.service";
 
 @Component({
 	selector: "app-root",
@@ -11,9 +12,18 @@ import { TranslateService } from "@ngx-translate/core";
 export class AppComponent {
 
 	private readonly translate = inject(TranslateService);
+	private readonly authentication = inject(AuthenticationService);
 
 	constructor() {
 		this.initializeLanguageService();
+	}
+
+	public ngOnInit(): void {
+		if (this.authentication.isTokenExpired()) {
+			this.authentication.removeToken();
+			return;
+		}
+		this.authentication.initialize();
 	}
 
 	private initializeLanguageService() {

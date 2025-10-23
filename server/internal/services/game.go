@@ -265,3 +265,7 @@ func (s *GameService) GetGameInvitations(userID int64) []models.GameWithCreator 
 func (s *GameService) GetGameById(gameID int64) *models.Game {
 	return s.games.GetGameById(gameID)
 }
+
+func (s *GameService) GetRunningGamesOfUser(userID int64) []models.GameWithParticipantProfiles {
+	return s.games.GetRunningGamesOfUser(userID)
+}

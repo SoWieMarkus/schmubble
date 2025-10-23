@@ -22,6 +22,7 @@ type GameRepository interface {
 	GameExists(gameID int64) bool
 	AnswerGameInvitation(gameID int64, userID int64, accept bool) error
 	GetGameInvitations(userID int64) []models.GameWithCreator
+	GetRunningGamesOfUser(userID int64) []models.GameWithParticipantProfiles
 }
 
 type PostgresGameRepository struct {
@@ -34,6 +35,7 @@ func NewPostgresGameRepository(db *db.Database) *PostgresGameRepository {
 		db.AddTable(models.GameParticipant{}),
 		db.AddTable(models.GameMove{}),
 		db.AddTable(models.UserProfile{}),
+		db.AddTable(models.Bot{}),
 	); err != nil {
 		panic(err)
 	}
@@ -196,5 +198,89 @@ func (r *PostgresGameRepository) GetGameInvitations(userID int64) []models.GameW
 		slog.Error("failed to check if game invitation exists", "error", err)
 		return nil
 	}
+	return games
+}
+
+func (r *PostgresGameRepository) GetRunningGamesOfUser(userID int64) []models.GameWithParticipantProfiles {
+	query := `
+    SELECT
+        g.id AS "id",
+        g.active AS "active",
+        g.started AS "started",
+        g.creator_id AS "creator_id",
+        g.created_at AS "created_at",
+        g.language AS "language",
+        g.board AS "board",
+        g.turn AS "turn",
+        g.current_participant AS "current_participant",
+        gp.game_id AS "game_id",
+        gp.participant_id AS "participant_id",
+        gp.is_bot AS "is_bot",
+        gp.score AS "score",
+        gp.invite_status AS "invite_status",
+        gp.forfeited AS "forfeited",
+        gp.turn_order AS "turn_order",
+        -- User details
+        CASE
+            WHEN gp.is_bot = false THEN u.display_name
+            ELSE b.name
+        END AS "participant_display_name",
+        CASE
+            WHEN gp.is_bot = false THEN u.avatar
+            ELSE b.avatar
+        END AS "participant_avatar",
+        CASE
+            WHEN gp.is_bot = false THEN u.online
+            ELSE true
+        END AS "participant_online"
+    FROM
+        game_participants gp
+    JOIN
+        games g ON gp.game_id = g.id
+    LEFT JOIN
+        user_profiles u ON gp.participant_id = u.user_id AND gp.is_bot = false
+    LEFT JOIN
+        bots b ON gp.participant_id = b.id AND gp.is_bot = true
+    WHERE
+        g.id IN (
+            SELECT game_id
+            FROM game_participants
+            WHERE participant_id = ?
+			AND is_bot = false
+        )
+    ORDER BY g.created_at DESC, gp.turn_order ASC;
+`
+
+	var rows []struct {
+		models.Game
+		models.GameParticipantProfile
+	}
+	_, err := r.db.Select(&rows, query, userID)
+	if err != nil {
+		return []models.GameWithParticipantProfiles{}
+	}
+
+	// Group participants by game
+	gamesMap := make(map[int64]*models.GameWithParticipantProfiles)
+	for _, row := range rows {
+		// Check if the game already exists in the map
+		if _, exists := gamesMap[row.Game.ID]; !exists {
+			gamesMap[row.Game.ID] = &models.GameWithParticipantProfiles{
+				Game:         row.Game,
+				Participants: []models.GameParticipantProfile{},
+			}
+		}
+
+		gamesMap[row.Game.ID].Participants = append(
+			gamesMap[row.Game.ID].Participants,
+			row.GameParticipantProfile,
+		)
+	}
+
+	games := make([]models.GameWithParticipantProfiles, 0, len(gamesMap))
+	for _, game := range gamesMap {
+		games = append(games, *game)
+	}
+
 	return games
 }

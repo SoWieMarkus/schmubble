@@ -90,7 +90,7 @@ type GameParticipant struct {
 	// The order in which the participant takes their turn
 	TurnOrder int `db:"turn_order" json:"turnOrder"`
 	// Current rack of letters for the participant
-	Rack []byte `db:"rack" json:"rack"`
+	Rack []byte `db:"rack" json:"-"`
 }
 
 func (GameParticipant) TableName() string {
@@ -154,4 +154,16 @@ type GameWithCreator struct {
 	CreatorAvatar      string `db:"creator_avatar" json:"creatorAvatar"`
 	CreatorElo         int    `db:"creator_elo" json:"creatorElo"`
 	CreatorOnline      bool   `db:"creator_online" json:"creatorOnline"`
+}
+
+type GameParticipantProfile struct {
+	GameParticipant
+	ParticipantDisplayName string `db:"participant_display_name" json:"participantDisplayName"`
+	ParticipantAvatar      string `db:"participant_avatar" json:"participantAvatar"`
+	ParticipantOnline      bool   `db:"participant_online" json:"participantOnline"`
+}
+
+type GameWithParticipantProfiles struct {
+	Game
+	Participants []GameParticipantProfile
 }

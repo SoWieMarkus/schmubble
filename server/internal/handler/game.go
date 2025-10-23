@@ -101,3 +101,13 @@ func (h *GameHandler) GetGameInvitations(c echo.Context) error {
 	invitations := h.gameService.GetGameInvitations(userID)
 	return c.JSON(http.StatusOK, invitations)
 }
+
+func (h *GameHandler) GetRunningGamesOfUser(c echo.Context) error {
+	userID, ok := c.Get("user_id").(int64)
+	if !ok {
+		return echo.ErrUnauthorized
+	}
+
+	games := h.gameService.GetRunningGamesOfUser(userID)
+	return c.JSON(http.StatusOK, games)
+}

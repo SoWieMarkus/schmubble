@@ -672,3 +672,299 @@ func TestPostgresGameRepository_GetGameInivations(t *testing.T) {
 		})
 	}
 }
+
+func TestPostgresGameRepository_GetRunningGamesOfUser(t *testing.T) {
+	tests := []struct {
+		name         string
+		userID       int64
+		existingData []any
+		expected     []models.GameWithParticipantProfiles
+	}{
+		{
+			name:   "Get game details for existing game",
+			userID: 1,
+			existingData: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 2,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         true,
+				},
+				&models.Bot{
+					ID:     1,
+					Name:   "BotOne",
+					Avatar: "bot_avatar",
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+				&models.UserProfile{
+					UserID:      2,
+					DisplayName: "ParticipantUser",
+					Avatar:      "avatar2",
+					Online:      true,
+					Elo:         1600,
+				},
+			},
+			expected: []models.GameWithParticipantProfiles{
+				{
+					Game: models.Game{
+						ID:        1,
+						CreatorID: 1,
+					},
+					Participants: []models.GameParticipantProfile{
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        1,
+								ParticipantID: 1,
+								IsBot:         false,
+							},
+							ParticipantDisplayName: "CreatorUser",
+							ParticipantAvatar:      "default",
+							ParticipantOnline:      false,
+						},
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        1,
+								ParticipantID: 1,
+								IsBot:         true,
+							},
+							ParticipantDisplayName: "BotOne",
+							ParticipantAvatar:      "bot_avatar",
+							// Expect bots to always be online
+							ParticipantOnline: true,
+						},
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        1,
+								ParticipantID: 2,
+								IsBot:         false,
+							},
+							ParticipantDisplayName: "ParticipantUser",
+							ParticipantAvatar:      "avatar2",
+							ParticipantOnline:      true,
+						},
+					},
+				},
+			},
+		},
+		{
+			name:         "Get game details for non-existing game",
+			userID:       2,
+			existingData: []any{},
+			expected:     []models.GameWithParticipantProfiles{},
+		},
+		{
+			name:   "Do not get game details when user is not a participant",
+			userID: 999,
+			existingData: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 2,
+					IsBot:         false,
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+				&models.UserProfile{
+					UserID:      2,
+					DisplayName: "ParticipantUser",
+					Avatar:      "avatar2",
+					Online:      true,
+					Elo:         1600,
+				},
+			},
+			expected: []models.GameWithParticipantProfiles{},
+		},
+		{
+			name:   "Find multiple games for user",
+			userID: 1,
+			existingData: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         true,
+				},
+				&models.Game{
+					ID:        2,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        2,
+					ParticipantID: 1,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        2,
+					ParticipantID: 1,
+					IsBot:         true,
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+				&models.Bot{
+					ID:     1,
+					Name:   "BotOne",
+					Avatar: "bot_avatar",
+				},
+			},
+			expected: []models.GameWithParticipantProfiles{
+				{
+					Game: models.Game{
+						ID:        1,
+						CreatorID: 1,
+					},
+					Participants: []models.GameParticipantProfile{
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        1,
+								ParticipantID: 1,
+								IsBot:         false,
+							},
+							ParticipantDisplayName: "CreatorUser",
+							ParticipantAvatar:      "default",
+							ParticipantOnline:      false,
+						},
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        1,
+								ParticipantID: 1,
+								IsBot:         true,
+							},
+							ParticipantDisplayName: "BotOne",
+							ParticipantAvatar:      "bot_avatar",
+							// Expect bots to always be online
+							ParticipantOnline: true,
+						},
+					},
+				},
+				{
+					Game: models.Game{
+						ID:        2,
+						CreatorID: 1,
+					},
+					Participants: []models.GameParticipantProfile{
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        2,
+								ParticipantID: 1,
+								IsBot:         false,
+							},
+							ParticipantDisplayName: "CreatorUser",
+							ParticipantAvatar:      "default",
+							ParticipantOnline:      false,
+						},
+						{
+							GameParticipant: models.GameParticipant{
+								GameID:        2,
+								ParticipantID: 1,
+								IsBot:         true,
+							},
+							ParticipantDisplayName: "BotOne",
+							ParticipantAvatar:      "bot_avatar",
+							// Expect bots to always be online
+							ParticipantOnline: true,
+						},
+					},
+				},
+			},
+		},
+		{
+			name:   "Do not get game details when there is a bot with the same id as the user",
+			userID: 2,
+			existingData: []any{
+				&models.Game{
+					ID:        1,
+					CreatorID: 1,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 1,
+					IsBot:         false,
+				},
+				&models.GameParticipant{
+					GameID:        1,
+					ParticipantID: 2,
+					IsBot:         true,
+				},
+				&models.UserProfile{
+					UserID:      1,
+					DisplayName: "CreatorUser",
+					Avatar:      "default",
+					Online:      false,
+					Elo:         1500,
+				},
+				&models.Bot{
+					ID:     2,
+					Name:   "BotWithUserID",
+					Avatar: "bot_avatar",
+				},
+			},
+			expected: []models.GameWithParticipantProfiles{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			repo := NewPostgresGameRepository(&db)
+
+			if err := db.Insert(tt.existingData...); err != nil {
+				t.Fatalf("Failed to insert test data: %v", err)
+			}
+
+			details := repo.GetRunningGamesOfUser(tt.userID)
+
+			if !reflect.DeepEqual(details, tt.expected) {
+				t.Errorf("GetRunningGamesOfUser() = %+v, want %+v", details, tt.expected)
+			}
+		})
+	}
+}

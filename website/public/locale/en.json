@@ -13,6 +13,39 @@
             "greeting": "Hello my homies!",
             "login": "Login",
             "register": "Register"
+        },
+        "register": {
+            "title": "Register",
+            "have_account": "You already have an account? ",
+            "login_link": "Login",
+            "username": "Username",
+            "password": "Password",
+            "password_confirm": "Confirm Password",
+            "register_button": "Register",
+            "toggle_password": "Show password",
+            "error": {
+                "username_required": "Username is required.",
+                "password_required": "Password is required.",
+                "password_mismatch": "Passwords do not match."
+            }
+        },
+        "login": {
+            "title": "Login",
+            "need_account": "You don't have an account yet? ",
+            "register_link": "Register",
+            "username": "Username",
+            "password": "Password",
+            "login_button": "Login",
+            "toggle_password": "Show password",
+            "error": {
+                "username_required": "Username is required.",
+                "password_required": "Password is required."
+            }
+        }
+    },
+    "server": {
+        "error": {
+            "placeholder": "An unknown error occured"
         }
     }
 }

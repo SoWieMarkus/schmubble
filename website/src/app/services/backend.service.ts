@@ -51,6 +51,8 @@ export class BackendService {
 	public get user() {
 		return {
 			profile: (userID: number) => this.get(`user/profile/${userID}`, ProfileSchema),
+			register: (username: string, password: string) => this.post<{ token: string }>("user/register", { username, password }),
+			login: (username: string, password: string) => this.post<{ token: string }>("user/login", { username, password }),
 		};
 	}
 

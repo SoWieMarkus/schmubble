@@ -13,6 +13,39 @@
             "greeting": "Hallo meine Leute!",
             "login": "Anmelden",
             "register": "Registrieren"
+        },
+        "register": {
+            "title": "Registrieren",
+            "have_account": "Du hast bereits ein Konto? ",
+            "login_link": "Anmelden",
+            "username": "Nutzername",
+            "password": "Passwort",
+            "password_confirm": "Passwort bestätigen",
+            "register_button": "Registrieren",
+            "toggle_password": "Passwort anzeigen",
+            "error": {
+                "username_required": "Nutzername ist erforderlich.",
+                "password_required": "Passwort ist erforderlich.",
+                "password_mismatch": "Passwörter stimmen nicht überein."
+            }
+        },
+        "login": {
+            "title": "Login",
+            "need_account": "Du hast noch kein Konto? ",
+            "register_link": "Registrieren",
+            "username": "Nutzername",
+            "password": "Passwort",
+            "login_button": "Anmelden",
+            "toggle_password": "Passwort anzeigen",
+            "error": {
+                "username_required": "Nutzername ist erforderlich.",
+                "password_required": "Passwort ist erforderlich."
+            }
+        }
+    },
+    "server": {
+        "error": {
+            "placeholder": "Ein Fehler ist aufgetreten"
         }
     }
 }

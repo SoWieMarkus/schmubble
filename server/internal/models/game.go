@@ -165,5 +165,5 @@ type GameParticipantProfile struct {
 
 type GameWithParticipantProfiles struct {
 	Game
-	Participants []GameParticipantProfile
+	Participants []GameParticipantProfile `json:"participants"`
 }

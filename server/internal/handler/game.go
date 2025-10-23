@@ -108,7 +108,6 @@ func (h *GameHandler) GetRunningGamesOfUser(c echo.Context) error {
 	if !ok {
 		return echo.ErrUnauthorized
 	}
-
 	games := h.gameService.GetRunningGamesOfUser(userID)
 	return c.JSON(http.StatusOK, games)
 }

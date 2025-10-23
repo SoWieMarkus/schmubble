@@ -245,7 +245,7 @@ func (r *PostgresGameRepository) GetRunningGamesOfUser(userID int64) []models.Ga
         g.id IN (
             SELECT game_id
             FROM game_participants
-            WHERE participant_id = ?
+            WHERE participant_id = $1
 			AND is_bot = false
         ) AND g.active = true AND g.started = true
     ORDER BY g.id ASC, gp.turn_order ASC;
@@ -257,6 +257,7 @@ func (r *PostgresGameRepository) GetRunningGamesOfUser(userID int64) []models.Ga
 	}
 	_, err := r.db.Select(&rows, query, userID)
 	if err != nil {
+		slog.Error("failed to get running games of user", "error", err)
 		return []models.GameWithParticipantProfiles{}
 	}
 
@@ -264,7 +265,7 @@ func (r *PostgresGameRepository) GetRunningGamesOfUser(userID int64) []models.Ga
 	gamesMap := make(map[int64]*models.GameWithParticipantProfiles)
 	for _, row := range rows {
 		// Check if the game already exists in the map
-		if _, exists := gamesMap[row.Game.ID]; !exists {
+		if _, exists := gamesMap[row.ID]; !exists {
 			gamesMap[row.ID] = &models.GameWithParticipantProfiles{
 				Game:         row.Game,
 				Participants: []models.GameParticipantProfile{},

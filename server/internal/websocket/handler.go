@@ -79,7 +79,9 @@ func (h *WebSocketHandler) HandleConnection(c echo.Context) error {
 func (conn *PlayerConnection) handleReading() {
 	defer func() {
 		conn.manager.disconnect <- conn
-		conn.socket.Close()
+		if err := conn.socket.Close(); err != nil {
+			slog.Error("failed to close websocket connection", "error", err)
+		}
 	}()
 
 	conn.socket.SetReadLimit(maxMsgSize)
@@ -119,7 +121,9 @@ func (conn *PlayerConnection) handleWriting() {
 				return
 			}
 			if !ok {
-				conn.socket.WriteMessage(websocket.CloseMessage, []byte{})
+				if err := conn.socket.WriteMessage(websocket.CloseMessage, []byte{}); err != nil {
+					slog.Error("failed to write websocket close message", "error", err)
+				}
 				return
 			}
 
@@ -129,9 +133,12 @@ func (conn *PlayerConnection) handleWriting() {
 			}
 
 		case <-ticker.C:
-			conn.socket.SetWriteDeadline(time.Now().Add(writeTimeout))
-			if err := conn.socket.WriteMessage(websocket.PingMessage, nil); err != nil {
+			if err := conn.socket.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+				slog.Error("failed to set write deadline", "error", err)
 				return
+			}
+			if err := conn.socket.WriteMessage(websocket.PingMessage, nil); err != nil {
+				slog.Error("failed to write websocket ping message", "error", err)
 			}
 		}
 	}

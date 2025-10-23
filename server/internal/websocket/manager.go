@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"sync"
-	"time"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
 	"github.com/gorilla/websocket"
@@ -122,8 +121,4 @@ func (conn *PlayerConnection) sendMessage(message interface{}) {
 	default:
 		close(conn.send)
 	}
-}
-
-func getCurrentTimestamp() int64 {
-	return time.Now().Unix()
 }

@@ -52,7 +52,9 @@ func (h *WebSocketHandler) HandleConnection(c echo.Context) error {
 	userID, err := h.generator.Validate(authToken)
 	if err != nil {
 		slog.Error("invalid auth token", "error", err)
-		socket.Close()
+		if err := socket.Close(); err != nil {
+			slog.Error("failed to close websocket connection", "error", err)
+		}
 		return echo.NewHTTPError(http.StatusUnauthorized, "invalid auth token")
 	}
 
@@ -81,7 +83,9 @@ func (conn *PlayerConnection) handleReading() {
 	}()
 
 	conn.socket.SetReadLimit(maxMsgSize)
-	conn.socket.SetReadDeadline(time.Now().Add(readTimeout))
+	if err := conn.socket.SetReadDeadline(time.Now().Add(readTimeout)); err != nil {
+		slog.Error("failed to set read deadline", "error", err)
+	}
 	conn.socket.SetPongHandler(func(string) error {
 		conn.socket.SetReadDeadline(time.Now().Add(readTimeout))
 		return nil
@@ -102,13 +106,18 @@ func (conn *PlayerConnection) handleWriting() {
 	ticker := time.NewTicker(pingInterval)
 	defer func() {
 		ticker.Stop()
-		conn.socket.Close()
+		if err := conn.socket.Close(); err != nil {
+			slog.Error("failed to close websocket connection", "error", err)
+		}
 	}()
 
 	for {
 		select {
 		case message, ok := <-conn.send:
-			conn.socket.SetWriteDeadline(time.Now().Add(writeTimeout))
+			if err := conn.socket.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+				slog.Error("failed to set write deadline", "error", err)
+				return
+			}
 			if !ok {
 				conn.socket.WriteMessage(websocket.CloseMessage, []byte{})
 				return

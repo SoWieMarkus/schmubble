@@ -125,7 +125,9 @@ func main() {
 		}
 
 		slog.Info("user connected", "user_id", event.UserID)
-		userRepository.UpdateUserOnlineStatus(event.UserID, true)
+		if err := userRepository.UpdateUserOnlineStatus(event.UserID, true); err != nil {
+			slog.Error("failed to update user online status", "user_id", event.UserID, "error", err)
+		}
 	}); err != nil {
 		panic("failed to register user connected event")
 	}
@@ -138,7 +140,9 @@ func main() {
 		}
 
 		slog.Info("user disconnected", "user_id", event.UserID)
-		userRepository.UpdateUserOnlineStatus(event.UserID, false)
+		if err := userRepository.UpdateUserOnlineStatus(event.UserID, false); err != nil {
+			slog.Error("failed to update user online status", "user_id", event.UserID, "error", err)
+		}
 	}); err != nil {
 		panic("failed to register user disconnected event")
 	}

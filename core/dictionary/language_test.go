@@ -159,7 +159,7 @@ func TestLanguages(t *testing.T) {
 			bag := language.GetBag()
 			for letter, expected := range tt.expectedLetter {
 				count := 0
-				for _, tile := range bag {
+				for _, tile := range bag.Tiles {
 					if tile.Letter != letter {
 						continue
 					}
@@ -171,7 +171,7 @@ func TestLanguages(t *testing.T) {
 			}
 			for i := 0; i < language.joker; i++ {
 				count := 0
-				for _, tile := range bag {
+				for _, tile := range bag.Tiles {
 					if !tile.IsJoker {
 						continue
 					}

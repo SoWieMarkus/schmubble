@@ -3,9 +3,9 @@ import { Injectable, inject } from "@angular/core";
 import type { Observable } from "rxjs";
 import type * as z from "zod";
 import { environment } from "../../environments/environment";
-import { ProfileSchema } from "../models/profile";
+import { UserProfileWithStatisticsSchema } from "../models/profile";
 import { TokenSchema } from "../models/authentication";
-import { GameWithCreatorSchema } from "../models/game";
+import { GameWithCreatorSchema } from "../models/schmubble";
 
 const BACKEND_URL = environment.backend;
 
@@ -52,7 +52,7 @@ export class BackendService {
 
 	public get user() {
 		return {
-			profile: (userID: number) => this.get(`user/profile/${userID}`, ProfileSchema),
+			profile: (userID: number) => this.get(`user/profile/${userID}`, UserProfileWithStatisticsSchema),
 			register: (username: string, password: string) => this.post("user/register", { username, password }, TokenSchema),
 			login: (username: string, password: string) => this.post("user/login", { username, password }, TokenSchema),
 		};
@@ -66,7 +66,9 @@ export class BackendService {
 
 	public get game() {
 		return {
-			invitations: () => this.get("game/invitations", GameWithCreatorSchema.array())
+			answerInvitation: (gameID: number, accept: boolean) => this.post("schmubble/invitations/answer", { gameID, accept }),
+			invitations: () => this.get("schmubble/invitations", GameWithCreatorSchema.array()),
+			runningGamesOfUser: () => this.get("schmubble/running", GameWithCreatorSchema.array()),
 		}
 	}
 }

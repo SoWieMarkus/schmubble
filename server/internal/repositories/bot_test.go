@@ -73,7 +73,11 @@ func TestPostgresBotRepository_GetBotById(t *testing.T) {
 				t.Fatalf("Failed to insert test bots: %v", err)
 			}
 
-			bot := botRepository.GetBotById(tt.botID)
+			bot, err := botRepository.GetBotById(tt.botID)
+			if err != nil {
+				t.Fatalf("GetBotById() returned error: %v", err)
+			}
+
 			if !reflect.DeepEqual(bot, tt.expectedBot) {
 				t.Errorf("GetBotById() = %+v, want %+v", bot, tt.expectedBot)
 			}

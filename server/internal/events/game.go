@@ -36,3 +36,13 @@ type GameAbandoned struct {
 func (GameAbandoned) Name() string {
 	return "game.abandoned"
 }
+
+type GameNextPlayer struct {
+	GameID       int64 `json:"gameID"`
+	NextPlayerID int64 `json:"nextPlayerID"`
+	IsBot        bool  `json:"isBot"`
+}
+
+func (GameNextPlayer) Name() string {
+	return "game.next_player"
+}

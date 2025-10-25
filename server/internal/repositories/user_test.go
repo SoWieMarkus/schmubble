@@ -29,9 +29,6 @@ func TestPostgresUserRepository_NewPostgresUserRepository(t *testing.T) {
 	if !db.TableExists(models.UserProfile{}) {
 		t.Fatalf("Expected Profile table to be created")
 	}
-	if !db.TableExists(models.UserStatistics{}) {
-		t.Fatalf("Expected Statistics table to be created")
-	}
 }
 
 func TestPostgresUserRepository_GetUserById(t *testing.T) {
@@ -78,7 +75,11 @@ func TestPostgresUserRepository_GetUserById(t *testing.T) {
 				t.Fatalf("Failed to insert test users: %v", err)
 			}
 
-			user := userRepository.GetUserById(tt.userID)
+			user, err := userRepository.GetUserById(tt.userID)
+			if err != nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
+
 			if !reflect.DeepEqual(user, tt.expectedUser) {
 				t.Fatalf("expected user = %+v, got = %+v", tt.expectedUser, user)
 			}
@@ -125,9 +126,62 @@ func TestPostgresUserRepository_GetUserByUsername(t *testing.T) {
 				t.Fatalf("Failed to insert test users: %v", err)
 			}
 
-			user := userRepository.GetUserByUsername(tt.username)
+			user, err := userRepository.GetUserByUsername(tt.username)
+			if err != nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
 			if !reflect.DeepEqual(user, tt.expected) {
 				t.Fatalf("expected user = %+v, got = %+v", tt.expected, user)
+			}
+		})
+	}
+}
+
+func TestPostgresUserRepository_GetUserProfileByUserID(t *testing.T) {
+	tests := []struct {
+		name           string
+		exisitingUsers []any
+		userID         int64
+		expected       *models.UserProfile
+	}{
+		{
+			name: "user exists",
+			exisitingUsers: []any{
+				&models.UserProfile{UserID: 1, DisplayName: "userone", Avatar: "default", Elo: 500, Online: false},
+				&models.UserProfile{UserID: 2, DisplayName: "usertwo", Avatar: "default", Elo: 500, Online: false},
+			},
+			userID:   1,
+			expected: &models.UserProfile{UserID: 1, DisplayName: "userone", Avatar: "default", Elo: 500, Online: false},
+		},
+		{
+			name: "user does not exist",
+			exisitingUsers: []any{
+				&models.UserProfile{UserID: 1, DisplayName: "userone", Avatar: "default", Elo: 500, Online: false},
+			},
+			userID:   999,
+			expected: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			userRepository := NewPostgresUserRepository(&db)
+
+			if err := db.Insert(tt.exisitingUsers...); err != nil {
+				t.Fatalf("Failed to insert test users: %v", err)
+			}
+
+			profile, err := userRepository.GetUserProfileByUserID(tt.userID)
+			if err != nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
+			if !reflect.DeepEqual(profile, tt.expected) {
+				t.Fatalf("expected profile = %+v, got = %+v", tt.expected, profile)
 			}
 		})
 	}
@@ -139,7 +193,6 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 		exisiting      []any
 		user           *models.User
 		profile        *models.UserProfile
-		statistics     *models.UserStatistics
 		expectedUserID int64
 		wantErr        bool
 	}{
@@ -153,7 +206,6 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 			},
 			user:           &models.User{Username: "newuser"},
 			profile:        &models.UserProfile{DisplayName: "New User"},
-			statistics:     &models.UserStatistics{},
 			expectedUserID: 3,
 			wantErr:        false,
 		},
@@ -167,33 +219,22 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 			},
 			user:           &models.User{Username: "userone"},
 			profile:        &models.UserProfile{DisplayName: "User One"},
-			statistics:     &models.UserStatistics{},
 			expectedUserID: 3,
 			wantErr:        true,
 		},
 		{
-			name:       "Pass nil as user",
-			exisiting:  []any{},
-			user:       nil,
-			profile:    &models.UserProfile{DisplayName: "User One"},
-			statistics: &models.UserStatistics{},
-			wantErr:    true,
+			name:      "Pass nil as user",
+			exisiting: []any{},
+			user:      nil,
+			profile:   &models.UserProfile{DisplayName: "User One"},
+			wantErr:   true,
 		},
 		{
-			name:       "Pass nil as profile",
-			exisiting:  []any{},
-			user:       &models.User{Username: "userone"},
-			profile:    nil,
-			statistics: &models.UserStatistics{},
-			wantErr:    true,
-		},
-		{
-			name:       "Pass nil as statistics",
-			exisiting:  []any{},
-			user:       &models.User{Username: "userone"},
-			profile:    &models.UserProfile{DisplayName: "User One"},
-			statistics: nil,
-			wantErr:    true,
+			name:      "Pass nil as profile",
+			exisiting: []any{},
+			user:      &models.User{Username: "userone"},
+			profile:   nil,
+			wantErr:   true,
 		},
 	}
 
@@ -211,14 +252,13 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 				t.Fatalf("failed to insert seeting data: %v", err)
 			}
 
-			err := userRepository.CreateUser(tt.user, tt.profile, tt.statistics)
+			err := userRepository.CreateUser(tt.user, tt.profile)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("failed to create user: %v", err)
 			}
 
 			userTableName := models.User{}.TableName()
 			profileTableName := models.UserProfile{}.TableName()
-			statsTableName := models.UserStatistics{}.TableName()
 
 			if tt.wantErr {
 				// Validate rollback of transaction
@@ -236,14 +276,6 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 				}
 				if profileCount > 0 {
 					t.Errorf("Profile creation should have been rolled back")
-				}
-
-				var statsCount int
-				if err := db.SelectOne(&statsCount, "SELECT COUNT(*) FROM "+statsTableName+" WHERE user_id = ?", tt.expectedUserID); err != nil {
-					t.Errorf("failed to count statistics: %v", err)
-				}
-				if statsCount > 0 {
-					t.Errorf("Statistics creation should have been rolled back")
 				}
 				return
 			}
@@ -268,176 +300,6 @@ func TestPostgresUserRepository_CreateUser(t *testing.T) {
 			}
 			if createdProfile.DisplayName != tt.profile.DisplayName {
 				t.Errorf("Expected profile display_name %v, got %v", tt.profile.DisplayName, createdProfile.DisplayName)
-			}
-
-			// Verify statistics were created
-			var createdStats models.UserStatistics
-			if err = db.SelectOne(&createdStats, "SELECT * FROM "+statsTableName+" WHERE user_id = ?", tt.expectedUserID); err != nil {
-				t.Errorf("Expected statistics to be created for user %v: %v", tt.expectedUserID, err)
-			}
-		})
-	}
-}
-
-func TestPostgresUserRepository_GetUserProfileWithStatistics(t *testing.T) {
-	tests := []struct {
-		name      string
-		exisiting []any
-		userID    int64
-		expected  *models.UserProfileWithStatistics
-	}{
-		{
-			name: "profile and statistics exist",
-			exisiting: []any{
-				&models.UserProfile{UserID: 1, DisplayName: "UserOne"},
-				&models.UserStatistics{UserID: 1,
-					Statistics: models.Statistics{
-						GamesPlayed: 10,
-					},
-				},
-			},
-			userID: 1,
-			expected: &models.UserProfileWithStatistics{
-				UserProfile: models.UserProfile{
-					UserID:      1,
-					DisplayName: "UserOne",
-				},
-				Statistics: models.Statistics{
-					GamesPlayed: 10,
-				},
-			},
-		},
-		{
-			name: "profile does not exist",
-			exisiting: []any{
-				&models.UserStatistics{UserID: 2},
-			},
-			userID:   2,
-			expected: nil,
-		},
-		{
-			name: "statistics do not exist",
-			exisiting: []any{
-				&models.UserProfile{UserID: 3, DisplayName: "UserThree"},
-			},
-			userID:   3,
-			expected: nil,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dbEnv := testlib.SQLite(t)
-			db := db.Database{DbMap: dbEnv.DbMap}
-			defer db.Close()
-			defer dbEnv.Close()
-
-			userRepository := NewPostgresUserRepository(&db)
-
-			if err := db.Insert(tt.exisiting...); err != nil {
-				t.Fatalf("Failed to insert test data: %v", err)
-			}
-
-			profileWithStats := userRepository.GetUserProfileWithStatistics(tt.userID)
-			if !reflect.DeepEqual(profileWithStats, tt.expected) {
-				t.Fatalf("expected profile with statistics = %+v, got = %+v", tt.expected, profileWithStats)
-			}
-		})
-	}
-}
-
-func TestPostgresUserRepository_UsernameExists(t *testing.T) {
-	tests := []struct {
-		name           string
-		exisitingUsers []any
-		username       string
-		expectedExists bool
-	}{
-		{
-			name: "username exists",
-			exisitingUsers: []any{
-				&models.User{Username: "userone"},
-				&models.User{Username: "usertwo"},
-			},
-			username:       "userone",
-			expectedExists: true,
-		},
-		{
-			name: "username does not exist",
-			exisitingUsers: []any{
-				&models.User{Username: "userone"},
-			},
-			username:       "usertwo",
-			expectedExists: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dbEnv := testlib.SQLite(t)
-			db := db.Database{DbMap: dbEnv.DbMap}
-			defer db.Close()
-			defer dbEnv.Close()
-
-			userRepository := NewPostgresUserRepository(&db)
-
-			if err := db.Insert(tt.exisitingUsers...); err != nil {
-				t.Fatalf("Failed to insert test users: %v", err)
-			}
-
-			exists := userRepository.UsernameExists(tt.username)
-			if exists != tt.expectedExists {
-				t.Fatalf("expected exists = %v, got = %v", tt.expectedExists, exists)
-			}
-		})
-	}
-}
-
-func TestPostgresUserRepository_UserWithIdExists(t *testing.T) {
-	tests := []struct {
-		name           string
-		exisitingUsers []any
-		userID         int64
-		expectedExists bool
-	}{
-		{
-			name: "user with id exists",
-			exisitingUsers: []any{
-				// Will automatically assign ID 1
-				&models.User{Username: "userone"},
-				// Will automatically assign ID 2
-				&models.User{Username: "usertwo"},
-			},
-			userID:         1,
-			expectedExists: true,
-		},
-		{
-			name: "user with id does not exist",
-			exisitingUsers: []any{
-				// Will automatically assign ID 1
-				&models.User{Username: "userone"},
-			},
-			userID:         999,
-			expectedExists: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dbEnv := testlib.SQLite(t)
-			db := db.Database{DbMap: dbEnv.DbMap}
-			defer db.Close()
-			defer dbEnv.Close()
-
-			userRepository := NewPostgresUserRepository(&db)
-
-			if err := db.Insert(tt.exisitingUsers...); err != nil {
-				t.Fatalf("Failed to insert test users: %v", err)
-			}
-
-			exists := userRepository.UserWithIdExists(tt.userID)
-			if exists != tt.expectedExists {
-				t.Fatalf("expected exists = %v, got = %v", tt.expectedExists, exists)
 			}
 		})
 	}
@@ -542,6 +404,77 @@ func TestPostgresUserRepository_UpdateUserOnlineStatus(t *testing.T) {
 
 			if otherUser.Online != tt.otherUserOnline {
 				t.Fatalf("expected online status = %v, got = %v", tt.otherUserOnline, otherUser.Online)
+			}
+		})
+	}
+}
+
+func TestPostgresUserRepository_GetUserProfilesByUserIDs(t *testing.T) {
+	tests := []struct {
+		name             string
+		exisiting        []any
+		userIDs          []int64
+		expectedProfiles map[int64]models.UserProfile
+	}{
+		{
+			name: "multiple existing user profiles",
+			exisiting: []any{
+				&models.UserProfile{UserID: 1, DisplayName: "User One"},
+				&models.UserProfile{UserID: 2, DisplayName: "User Two"},
+				&models.UserProfile{UserID: 3, DisplayName: "User Three"},
+			},
+			userIDs: []int64{1, 2},
+			expectedProfiles: map[int64]models.UserProfile{
+				1: {UserID: 1, DisplayName: "User One"},
+				2: {UserID: 2, DisplayName: "User Two"},
+			},
+		},
+		{
+			name: "no existing user profiles",
+			exisiting: []any{
+				&models.UserProfile{UserID: 1, DisplayName: "User One"},
+			},
+			userIDs:          []int64{2, 3},
+			expectedProfiles: map[int64]models.UserProfile{},
+		},
+		{
+			name:             "empty user IDs",
+			exisiting:        []any{},
+			userIDs:          []int64{},
+			expectedProfiles: map[int64]models.UserProfile{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dbEnv := testlib.SQLite(t)
+			db := db.Database{DbMap: dbEnv.DbMap}
+			defer db.Close()
+			defer dbEnv.Close()
+
+			userRepository := NewPostgresUserRepository(&db)
+
+			if err := db.Insert(tt.exisiting...); err != nil {
+				t.Fatalf("Failed to insert test data: %v", err)
+			}
+
+			profiles, err := userRepository.GetUserProfilesByUserIDs(tt.userIDs)
+			if err != nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
+
+			if len(profiles) != len(tt.expectedProfiles) {
+				t.Fatalf("expected %d profiles, got %d", len(tt.expectedProfiles), len(profiles))
+			}
+
+			for userID, expectedProfile := range tt.expectedProfiles {
+				profile, exists := profiles[userID]
+				if !exists {
+					t.Fatalf("expected profile for userID %d not found", userID)
+				}
+				if !reflect.DeepEqual(*profile, expectedProfile) {
+					t.Fatalf("for userID %d, expected profile %+v, got %+v", userID, expectedProfile, profile)
+				}
 			}
 		})
 	}

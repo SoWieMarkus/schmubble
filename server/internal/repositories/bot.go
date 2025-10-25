@@ -1,15 +1,15 @@
 package repositories
 
 import (
-	"log/slog"
+	"database/sql"
+	"errors"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 )
 
 type BotRepository interface {
-	GetBotById(id int64) *models.Bot
-	BotWithIdExists(botID int64) bool
+	GetBotById(id int64) (*models.Bot, error)
 }
 
 type PostgresBotRepository struct {
@@ -23,25 +23,19 @@ func NewPostgresBotRepository(db *db.Database) *PostgresBotRepository {
 	); err != nil {
 		panic(err)
 	}
+
 	return &PostgresBotRepository{db: db}
 }
 
-func (r *PostgresBotRepository) GetBotById(id int64) *models.Bot {
+func (r *PostgresBotRepository) GetBotById(id int64) (*models.Bot, error) {
 	var bot models.Bot
 	tableName := models.Bot{}.TableName()
-	if err := r.db.SelectOne(&bot, "SELECT * FROM "+tableName+" WHERE id = $1", id); err != nil {
-		slog.Error("failed to get bot by id", "error", err)
-		return nil
+	err := r.db.SelectOne(&bot, "SELECT * FROM "+tableName+" WHERE id = $1", id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
 	}
-	return &bot
-}
-
-func (r *PostgresBotRepository) BotWithIdExists(botID int64) bool {
-	var count int
-	tableName := models.Bot{}.TableName()
-	if err := r.db.SelectOne(&count, "SELECT COUNT(*) FROM "+tableName+" WHERE id = $1", botID); err != nil {
-		slog.Error("failed to check if bot with id exists", "error", err)
-		return false
+	if err != nil {
+		return nil, err
 	}
-	return count > 0
+	return &bot, nil
 }

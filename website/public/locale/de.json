@@ -41,6 +41,14 @@
                 "username_required": "Nutzername ist erforderlich.",
                 "password_required": "Passwort ist erforderlich."
             }
+        },
+        "dashboard": {
+            "title": "Dashboard",
+            "sections": {
+                "game_invitations": {
+                    "title": "Spieleinladungen"
+                }
+            }
         }
     },
     "server": {

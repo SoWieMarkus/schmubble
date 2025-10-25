@@ -7,16 +7,12 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 )
 
-type Processor struct {
-	Board    board.Board
-	Language dictionary.Language
-}
-
 type Result struct {
 	Valid          bool
 	TilePlacements []board.TilePlacement
 	AdjacentWords  []board.Word
 	Word           *board.Word
+	Error          error
 }
 
 func (result Result) Score() int {
@@ -31,62 +27,48 @@ func (result Result) Score() int {
 }
 
 // Process a move and return the result
-func (processor Processor) Process(tiles []board.TilePlacement) (*Result, error) {
-	validator := NewValidator(&processor.Board)
+func Process(board *board.Board, language dictionary.Language, tiles []board.TilePlacement) Result {
+	validator := NewValidator(board)
 
 	if err := validator.ValidateCellsExistAndAreEmpty(tiles); err != nil {
-		return nil, fmt.Errorf("one or more placements are on invalid or already taken positions: %w", err)
+		return Result{Valid: false, Error: err}
 	}
 
 	if err := validator.ValidateNoDuplicates(tiles); err != nil {
-		return nil, fmt.Errorf("duplicate placements found: %w", err)
+		return Result{Valid: false, Error: err}
 	}
 
 	axis, err := validator.ValidateAxis(tiles)
 	if err != nil {
-		return nil, fmt.Errorf("invalid axis: %w", err)
+		return Result{Valid: false, Error: fmt.Errorf("invalid axis: %w", err)}
 	}
 
-	extractor := NewExtractor(&processor.Board)
+	extractor := NewExtractor(board)
 
 	mainWord, err := extractor.ExtractMainWord(tiles, *axis)
 	if err != nil {
-		return nil, fmt.Errorf("failed to extract main word: %w", err)
+		return Result{Valid: false, Error: fmt.Errorf("failed to extract main word: %w", err)}
 	}
-	if processor.Language.HasWord(mainWord.String()) {
-		return nil, fmt.Errorf("invalid main word formed: %s", mainWord.String())
+	if !language.HasWord(mainWord.String()) {
+		return Result{Valid: false, Error: fmt.Errorf("invalid main word formed: %s", mainWord.String())}
 	}
 
 	adjacentWords, err := extractor.ExtractAdjacentWords(tiles)
 	if err != nil {
-		return nil, fmt.Errorf("failed to extract adjacent words: %w", err)
+		return Result{Valid: false, Error: fmt.Errorf("failed to extract adjacent words: %w", err)}
 	}
 
 	for _, w := range adjacentWords {
-		if !processor.Language.HasWord(w.String()) {
-			return nil, fmt.Errorf("invalid word formed: %s", w.String())
+		if !language.HasWord(w.String()) {
+			return Result{Valid: false, Error: fmt.Errorf("invalid word formed: %s", w.String())}
 		}
 	}
 
-	result := &Result{
+	return Result{
 		Valid:          true,
 		TilePlacements: tiles,
 		AdjacentWords:  adjacentWords,
 		Word:           mainWord,
+		Error:          nil,
 	}
-
-	return result, nil
-}
-
-// Commit a move to the board, updating its state
-func (p Processor) Commit(result Result) error {
-	if !result.Valid {
-		return fmt.Errorf("cannot commit an invalid move")
-	}
-	tilesToPlace := result.TilePlacements
-	if tilesToPlace == nil {
-		return fmt.Errorf("cannot commit a nil move")
-	}
-	// Apply the move to the board
-	return p.Board.SetTile(tilesToPlace...)
 }

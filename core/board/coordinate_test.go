@@ -163,3 +163,73 @@ func TestCoordinate_DeepCopy(t *testing.T) {
 		t.Errorf("Modifying the copy affected the original. Original: %v, Copied: %v", coord, copied)
 	}
 }
+
+func TestCoordinate_EncodeDecode(t *testing.T) {
+	tests := []struct {
+		Name       string
+		Coordinate Coordinate
+	}{
+		{
+			Name:       "Standard Coordinate",
+			Coordinate: Coordinate{Row: 3, Column: 5},
+		},
+		{
+			Name:       "Zero Coordinate",
+			Coordinate: Coordinate{Row: 0, Column: 0},
+		},
+		{
+			Name:       "Large Coordinate",
+			Coordinate: Coordinate{Row: 100, Column: 200},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			encoded := tt.Coordinate.Encode()
+			decoded, err := DecodeCoordinate(encoded)
+			if err != nil {
+				t.Fatalf("DecodeCoordinate() returned error: %v", err)
+			}
+			if *decoded != tt.Coordinate {
+				t.Errorf("After Encode and Decode, got %v; want %v", decoded, tt.Coordinate)
+			}
+		})
+	}
+}
+
+func TestCoordinate_Decode_Invalid(t *testing.T) {
+	tests := []struct {
+		Name    string
+		Encoded string
+	}{
+		{
+			Name:    "Wrong Separator",
+			Encoded: "4,7",
+		},
+		{
+			Name:    "Invalid Format",
+			Encoded: "4-7",
+		},
+		{
+			Name:    "Non-integer Values",
+			Encoded: "a,b",
+		},
+		{
+			Name:    "Complete Nonsense",
+			Encoded: "afaefesgfe_fsdghdfgfdi",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			coord, err := DecodeCoordinate(tt.Encoded)
+			if err == nil {
+				t.Errorf("DecodeCoordinate(%q) expected error, got nil", tt.Encoded)
+
+			}
+			if coord != nil {
+				t.Errorf("DecodeCoordinate(%q) expected nil coordinate, got %v", tt.Encoded, coord)
+			}
+		})
+	}
+}

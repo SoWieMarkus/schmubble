@@ -1,11 +1,8 @@
 package services
 
 import (
-	"errors"
-	"fmt"
-	"log/slog"
-
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
+	e "github.com/SoWieMarkus/schmubble/server/internal/errors"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 	"github.com/SoWieMarkus/schmubble/server/internal/repositories"
@@ -25,6 +22,7 @@ type UserService struct {
 	tokenGenerator authentication.TokenGenerator
 	events         events.EventBusInterface
 	users          repositories.UserRepository
+	games          repositories.SchmubbleRepository
 }
 
 func NewUserService(
@@ -32,55 +30,63 @@ func NewUserService(
 	tokenGenerator authentication.TokenGenerator,
 	eventBus events.EventBusInterface,
 	users repositories.UserRepository,
+	games repositories.SchmubbleRepository,
 ) *UserService {
 	return &UserService{
 		passwordHasher: passwordHasher,
 		tokenGenerator: tokenGenerator,
 		events:         eventBus,
 		users:          users,
+		games:          games,
 	}
 }
 
 var (
-	ErrUserServiceUsernameAlreadyRegistered = errors.New("username is already registered")
-	ErrUserServiceUserNotFound              = errors.New("user not found")
-	ErrUserServicePasswordMismatch          = errors.New("password does not match")
-	ErrUserServiceUnknown                   = errors.New("unknown error occurred")
+	ErrUserServiceUsernameAlreadyRegistered = e.NewError(400, "username is already registered", "service.user.username_already_registered")
+	ErrUserServiceUserNotFound              = e.NewError(404, "user not found", "service.user.not_found")
+	ErrUserServicePasswordMismatch          = e.NewError(401, "password does not match", "service.user.password_mismatch")
+	ErrUserServiceUnknown                   = e.NewError(500, "unknown error occurred", "service.user.unknown")
 )
 
 // Logs in a user with the given username and password
 func (s *UserService) Login(username, password string) (*string, error) {
 	// Check if a user with the given username exists
-	user := s.users.GetUserByUsername(username)
+	user, err := s.users.GetUserByUsername(username)
+	if err != nil {
+		return nil, err
+	}
 	if user == nil {
-		return nil, ErrUserServiceUserNotFound
+		return nil, &ErrUserServiceUserNotFound
 	}
 
 	// Check if the provided password matches the stored hashed password
 	if !s.passwordHasher.Compare(user.Password, password) {
-		return nil, ErrUserServicePasswordMismatch
+		return nil, &ErrUserServicePasswordMismatch
 	}
 
 	// Create an authentication token for the user
 	token, err := s.tokenGenerator.Generate(user.ID)
 	if err != nil {
-		slog.Error("failed to generate token", "err", err)
-		return nil, ErrUserServiceUnknown
+		return nil, err
 	}
 	return token, nil
 }
 
 // Registers a new user with the given username, and password
 func (s *UserService) Register(username, password string) (*string, error) {
-	if exists := s.users.UsernameExists(username); exists {
-		return nil, ErrUserServiceUsernameAlreadyRegistered
+	// Check if a user with the given username already exists
+	existingUser, err := s.users.GetUserByUsername(username)
+	if err != nil {
+		return nil, err
+	}
+	if existingUser != nil {
+		return nil, &ErrUserServiceUsernameAlreadyRegistered
 	}
 
 	// Hash the password
 	hashedPassword, err := s.passwordHasher.Hash(password)
 	if err != nil {
-		slog.Error("failed to hash password", "err", err)
-		return nil, ErrUserServiceUnknown
+		return nil, err
 	}
 
 	// Create the user with role "user"
@@ -95,11 +101,10 @@ func (s *UserService) Register(username, password string) (*string, error) {
 		Elo:         500,
 		Online:      false,
 	}
-	statistics := &models.UserStatistics{}
 
-	// Save the user, profile, and statistics in a transaction
-	if err := s.users.CreateUser(user, profile, statistics); err != nil {
-		return nil, fmt.Errorf("failed to create the user: %v", err)
+	// Save the user and profile in a transaction
+	if err := s.users.CreateUser(user, profile); err != nil {
+		return nil, err
 	}
 
 	// Publish user creation for mail service
@@ -108,15 +113,30 @@ func (s *UserService) Register(username, password string) (*string, error) {
 
 	token, err := s.tokenGenerator.Generate(user.ID)
 	if err != nil {
-		slog.Error("failed to generate token", "err", err)
-		return nil, ErrUserServiceUnknown
+		return nil, err
 	}
 
-	slog.Info("registered new user", "username", username)
 	return token, nil
 }
 
-// Retrieves the public profile of a user by their ID
-func (s *UserService) GetPublicUserProfile(userID int64) *models.UserProfileWithStatistics {
-	return s.users.GetUserProfileWithStatistics(userID)
+// Gets the public user profile by user ID
+func (s *UserService) GetUserProfileByUserID(userID int64) (*models.UserProfileWithStatistics, error) {
+	profile, err := s.users.GetUserProfileByUserID(userID)
+	if err != nil {
+		return nil, err
+	}
+	if profile == nil {
+		return nil, &ErrUserServiceUserNotFound
+	}
+
+	// Statistics can be nil
+	stats, err := s.games.GetStatisticsByUserID(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &models.UserProfileWithStatistics{
+		UserProfile:         *profile,
+		SchmubbleStatistics: stats,
+	}, nil
 }

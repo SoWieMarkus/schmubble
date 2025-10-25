@@ -46,7 +46,7 @@ func (h *UserHandler) Login(c echo.Context) error {
 
 	token, err := h.userService.Login(body.Username, body.Password)
 	if err != nil {
-		return echo.ErrInternalServerError
+		return err
 	}
 
 	response := map[string]string{
@@ -76,7 +76,7 @@ func (h *UserHandler) Register(c echo.Context) error {
 
 	token, err := h.userService.Register(body.Username, body.Password)
 	if err != nil {
-		return echo.ErrInternalServerError
+		return err
 	}
 
 	response := map[string]string{
@@ -93,9 +93,9 @@ func (h *UserHandler) GetPublicUserProfile(c echo.Context) error {
 		return echo.ErrBadRequest
 	}
 
-	profile := h.userService.GetPublicUserProfile(userID)
-	if profile == nil {
-		return echo.ErrNotFound
+	profile, err := h.userService.GetUserProfileByUserID(userID)
+	if err != nil {
+		return err
 	}
 
 	return c.JSON(http.StatusOK, profile)

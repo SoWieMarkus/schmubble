@@ -63,8 +63,3 @@ func (UserProfile) TableName() string {
 func (UserProfile) Indexes() []db.Index {
 	return []db.Index{}
 }
-
-type UserProfileWithStatistics struct {
-	UserProfile
-	Statistics `json:"statistics"`
-}

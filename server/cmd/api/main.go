@@ -55,12 +55,23 @@ func main() {
 
 	// Initiailize repositories
 	userRepository := repositories.NewPostgresUserRepository(postgres)
-	gamesRepository := repositories.NewPostgresGameRepository(postgres)
+	gamesRepository := repositories.NewPostgresSchmubbleRepository(postgres)
 	bots := repositories.NewPostgresBotRepository(postgres)
 
 	// Initialize services
-	userService := services.NewUserService(bcryptHasher, jwtGenerator, eventBus, userRepository)
-	gameService := services.NewGameService(eventBus, gamesRepository, userRepository, bots)
+	userService := services.NewUserService(
+		bcryptHasher,
+		jwtGenerator,
+		eventBus,
+		userRepository,
+		gamesRepository,
+	)
+	gameService := services.NewGameService(
+		eventBus,
+		gamesRepository,
+		userRepository,
+		bots,
+	)
 
 	// Initialize echo client
 	e := echo.New()
@@ -69,8 +80,9 @@ func main() {
 		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
 	}))
 	e.Validator = validator.NewBodyValidator()
-	e.Use(echoMiddleware.Logger())
+	e.Use(middleware.LoggingMiddleware)
 	e.Use(echoMiddleware.Recover())
+	e.Use(middleware.Errors)
 	authenticationMiddleware := middleware.RequiresAuthentication(jwtGenerator)
 
 	api := e.Group("/api")
@@ -80,42 +92,13 @@ func main() {
 	avatarHandler := handler.NewAvatarHandler(avatars)
 	avatarHandler.RegisterRoutes(api)
 
-	gameHandler := handler.NewGameHandler(gameService)
+	gameHandler := handler.NewSchmubbleHandler(gameService)
 	gameHandler.RegisterRoutes(api, authenticationMiddleware)
 
 	websocketManager := websocket.NewConnectionManager(eventBus)
 	websocketHandler := websocket.NewWebSocketHandler(websocketManager, jwtGenerator)
 	go websocketManager.Start()
 	e.GET("/ws", websocketHandler.HandleConnection)
-
-	if err := eventBus.On(events.GameCreated{}, func(e events.Event) {
-		event, ok := e.(events.GameCreated)
-		if !ok {
-			slog.Error("failed to cast event to GameCreated")
-			return
-		}
-
-		// Check if all participants have accepted the invitation (e.g. if only bots were invited)
-		gameService.ProcessGameStart(event.GameID)
-		// TODO: Notify invited players via websocket
-	}); err != nil {
-		panic("failed to register game created event")
-	}
-
-	if err := eventBus.On(events.GameInvitationAnswered{}, func(e events.Event) {
-		event, ok := e.(events.GameInvitationAnswered)
-		if !ok {
-			slog.Error("failed to cast event to GameInvitationAnswered")
-			return
-		}
-
-		// Check if the game can be started after a participant answered the invitation
-		gameService.ProcessGameStart(event.GameID)
-
-		// TODO: Notify the invited players via websocket
-	}); err != nil {
-		panic("failed to register game invitation answered event")
-	}
 
 	if err := eventBus.On(events.UserConnected{}, func(e events.Event) {
 		event, ok := e.(events.UserConnected)

@@ -37,7 +37,7 @@ func (l *Language) HasPrefix(word string) bool {
 }
 
 // Generate a bag of tiles based on the language's letter distribution and joker count
-func (l *Language) GetBag() []board.Tile {
+func (l *Language) GetBag() *board.Bag {
 	bag := []board.Tile{}
 	for letter, count := range l.letterDistribution {
 		score, exists := l.letterScores[letter]
@@ -51,7 +51,7 @@ func (l *Language) GetBag() []board.Tile {
 	for i := 0; i < l.joker; i++ {
 		bag = append(bag, board.Tile{Letter: ' ', Score: 0})
 	}
-	return bag
+	return board.NewBag(bag)
 }
 
 //go:embed dictionaries/en.dict

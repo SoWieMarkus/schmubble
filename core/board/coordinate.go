@@ -1,5 +1,11 @@
 package board
 
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
 type Direction struct {
 	// The change in row when moving in this direction
 	RowDelta int
@@ -63,8 +69,8 @@ func (a Axis) Orthogonal() Axis {
 
 // Represents a coordinate on the board
 type Coordinate struct {
-	Row    int
-	Column int
+	Row    int `json:"row" validate:"min=0,required"`
+	Column int `json:"column" validate:"min=0,required"`
 }
 
 // Move the coordinate in the given direction and return the new coordinate
@@ -75,4 +81,27 @@ func (c Coordinate) Move(direction Direction) Coordinate {
 // Deep copy a coordinate
 func (c Coordinate) DeepCopy() Coordinate {
 	return Coordinate{Row: c.Row, Column: c.Column}
+}
+
+func (c Coordinate) Encode() string {
+	return fmt.Sprintf("%d_%d", c.Row, c.Column)
+}
+
+func DecodeCoordinate(encoded string) (*Coordinate, error) {
+	parts := strings.Split(encoded, "_")
+	if len(parts) != 2 {
+		return nil, fmt.Errorf("invalid coordinate encoding")
+	}
+
+	row, err := strconv.Atoi(parts[0])
+	if err != nil {
+		return nil, fmt.Errorf("invalid row in coordinate encoding")
+	}
+
+	column, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return nil, fmt.Errorf("invalid column in coordinate encoding")
+	}
+
+	return &Coordinate{Row: row, Column: column}, nil
 }

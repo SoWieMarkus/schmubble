@@ -1,4 +1,4 @@
-# Schmubble
+# ![Header](docs/header.svg)
 
 ## Commands
 

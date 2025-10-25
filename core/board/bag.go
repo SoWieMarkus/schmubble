@@ -54,9 +54,8 @@ func (b *Bag) Exchange(tiles []Tile) ([]Tile, error) {
 	if len(tiles) > len(b.Tiles) {
 		return nil, fmt.Errorf("not enough tiles in bag to exchange")
 	}
-	exchangedTiles := make([]Tile, len(tiles))
-	copy(exchangedTiles, tiles)
-	b.Tiles = append(b.Tiles, exchangedTiles...)
+	exchangedTiles := b.Draw(len(tiles))
+	b.Tiles = append(b.Tiles, tiles...)
 	return exchangedTiles, nil
 }
 

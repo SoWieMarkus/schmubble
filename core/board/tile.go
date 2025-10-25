@@ -102,7 +102,11 @@ func DecodeTile(encoded string) (*Tile, error) {
 	if len(parts) < 2 || len(parts) > 3 {
 		return nil, fmt.Errorf("invalid tile encoding")
 	}
-	letter := rune(parts[0][0])
+	runes := []rune(parts[0])
+	if len(runes) != 1 {
+		return nil, fmt.Errorf("invalid tile letter encoding")
+	}
+	letter := runes[0]
 	score, err := strconv.Atoi(parts[1])
 	if err != nil {
 		// Handle error

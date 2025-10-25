@@ -107,6 +107,7 @@ func TestBag_Exchange(t *testing.T) {
 		initialTiles  []Tile
 		exchangeTiles []Tile
 		expectedTiles []Tile
+		expectedBag   []Tile
 		expectedError bool
 	}{
 		{
@@ -124,6 +125,11 @@ func TestBag_Exchange(t *testing.T) {
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 			},
+			expectedBag: []Tile{
+				{Letter: 'C', Score: 3},
+				{Letter: 'D', Score: 2},
+				{Letter: 'E', Score: 1},
+			},
 			expectedError: false,
 		},
 		{
@@ -136,6 +142,9 @@ func TestBag_Exchange(t *testing.T) {
 				{Letter: 'C', Score: 3},
 			},
 			expectedTiles: nil,
+			expectedBag: []Tile{
+				{Letter: 'A', Score: 1},
+			},
 			expectedError: true,
 		},
 	}
@@ -147,6 +156,10 @@ func TestBag_Exchange(t *testing.T) {
 
 			if (err != nil) != tt.expectedError {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
+			}
+
+			if !reflect.DeepEqual(bag.Tiles, tt.expectedBag) {
+				t.Errorf("Expected bag tiles after exchange to be %v, got %v", tt.expectedBag, bag.Tiles)
 			}
 
 			if tt.expectedError {
@@ -178,26 +191,26 @@ func TestBag_Shuffle(t *testing.T) {
 		{Letter: 'D', Score: 2},
 		{Letter: 'E', Score: 1},
 	}
-	bag := NewBag(tiles)
+	original := NewBag(tiles)
 
 	// Shuffle with a fixed seed
+	bag := original.DeepCopy()
 	bag.Shuffle(42)
-	firstShuffle := make([]Tile, len(bag.Tiles))
-	copy(firstShuffle, bag.Tiles)
+	firstShuffle := bag.DeepCopy()
 
 	// Shuffle again with the same seed
+	bag = original.DeepCopy()
 	bag.Shuffle(42)
-	secondShuffle := make([]Tile, len(bag.Tiles))
-	copy(secondShuffle, bag.Tiles)
+	secondShuffle := bag.DeepCopy()
 
 	if !reflect.DeepEqual(firstShuffle, secondShuffle) {
 		t.Errorf("Expected shuffles with the same seed to be equal, got %v and %v", firstShuffle, secondShuffle)
 	}
 
 	// Shuffle with a different seed
+	bag = original.DeepCopy()
 	bag.Shuffle(99)
-	thirdShuffle := make([]Tile, len(bag.Tiles))
-	copy(thirdShuffle, bag.Tiles)
+	thirdShuffle := bag.DeepCopy()
 
 	if reflect.DeepEqual(firstShuffle, thirdShuffle) {
 		t.Errorf("Expected shuffles with different seeds to be different, but got the same order %v", thirdShuffle)

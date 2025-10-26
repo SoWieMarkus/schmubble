@@ -9,7 +9,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/engine"
-	e "github.com/SoWieMarkus/schmubble/server/internal/errors"
+	"github.com/SoWieMarkus/schmubble/server/internal/errors"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
 	schmubble "github.com/SoWieMarkus/schmubble/server/internal/games"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
@@ -50,25 +50,90 @@ type CreateGameOptions struct {
 }
 
 var (
-	ErrGameServiceCreateGameLock      = e.NewError(http.StatusConflict, "service.game.create.lock", "another game creation is already in progress for this user")
-	ErrGameServiceParticipantNotFound = func(participantId int64, isBot bool) *e.Error {
+	ErrGameServiceCreateGameLock      = errors.NewError(http.StatusConflict, "service.game.create.lock", "another game creation is already in progress for this user")
+	ErrGameServiceParticipantNotFound = func(participantId int64, isBot bool) *errors.Error {
 		message := fmt.Sprintf("participant with id %d (isBot: %t) does not exist", participantId, isBot)
-		err := e.NewError(http.StatusNotFound, "service.game.participant_not_found", message)
+		err := errors.NewError(http.StatusNotFound, "service.game.participant_not_found", message)
 		return &err
 	}
 
-	ErrGameServiceNotEnoughParticipants = e.NewError(http.StatusBadRequest, "service.game.create.not_enough_participants", fmt.Sprintf("a minimum of %d participants is required to create a game", MinParticipants))
-	ErrGameServiceTooManyParticipants   = e.NewError(http.StatusBadRequest, "service.game.create.too_many_participants", fmt.Sprintf("a maximum of %d participants is allowed (excluding the creator)", MaxParticipants))
-	ErrGameServiceMaxActiveGamesReached = e.NewError(http.StatusConflict, "service.game.create.max_active_games_reached", "user has reached the maximum number of active games they can create")
-	ErrGameServiceInvalidLanguageCode   = e.NewError(http.StatusBadRequest, "service.game.create.invalid_language_code", "invalid language code")
-	ErrGameServiceDuplicateParticipant  = func(participantId int64, isBot bool) *e.Error {
+	ErrGameServiceNotEnoughParticipants = errors.NewError(http.StatusBadRequest, "service.game.create.not_enough_participants", fmt.Sprintf("a minimum of %d participants is required to create a game", MinParticipants))
+	ErrGameServiceTooManyParticipants   = errors.NewError(http.StatusBadRequest, "service.game.create.too_many_participants", fmt.Sprintf("a maximum of %d participants is allowed (excluding the creator)", MaxParticipants))
+	ErrGameServiceMaxActiveGamesReached = errors.NewError(http.StatusConflict, "service.game.create.max_active_games_reached", "user has reached the maximum number of active games they can create")
+	ErrGameServiceInvalidLanguageCode   = errors.NewError(http.StatusBadRequest, "service.game.create.invalid_language_code", "invalid language code")
+	ErrGameServiceDuplicateParticipant  = func(participantId int64, isBot bool) *errors.Error {
 		message := fmt.Sprintf("duplicate participant with id %d (isBot: %t) found", participantId, isBot)
-		err := e.NewError(http.StatusBadRequest, "service.game.create.duplicate_participant", message)
+		err := errors.NewError(http.StatusBadRequest, "service.game.create.duplicate_participant", message)
 		return &err
 	}
-	ErrGameServiceInvalidMove = e.NewError(http.StatusBadRequest, "service.game.invalid_move", "the provided move is invalid")
-	ErrGameNotFound           = e.NewError(http.StatusNotFound, "service.game.not_found", "game not found")
+	ErrGameServiceInvalidMove = errors.NewError(http.StatusBadRequest, "service.game.invalid_move", "the provided move is invalid")
+	ErrGameNotFound           = errors.NewError(http.StatusNotFound, "service.game.not_found", "game not found")
 )
+
+func (s *GameService) validateParticipants(userID int64, options CreateGameOptions) ([]models.SchmubbleParticipant, error) {
+	// Store found participants to prevent duplicates
+	foundParticipant := make(map[string]bool)
+	// Mark creator as found to prevent duplicates
+	creatorKey := fmt.Sprintf("%t-%d", false, userID)
+	foundParticipant[creatorKey] = true
+
+	validatedParticipants := []models.SchmubbleParticipant{}
+	// Validate all participants exist
+	index := 1
+	for _, participant := range options.Participants {
+		var inviteStatus models.SchmubbleParticipantInviteStatus
+
+		// If participant is a bot, check if it exists
+		if participant.IsBot {
+			bot, err := s.bots.GetBotById(participant.ID)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get bot by id %d: %w", participant.ID, err)
+			}
+			if bot == nil {
+				return nil, ErrGameServiceParticipantNotFound(participant.ID, participant.IsBot)
+			}
+			inviteStatus = models.SchmubbleParticipantInviteAccepted
+		}
+
+		// If participant is a user, check if they exist
+		if !participant.IsBot {
+			user, err := s.users.GetUserById(participant.ID)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get user by id %d: %w", participant.ID, err)
+			}
+			if user == nil {
+				return nil, ErrGameServiceParticipantNotFound(participant.ID, participant.IsBot)
+			}
+			inviteStatus = models.SchmubbleParticipantInvitePending
+		}
+
+		// Check if a participant does already exists
+		key := fmt.Sprintf("%t-%d", participant.IsBot, participant.ID)
+		if _, exists := foundParticipant[key]; exists {
+			return nil, ErrGameServiceDuplicateParticipant(participant.ID, participant.IsBot)
+		}
+		foundParticipant[key] = true
+
+		// Participant is valid, add to list
+		validatedParticipant := models.SchmubbleParticipant{
+			ParticipantID: participant.ID,
+			IsBot:         participant.IsBot,
+			InviteStatus:  inviteStatus,
+			TurnOrder:     index,
+		}
+		validatedParticipants = append(validatedParticipants, validatedParticipant)
+		index++
+	}
+
+	// Create participant for the creator and auto-accept
+	validatedParticipants = append(validatedParticipants, models.SchmubbleParticipant{
+		ParticipantID: userID,
+		IsBot:         false,
+		InviteStatus:  models.SchmubbleParticipantInviteAccepted,
+		TurnOrder:     index,
+	})
+	return validatedParticipants, nil
+}
 
 func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error {
 	lockKey := fmt.Sprintf("create_game_user_%d", userID)
@@ -97,68 +162,6 @@ func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error 
 		return &ErrGameServiceMaxActiveGamesReached
 	}
 
-	// Store found participants to prevent duplicates
-	foundParticipant := make(map[string]bool)
-	// Mark creator as found to prevent duplicates
-	creatorKey := fmt.Sprintf("%t-%d", false, userID)
-	foundParticipant[creatorKey] = true
-
-	validatedParticipants := []models.SchmubbleParticipant{}
-	// Validate all participants exist
-	index := 1
-	for _, participant := range options.Participants {
-		var inviteStatus models.SchmubbleParticipantInviteStatus
-
-		// If participant is a bot, check if it exists
-		if participant.IsBot {
-			bot, err := s.bots.GetBotById(participant.ID)
-			if err != nil {
-				return &e.InternalServerError
-			}
-			if bot == nil {
-				return ErrGameServiceParticipantNotFound(participant.ID, participant.IsBot)
-			}
-			inviteStatus = models.SchmubbleParticipantInviteAccepted
-		}
-
-		// If participant is a user, check if they exist
-		if !participant.IsBot {
-			user, err := s.users.GetUserById(participant.ID)
-			if err != nil {
-				return &e.InternalServerError
-			}
-			if user == nil {
-				return ErrGameServiceParticipantNotFound(participant.ID, participant.IsBot)
-			}
-			inviteStatus = models.SchmubbleParticipantInvitePending
-		}
-
-		// Check if a participant does already exists
-		key := fmt.Sprintf("%t-%d", participant.IsBot, participant.ID)
-		if _, exists := foundParticipant[key]; exists {
-			return ErrGameServiceDuplicateParticipant(participant.ID, participant.IsBot)
-		}
-		foundParticipant[key] = true
-
-		// Participant is valid, add to list
-		validatedParticipant := models.SchmubbleParticipant{
-			ParticipantID: participant.ID,
-			IsBot:         participant.IsBot,
-			InviteStatus:  inviteStatus,
-			TurnOrder:     index,
-		}
-		validatedParticipants = append(validatedParticipants, validatedParticipant)
-		index++
-	}
-
-	// Create participant for the creator and auto-accept
-	validatedParticipants = append(validatedParticipants, models.SchmubbleParticipant{
-		ParticipantID: userID,
-		IsBot:         false,
-		InviteStatus:  models.SchmubbleParticipantInviteAccepted,
-		TurnOrder:     index,
-	})
-
 	language := dictionary.Languages[options.Language]
 	schmubbleBag := language.GetBag()
 
@@ -168,6 +171,11 @@ func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error 
 		Started:   false,
 		Language:  options.Language,
 		Bag:       schmubbleBag.Encode(),
+	}
+
+	validatedParticipants, err := s.validateParticipants(userID, options)
+	if err != nil {
+		return err
 	}
 
 	if err := s.games.Create(game, validatedParticipants); err != nil {
@@ -195,7 +203,7 @@ func (s *GameService) AnswerGameInvitation(gameID int64, userID int64, accept bo
 		return &ErrGameNotFound
 	}
 	if err := game.AnswerGameInvitation(userID, false, accept); err != nil {
-		return &e.InternalServerError
+		return err
 	}
 
 	s.games.Save(game)
@@ -221,7 +229,7 @@ func (s *GameService) Forfeit(gameID int64, userID int64) error {
 	s.games.Save(game)
 
 	if err := s.postProcessMove(game); err != nil {
-		return &e.InternalServerError
+		return err
 	}
 
 	return nil
@@ -239,7 +247,7 @@ func (s *GameService) Pass(gameID int64, userID int64) error {
 	s.games.Save(game)
 
 	if err := s.postProcessMove(game); err != nil {
-		return &e.InternalServerError
+		return err
 	}
 
 	return nil
@@ -252,7 +260,7 @@ func (s *GameService) Play(gameID int64, userID int64, placements []board.TilePl
 	}
 	result, err := game.Play(userID, false, placements)
 	if err != nil {
-		return &e.InternalServerError
+		return err
 	}
 	if !result.Valid {
 		return &ErrGameServiceInvalidMove
@@ -274,7 +282,7 @@ func (s *GameService) ExchangeTiles(gameID int64, userID int64, tiles []board.Ti
 	s.games.Save(game)
 
 	if err := s.postProcessMove(game); err != nil {
-		return &e.InternalServerError
+		return err
 	}
 
 	return nil

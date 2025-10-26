@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
-	e "github.com/SoWieMarkus/schmubble/server/internal/errors"
+	"github.com/SoWieMarkus/schmubble/server/internal/errors"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 	"github.com/SoWieMarkus/schmubble/server/internal/repositories"
@@ -44,10 +44,10 @@ func NewUserService(
 }
 
 var (
-	ErrUserServiceUsernameAlreadyRegistered = e.NewError(400, "username is already registered", "service.user.username_already_registered")
-	ErrUserServiceUserNotFound              = e.NewError(404, "user not found", "service.user.not_found")
-	ErrUserServicePasswordMismatch          = e.NewError(401, "password does not match", "service.user.password_mismatch")
-	ErrUserServiceUnknown                   = e.NewError(500, "unknown error occurred", "service.user.unknown")
+	ErrUserServiceUsernameAlreadyRegistered = errors.NewError(400, "service.user.username_already_registered", "username is already registered")
+	ErrUserServiceUserNotFound              = errors.NewError(404, "service.user.not_found", "user not found")
+	ErrUserServicePasswordMismatch          = errors.NewError(401, "service.user.password_mismatch", "password does not match")
+	ErrUserServiceUnknown                   = errors.NewError(500, "service.user.unknown", "unknown error occurred")
 )
 
 // Logs in a user with the given username and password

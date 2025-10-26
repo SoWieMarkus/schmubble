@@ -169,7 +169,7 @@
 
     <rect class="tile-rect" x="480" y="70" width="60" height="60" />
 
-    <text class="tile-text" x="510" y="100">B</text>
+    <text class="tile-text" x="510" y="103">B</text>
 
     <text class="tile-score" x="537" y="115">3</text>
 

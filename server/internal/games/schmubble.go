@@ -238,7 +238,7 @@ func (s *Schmubble) Finish() error {
 		}
 		rack, err := board.DecodeRack(participant.Rack)
 		if err != nil {
-			return fmt.Errorf("failed to decode rack for participant %d: %v", participant.ParticipantID, err)
+			panic(fmt.Sprintf("failed to decode rack for participant %d (%s): %v", participant.ParticipantID, participant.Rack, err))
 		}
 		if rack.Count() == 0 {
 			winner = participant

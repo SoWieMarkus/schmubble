@@ -3,10 +3,10 @@ package handler
 import (
 	"encoding/json"
 	"io"
-	"log/slog"
 	"net/http"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/server/internal/middleware"
 	"github.com/SoWieMarkus/schmubble/server/internal/services"
 	"github.com/labstack/echo/v4"
 )
@@ -21,24 +21,24 @@ func NewSchmubbleHandler(gameService *services.GameService) *SchmubbleHandler {
 	}
 }
 
-func (h *SchmubbleHandler) RegisterRoutes(router *echo.Group, authMiddleware echo.MiddlewareFunc) {
+func (h *SchmubbleHandler) RegisterRoutes(router *echo.Group) {
 	group := router.Group("/schmubble")
-	group.POST("/create", h.CreateGame, authMiddleware)
+	group.POST("/create", h.CreateGame)
 
 	invitations := group.Group("/invitations")
-	invitations.POST("/answer", h.AnswerGameInvitation, authMiddleware)
-	invitations.GET("", h.GetGameInvitations, authMiddleware)
+	invitations.POST("/answer", h.AnswerGameInvitation)
+	invitations.GET("", h.GetGameInvitations)
 
 	moves := group.Group("/move")
-	moves.POST("/play", h.Play, authMiddleware)
-	moves.POST("/exchange", h.Exchange, authMiddleware)
-	moves.POST("/forfeit", h.Forfeit, authMiddleware)
-	moves.POST("/pass", h.Pass, authMiddleware)
+	moves.POST("/play", h.Play)
+	moves.POST("/exchange", h.Exchange)
+	moves.POST("/forfeit", h.Forfeit)
+	moves.POST("/pass", h.Pass)
 }
 
 func (h *SchmubbleHandler) CreateGame(c echo.Context) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
+	userID, err := middleware.GetAuthenticatedUser(c)
+	if err != nil {
 		return echo.ErrUnauthorized
 	}
 
@@ -54,15 +54,14 @@ func (h *SchmubbleHandler) CreateGame(c echo.Context) error {
 	}
 
 	if err := h.gameService.CreateGame(userID, body); err != nil {
-		slog.Error("failed to create game", "error", err)
-		return echo.ErrBadRequest
+		return err
 	}
 	return c.NoContent(http.StatusCreated)
 }
 
 func (h *SchmubbleHandler) AnswerGameInvitation(c echo.Context) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
+	userID, err := middleware.GetAuthenticatedUser(c)
+	if err != nil {
 		return echo.ErrUnauthorized
 	}
 
@@ -82,14 +81,14 @@ func (h *SchmubbleHandler) AnswerGameInvitation(c echo.Context) error {
 	}
 
 	if err := h.gameService.AnswerGameInvitation(body.GameID, userID, body.Accept); err != nil {
-		return echo.ErrInternalServerError
+		return err
 	}
 	return c.NoContent(http.StatusOK)
 }
 
 func (s *SchmubbleHandler) Play(c echo.Context) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
+	userID, err := middleware.GetAuthenticatedUser(c)
+	if err != nil {
 		return echo.ErrUnauthorized
 	}
 
@@ -109,16 +108,15 @@ func (s *SchmubbleHandler) Play(c echo.Context) error {
 	}
 
 	if err := s.gameService.Play(body.GameID, userID, body.Placements); err != nil {
-		slog.Error("failed to play move", "error", err)
-		return echo.ErrInternalServerError
+		return err
 	}
 
 	return c.NoContent(http.StatusOK)
 }
 
 func (s *SchmubbleHandler) Pass(c echo.Context) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
+	userID, err := middleware.GetAuthenticatedUser(c)
+	if err != nil {
 		return echo.ErrUnauthorized
 	}
 
@@ -136,16 +134,15 @@ func (s *SchmubbleHandler) Pass(c echo.Context) error {
 	}
 
 	if err := s.gameService.Pass(body.GameID, userID); err != nil {
-		slog.Error("failed to pass move", "error", err)
-		return echo.ErrInternalServerError
+		return err
 	}
 
 	return c.NoContent(http.StatusOK)
 }
 
 func (s *SchmubbleHandler) Exchange(c echo.Context) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
+	userID, err := middleware.GetAuthenticatedUser(c)
+	if err != nil {
 		return echo.ErrUnauthorized
 	}
 
@@ -165,16 +162,15 @@ func (s *SchmubbleHandler) Exchange(c echo.Context) error {
 	}
 
 	if err := s.gameService.ExchangeTiles(body.GameID, userID, body.Tiles); err != nil {
-		slog.Error("failed to exchange tiles", "error", err)
-		return echo.ErrInternalServerError
+		return err
 	}
 
 	return c.NoContent(http.StatusOK)
 }
 
 func (s *SchmubbleHandler) Forfeit(c echo.Context) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
+	userID, err := middleware.GetAuthenticatedUser(c)
+	if err != nil {
 		return echo.ErrUnauthorized
 	}
 
@@ -192,16 +188,15 @@ func (s *SchmubbleHandler) Forfeit(c echo.Context) error {
 	}
 
 	if err := s.gameService.Pass(body.GameID, userID); err != nil {
-		slog.Error("failed to pass move", "error", err)
-		return echo.ErrInternalServerError
+		return err
 	}
 
 	return c.NoContent(http.StatusOK)
 }
 
 func (h *SchmubbleHandler) GetGameInvitations(c echo.Context) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
+	userID, err := middleware.GetAuthenticatedUser(c)
+	if err != nil {
 		return echo.ErrUnauthorized
 	}
 

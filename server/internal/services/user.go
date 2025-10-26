@@ -1,6 +1,8 @@
 package services
 
 import (
+	"fmt"
+
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
 	e "github.com/SoWieMarkus/schmubble/server/internal/errors"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
@@ -53,7 +55,7 @@ func (s *UserService) Login(username, password string) (*string, error) {
 	// Check if a user with the given username exists
 	user, err := s.users.GetUserByUsername(username)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get user by username: %w", err)
 	}
 	if user == nil {
 		return nil, &ErrUserServiceUserNotFound
@@ -67,7 +69,7 @@ func (s *UserService) Login(username, password string) (*string, error) {
 	// Create an authentication token for the user
 	token, err := s.tokenGenerator.Generate(user.ID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to generate token: %w", err)
 	}
 	return token, nil
 }
@@ -77,7 +79,7 @@ func (s *UserService) Register(username, password string) (*string, error) {
 	// Check if a user with the given username already exists
 	existingUser, err := s.users.GetUserByUsername(username)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get user by username: %w", err)
 	}
 	if existingUser != nil {
 		return nil, &ErrUserServiceUsernameAlreadyRegistered
@@ -86,7 +88,7 @@ func (s *UserService) Register(username, password string) (*string, error) {
 	// Hash the password
 	hashedPassword, err := s.passwordHasher.Hash(password)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
 
 	// Create the user with role "user"
@@ -104,7 +106,7 @@ func (s *UserService) Register(username, password string) (*string, error) {
 
 	// Save the user and profile in a transaction
 	if err := s.users.CreateUser(user, profile); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
 
 	// Publish user creation for mail service
@@ -113,7 +115,7 @@ func (s *UserService) Register(username, password string) (*string, error) {
 
 	token, err := s.tokenGenerator.Generate(user.ID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to generate token: %w", err)
 	}
 
 	return token, nil
@@ -123,7 +125,7 @@ func (s *UserService) Register(username, password string) (*string, error) {
 func (s *UserService) GetUserProfileByUserID(userID int64) (*models.UserProfileWithStatistics, error) {
 	profile, err := s.users.GetUserProfileByUserID(userID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get user profile: %w", err)
 	}
 	if profile == nil {
 		return nil, &ErrUserServiceUserNotFound
@@ -132,7 +134,7 @@ func (s *UserService) GetUserProfileByUserID(userID int64) (*models.UserProfileW
 	// Statistics can be nil
 	stats, err := s.games.GetStatisticsByUserID(userID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get user schmubble statistics: %w", err)
 	}
 
 	return &models.UserProfileWithStatistics{

@@ -80,10 +80,10 @@ func main() {
 		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
 	}))
 	e.Validator = validator.NewBodyValidator()
-	e.Use(middleware.LoggingMiddleware)
+	e.Use(middleware.Logging)
+	e.Use(middleware.RequiresAuthentication(jwtGenerator))
 	e.Use(echoMiddleware.Recover())
 	e.Use(middleware.Errors)
-	authenticationMiddleware := middleware.RequiresAuthentication(jwtGenerator)
 
 	api := e.Group("/api")
 	userHandler := handler.NewUserHandler(userService)
@@ -93,7 +93,7 @@ func main() {
 	avatarHandler.RegisterRoutes(api)
 
 	gameHandler := handler.NewSchmubbleHandler(gameService)
-	gameHandler.RegisterRoutes(api, authenticationMiddleware)
+	gameHandler.RegisterRoutes(api)
 
 	websocketManager := websocket.NewConnectionManager(eventBus)
 	websocketHandler := websocket.NewWebSocketHandler(websocketManager, jwtGenerator)

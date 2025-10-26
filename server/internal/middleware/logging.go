@@ -8,7 +8,7 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-func LoggingMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
+func Logging(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		// Start timer
 		start := time.Now()
@@ -35,7 +35,8 @@ func LoggingMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
 		slog.Info("Received Request",
 			"method", c.Request().Method,
 			"path", c.Request().URL.Path,
-			"status", status,
+			"query", c.QueryParams(),
+			"status", strconv.Itoa(status),
 			"latency", duration.String(),
 			"remote_ip", c.RealIP(),
 			"user", user,

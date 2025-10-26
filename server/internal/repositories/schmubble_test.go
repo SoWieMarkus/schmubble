@@ -463,6 +463,15 @@ func TestPostgresSchmubbleRepository_GetGameInvitationsByUserID(t *testing.T) {
 			expectedInvites: []models.SchmubbleGame{},
 		},
 		{
+			name: "No pending invitations for user",
+			existingInvites: []any{
+				&models.SchmubbleGame{ID: 1},
+				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 2, InviteStatus: models.SchmubbleParticipantInviteAccepted},
+			},
+			userID:          1,
+			expectedInvites: []models.SchmubbleGame{},
+		},
+		{
 			name: "No invitations for user with same ID as bot",
 			existingInvites: []any{
 				&models.SchmubbleGame{ID: 1},

@@ -724,7 +724,7 @@ func Test_validatePattern(t *testing.T) {
 				Length: 5,
 			},
 			rackSize:    2,
-			expectError: validateErrRackSizeTooSmall,
+			expectError: errValidateRackSizeTooSmall,
 		},
 		{
 			/*
@@ -748,7 +748,7 @@ func Test_validatePattern(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 4}, Tile: board.NewTile('E', 1)},
 			},
 			rackSize:    5,
-			expectError: validateErrPatternNoEmptyCells,
+			expectError: errValidatePatternNoEmptyCells,
 		},
 		{
 			/*
@@ -765,7 +765,7 @@ func Test_validatePattern(t *testing.T) {
 				Length: 5,
 			},
 			rackSize:    5,
-			expectError: validateErrPatternNoAdjacentTiles,
+			expectError: errValidatePatternNoAdjacentTiles,
 		},
 		{
 			/*

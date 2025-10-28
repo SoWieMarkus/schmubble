@@ -360,9 +360,9 @@ func calculatePatternsFromCells(cells []*board.Cell, axis board.Axis) []Pattern 
 	return patterns
 }
 
-var validateErrRackSizeTooSmall = fmt.Errorf("not enough tiles in rack to fill pattern")
-var validateErrPatternNoEmptyCells = fmt.Errorf("pattern has no empty cells")
-var validateErrPatternNoAdjacentTiles = fmt.Errorf("pattern does not connect to existing tiles or start effect")
+var errValidateRackSizeTooSmall = fmt.Errorf("not enough tiles in rack to fill pattern")
+var errValidatePatternNoEmptyCells = fmt.Errorf("pattern has no empty cells")
+var errValidatePatternNoAdjacentTiles = fmt.Errorf("pattern does not connect to existing tiles or start effect")
 
 func validatePattern(pattern Pattern, b *board.Board, rackSize int) error {
 	// Get amount of empty cells in the pattern
@@ -388,17 +388,17 @@ func validatePattern(pattern Pattern, b *board.Board, rackSize int) error {
 
 	// Check that there is at least one empty cell in the pattern
 	if countEmpty == 0 {
-		return validateErrPatternNoEmptyCells
+		return errValidatePatternNoEmptyCells
 	}
 
 	// Check if the rack has enough tiles to fill the empty cells
 	if rackSize < countEmpty {
-		return validateErrRackSizeTooSmall
+		return errValidateRackSizeTooSmall
 	}
 
 	// Check that the pattern connects to existing tiles or the start effect
 	if !hasAdjacentTile && !hitsStartEffect {
-		return validateErrPatternNoAdjacentTiles
+		return errValidatePatternNoAdjacentTiles
 	}
 
 	return nil

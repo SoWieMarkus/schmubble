@@ -37,7 +37,7 @@ func TestBoard_FromString(t *testing.T) {
 	}{
 		{
 			Name:  "Valid board string",
-			Board: ".....\n.....\n.....\n.....\n....-",
+			Board: ".....\n.....\n.....\n.....\n....#",
 			ExpectedBoard: &Board{
 				cells: [][]*Cell{
 					{NewCell(0, 0, nil), NewCell(0, 1, nil), NewCell(0, 2, nil), NewCell(0, 3, nil), NewCell(0, 4, nil)},

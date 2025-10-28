@@ -9,7 +9,7 @@ import (
 
 const testBoard = `4.2.4
 .1.1.
--.S.-
+#.S.#
 .1.1.
 4.3.4`
 

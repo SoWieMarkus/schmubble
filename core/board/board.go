@@ -9,7 +9,7 @@ import (
 const (
 	MinBoardSize  = 5
 	MaxBoardSize  = 30
-	EmptyCellCode = '-'
+	EmptyCellCode = '#'
 )
 
 // Represents the game board

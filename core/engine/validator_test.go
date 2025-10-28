@@ -278,7 +278,7 @@ func TestValidator_ValidateNoDuplicates(t *testing.T) {
 }
 
 func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
-	boardString := "-----\n.....\n..S..\n.....\n-----"
+	boardString := "#####\n.....\n..S..\n.....\n#####"
 	testBoard, err := board.FromString(boardString)
 	if err != nil {
 		t.Fatalf("Failed to create board from string: %v", err)

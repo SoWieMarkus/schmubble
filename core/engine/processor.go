@@ -10,8 +10,8 @@ import (
 type Result struct {
 	Valid          bool
 	TilePlacements []board.TilePlacement
-	AdjacentWords  []board.Word
-	Word           *board.Word
+	AdjacentWords  []Word
+	Word           Word
 	Error          error
 }
 
@@ -19,9 +19,9 @@ func (result Result) Score() int {
 	if !result.Valid {
 		return 0
 	}
-	score := result.Word.GetScore()
+	score := result.Word.Score()
 	for _, w := range result.AdjacentWords {
-		score += w.GetScore()
+		score += w.Score()
 	}
 	return score
 }
@@ -53,10 +53,7 @@ func Process(board *board.Board, language dictionary.Language, tiles []board.Til
 		return Result{Valid: false, Error: fmt.Errorf("invalid main word formed: %s", mainWord.String())}
 	}
 
-	adjacentWords, err := extractor.ExtractAdjacentWords(tiles)
-	if err != nil {
-		return Result{Valid: false, Error: fmt.Errorf("failed to extract adjacent words: %w", err)}
-	}
+	adjacentWords := extractor.ExtractAllAdjacentWords(tiles, *axis)
 
 	for _, w := range adjacentWords {
 		if !language.HasWord(w.String()) {

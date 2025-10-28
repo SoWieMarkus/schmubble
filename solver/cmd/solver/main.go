@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
 	"github.com/SoWieMarkus/schmubble/solver/internal/solver"
 )
@@ -38,11 +39,7 @@ func main() {
 		{Letter: 'Z', Score: 10},
 	}
 
-	solver := solver.Solver{
-		Board: *defaultBoard,
-	}
-
-	results, err := solver.Solve(rack)
+	results, err := solver.Solve(defaultBoard, dictionary.LanguageCodeDE, rack)
 	if err != nil {
 		panic(err)
 	}

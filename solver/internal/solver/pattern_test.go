@@ -1,12 +1,12 @@
 package solver
 
 import (
-	"log/slog"
 	"reflect"
 	"slices"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/testlib"
 )
 
 func debugPrint(cells []*board.Cell, startIndices []int, endIndices []int) string {
@@ -643,6 +643,46 @@ func Test_calculateEndIndices(t *testing.T) {
 			startIndex:   2,
 			expectedEnds: []int{4, 6, 7, 8, 9},
 		},
+		{
+			// v
+			// .AAAAAAAAA
+			//          ^
+			name: "empty at start, filled rest",
+			cells: []*board.Cell{
+				empty,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+			},
+			startIndex:   0,
+			expectedEnds: []int{9},
+		},
+		{
+			//  v
+			// AAAAAAAAAA
+			//          ^
+			name: "start in middle of word (start index invalid, but that is not checked here)",
+			cells: []*board.Cell{
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+				tile,
+			},
+			startIndex:   1,
+			expectedEnds: []int{9},
+		},
 	}
 
 	for _, tt := range tests {
@@ -654,11 +694,134 @@ func Test_calculateEndIndices(t *testing.T) {
 				t.Logf("Got:\n%s", debugPrint(tt.cells, []int{tt.startIndex}, endIndices))
 				t.Fatalf("Expected end indices %v, got %v", tt.expectedEnds, endIndices)
 			}
+		})
+	}
+}
 
-			b, _ := board.Default()
-			res := CalculatePlacementRanges(*b)
-			_ = res // to avoid unused variable error
-			slog.Info("test")
+func Test_validatePattern(t *testing.T) {
+
+	boardPattern := "..#..\n.....\n..S..\n.....\n..#.."
+
+	tests := []struct {
+		name         string
+		pattern      Pattern
+		tilesOnBoard []board.TilePlacement
+		rackSize     int
+		expectError  error
+	}{
+		{
+			/*
+			 ..#..
+			 .....
+			 +++++
+			 .....
+			 ..#..
+			*/
+			name: "not enough tiles in rack",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 2, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
+			rackSize:    2,
+			expectError: validateErrRackSizeTooSmall,
+		},
+		{
+			/*
+			 ..#..
+			 .....
+			 ABCDE <-
+			 .....
+			 ..#..
+			*/
+			name: "not enough tiles in rack",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 2, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
+			tilesOnBoard: []board.TilePlacement{
+				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: board.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.NewTile('B', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('C', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.NewTile('D', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 4}, Tile: board.NewTile('E', 1)},
+			},
+			rackSize:    5,
+			expectError: validateErrPatternNoEmptyCells,
+		},
+		{
+			/*
+			 ..#..
+			 +++++
+			 ..S..<-
+			 .....
+			 ..#..
+			*/
+			name: "no adjacent tiles or start effect",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 1, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
+			rackSize:    5,
+			expectError: validateErrPatternNoAdjacentTiles,
+		},
+		{
+			/*
+			 ..#..
+			 .....
+			 +++++
+			 .....
+			 ..#..
+			*/
+			name: "valid pattern with enough tiles that touches start",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 2, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
+			rackSize:    5,
+			expectError: nil,
+		},
+		{
+			/*
+			 ..#..
+			 +++++
+			 ..A..
+			 ..B..
+			 ..#..
+			*/
+			name: "valid pattern with not enough tiles that touches word",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 1, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
+			tilesOnBoard: []board.TilePlacement{
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.NewTile('B', 1)},
+			},
+			rackSize:    5,
+			expectError: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			board, err := board.FromString(boardPattern)
+			if err != nil {
+				t.Fatalf("Failed to create board from string: %v", err)
+			}
+
+			if err := board.SetTile(tt.tilesOnBoard...); err != nil {
+				t.Fatalf("Failed to set tiles on board: %v", err)
+			}
+
+			err = validatePattern(tt.pattern, board, tt.rackSize)
+			if !testlib.CompareErrors(err, tt.expectError) {
+				t.Fatalf("Expected error: %v, got: %v", tt.expectError, err)
+			}
 		})
 	}
 }

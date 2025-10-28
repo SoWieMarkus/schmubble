@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	coreTests "github.com/SoWieMarkus/schmubble/core/testlib"
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 	"github.com/SoWieMarkus/schmubble/server/internal/repositories"
@@ -102,7 +103,7 @@ func TestUserService_Register(t *testing.T) {
 			"anotherpassword": "hashedanotherpassword",
 		},
 	}
-	mockToken := testlib.Ptr("mocked_jwt_token")
+	mockToken := coreTests.Ptr("mocked_jwt_token")
 	generator := &testlib.MockTokenGenerator{
 		MockGenerateFunc: func(userID int64) (*string, error) {
 			return mockToken, nil
@@ -129,7 +130,7 @@ func TestUserService_Register(t *testing.T) {
 			}
 
 			token, err := userService.Register(tt.username, tt.password)
-			if !testlib.CompareErrors(err, tt.expectedError) {
+			if !coreTests.CompareErrors(err, tt.expectedError) {
 				t.Fatalf("Expected error %v, got %v", tt.expectedError, err)
 			}
 
@@ -216,7 +217,7 @@ func TestUserService_Login(t *testing.T) {
 		"anyPassword":     "wronghashedpassword",
 		"wrongpassword":   "wronghashedpassword",
 	}}
-	mockToken := testlib.Ptr("mocked_jwt_token")
+	mockToken := coreTests.Ptr("mocked_jwt_token")
 	generator := &testlib.MockTokenGenerator{
 		MockGenerateFunc: func(userID int64) (*string, error) {
 			return mockToken, nil
@@ -249,7 +250,7 @@ func TestUserService_Login(t *testing.T) {
 			}
 
 			token, err := userService.Login(tt.username, tt.password)
-			if !testlib.CompareErrors(err, tt.expectedError) {
+			if !coreTests.CompareErrors(err, tt.expectedError) {
 				t.Fatalf("Expected error %v, got %v", tt.expectedError, err)
 			}
 			if tt.expectedError != nil {
@@ -328,7 +329,7 @@ func TestUserService_GetUserProfileByUserID(t *testing.T) {
 			}
 
 			profile, err := userService.GetUserProfileByUserID(tt.userID)
-			if !testlib.CompareErrors(err, tt.expectedError) {
+			if !coreTests.CompareErrors(err, tt.expectedError) {
 				t.Fatalf("Expected error %v, got %v", tt.expectedError, err)
 			}
 			if tt.expectedError != nil {

@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/SoWieMarkus/schmubble/core/testlib"
 	"github.com/SoWieMarkus/schmubble/server/internal/errors"
-	"github.com/SoWieMarkus/schmubble/server/testlib"
 	"github.com/labstack/echo/v4"
 )
 

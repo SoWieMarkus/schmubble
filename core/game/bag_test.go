@@ -84,32 +84,20 @@ func TestBag_Draw(t *testing.T) {
 			if !reflect.DeepEqual(drawnTiles, tt.expectedDraw) {
 				t.Errorf("Expected drawn tiles %v, got %v", tt.expectedDraw, drawnTiles)
 			}
-			if bag.Count() != tt.expectedLeft {
-				t.Errorf("Expected %d tiles left in bag, got %d", tt.expectedLeft, bag.Count())
+			if len(bag) != tt.expectedLeft {
+				t.Errorf("Expected %d tiles left in bag, got %d", tt.expectedLeft, len(bag))
 			}
 		})
-	}
-}
-
-func TestBag_Count(t *testing.T) {
-	tiles := []board.Tile{
-		{Letter: 'A', Score: 1},
-		{Letter: 'B', Score: 3},
-		{Letter: 'C', Score: 3},
-	}
-	bag := NewBag(tiles)
-	if bag.Count() != 3 {
-		t.Errorf("Expected bag count to be 3, got %d", bag.Count())
 	}
 }
 
 func TestBag_Exchange(t *testing.T) {
 	tests := []struct {
 		name          string
-		initialTiles  []board.Tile
+		initialTiles  Bag
 		exchangeTiles []board.Tile
 		expectedTiles []board.Tile
-		expectedBag   []board.Tile
+		expectedBag   Bag
 		expectedError bool
 	}{
 		{

@@ -73,11 +73,11 @@ func Test_DecodeRack_Invalid(t *testing.T) {
 			Encoded: "JOKER",
 		},
 		{
-			name:    "Invalid Tile in Encoding",
+			name:    "No tiles encoded",
 			Encoded: "||",
 		},
 		{
-			name:    "Invalid Tile in Encoding",
+			name:    "Complete nonsense Encoding",
 			Encoded: "fadshfksjdghjsd",
 		},
 	}
@@ -88,7 +88,7 @@ func Test_DecodeRack_Invalid(t *testing.T) {
 				t.Errorf("DecodeRack() expected error for invalid encoding, got rack %v", rack)
 			}
 			if rack != nil {
-				t.Errorf("DecodeRack() expected nil rack on error, got %v", rack)
+				t.Errorf("DecodeRack() expected empty rack on error, got %v", rack)
 			}
 		})
 	}

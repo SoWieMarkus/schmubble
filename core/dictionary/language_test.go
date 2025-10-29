@@ -2,8 +2,6 @@ package dictionary
 
 import (
 	"testing"
-
-	"github.com/SoWieMarkus/schmubble/core/board"
 )
 
 func createMockLanguage() Language {
@@ -154,35 +152,6 @@ func TestLanguages(t *testing.T) {
 			}
 			if len(tt.expectedLetter) != len(language.alphabet) {
 				t.Errorf("Expected %d letters in expectedLetter, got %d", len(language.alphabet), len(tt.expectedLetter))
-			}
-
-			bag := language.GetBag()
-			for letter, expected := range tt.expectedLetter {
-				count := 0
-				for _, tile := range bag.Tiles {
-					if tile.Letter != letter {
-						continue
-					}
-					count++
-					if tile.Score != expected.score {
-						t.Errorf("Tile %c has score %d; want %d", letter, tile.Score, expected.score)
-					}
-				}
-			}
-			for i := 0; i < language.joker; i++ {
-				count := 0
-				for _, tile := range bag.Tiles {
-					if !tile.IsJoker {
-						continue
-					}
-					count++
-					if tile.Score != 0 {
-						t.Errorf("Joker tile has score %d; want 0", tile.Score)
-					}
-					if tile.Letter != board.JokerTileLetter {
-						t.Errorf("Joker tile has letter %c; want ' '", tile.Letter)
-					}
-				}
 			}
 		})
 	}

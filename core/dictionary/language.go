@@ -2,9 +2,6 @@ package dictionary
 
 import (
 	_ "embed"
-
-	"github.com/SoWieMarkus/schmubble/core/board"
-	"github.com/SoWieMarkus/schmubble/core/game"
 )
 
 type LanguageCode string
@@ -35,24 +32,6 @@ func (l *Language) HasWord(word string) bool {
 
 func (l *Language) HasPrefix(word string) bool {
 	return l.trie.HasPrefix(word)
-}
-
-// Generate a bag of tiles based on the language's letter distribution and joker count
-func (l *Language) GetBag() *game.Bag {
-	bag := []board.Tile{}
-	for letter, count := range l.letterDistribution {
-		score, exists := l.letterScores[letter]
-		if !exists {
-			score = 0
-		}
-		for range count {
-			bag = append(bag, board.Tile{Letter: letter, Score: score})
-		}
-	}
-	for i := 0; i < l.joker; i++ {
-		bag = append(bag, board.Tile{Letter: ' ', Score: 0})
-	}
-	return game.NewBag(bag)
 }
 
 //go:embed dictionaries/en.dict

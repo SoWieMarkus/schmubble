@@ -53,14 +53,14 @@ func (r *Rack) Encode() string {
 // Decode a rack from its string representation.
 func DecodeRack(encoded string) (Rack, error) {
 	if encoded == "" {
-		return nil, nil
+		return Rack{}, nil
 	}
 	tileStrs := strings.Split(encoded, "|")
 	tiles := make([]board.Tile, len(tileStrs))
 	for i, tileStr := range tileStrs {
 		tile, err := board.DecodeTile(tileStr)
 		if err != nil {
-			return Rack{}, err
+			return nil, err
 		}
 		tiles[i] = *tile
 	}

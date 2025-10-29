@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/dictionary"
 )
 
 // Collection of tiles remaining to be drawn
@@ -14,6 +15,26 @@ type Bag []board.Tile
 // Create a new bag with the given tiles
 func NewBag(tiles []board.Tile) Bag {
 	return Bag(tiles)
+}
+
+func NewBagFromLanguage(languageCode dictionary.Language) (*Bag, error) {
+	// TODO: implement bag filling
+
+	/*
+		for letter, count := range l.letterDistribution {
+			score, exists := l.letterScores[letter]
+			if !exists {
+				score = 0
+			}
+			for range count {
+				bag = append(bag, board.Tile{Letter: letter, Score: score})
+			}
+		}
+		for i := 0; i < l.joker; i++ {
+			bag = append(bag, board.Tile{Letter: ' ', Score: 0})
+		}
+	*/
+	return nil, nil
 }
 
 // Create a deep copy of the bag
@@ -49,11 +70,6 @@ func (b *Bag) Shuffle(seed int64) {
 	}
 }
 
-// Get the number of tiles in the bag
-func (b *Bag) Count() int {
-	return len(*b)
-}
-
 // Exchange tiles in the bag with the given tiles
 func (b *Bag) Exchange(tiles []board.Tile) ([]board.Tile, error) {
 	if len(tiles) > len(*b) {
@@ -74,9 +90,9 @@ func (b *Bag) Encode() string {
 }
 
 // Decode a bag from its string representation.
-func DecodeBag(encoded string) (*Bag, error) {
+func DecodeBag(encoded string) (Bag, error) {
 	if encoded == "" {
-		return nil, nil
+		return Bag{}, nil
 	}
 	tileStrs := strings.Split(encoded, "|")
 	tiles := make([]board.Tile, len(tileStrs))
@@ -88,5 +104,5 @@ func DecodeBag(encoded string) (*Bag, error) {
 		tiles[i] = *tile
 	}
 	bag := NewBag(tiles)
-	return &bag, nil
+	return bag, nil
 }

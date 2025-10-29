@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/testlib"
 )
 
 type mockPlayer struct {
@@ -34,6 +35,7 @@ func (m *mockPlayer) Ready() bool {
 func (m *mockPlayer) Forfeited() bool {
 	return m.forfeited
 }
+
 func (m *mockPlayer) SetTurnOrder(order int) {
 	m.turnOrder = order
 }
@@ -94,15 +96,89 @@ func (m *mockGame) SetCurrentPlayerIndex(index int) {
 }
 
 func TestGame_Start(t *testing.T) {
-	game := &mockGame{}
-	players := []Player{
-		&mockPlayer{ID: 1, ready: true},
-		&mockPlayer{ID: 2, ready: true},
+	tests := []struct {
+		name          string
+		game          Game
+		players       []Player
+		expectedError error
+		expectedState GameState
+	}{
+		{
+			name: "wrong game state abandoned",
+			game: &mockGame{
+				state: GameStateAbandoned,
+			},
+			players:       []Player{},
+			expectedError: errInvalidState,
+			expectedState: GameStateAbandoned,
+		},
+		{
+			name: "wrong game state completed",
+			game: &mockGame{
+				state: GameStateCompleted,
+			},
+			players:       []Player{},
+			expectedError: errInvalidState,
+			expectedState: GameStateCompleted,
+		},
+		{
+			name: "wrong game state in progress",
+			game: &mockGame{
+				state: GameStateInProgress,
+			},
+			players:       []Player{},
+			expectedError: errInvalidState,
+			expectedState: GameStateInProgress,
+		},
+		{
+			name: "not all players ready",
+			game: &mockGame{
+				state: GameStateWaitingForPlayers,
+			},
+			players: []Player{
+				&mockPlayer{ID: 1, ready: true},
+				&mockPlayer{ID: 2, ready: false},
+			},
+			expectedError: errNotAllPlayersReady,
+			expectedState: GameStateWaitingForPlayers,
+		},
+		{
+			name: "insufficient players, game abandoned",
+			game: &mockGame{
+				state: GameStateWaitingForPlayers,
+			},
+			players: []Player{
+				&mockPlayer{ID: 1, ready: true},
+			},
+			expectedError: nil,
+			expectedState: GameStateAbandoned,
+		},
+		{
+			name: "successful start",
+			game: &mockGame{
+				state: GameStateWaitingForPlayers,
+			},
+			players: []Player{
+				&mockPlayer{ID: 1, ready: true},
+				&mockPlayer{ID: 2, ready: true},
+			},
+			expectedError: nil,
+			expectedState: GameStateInProgress,
+		},
 	}
-	schmubble := NewSchmubbleGame(game, players, nil)
 
-	err := schmubble.Start()
-	if err != nil {
-		t.Errorf("expected no error, got %v", err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schmubble := NewSchmubbleGame(tt.game, tt.players, nil)
+			err := schmubble.Start()
+
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
+			}
+
+			if schmubble.game.GetState() != tt.expectedState {
+				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.game.GetState())
+			}
+		})
 	}
 }

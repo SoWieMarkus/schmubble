@@ -5,6 +5,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
+	"github.com/SoWieMarkus/schmubble/core/game"
 )
 
 type Solver struct {
@@ -24,7 +25,7 @@ func NewSolver(board board.Board, languageCode dictionary.LanguageCode) (*Solver
 	}, nil
 }
 
-func Solve(board *board.Board, languageCode dictionary.LanguageCode, rack []board.Tile) ([]ProcessingResult, error) {
+func Solve(board *board.Board, languageCode dictionary.LanguageCode, rack game.Rack) ([]ProcessingResult, error) {
 	patterns := CalculatePatterns(board, len(rack))
 
 	results := []ProcessingResult{}

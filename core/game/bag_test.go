@@ -1,23 +1,25 @@
-package board
+package game
 
 import (
 	"reflect"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/core/board"
 )
 
 func Test_NewBag(t *testing.T) {
-	tiles := []Tile{
+	tiles := []board.Tile{
 		{Letter: 'A', Score: 1},
 		{Letter: 'B', Score: 3},
 	}
 	bag := NewBag(tiles)
-	if len(bag.Tiles) != 2 {
-		t.Errorf("Expected 2 tiles in bag, got %d", len(bag.Tiles))
+	if len(bag) != 2 {
+		t.Errorf("Expected 2 tiles in bag, got %d", len(bag))
 	}
 }
 
 func TestBag_DeepCopy(t *testing.T) {
-	originalTiles := []Tile{
+	originalTiles := []board.Tile{
 		{Letter: 'A', Score: 1},
 		{Letter: 'B', Score: 3},
 	}
@@ -25,48 +27,48 @@ func TestBag_DeepCopy(t *testing.T) {
 	copiedBag := bag.DeepCopy()
 
 	// Modify the copied bag
-	copiedBag.Tiles[0].Letter = 'Z'
+	copiedBag[0].Letter = 'Z'
 
 	// Check that the original bag is unchanged
-	if bag.Tiles[0].Letter != 'A' {
-		t.Errorf("Expected original bag tile to be 'A', got '%c'", bag.Tiles[0].Letter)
+	if bag[0].Letter != 'A' {
+		t.Errorf("Expected original bag tile to be 'A', got '%c'", bag[0].Letter)
 	}
 }
 
 func TestBag_Draw(t *testing.T) {
 	tests := []struct {
 		name         string
-		initialTiles []Tile
+		initialTiles []board.Tile
 		drawAmount   int
-		expectedDraw []Tile
+		expectedDraw []board.Tile
 		expectedLeft int
 	}{
 		{
 			name: "Draw fewer tiles than available",
-			initialTiles: []Tile{
+			initialTiles: []board.Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
 			},
 			drawAmount:   2,
-			expectedDraw: []Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
+			expectedDraw: []board.Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
 			expectedLeft: 1,
 		},
 		{
 			name: "Draw more tiles than available",
-			initialTiles: []Tile{
+			initialTiles: []board.Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 			},
 			drawAmount:   5,
-			expectedDraw: []Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
+			expectedDraw: []board.Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
 			expectedLeft: 0,
 		},
 		{
 			name:         "Draw from empty bag",
-			initialTiles: []Tile{},
+			initialTiles: []board.Tile{},
 			drawAmount:   3,
-			expectedDraw: []Tile{},
+			expectedDraw: []board.Tile{},
 			expectedLeft: 0,
 		},
 	}
@@ -90,7 +92,7 @@ func TestBag_Draw(t *testing.T) {
 }
 
 func TestBag_Count(t *testing.T) {
-	tiles := []Tile{
+	tiles := []board.Tile{
 		{Letter: 'A', Score: 1},
 		{Letter: 'B', Score: 3},
 		{Letter: 'C', Score: 3},
@@ -104,28 +106,28 @@ func TestBag_Count(t *testing.T) {
 func TestBag_Exchange(t *testing.T) {
 	tests := []struct {
 		name          string
-		initialTiles  []Tile
-		exchangeTiles []Tile
-		expectedTiles []Tile
-		expectedBag   []Tile
+		initialTiles  []board.Tile
+		exchangeTiles []board.Tile
+		expectedTiles []board.Tile
+		expectedBag   []board.Tile
 		expectedError bool
 	}{
 		{
 			name: "Successful exchange",
-			initialTiles: []Tile{
+			initialTiles: []board.Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
 			},
-			exchangeTiles: []Tile{
+			exchangeTiles: []board.Tile{
 				{Letter: 'D', Score: 2},
 				{Letter: 'E', Score: 1},
 			},
-			expectedTiles: []Tile{
+			expectedTiles: []board.Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 			},
-			expectedBag: []Tile{
+			expectedBag: []board.Tile{
 				{Letter: 'C', Score: 3},
 				{Letter: 'D', Score: 2},
 				{Letter: 'E', Score: 1},
@@ -134,15 +136,15 @@ func TestBag_Exchange(t *testing.T) {
 		},
 		{
 			name: "Exchange more tiles than in bag",
-			initialTiles: []Tile{
+			initialTiles: []board.Tile{
 				{Letter: 'A', Score: 1},
 			},
-			exchangeTiles: []Tile{
+			exchangeTiles: []board.Tile{
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
 			},
 			expectedTiles: nil,
-			expectedBag: []Tile{
+			expectedBag: []board.Tile{
 				{Letter: 'A', Score: 1},
 			},
 			expectedError: true,
@@ -158,22 +160,18 @@ func TestBag_Exchange(t *testing.T) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
 
-			if !reflect.DeepEqual(bag.Tiles, tt.expectedBag) {
-				t.Errorf("Expected bag tiles after exchange to be %v, got %v", tt.expectedBag, bag.Tiles)
+			if !reflect.DeepEqual(bag, tt.expectedBag) {
+				t.Errorf("Expected bag tiles after exchange to be %v, got %v", tt.expectedBag, bag)
 			}
 
 			if tt.expectedError {
 				if exchangedTiles != nil {
 					t.Errorf("Expected exchanged tiles to be nil on error, got %v", exchangedTiles)
 				}
-				if !reflect.DeepEqual(bag.Tiles, tt.initialTiles) {
-					t.Errorf("Expected bag tiles to remain unchanged, got %v", bag.Tiles)
+				if !reflect.DeepEqual(bag, tt.initialTiles) {
+					t.Errorf("Expected bag tiles to remain unchanged, got %v", bag)
 				}
 				return
-			}
-
-			if len(exchangedTiles) != len(tt.exchangeTiles) {
-				t.Errorf("Expected %d exchanged tiles, got %d", len(tt.exchangeTiles), len(exchangedTiles))
 			}
 
 			if !reflect.DeepEqual(exchangedTiles, tt.expectedTiles) {
@@ -184,7 +182,7 @@ func TestBag_Exchange(t *testing.T) {
 }
 
 func TestBag_Shuffle(t *testing.T) {
-	tiles := []Tile{
+	tiles := []board.Tile{
 		{Letter: 'A', Score: 1},
 		{Letter: 'B', Score: 3},
 		{Letter: 'C', Score: 3},
@@ -220,11 +218,11 @@ func TestBag_Shuffle(t *testing.T) {
 func TestBag_EncodeDecode(t *testing.T) {
 	tests := []struct {
 		name         string
-		initialTiles []Tile
+		initialTiles []board.Tile
 	}{
 		{
 			name: "Encode and Decode Bag",
-			initialTiles: []Tile{
+			initialTiles: []board.Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
@@ -232,7 +230,7 @@ func TestBag_EncodeDecode(t *testing.T) {
 		},
 		{
 			name:         "Encode and Decode Empty Bag",
-			initialTiles: []Tile{},
+			initialTiles: []board.Tile{},
 		},
 	}
 
@@ -244,8 +242,8 @@ func TestBag_EncodeDecode(t *testing.T) {
 			if err != nil {
 				t.Fatalf("DecodeBag() returned error: %v", err)
 			}
-			if !reflect.DeepEqual(bag.Tiles, decodedBag.Tiles) {
-				t.Errorf("Decoded bag tiles %v do not match original %v", decodedBag.Tiles, bag.Tiles)
+			if !reflect.DeepEqual(bag, decodedBag) {
+				t.Errorf("Decoded bag tiles %v do not match original %v", decodedBag, bag)
 			}
 		})
 	}

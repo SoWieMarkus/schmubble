@@ -1,16 +1,18 @@
-package board
+package game
 
 import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/core/board"
 )
 
 func TestRack_DeepCopy(t *testing.T) {
-	original := NewRack([]Tile{
-		NewTile('A', 1),
-		Joker(),
-		NewTile('B', 3),
+	original := NewRack([]board.Tile{
+		board.NewTile('A', 1),
+		board.Joker(),
+		board.NewTile('B', 3),
 	})
 	copy := original.DeepCopy()
 
@@ -19,7 +21,7 @@ func TestRack_DeepCopy(t *testing.T) {
 	}
 
 	// Modify the copy and ensure the original is not affected
-	copy.Tiles[0] = NewTile('C', 4)
+	copy[0] = board.NewTile('C', 4)
 
 	if reflect.DeepEqual(original, copy) {
 		t.Errorf("DeepCopy() did not create a true deep copy; original = %v, modified copy = %v", original, copy)
@@ -28,19 +30,23 @@ func TestRack_DeepCopy(t *testing.T) {
 func TestRack_EncodeDecode(t *testing.T) {
 	tests := []struct {
 		name string
-		Rack *Rack
+		Rack Rack
 	}{
 		{
 			name: "Full Rack",
-			Rack: NewRack([]Tile{NewTile('A', 1), Joker(), NewTile('B', 3)}),
+			Rack: NewRack([]board.Tile{
+				board.NewTile('A', 1),
+				board.Joker(),
+				board.NewTile('B', 3),
+			}),
 		},
 		{
 			name: "Empty Rack",
-			Rack: NewRack([]Tile{}),
+			Rack: NewRack([]board.Tile{}),
 		},
 		{
 			name: "Two Jokers",
-			Rack: NewRack([]Tile{Joker(), Joker()}),
+			Rack: NewRack([]board.Tile{board.Joker(), board.Joker()}),
 		},
 	}
 	for _, tt := range tests {
@@ -89,66 +95,53 @@ func Test_DecodeRack_Invalid(t *testing.T) {
 }
 
 func TestRack_Add(t *testing.T) {
-	a := NewTile('A', 1)
-	j := Joker()
+	a := board.NewTile('A', 1)
+	j := board.Joker()
 
-	rack := NewRack([]Tile{})
+	rack := NewRack([]board.Tile{})
 	rack.Add(a, j)
-	if len(rack.Tiles) != 2 {
-		t.Errorf("Add() failed, expected count 2, got %d", len(rack.Tiles))
+	if len(rack) != 2 {
+		t.Errorf("Add() failed, expected count 2, got %d", len(rack))
 	}
 
-	if rack.Tiles[0] != a {
-		t.Errorf("Add() failed, expected first tile %v, got %v", a, rack.Tiles[0])
+	if rack[0] != a {
+		t.Errorf("Add() failed, expected first tile %v, got %v", a, rack[0])
 	}
-	if rack.Tiles[1] != j {
-		t.Errorf("Add() failed, expected second tile %v, got %v", j, rack.Tiles[1])
+	if rack[1] != j {
+		t.Errorf("Add() failed, expected second tile %v, got %v", j, rack[1])
 	}
 
-}
-
-func TestRack_Count(t *testing.T) {
-	a := NewTile('A', 1)
-	j := Joker()
-
-	rack := NewRack([]Tile{})
-	rack.Add(a)
-	rack.Add(j)
-
-	if rack.Count() != 2 {
-		t.Errorf("Count() failed, expected 2, got %d", rack.Count())
-	}
 }
 
 func TestRack_Pop(t *testing.T) {
-	a := NewTile('A', 1)
-	aDuplicate := NewTile('A', 1)
-	aDifferentScore := NewTile('A', 3)
-	j := Joker()
-	nonExistent := NewTile('Z', 10)
-	rack := NewRack([]Tile{a, aDuplicate, aDifferentScore, j})
+	a := board.NewTile('A', 1)
+	aDuplicate := board.NewTile('A', 1)
+	aDifferentScore := board.NewTile('A', 3)
+	j := board.Joker()
+	nonExistent := board.NewTile('Z', 10)
+	rack := NewRack([]board.Tile{a, aDuplicate, aDifferentScore, j})
 
 	if tile, err := rack.Pop(nonExistent); err == nil {
 		t.Errorf("Pop() failed, expected error for non-existent tile %v, got tile %v", nonExistent, tile)
 	}
 
-	expectedLength := len(rack.Tiles)
+	expectedLength := len(rack)
 
 	// Pop first 'A' tile
 	if tile, err := rack.Pop(a); err != nil || *tile != a {
 		t.Errorf("Pop() failed, expected to find tile %v, got %v with error %v", a, tile, err)
 	}
 	expectedLength--
-	if len(rack.Tiles) != expectedLength {
-		t.Errorf("Pop() failed, expected rack to have %d tiles, got %v", expectedLength, rack.Tiles)
+	if len(rack) != expectedLength {
+		t.Errorf("Pop() failed, expected rack to have %d tiles, got %v", expectedLength, rack)
 	}
 
 	// Check that aDuplicate and aDifferentScore is still in the rack
-	if !slices.Contains(rack.Tiles, aDuplicate) {
-		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDuplicate, rack.Tiles)
+	if !slices.Contains(rack, aDuplicate) {
+		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDuplicate, rack)
 	}
-	if !slices.Contains(rack.Tiles, aDifferentScore) {
-		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDifferentScore, rack.Tiles)
+	if !slices.Contains(rack, aDifferentScore) {
+		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDifferentScore, rack)
 	}
 
 	// Pop Joker tile
@@ -157,16 +150,16 @@ func TestRack_Pop(t *testing.T) {
 	}
 
 	expectedLength--
-	if len(rack.Tiles) != expectedLength {
-		t.Errorf("Pop() failed, expected rack to have %d tiles, got %v", expectedLength, rack.Tiles)
+	if len(rack) != expectedLength {
+		t.Errorf("Pop() failed, expected rack to have %d tiles, got %v", expectedLength, rack)
 	}
-	if !slices.Contains(rack.Tiles, aDuplicate) {
-		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDuplicate, rack.Tiles)
+	if !slices.Contains(rack, aDuplicate) {
+		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDuplicate, rack)
 	}
-	if !slices.Contains(rack.Tiles, aDifferentScore) {
-		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDifferentScore, rack.Tiles)
+	if !slices.Contains(rack, aDifferentScore) {
+		t.Errorf("Pop() failed, expected rack to still contain tile %v, got %v", aDifferentScore, rack)
 	}
-	if slices.Contains(rack.Tiles, j) {
-		t.Errorf("Pop() failed, expected rack to not contain tile %v, got %v", j, rack.Tiles)
+	if slices.Contains(rack, j) {
+		t.Errorf("Pop() failed, expected rack to not contain tile %v, got %v", j, rack)
 	}
 }

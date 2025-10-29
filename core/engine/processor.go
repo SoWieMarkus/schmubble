@@ -5,16 +5,18 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
+	"github.com/SoWieMarkus/schmubble/core/game"
 )
 
 type Result struct {
 	Valid          bool
 	TilePlacements []board.TilePlacement
-	AdjacentWords  []Word
-	Word           Word
+	AdjacentWords  []game.Word
+	Word           game.Word
 	Error          error
 }
 
+// Calculate the total score of the result
 func (result Result) Score() int {
 	if !result.Valid {
 		return 0

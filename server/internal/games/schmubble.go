@@ -9,6 +9,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/engine"
+	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 )
 
@@ -20,7 +21,7 @@ type Schmubble struct {
 	Participants []*models.SchmubbleParticipant
 	Moves        []*models.SchmubbleMove
 	board        *board.Board
-	bag          *board.Bag
+	bag          *game.Bag
 }
 
 func EncodeMovePlay(placements []board.TilePlacement) string {

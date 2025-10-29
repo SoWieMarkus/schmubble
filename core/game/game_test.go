@@ -529,8 +529,7 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil)
-			schmubble.moves = tt.moves
+			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, tt.moves)
 			err := schmubble.checkFinishByConsecutivePasses()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -252,6 +253,10 @@ func TestGame_Start(t *testing.T) {
 					t.Errorf("Expected player at index %d: %v, got: %v", i, tt.expectedPlayers[i], schmubble.players[i])
 				}
 			}
+
+			if !reflect.DeepEqual(schmubble.game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.game.GetBag())
+			}
 		})
 	}
 }
@@ -379,6 +384,54 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 			activeCount := schmubble.amountOfActivePlayers()
 			if activeCount != tt.expectedActive {
 				t.Errorf("Expected active players: %d, got: %d", tt.expectedActive, activeCount)
+			}
+		})
+	}
+}
+
+func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
+	tests := []struct {
+		name          string
+		bag           Bag
+		players       []Player
+		expectedError error
+	}{
+		{
+			name: "bag not empty",
+			bag: NewBag([]board.Tile{
+				board.NewTile('A', 1),
+			}),
+			players: []Player{
+				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.NewTile('B', 1)})},
+			},
+			expectedError: errors.New("cannot finish game while tiles remain in bag"),
+		},
+		{
+			name: "no player with empty rack",
+			bag:  NewBag([]board.Tile{}),
+			players: []Player{
+				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.NewTile('B', 1)})},
+				&mockPlayer{ID: 2, rack: NewRack([]board.Tile{board.NewTile('C', 1)})},
+			},
+			expectedError: errors.New("no player has emptied their rack"),
+		},
+		{
+			name: "player with empty rack",
+			bag:  NewBag([]board.Tile{}),
+			players: []Player{
+				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{})},
+				&mockPlayer{ID: 2, rack: NewRack([]board.Tile{board.NewTile('C', 1)})},
+			},
+			expectedError: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schmubble := NewSchmubbleGame(&mockGame{bag: tt.bag}, tt.players, nil)
+			err := schmubble.checkFinishByEmptyRack()
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
 		})
 	}

@@ -142,6 +142,8 @@ func (s *Schmubble) Start() error {
 		return errInvalidState
 	}
 
+	// Count how many players are ready.
+	// If not all players are ready, return an error.
 	readyCount := 0
 	for _, player := range s.players {
 		if !player.Ready() {
@@ -150,6 +152,8 @@ func (s *Schmubble) Start() error {
 		readyCount++
 	}
 
+	// All players are ready.
+	// Abandon the game if there are not enough players.
 	if readyCount < MinRequiredPlayers {
 		s.game.SetState(GameStateAbandoned)
 		return nil
@@ -163,6 +167,7 @@ func (s *Schmubble) Start() error {
 		player.SetRack(rack)
 	}
 
+	s.game.SetBag(bag)
 	s.game.SetState(GameStateInProgress)
 	return nil
 }

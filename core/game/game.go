@@ -167,6 +167,7 @@ func (s *Schmubble) Start() error {
 	return nil
 }
 
+// Get the current player whose turn it is
 func (s *Schmubble) GetCurrentPlayer() Player {
 	currentIndex := s.game.GetCurrentPlayerIndex()
 	for _, player := range s.players {
@@ -255,6 +256,7 @@ func (s *Schmubble) Next() {
 	// TODO: Implement turn advancement logic
 }
 
+// Count the number of active (not forfeited) players
 func (s *Schmubble) amountOfActivePlayers() int {
 	activePlayers := 0
 	for _, player := range s.players {
@@ -265,6 +267,7 @@ func (s *Schmubble) amountOfActivePlayers() int {
 	return activePlayers
 }
 
+// Check if the game can be finished by empty bag and at least one player with empty rack
 func (s *Schmubble) checkFinishByEmptyRack() error {
 	// Check if the bag is empty and at least one player has emptied their rack
 	bag := s.game.GetBag()
@@ -291,8 +294,8 @@ func (s *Schmubble) checkFinishByEmptyRack() error {
 	return nil
 }
 
+// Check if the last n*2 moves are passes or forfeits (where n is the number of active participants)
 func (s *Schmubble) checkFinishByConsecutivePasses() error {
-	// Check if the last n*2 moves are passes or forfeits (where n is the number of active participants)
 	activePlayers := s.amountOfActivePlayers()
 	requiredPasses := activePlayers * 2
 	if len(s.moves) < requiredPasses {

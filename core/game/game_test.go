@@ -1,6 +1,7 @@
 package game
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
@@ -97,38 +98,43 @@ func (m *mockGame) SetCurrentPlayerIndex(index int) {
 
 func TestGame_Start(t *testing.T) {
 	tests := []struct {
-		name          string
-		game          Game
-		players       []Player
-		expectedError error
-		expectedState GameState
+		name            string
+		game            Game
+		players         []Player
+		expectedPlayers []Player
+		expectedBag     Bag
+		expectedError   error
+		expectedState   GameState
 	}{
 		{
 			name: "wrong game state abandoned",
 			game: &mockGame{
 				state: GameStateAbandoned,
 			},
-			players:       []Player{},
-			expectedError: errInvalidState,
-			expectedState: GameStateAbandoned,
+			players:         []Player{},
+			expectedPlayers: []Player{},
+			expectedError:   errInvalidState,
+			expectedState:   GameStateAbandoned,
 		},
 		{
 			name: "wrong game state completed",
 			game: &mockGame{
 				state: GameStateCompleted,
 			},
-			players:       []Player{},
-			expectedError: errInvalidState,
-			expectedState: GameStateCompleted,
+			players:         []Player{},
+			expectedPlayers: []Player{},
+			expectedError:   errInvalidState,
+			expectedState:   GameStateCompleted,
 		},
 		{
 			name: "wrong game state in progress",
 			game: &mockGame{
 				state: GameStateInProgress,
 			},
-			players:       []Player{},
-			expectedError: errInvalidState,
-			expectedState: GameStateInProgress,
+			players:         []Player{},
+			expectedPlayers: []Player{},
+			expectedError:   errInvalidState,
+			expectedState:   GameStateInProgress,
 		},
 		{
 			name: "not all players ready",
@@ -136,6 +142,10 @@ func TestGame_Start(t *testing.T) {
 				state: GameStateWaitingForPlayers,
 			},
 			players: []Player{
+				&mockPlayer{ID: 1, ready: true},
+				&mockPlayer{ID: 2, ready: false},
+			},
+			expectedPlayers: []Player{
 				&mockPlayer{ID: 1, ready: true},
 				&mockPlayer{ID: 2, ready: false},
 			},
@@ -150,6 +160,9 @@ func TestGame_Start(t *testing.T) {
 			players: []Player{
 				&mockPlayer{ID: 1, ready: true},
 			},
+			expectedPlayers: []Player{
+				&mockPlayer{ID: 1, ready: true},
+			},
 			expectedError: nil,
 			expectedState: GameStateAbandoned,
 		},
@@ -157,13 +170,67 @@ func TestGame_Start(t *testing.T) {
 			name: "successful start",
 			game: &mockGame{
 				state: GameStateWaitingForPlayers,
+				bag: NewBag([]board.Tile{
+					// Tiles to player 1
+					board.NewTile('A', 1),
+					board.NewTile('B', 1),
+					board.NewTile('C', 1),
+					board.NewTile('D', 1),
+					board.NewTile('E', 1),
+					board.NewTile('F', 1),
+					board.NewTile('G', 1),
+					// Tiles to player 2
+					board.NewTile('H', 1),
+					board.NewTile('I', 1),
+					board.NewTile('J', 1),
+					board.NewTile('K', 1),
+					board.NewTile('L', 1),
+					board.NewTile('M', 1),
+					board.NewTile('N', 1),
+
+					// Remaining tiles in bag
+					board.NewTile('O', 1),
+				}),
 			},
 			players: []Player{
 				&mockPlayer{ID: 1, ready: true},
 				&mockPlayer{ID: 2, ready: true},
 			},
+			expectedPlayers: []Player{
+				&mockPlayer{
+					ID:        1,
+					ready:     true,
+					turnOrder: 0,
+					rack: []board.Tile{
+						board.NewTile('A', 1),
+						board.NewTile('B', 1),
+						board.NewTile('C', 1),
+						board.NewTile('D', 1),
+						board.NewTile('E', 1),
+						board.NewTile('F', 1),
+						board.NewTile('G', 1),
+					},
+				},
+				&mockPlayer{
+					ID:        2,
+					ready:     true,
+					turnOrder: 1,
+					rack: []board.Tile{
+						board.NewTile('H', 1),
+						board.NewTile('I', 1),
+						board.NewTile('J', 1),
+						board.NewTile('K', 1),
+						board.NewTile('L', 1),
+						board.NewTile('M', 1),
+						board.NewTile('N', 1),
+					},
+				},
+			},
 			expectedError: nil,
 			expectedState: GameStateInProgress,
+			expectedBag: NewBag([]board.Tile{
+				board.NewTile('O', 1),
+			}),
 		},
 	}
 
@@ -178,6 +245,140 @@ func TestGame_Start(t *testing.T) {
 
 			if schmubble.game.GetState() != tt.expectedState {
 				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.game.GetState())
+			}
+
+			for i := range schmubble.players {
+				if !reflect.DeepEqual(schmubble.players[i], tt.expectedPlayers[i]) {
+					t.Errorf("Expected player at index %d: %v, got: %v", i, tt.expectedPlayers[i], schmubble.players[i])
+				}
+			}
+		})
+	}
+}
+
+func TestSchmubble_GetCurrentPlayer(t *testing.T) {
+	tests := []struct {
+		name           string
+		currentIndex   int
+		players        []Player
+		expectedPlayer Player
+		expectPanic    bool
+	}{
+		{
+			name:         "single player",
+			currentIndex: 0,
+			players: []Player{
+				&mockPlayer{ID: 1, turnOrder: 0},
+			},
+			expectedPlayer: &mockPlayer{ID: 1, turnOrder: 0},
+			expectPanic:    false,
+		},
+		{
+			name:         "multiple players, first player's turn",
+			currentIndex: 0,
+			players: []Player{
+				&mockPlayer{ID: 1, turnOrder: 0},
+				&mockPlayer{ID: 2, turnOrder: 1},
+			},
+			expectedPlayer: &mockPlayer{ID: 1, turnOrder: 0},
+			expectPanic:    false,
+		},
+		{
+			name:         "multiple players, second player's turn",
+			currentIndex: 1,
+			players: []Player{
+				&mockPlayer{ID: 1, turnOrder: 0},
+				&mockPlayer{ID: 2, turnOrder: 1},
+			},
+			expectedPlayer: &mockPlayer{ID: 2, turnOrder: 1},
+			expectPanic:    false,
+		},
+		{
+			name:         "current index out of bounds",
+			currentIndex: 2,
+			players: []Player{
+				&mockPlayer{ID: 1, turnOrder: 0},
+				&mockPlayer{ID: 2, turnOrder: 1},
+			},
+			expectedPlayer: nil,
+			expectPanic:    true,
+		},
+		{
+			name:         "negative current index",
+			currentIndex: -1,
+			players: []Player{
+				&mockPlayer{ID: 1, turnOrder: 0},
+				&mockPlayer{ID: 2, turnOrder: 1},
+			},
+			expectedPlayer: nil,
+			expectPanic:    true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			game := &mockGame{
+				currentPlayerIndex: tt.currentIndex,
+			}
+			schmubble := NewSchmubbleGame(game, tt.players, nil)
+
+			defer func() {
+				if r := recover(); (r != nil) != tt.expectPanic {
+					t.Errorf("Did not expect panic, but got one: %v", r)
+				}
+			}()
+			player := schmubble.GetCurrentPlayer()
+			if !reflect.DeepEqual(player, tt.expectedPlayer) {
+				t.Errorf("Expected player: %v, got: %v", tt.expectedPlayer, player)
+			}
+		})
+	}
+}
+
+func TestSchmubble_amountOfActivePlayers(t *testing.T) {
+	tests := []struct {
+		name           string
+		players        []Player
+		expectedActive int
+	}{
+		{
+			name:           "no players",
+			players:        []Player{},
+			expectedActive: 0,
+		},
+		{
+			name: "all active players",
+			players: []Player{
+				&mockPlayer{ID: 1, forfeited: false},
+				&mockPlayer{ID: 2, forfeited: false},
+			},
+			expectedActive: 2,
+		},
+		{
+			name: "some forfeited players",
+			players: []Player{
+				&mockPlayer{ID: 1, forfeited: false},
+				&mockPlayer{ID: 2, forfeited: true},
+				&mockPlayer{ID: 3, forfeited: false},
+			},
+			expectedActive: 2,
+		},
+		{
+			name: "all forfeited players",
+			players: []Player{
+				&mockPlayer{ID: 1, forfeited: true},
+				&mockPlayer{ID: 2, forfeited: true},
+			},
+			expectedActive: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil)
+			activeCount := schmubble.amountOfActivePlayers()
+			if activeCount != tt.expectedActive {
+				t.Errorf("Expected active players: %d, got: %d", tt.expectedActive, activeCount)
 			}
 		})
 	}

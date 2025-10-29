@@ -1,13 +1,25 @@
 package game
 
 import (
-	"errors"
 	"reflect"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
 )
+
+type mockMove struct {
+	Type    MoveType
+	Payload string
+}
+
+func (m mockMove) GetType() MoveType {
+	return m.Type
+}
+
+func (m mockMove) GetPayload() string {
+	return m.Payload
+}
 
 type mockPlayer struct {
 	ID        int64
@@ -404,7 +416,7 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 			players: []Player{
 				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.NewTile('B', 1)})},
 			},
-			expectedError: errors.New("cannot finish game while tiles remain in bag"),
+			expectedError: errFinishRemainingTilesInBag,
 		},
 		{
 			name: "no player with empty rack",
@@ -413,7 +425,7 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.NewTile('B', 1)})},
 				&mockPlayer{ID: 2, rack: NewRack([]board.Tile{board.NewTile('C', 1)})},
 			},
-			expectedError: errors.New("no player has emptied their rack"),
+			expectedError: errFinishNoPlayerEmptiedRack,
 		},
 		{
 			name: "player with empty rack",
@@ -430,6 +442,96 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			schmubble := NewSchmubbleGame(&mockGame{bag: tt.bag}, tt.players, nil)
 			err := schmubble.checkFinishByEmptyRack()
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
+			}
+		})
+	}
+}
+
+func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
+	tests := []struct {
+		name          string
+		players       []Player
+		moves         []Move
+		expectedError error
+	}{
+		{
+			name: "not enough moves",
+			players: []Player{
+				&mockPlayer{ID: 1},
+				&mockPlayer{ID: 2},
+			},
+			moves: []Move{
+				&mockMove{Type: MoveTypePass},
+				&mockMove{Type: MoveTypeForfeit},
+				&mockMove{Type: MoveTypePass},
+			},
+			expectedError: errFinishNotEnoughConsecutiveMoves,
+		},
+		{
+			name: "enough moves but not all passes or forfeits",
+			players: []Player{
+				&mockPlayer{ID: 1},
+				&mockPlayer{ID: 2},
+			},
+			moves: []Move{
+				&mockMove{Type: MoveTypePass},
+				&mockMove{Type: MoveTypePlace},
+				&mockMove{Type: MoveTypePass},
+				&mockMove{Type: MoveTypeForfeit},
+			},
+			expectedError: errFinishLastMovesNotAllPassesOrForfeits,
+		},
+		{
+			name: "enough moves all passes",
+			players: []Player{
+				&mockPlayer{ID: 1},
+				&mockPlayer{ID: 2},
+			},
+			moves: []Move{
+				&mockMove{Type: MoveTypePass},
+				&mockMove{Type: MoveTypePass},
+				&mockMove{Type: MoveTypePass},
+				&mockMove{Type: MoveTypePass},
+			},
+			expectedError: nil,
+		},
+		{
+			name: "enough moves all forfeits",
+			players: []Player{
+				&mockPlayer{ID: 1},
+				&mockPlayer{ID: 2},
+			},
+			moves: []Move{
+				&mockMove{Type: MoveTypeForfeit},
+				&mockMove{Type: MoveTypeForfeit},
+				&mockMove{Type: MoveTypeForfeit},
+				&mockMove{Type: MoveTypeForfeit},
+			},
+			expectedError: nil,
+		},
+		{
+			name: "enough moves mixed forfeits and passes",
+			players: []Player{
+				&mockPlayer{ID: 1},
+				&mockPlayer{ID: 2},
+			},
+			moves: []Move{
+				&mockMove{Type: MoveTypePass},
+				&mockMove{Type: MoveTypeForfeit},
+				&mockMove{Type: MoveTypeForfeit},
+				&mockMove{Type: MoveTypePass},
+			},
+			expectedError: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil)
+			schmubble.moves = tt.moves
+			err := schmubble.checkFinishByConsecutivePasses()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}

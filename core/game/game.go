@@ -118,6 +118,10 @@ type Game interface {
 var errInvalidState = errors.New("invalid state")
 var errNotAllPlayersReady = errors.New("not all players are ready")
 var errNotPlayersTurn = errors.New("not player's turn")
+var errFinishRemainingTilesInBag = errors.New("cannot finish game while tiles remain in bag")
+var errFinishNoPlayerEmptiedRack = errors.New("no player has emptied their rack")
+var errFinishNotEnoughConsecutiveMoves = errors.New("not enough moves to determine consecutive passes")
+var errFinishLastMovesNotAllPassesOrForfeits = errors.New("last moves are not all passes or forfeits")
 
 type Schmubble struct {
 	game    Game
@@ -277,7 +281,7 @@ func (s *Schmubble) checkFinishByEmptyRack() error {
 	// Check if the bag is empty and at least one player has emptied their rack
 	bag := s.game.GetBag()
 	if len(bag) > 0 {
-		return errors.New("cannot finish game while tiles remain in bag")
+		return errFinishRemainingTilesInBag
 	}
 
 	var winner Player
@@ -293,7 +297,7 @@ func (s *Schmubble) checkFinishByEmptyRack() error {
 	}
 
 	if winner == nil {
-		return errors.New("no player has emptied their rack")
+		return errFinishNoPlayerEmptiedRack
 	}
 
 	return nil
@@ -304,13 +308,13 @@ func (s *Schmubble) checkFinishByConsecutivePasses() error {
 	activePlayers := s.amountOfActivePlayers()
 	requiredPasses := activePlayers * 2
 	if len(s.moves) < requiredPasses {
-		return errors.New("not enough moves to determine consecutive passes")
+		return errFinishNotEnoughConsecutiveMoves
 	}
 
 	for i := len(s.moves) - requiredPasses; i < len(s.moves); i++ {
 		moveType := s.moves[i].GetType()
 		if moveType != MoveTypePass && moveType != MoveTypeForfeit {
-			return errors.New("found non-pass/forfeit move in recent moves")
+			return errFinishLastMovesNotAllPassesOrForfeits
 		}
 	}
 

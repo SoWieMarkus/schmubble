@@ -564,7 +564,7 @@ func Test_calculateEndIndices(t *testing.T) {
 			expectedEnds: []int{},
 		},
 		{
-			// 	   v
+			//     v
 			// ....A#....
 			//     ^
 			name: "next cell is border (nil), no end indices",
@@ -586,7 +586,7 @@ func Test_calculateEndIndices(t *testing.T) {
 		{
 			//    v
 			// ....A.....
-			//	   ^^^^^^
+			//     ^^^^^^
 			name: "no border cells, multiple end indices",
 			cells: []*board.Cell{
 				empty,

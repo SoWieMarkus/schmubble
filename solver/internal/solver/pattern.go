@@ -81,9 +81,9 @@ This will be handled later when checking the validity of a proposed word placeme
 	.......... ❌
 	    v
 	.....#.... ❌
-			v
+	        v
 	.......... ✅
-		v
+	    v
 	......#... ✅
 
 	3. If the previous cell is a border (start of array -1 or nil cell), the current cell is a start index.
@@ -103,7 +103,7 @@ This will be handled later when checking the validity of a proposed word placeme
 	This indirectly handles the start of an existing word as well.
 	      v
 	...ABC.... ❌
-		v
+	    v
 	...ABC.... ❌
 	  v
 	.A.ABC.... ❌
@@ -166,35 +166,35 @@ This will be handled later when checking the validity of a proposed word placeme
 	Rule 0: The start index must be inside the bounds of the cells array
 
 	Rule 1: The end index must be greater than the start index
-		v	   Start Index
+	    v      Start Index
 	....A#.... ❌
 	    ^      End Index
 
-		v	   Start Index
+	    v      Start Index
 	....A..... ❌
 	    ^      End Index
 
-	Rule 2: If the current cell is a border (nil), STOP processing further end indices.
-		v	   Start Index
+	Rule 2: If the current cell is a border (nil), stop processing further end indices.
+	    v      Start Index
 	....A#.... ❌
 	       ^   End Index
 
 
 	Rule 3: If the next cell is a border (end of the array + 1 or nil) the current cell is an end index.
 	All cells after the end index are not considered for further end indices.
-		v	   Start Index
+	    v      Start Index
 	....A#.... ❌
 	      ^    End Index
 
-	   v	   Start Index
+	   v       Start Index
 	....A#.... ❌
 	         ^ End Index
 
-		v	   Start Index
+	    v      Start Index
 	.........# ❌
 	         ^ End Index
 
-		v	   Start Index
+	    v      Start Index
 	.........# ✅
 	        ^  End Index
 
@@ -232,80 +232,6 @@ func calculateEndIndices(cells []*board.Cell, startIndex int) []int {
 	if len(cells) == 0 {
 		return endIndices
 	}
-
-	/*
-		(+) indicated a valid end index
-		(x) indicates an invalid end index
-		(#) indicates a border (nil) cell
-		(A,B,C,...) indicates an occupied cell
-
-		Rules for determining end indices:
-		----------------------------------
-
-		Rule 0: The start index must be inside the bounds of the cells array
-
-		Rule 1: The end index must be greater than the start index
-			v	   Start Index
-		....A#.... ❌
-		    ^      End Index
-
-			v	   Start Index
-		....A..... ❌
-		    ^      End Index
-
-		Rule 2: If the current cell is a border (nil), stop processing further end indices.
-			v	   Start Index
-		....A#.... ❌
-		       ^   End Index
-
-
-		Rule 3: If the next cell is a border (end of the array + 1 or nil) the current cell is an end index.
-		All cells after the end index are not considered for further end indices.
-			v	   Start Index
-		....A#.... ❌
-		      ^    End Index
-
-		   v	   Start Index
-		....A#.... ❌
-		         ^ End Index
-
-			v	   Start Index
-		.........# ❌
-		         ^ End Index
-
-			v	   Start Index
-		.........# ✅
-		        ^  End Index
-
-		v          Start Index
-		.......... ✅
-		         ^ End Index
-
-		   v       Start Index
-		....A#.... ✅
-		    ^      End Index
-
-		Rule 4: If the next cell is empty, the current cell is an end index, if it is not the start index
-		   v       Start Index
-		....A..... ✅
-		    ^      End Index
-
-		   v       Start Index
-		....A..... ✅
-		     ^     End Index
-
-		   v       Start Index
-		....A..... ✅
-		         ^ End Index
-
-		  v	       Start Index
-		....A..... ❌
-		   ^       End Index
-
-		  v	       Start Index
-		....A.A... ❌
-		     ^     End Index
-	*/
 
 	// Rule 0
 	if startIndex < 0 || startIndex > len(cells)-1 {

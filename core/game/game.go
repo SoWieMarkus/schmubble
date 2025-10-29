@@ -278,7 +278,6 @@ func (s *Schmubble) amountOfActivePlayers() int {
 
 // Check if the game can be finished by empty bag and at least one player with empty rack
 func (s *Schmubble) checkFinishByEmptyRack() error {
-	// Check if the bag is empty and at least one player has emptied their rack
 	bag := s.game.GetBag()
 	if len(bag) > 0 {
 		return errFinishRemainingTilesInBag

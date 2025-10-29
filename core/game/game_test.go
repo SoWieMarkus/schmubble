@@ -436,6 +436,16 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 			},
 			expectedError: nil,
 		},
+		{
+			name: "ignore forfeited player with empty rack",
+			bag:  NewBag([]board.Tile{}),
+			players: []Player{
+				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.Joker()})},
+				&mockPlayer{ID: 2, rack: NewRack([]board.Tile{board.NewTile('C', 1)})},
+				&mockPlayer{ID: 3, rack: NewRack([]board.Tile{}), forfeited: true},
+			},
+			expectedError: errFinishNoPlayerEmptiedRack,
+		},
 	}
 
 	for _, tt := range tests {

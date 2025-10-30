@@ -30,7 +30,7 @@ func (h *SchmubbleHandler) RegisterRoutes(router *echo.Group) {
 	invitations.GET("", h.GetGameInvitations)
 
 	moves := group.Group("/move")
-	moves.POST("/play", h.Play)
+	moves.POST("/place", h.PlaceTiles)
 	moves.POST("/exchange", h.Exchange)
 	moves.POST("/forfeit", h.Forfeit)
 	moves.POST("/pass", h.Pass)
@@ -86,7 +86,7 @@ func (h *SchmubbleHandler) AnswerGameInvitation(c echo.Context) error {
 	return c.NoContent(http.StatusOK)
 }
 
-func (s *SchmubbleHandler) Play(c echo.Context) error {
+func (s *SchmubbleHandler) PlaceTiles(c echo.Context) error {
 	userID, err := middleware.GetAuthenticatedUser(c)
 	if err != nil {
 		return echo.ErrUnauthorized
@@ -94,11 +94,11 @@ func (s *SchmubbleHandler) Play(c echo.Context) error {
 
 	b, _ := io.ReadAll(c.Request().Body)
 
-	type PlayRequestBody struct {
+	type PlaceTilesRequestBody struct {
 		GameID     int64                 `json:"gameId" validate:"required"`
 		Placements []board.TilePlacement `json:"placements" validate:"required,min=1"`
 	}
-	var body PlayRequestBody
+	var body PlaceTilesRequestBody
 	if err := json.Unmarshal(b, &body); err != nil {
 		return echo.ErrBadRequest
 	}
@@ -107,7 +107,7 @@ func (s *SchmubbleHandler) Play(c echo.Context) error {
 		return echo.ErrBadRequest
 	}
 
-	if err := s.gameService.Play(body.GameID, userID, body.Placements); err != nil {
+	if err := s.gameService.PlaceTiles(body.GameID, userID, body.Placements); err != nil {
 		return err
 	}
 

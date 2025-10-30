@@ -1,5 +1,10 @@
 # ![Header](docs/header.svg)
 
+## To Do's
+
+- [ ] Unify error handling across the project
+- [ ] Unify capitalization of logs and test names
+
 ## Commands
 
 ### Create Dictionaries From Word Lists

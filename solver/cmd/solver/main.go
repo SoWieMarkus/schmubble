@@ -2,10 +2,10 @@ package main
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
-	"github.com/SoWieMarkus/schmubble/core/visualizer"
 	"github.com/SoWieMarkus/schmubble/solver/internal/solver"
 )
 
@@ -35,18 +35,23 @@ func main() {
 		{Letter: 'E', Score: 1},
 		{Letter: 'T', Score: 1},
 		{Letter: 'S', Score: 1},
-		{Letter: 'X', Score: 8},
-		{Letter: 'Z', Score: 10},
+		board.Joker(),
+		board.Joker(),
 	}
 
-	results, err := solver.Solve(defaultBoard, dictionary.LanguageCodeDE, rack)
+	repo := dictionary.NewInMemoryLanguageRepository()
+	languageDE, err := repo.GetLanguage("de")
 	if err != nil {
 		panic(err)
 	}
 
+	before := time.Now()
+	results := solver.Solve(defaultBoard, rack, languageDE)
+	totalTime := time.Since(before)
 	fmt.Printf("Total moves found: %d\n", len(results))
+	fmt.Printf("Time taken: %s\n", totalTime)
 
-	visualizerOptions := visualizer.VisualizerOptions{
+	/*visualizerOptions := visualizer.VisualizerOptions{
 		ShowEffects: true,
 		BorderCell:  '█',
 		ColorTheme:  visualizer.DefaultColorTheme(),
@@ -60,5 +65,5 @@ func main() {
 		}
 		fmt.Println(renderedBoard)
 		fmt.Printf("Score: %d\n", result.Score)
-	}
+	}*/
 }

@@ -26,8 +26,8 @@ func PostgresSchmubbleRepository_NewPostgresSchmubbleRepository(t *testing.T) {
 	if !db.TableExists(models.SchmubbleGame{}) {
 		t.Fatal("expected Game table to be created")
 	}
-	if !db.TableExists(models.SchmubbleParticipant{}) {
-		t.Fatal("expected GameParticipant table to be created")
+	if !db.TableExists(models.SchmubblePlayer{}) {
+		t.Fatal("expected GamePlayer table to be created")
 	}
 	if !db.TableExists(models.SchmubbleMove{}) {
 		t.Fatal("expected GameMove table to be created")
@@ -37,38 +37,30 @@ func PostgresSchmubbleRepository_NewPostgresSchmubbleRepository(t *testing.T) {
 func PostgresSchmubbleRepository_Create(t *testing.T) {
 	tests := []struct {
 		name         string
-		game         *models.SchmubbleGame
-		participants []models.SchmubbleParticipant
+		game         models.SchmubbleGame
+		participants []models.SchmubblePlayer
 		wantErr      bool
 	}{
 		{
 			name: "Create game with participants",
-			game: &models.SchmubbleGame{
+			game: models.SchmubbleGame{
 				ID: 1,
 			},
-			participants: []models.SchmubbleParticipant{
-				{ParticipantID: 1, IsBot: false},
-				{ParticipantID: 2, IsBot: true},
+			participants: []models.SchmubblePlayer{
+				{PlayerID: 1, Bot: false},
+				{PlayerID: 2, Bot: true},
 			},
 			wantErr: false,
 		},
 		{
 			name: "Transaction rollback on participant insert failure",
-			game: &models.SchmubbleGame{
+			game: models.SchmubbleGame{
 				ID: 2,
 			},
-			participants: []models.SchmubbleParticipant{
-				{ParticipantID: 1, IsBot: false},
+			participants: []models.SchmubblePlayer{
+				{PlayerID: 1, Bot: false},
 				// This participant will violate the unique constraint if we insert it twice
-				{ParticipantID: 1, IsBot: false},
-			},
-			wantErr: true,
-		},
-		{
-			name: "Transaction rollback on game nil value",
-			game: nil,
-			participants: []models.SchmubbleParticipant{
-				{ParticipantID: 1, IsBot: false},
+				{PlayerID: 1, Bot: false},
 			},
 			wantErr: true,
 		},
@@ -104,7 +96,7 @@ func PostgresSchmubbleRepository_Create(t *testing.T) {
 
 				// No participants should be created
 				var pCount int
-				participantTable := models.SchmubbleParticipant{}.TableName()
+				participantTable := models.SchmubblePlayer{}.TableName()
 				if err = db.SelectOne(&pCount, "SELECT COUNT(*) FROM "+participantTable); err != nil {
 					t.Errorf("failed to count game participants: %v", err)
 					return
@@ -123,10 +115,10 @@ func PostgresSchmubbleRepository_Create(t *testing.T) {
 			}
 			// Validate participants creation
 			for _, p := range tt.participants {
-				var createdParticipant models.SchmubbleParticipant
-				if err = db.SelectOne(&createdParticipant, "SELECT * FROM "+models.SchmubbleParticipant{}.TableName()+" WHERE game_id = $1 AND participant_id = $2 AND is_bot = $3",
-					tt.game.ID, p.ParticipantID, p.IsBot); err != nil {
-					t.Errorf("failed to retrieve created participant (participant_id=%d, is_bot=%v): %v", p.ParticipantID, p.IsBot, err)
+				var createdPlayer models.SchmubblePlayer
+				if err = db.SelectOne(&createdPlayer, "SELECT * FROM "+models.SchmubblePlayer{}.TableName()+" WHERE game_id = $1 AND participant_id = $2 AND bot = $3",
+					tt.game.ID, p.PlayerID, p.Bot); err != nil {
+					t.Errorf("failed to retrieve created participant (participant_id=%d, bot=%v): %v", p.PlayerID, p.Bot, err)
 				}
 			}
 		})
@@ -201,34 +193,34 @@ func PostgresSchmubbleRepository_GetActiveGamesCountByCreatorId(t *testing.T) {
 	}
 }
 
-func PostgresSchmubbleRepository_GetParticipantsOfGame(t *testing.T) {
+func PostgresSchmubbleRepository_GetPlayersOfGame(t *testing.T) {
 	tests := []struct {
-		name                 string
-		existingParticipants []any
-		gameID               int64
-		expectedParticipants []*models.SchmubbleParticipant
+		name            string
+		existingPlayers []any
+		gameID          int64
+		expectedPlayers []models.SchmubblePlayer
 	}{
 		{
 			name: "Get participants for existing game",
-			existingParticipants: []any{
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
-				&models.SchmubbleParticipant{GameID: 2, ParticipantID: 3, IsBot: false, TurnOrder: 1},
+			existingPlayers: []any{
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 1, Bot: false, TurnOrder: 1},
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 2, Bot: true, TurnOrder: 2},
+				&models.SchmubblePlayer{GameID: 2, PlayerID: 3, Bot: false, TurnOrder: 1},
 			},
 			gameID: 1,
-			expectedParticipants: []*models.SchmubbleParticipant{
-				{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
-				{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
+			expectedPlayers: []models.SchmubblePlayer{
+				{GameID: 1, PlayerID: 1, Bot: false, TurnOrder: 1},
+				{GameID: 1, PlayerID: 2, Bot: true, TurnOrder: 2},
 			},
 		},
 		{
 			name: "No participants for non-existing game",
-			existingParticipants: []any{
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 1, IsBot: false, TurnOrder: 1},
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 2, IsBot: true, TurnOrder: 2},
+			existingPlayers: []any{
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 1, Bot: false, TurnOrder: 1},
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 2, Bot: true, TurnOrder: 2},
 			},
-			gameID:               2,
-			expectedParticipants: []*models.SchmubbleParticipant{},
+			gameID:          2,
+			expectedPlayers: []models.SchmubblePlayer{},
 		},
 	}
 
@@ -241,22 +233,22 @@ func PostgresSchmubbleRepository_GetParticipantsOfGame(t *testing.T) {
 
 			repo := NewPostgresSchmubbleRepository(&db)
 
-			if err := db.Insert(tt.existingParticipants...); err != nil {
+			if err := db.Insert(tt.existingPlayers...); err != nil {
 				t.Fatalf("Failed to insert existing participants: %v", err)
 			}
 
-			participants, err := repo.GetGameParticipantsByGameID(tt.gameID)
+			participants, err := repo.GetGamePlayersByGameID(tt.gameID)
 			if err != nil {
-				t.Fatalf("GetGameParticipantsByGameID() error: %v", err)
+				t.Fatalf("GetGamePlayersByGameID() error: %v", err)
 			}
 
-			if len(participants) != len(tt.expectedParticipants) {
-				t.Fatalf("GetParticipantsOfGame() returned %d participants, expected %d", len(participants), len(tt.expectedParticipants))
+			if len(participants) != len(tt.expectedPlayers) {
+				t.Fatalf("GetPlayersOfGame() returned %d participants, expected %d", len(participants), len(tt.expectedPlayers))
 			}
 
 			for i := range participants {
-				if !reflect.DeepEqual(*participants[i], *tt.expectedParticipants[i]) {
-					t.Errorf("GetParticipantsOfGame() = %+v, want %+v", participants[i], tt.expectedParticipants[i])
+				if !reflect.DeepEqual(participants[i], tt.expectedPlayers[i]) {
+					t.Errorf("GetPlayersOfGame() = %+v, want %+v", participants[i], tt.expectedPlayers[i])
 				}
 			}
 		})
@@ -377,25 +369,25 @@ func TestPostgresSchmubbleRepository_GetGameMovesByGameID(t *testing.T) {
 		name          string
 		existingMoves []any
 		gameID        int64
-		expectedMoves []*models.SchmubbleMove
+		expectedMoves []models.SchmubbleMove
 	}{
 		{
 			name: "Moves exist for game",
 			existingMoves: []any{
-				&models.SchmubbleMove{ID: 1, GameID: 1, TurnOrderIndex: 1, Data: "move1"},
-				&models.SchmubbleMove{ID: 2, GameID: 1, TurnOrderIndex: 2, Data: "move2"},
+				&models.SchmubbleMove{ID: 1, GameID: 1, TurnNumber: 1, Data: "move1"},
+				&models.SchmubbleMove{ID: 2, GameID: 1, TurnNumber: 2, Data: "move2"},
 			},
 			gameID: 1,
-			expectedMoves: []*models.SchmubbleMove{
-				{ID: 1, GameID: 1, TurnOrderIndex: 1, Data: "move1"},
-				{ID: 2, GameID: 1, TurnOrderIndex: 2, Data: "move2"},
+			expectedMoves: []models.SchmubbleMove{
+				{ID: 1, GameID: 1, TurnNumber: 1, Data: "move1"},
+				{ID: 2, GameID: 1, TurnNumber: 2, Data: "move2"},
 			},
 		},
 		{
 			name:          "No moves for game",
 			existingMoves: []any{},
 			gameID:        2,
-			expectedMoves: []*models.SchmubbleMove{},
+			expectedMoves: []models.SchmubbleMove{},
 		},
 	}
 
@@ -443,9 +435,9 @@ func TestPostgresSchmubbleRepository_GetGameInvitationsByUserID(t *testing.T) {
 				&models.SchmubbleGame{ID: 1},
 				&models.SchmubbleGame{ID: 2},
 
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 1, InviteStatus: models.SchmubbleParticipantInvitePending},
-				&models.SchmubbleParticipant{GameID: 2, ParticipantID: 1, InviteStatus: models.SchmubbleParticipantInvitePending},
-				&models.SchmubbleParticipant{GameID: 3, ParticipantID: 2, InviteStatus: models.SchmubbleParticipantInvitePending},
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 1, InviteStatus: models.SchmubblePlayerInvitePending},
+				&models.SchmubblePlayer{GameID: 2, PlayerID: 1, InviteStatus: models.SchmubblePlayerInvitePending},
+				&models.SchmubblePlayer{GameID: 3, PlayerID: 2, InviteStatus: models.SchmubblePlayerInvitePending},
 			},
 			userID: 1,
 			expectedInvites: []models.SchmubbleGame{
@@ -457,7 +449,7 @@ func TestPostgresSchmubbleRepository_GetGameInvitationsByUserID(t *testing.T) {
 			name: "No invitations for user",
 			existingInvites: []any{
 				&models.SchmubbleGame{ID: 1},
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 2, InviteStatus: models.SchmubbleParticipantInvitePending},
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 2, InviteStatus: models.SchmubblePlayerInvitePending},
 			},
 			userID:          1,
 			expectedInvites: []models.SchmubbleGame{},
@@ -466,7 +458,7 @@ func TestPostgresSchmubbleRepository_GetGameInvitationsByUserID(t *testing.T) {
 			name: "No pending invitations for user",
 			existingInvites: []any{
 				&models.SchmubbleGame{ID: 1},
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 2, InviteStatus: models.SchmubbleParticipantInviteAccepted},
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 2, InviteStatus: models.SchmubblePlayerInviteAccepted},
 			},
 			userID:          1,
 			expectedInvites: []models.SchmubbleGame{},
@@ -475,7 +467,7 @@ func TestPostgresSchmubbleRepository_GetGameInvitationsByUserID(t *testing.T) {
 			name: "No invitations for user with same ID as bot",
 			existingInvites: []any{
 				&models.SchmubbleGame{ID: 1},
-				&models.SchmubbleParticipant{GameID: 1, ParticipantID: 1, IsBot: true, InviteStatus: models.SchmubbleParticipantInvitePending},
+				&models.SchmubblePlayer{GameID: 1, PlayerID: 1, Bot: true, InviteStatus: models.SchmubblePlayerInvitePending},
 			},
 			userID:          1,
 			expectedInvites: []models.SchmubbleGame{},

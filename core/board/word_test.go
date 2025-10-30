@@ -1,16 +1,14 @@
-package game
+package board
 
 import (
 	"reflect"
 	"testing"
-
-	"github.com/SoWieMarkus/schmubble/core/board"
 )
 
 func Test_NewWordCell(t *testing.T) {
-	a := board.NewTile('A', 1)
-	effect := &board.Effect{CharacterMultiplier: 2, WordMultiplier: 3}
-	cell := board.NewCell(0, 0, effect)
+	a := NewTile('A', 1)
+	effect := &Effect{CharacterMultiplier: 2, WordMultiplier: 3}
+	cell := NewCell(0, 0, effect)
 	cell.Tile = &a
 
 	wordCell := NewWordCell(*cell, true)
@@ -30,10 +28,10 @@ func Test_NewWordCell(t *testing.T) {
 }
 
 func TestWord_Score(t *testing.T) {
-	doubleLetter := board.DoubleLetterEffect()
-	tripleLetter := board.TripleLetterEffect()
-	doubleWord := board.DoubleWordEffect()
-	tripleWord := board.TripleWordEffect()
+	doubleLetter := DoubleLetterEffect()
+	tripleLetter := TripleLetterEffect()
+	doubleWord := DoubleWordEffect()
+	tripleWord := TripleWordEffect()
 
 	tests := []struct {
 		name     string
@@ -45,17 +43,17 @@ func TestWord_Score(t *testing.T) {
 			word: Word{
 				Cells: []WordCell{
 					{
-						Tile:   board.Tile{Letter: 'A', Score: 1},
+						Tile:   Tile{Letter: 'A', Score: 1},
 						Effect: nil,
 						Locked: false,
 					},
 					{
-						Tile:   board.Tile{Letter: 'B', Score: 2},
+						Tile:   Tile{Letter: 'B', Score: 2},
 						Effect: nil,
 						Locked: false,
 					},
 					{
-						Tile:   board.Tile{Letter: 'C', Score: 3},
+						Tile:   Tile{Letter: 'C', Score: 3},
 						Effect: nil,
 						Locked: false,
 					},
@@ -68,17 +66,17 @@ func TestWord_Score(t *testing.T) {
 			word: Word{
 				Cells: []WordCell{
 					{
-						Tile:   board.Tile{Letter: 'A', Score: 1},
+						Tile:   Tile{Letter: 'A', Score: 1},
 						Effect: nil,
 						Locked: true,
 					},
 					{
-						Tile:   board.Tile{Letter: 'B', Score: 2},
+						Tile:   Tile{Letter: 'B', Score: 2},
 						Effect: nil,
 						Locked: true,
 					},
 					{
-						Tile:   board.Tile{Letter: 'C', Score: 3},
+						Tile:   Tile{Letter: 'C', Score: 3},
 						Effect: nil,
 						Locked: true,
 					},
@@ -91,17 +89,17 @@ func TestWord_Score(t *testing.T) {
 			word: Word{
 				Cells: []WordCell{
 					{
-						Tile:   board.Tile{Letter: 'A', Score: 1},
+						Tile:   Tile{Letter: 'A', Score: 1},
 						Effect: &doubleLetter,
 						Locked: true,
 					},
 					{
-						Tile:   board.Tile{Letter: 'B', Score: 2},
+						Tile:   Tile{Letter: 'B', Score: 2},
 						Effect: &tripleLetter,
 						Locked: true,
 					},
 					{
-						Tile:   board.Tile{Letter: 'C', Score: 3},
+						Tile:   Tile{Letter: 'C', Score: 3},
 						Effect: &doubleWord,
 						Locked: true,
 					},
@@ -114,17 +112,17 @@ func TestWord_Score(t *testing.T) {
 			word: Word{
 				Cells: []WordCell{
 					{
-						Tile:   board.Tile{Letter: 'A', Score: 1},
+						Tile:   Tile{Letter: 'A', Score: 1},
 						Effect: &doubleLetter,
 						Locked: false,
 					},
 					{
-						Tile:   board.Tile{Letter: 'B', Score: 2},
+						Tile:   Tile{Letter: 'B', Score: 2},
 						Effect: &doubleWord,
 						Locked: false,
 					},
 					{
-						Tile:   board.Tile{Letter: 'C', Score: 3},
+						Tile:   Tile{Letter: 'C', Score: 3},
 						Effect: &tripleWord,
 						Locked: false,
 					},
@@ -137,17 +135,17 @@ func TestWord_Score(t *testing.T) {
 			word: Word{
 				Cells: []WordCell{
 					{
-						Tile:   board.Tile{Letter: 'A', Score: 1},
+						Tile:   Tile{Letter: 'A', Score: 1},
 						Effect: &doubleLetter,
 						Locked: true,
 					},
 					{
-						Tile:   board.Tile{Letter: 'B', Score: 2},
+						Tile:   Tile{Letter: 'B', Score: 2},
 						Effect: &doubleWord,
 						Locked: false,
 					},
 					{
-						Tile:   board.Tile{Letter: 'C', Score: 3},
+						Tile:   Tile{Letter: 'C', Score: 3},
 						Effect: &tripleWord,
 						Locked: false,
 					},
@@ -162,6 +160,70 @@ func TestWord_Score(t *testing.T) {
 			score := tt.word.Score()
 			if score != tt.expected {
 				t.Errorf("Expected score %d, got %d", tt.expected, score)
+			}
+		})
+	}
+}
+
+func TestWord_String(t *testing.T) {
+	tests := []struct {
+		word     Word
+		expected string
+	}{
+		{
+			word: Word{
+				Cells: []WordCell{
+					{
+						Tile: Tile{Letter: 'A'},
+					},
+					{
+						Tile: Tile{Letter: 'B'},
+					},
+					{
+						Tile: Tile{Letter: 'C'},
+					},
+				},
+			},
+			expected: "ABC",
+		},
+		{
+			word: Word{
+				Cells: []WordCell{},
+			},
+			expected: "",
+		},
+		{
+			word: Word{
+				Cells: []WordCell{
+					{
+						Tile: Tile{Letter: 'Ö'},
+					},
+					{
+						Tile: Tile{Letter: 'Ü'},
+					},
+					{
+						Tile: Tile{Letter: 'Ä'},
+					},
+					{
+						Tile: Tile{Letter: 'O'},
+					},
+					{
+						Tile: Tile{Letter: 'U'},
+					},
+					{
+						Tile: Tile{Letter: 'A'},
+					},
+				},
+			},
+			expected: "ÖÜÄOUA",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.expected, func(t *testing.T) {
+			asString := tt.word.String()
+			if asString != tt.expected {
+				t.Errorf("Expected string %q, got %q", tt.expected, asString)
 			}
 		})
 	}

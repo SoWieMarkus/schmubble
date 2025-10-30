@@ -168,3 +168,20 @@ func (board *Board) GetRow(rowIndex int) ([]*Cell, error) {
 	}
 	return row, nil
 }
+
+func (b *Board) GetState() []TilePlacement {
+	placements := []TilePlacement{}
+	for rowIdx := 0; rowIdx < b.Height(); rowIdx++ {
+		for colIdx := 0; colIdx < b.Width(); colIdx++ {
+			cell := b.GetCell(Coordinate{Row: rowIdx, Column: colIdx})
+			if cell != nil && !cell.IsEmpty() {
+				placement := TilePlacement{
+					Coordinate: Coordinate{Row: rowIdx, Column: colIdx},
+					Tile:       *cell.Tile,
+				}
+				placements = append(placements, placement)
+			}
+		}
+	}
+	return placements
+}

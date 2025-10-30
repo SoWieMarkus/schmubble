@@ -5,12 +5,14 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
 )
 
 type mockMove struct {
-	Type    MoveType
-	Payload string
+	Type       MoveType
+	Payload    string
+	turnNumber int
 }
 
 func (m mockMove) GetType() MoveType {
@@ -21,6 +23,14 @@ func (m mockMove) GetPayload() string {
 	return m.Payload
 }
 
+func (m *mockMove) SetTurnNumber(turnNumber int) {
+	m.turnNumber = turnNumber
+}
+
+func (m mockMove) GetTurnNumber() int {
+	return m.turnNumber
+}
+
 type mockPlayer struct {
 	ID        int64
 	rack      Rack
@@ -28,10 +38,15 @@ type mockPlayer struct {
 	forfeited bool
 	turnOrder int
 	score     int
+	isBot     bool
 }
 
 func (m *mockPlayer) GetID() int64 {
 	return m.ID
+}
+
+func (m *mockPlayer) IsBot() bool {
+	return m.isBot
 }
 
 func (m *mockPlayer) GetRack() Rack {
@@ -46,7 +61,7 @@ func (m *mockPlayer) Ready() bool {
 	return m.ready
 }
 
-func (m *mockPlayer) Forfeited() bool {
+func (m *mockPlayer) HasForfeited() bool {
 	return m.forfeited
 }
 
@@ -58,7 +73,7 @@ func (m *mockPlayer) GetTurnOrder() int {
 	return m.turnOrder
 }
 
-func (m *mockPlayer) Forfeit() {
+func (m *mockPlayer) SetForfeited() {
 	m.forfeited = true
 }
 
@@ -79,6 +94,11 @@ type mockGame struct {
 	board              board.Board
 	state              GameState
 	currentPlayerIndex int
+	id                 int64
+}
+
+func (m *mockGame) GetID() int64 {
+	return m.id
 }
 
 func (m *mockGame) GetBag() Bag {
@@ -249,25 +269,25 @@ func TestGame_Start(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, nil)
+			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, dictionary.Language{})
 			err := schmubble.Start()
 
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
 
-			if schmubble.game.GetState() != tt.expectedState {
-				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.game.GetState())
+			if schmubble.Game.GetState() != tt.expectedState {
+				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.Game.GetState())
 			}
 
-			for i := range schmubble.players {
-				if !reflect.DeepEqual(schmubble.players[i], tt.expectedPlayers[i]) {
-					t.Errorf("Expected player at index %d: %v, got: %v", i, tt.expectedPlayers[i], schmubble.players[i])
+			for i := range schmubble.Players {
+				if !reflect.DeepEqual(schmubble.Players[i], tt.expectedPlayers[i]) {
+					t.Errorf("Expected player at index %d: %v, got: %v", i, tt.expectedPlayers[i], schmubble.Players[i])
 				}
 			}
 
-			if !reflect.DeepEqual(schmubble.game.GetBag(), tt.expectedBag) {
-				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.game.GetBag())
+			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
 			}
 		})
 	}
@@ -337,7 +357,7 @@ func TestSchmubble_GetCurrentPlayer(t *testing.T) {
 			game := &mockGame{
 				currentPlayerIndex: tt.currentIndex,
 			}
-			schmubble := NewSchmubbleGame(game, tt.players, nil)
+			schmubble := NewSchmubbleGame(game, tt.players, nil, dictionary.Language{})
 
 			defer func() {
 				if r := recover(); (r != nil) != tt.expectPanic {
@@ -392,7 +412,7 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil)
+			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil, dictionary.Language{})
 			activeCount := schmubble.amountOfActivePlayers()
 			if activeCount != tt.expectedActive {
 				t.Errorf("Expected active players: %d, got: %d", tt.expectedActive, activeCount)
@@ -450,7 +470,7 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{bag: tt.bag}, tt.players, nil)
+			schmubble := NewSchmubbleGame(&mockGame{bag: tt.bag}, tt.players, nil, dictionary.Language{})
 			err := schmubble.checkFinishByEmptyRack()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -539,11 +559,20 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, tt.moves)
+			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, tt.moves, dictionary.Language{})
 			err := schmubble.checkFinishByConsecutivePasses()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
 		})
+	}
+}
+
+func TestSchmubble_GetID(t *testing.T) {
+	gameID := int64(42)
+	schmubble := NewSchmubbleGame(&mockGame{id: gameID}, []Player{}, nil, dictionary.Language{})
+
+	if schmubble.GetID() != gameID {
+		t.Errorf("Expected game ID: %d, got: %d", gameID, schmubble.GetID())
 	}
 }

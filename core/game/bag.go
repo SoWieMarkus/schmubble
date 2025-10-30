@@ -17,24 +17,22 @@ func NewBag(tiles []board.Tile) Bag {
 	return Bag(tiles)
 }
 
-func NewBagFromLanguage(languageCode dictionary.Language) (*Bag, error) {
-	// TODO: implement bag filling
-
-	/*
-		for letter, count := range l.letterDistribution {
-			score, exists := l.letterScores[letter]
-			if !exists {
-				score = 0
-			}
-			for range count {
-				bag = append(bag, board.Tile{Letter: letter, Score: score})
-			}
+func NewBagFromLanguage(language *dictionary.Language) (*Bag, error) {
+	tiles := []board.Tile{}
+	for letter, count := range language.LetterDistribution {
+		score, exists := language.LetterScores[letter]
+		if !exists {
+			score = 0
 		}
-		for i := 0; i < l.joker; i++ {
-			bag = append(bag, board.Tile{Letter: ' ', Score: 0})
+		for range count {
+			tiles = append(tiles, board.Tile{Letter: letter, Score: score})
 		}
-	*/
-	return nil, nil
+	}
+	for i := 0; i < language.Joker; i++ {
+		tiles = append(tiles, board.Tile{Letter: ' ', Score: 0})
+	}
+	bag := NewBag(tiles)
+	return &bag, nil
 }
 
 // Create a deep copy of the bag

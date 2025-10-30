@@ -7,19 +7,19 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
-	schmubble "github.com/SoWieMarkus/schmubble/server/internal/games"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 )
 
 type SchmubbleRepository interface {
-	Create(game *models.SchmubbleGame, participants []models.SchmubbleParticipant) error
-	Save(schmubble *schmubble.Schmubble) error
-	Load(gameID int64) *schmubble.Schmubble
+	Create(game models.SchmubbleGame, participants []models.SchmubblePlayer) error
+	Save(schmubble *game.Schmubble) error
 	GetActiveGamesCountByCreatorId(creatorId int64) (int64, error)
-	GetGameParticipantsByGameID(gameID int64) ([]*models.SchmubbleParticipant, error)
+	GetGamePlayersByGameID(gameID int64) ([]models.SchmubblePlayer, error)
+	GetGamePlayerByGameIDAndPlayerID(gameID int64, playerID int64, isBot bool) (*models.SchmubblePlayer, error)
 	GetGameById(gameID int64) (*models.SchmubbleGame, error)
-	GetGameMovesByGameID(gameID int64) ([]*models.SchmubbleMove, error)
+	GetGameMovesByGameID(gameID int64) ([]models.SchmubbleMove, error)
 	GetStatisticsByUserID(userID int64) (*models.SchmubbleStatistics, error)
 	GetGameInvitationsByUserID(userID int64) ([]models.SchmubbleGame, error)
 }
@@ -31,7 +31,7 @@ type PostgresSchmubbleRepository struct {
 func NewPostgresSchmubbleRepository(db *db.Database) *PostgresSchmubbleRepository {
 	if err := db.CreateTable(
 		db.AddTable(models.SchmubbleGame{}),
-		db.AddTable(models.SchmubbleParticipant{}),
+		db.AddTable(models.SchmubblePlayer{}),
 		db.AddTable(models.SchmubbleMove{}),
 		db.AddTable(models.SchmubbleStatistics{}),
 		db.AddTable(models.UserProfile{}),
@@ -43,12 +43,7 @@ func NewPostgresSchmubbleRepository(db *db.Database) *PostgresSchmubbleRepositor
 	return &PostgresSchmubbleRepository{db: db}
 }
 
-func (r *PostgresSchmubbleRepository) Create(game *models.SchmubbleGame, participants []models.SchmubbleParticipant) error {
-	// Nil checks to avoid panic of db.Insert()
-	if game == nil {
-		return fmt.Errorf("passed nil pointer as game")
-	}
-
+func (r *PostgresSchmubbleRepository) Create(game models.SchmubbleGame, participants []models.SchmubblePlayer) error {
 	transaction, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -60,7 +55,7 @@ func (r *PostgresSchmubbleRepository) Create(game *models.SchmubbleGame, partici
 	}()
 
 	game.CreatedAt = time.Now()
-	if err := transaction.Insert(game); err != nil {
+	if err := transaction.Insert(&game); err != nil {
 		return err
 	}
 	for _, participant := range participants {
@@ -81,9 +76,9 @@ func (r *PostgresSchmubbleRepository) GetActiveGamesCountByCreatorId(userID int6
 	return count, nil
 }
 
-func (r *PostgresSchmubbleRepository) GetGameParticipantsByGameID(gameID int64) ([]*models.SchmubbleParticipant, error) {
-	var participants []*models.SchmubbleParticipant
-	_, err := r.db.Select(&participants, "SELECT * FROM "+models.SchmubbleParticipant{}.TableName()+" WHERE game_id = $1 ORDER BY turn_order", gameID)
+func (r *PostgresSchmubbleRepository) GetGamePlayersByGameID(gameID int64) ([]models.SchmubblePlayer, error) {
+	var participants []models.SchmubblePlayer
+	_, err := r.db.Select(&participants, "SELECT * FROM "+models.SchmubblePlayer{}.TableName()+" WHERE game_id = $1 ORDER BY turn_order", gameID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return participants, nil
 	}
@@ -91,6 +86,18 @@ func (r *PostgresSchmubbleRepository) GetGameParticipantsByGameID(gameID int64) 
 		return nil, err
 	}
 	return participants, nil
+}
+
+func (r *PostgresSchmubbleRepository) GetGamePlayerByGameIDAndPlayerID(gameID int64, playerID int64, isBot bool) (*models.SchmubblePlayer, error) {
+	var participant models.SchmubblePlayer
+	err := r.db.SelectOne(&participant, "SELECT * FROM "+models.SchmubblePlayer{}.TableName()+" WHERE game_id = $1 AND player_id = $2 AND bot = $3", gameID, playerID, isBot)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &participant, nil
 }
 
 func (r *PostgresSchmubbleRepository) GetGameById(gameID int64) (*models.SchmubbleGame, error) {
@@ -105,8 +112,8 @@ func (r *PostgresSchmubbleRepository) GetGameById(gameID int64) (*models.Schmubb
 	return &game, nil
 }
 
-func (r *PostgresSchmubbleRepository) GetGameMovesByGameID(gameID int64) ([]*models.SchmubbleMove, error) {
-	var moves []*models.SchmubbleMove
+func (r *PostgresSchmubbleRepository) GetGameMovesByGameID(gameID int64) ([]models.SchmubbleMove, error) {
+	var moves []models.SchmubbleMove
 	_, err := r.db.Select(&moves, "SELECT * FROM "+models.SchmubbleMove{}.TableName()+" WHERE game_id = $1 ORDER BY created_at ASC", gameID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return moves, nil
@@ -117,7 +124,7 @@ func (r *PostgresSchmubbleRepository) GetGameMovesByGameID(gameID int64) ([]*mod
 	return moves, nil
 }
 
-func (r *PostgresSchmubbleRepository) Save(schmubble *schmubble.Schmubble) error {
+func (r *PostgresSchmubbleRepository) Save(schmubble *game.Schmubble) error {
 	if schmubble == nil {
 		return fmt.Errorf("passed nil pointer as schmubble game")
 	}
@@ -135,55 +142,49 @@ func (r *PostgresSchmubbleRepository) Save(schmubble *schmubble.Schmubble) error
 		}
 	}()
 
+	schmubbleGame, ok := schmubble.Game.(*models.SchmubbleGame)
+	if !ok {
+		return fmt.Errorf("schmubble game is not of type models.SchmubbleGame")
+	}
+
 	// Save game state
-	count, err := transaction.Update(schmubble.Game)
+	count, err := transaction.Update(schmubbleGame)
 	if err != nil {
 		return err
 	}
 	if count == 0 {
-		return fmt.Errorf("no game found with id %d", schmubble.Game.ID)
+		return fmt.Errorf("no game found with id %d", schmubbleGame.ID)
 	}
 
-	// Save participants
-	for _, participant := range schmubble.Participants {
-		if count, err := transaction.Update(participant); err != nil {
+	// Save players
+	for _, player := range schmubble.Players {
+		schmubblePlayer, ok := player.(*models.SchmubblePlayer)
+		if !ok {
+			return fmt.Errorf("schmubble player is not of type models.SchmubblePlayer")
+		}
+		if count, err := transaction.Update(schmubblePlayer); err != nil {
 			return err
 		} else if count == 0 {
-			return fmt.Errorf("no participant found with id %d", participant.ParticipantID)
+			return fmt.Errorf("no player found with id %d, bot %v", schmubblePlayer.PlayerID, schmubblePlayer.Bot)
 		}
 	}
 	// Insert new moves if any
 	for _, move := range schmubble.Moves {
-		if move.ID != 0 {
+		schmubbleMove, ok := move.(*models.SchmubbleMove)
+		if !ok {
+			return fmt.Errorf("schmubble move is not of type models.SchmubbleMove")
+		}
+
+		if schmubbleMove.ID != 0 {
 			continue // already saved
 		}
-		move.GameID = schmubble.Game.ID
-		move.CreatedAt = time.Now()
-		if err := transaction.Insert(move); err != nil {
+		schmubbleMove.GameID = schmubbleGame.ID
+		schmubbleMove.CreatedAt = time.Now()
+		if err := transaction.Insert(schmubbleMove); err != nil {
 			return err
 		}
 	}
 	return transaction.Commit()
-}
-
-func (r *PostgresSchmubbleRepository) Load(gameID int64) *schmubble.Schmubble {
-	game, err := r.GetGameById(gameID)
-	if err != nil || game == nil {
-		return nil
-	}
-
-	participants, err := r.GetGameParticipantsByGameID(gameID)
-	if err != nil || participants == nil {
-		return nil
-	}
-
-	moves, err := r.GetGameMovesByGameID(gameID)
-	if err != nil || moves == nil {
-		return nil
-	}
-
-	schmubbleGame := schmubble.NewSchmubbleGame(game, participants, moves)
-	return schmubbleGame
 }
 
 func (r *PostgresSchmubbleRepository) GetStatisticsByUserID(userID int64) (*models.SchmubbleStatistics, error) {
@@ -202,9 +203,9 @@ func (r *PostgresSchmubbleRepository) GetGameInvitationsByUserID(userID int64) (
 	var games []models.SchmubbleGame
 	_, err := r.db.Select(&games, `
 		SELECT g.* FROM `+models.SchmubbleGame{}.TableName()+` g
-		JOIN `+models.SchmubbleParticipant{}.TableName()+` p ON g.id = p.game_id
-		WHERE p.participant_id = $1 AND p.invite_status = $2 AND p.is_bot = false
-	`, userID, models.SchmubbleParticipantInvitePending)
+		JOIN `+models.SchmubblePlayer{}.TableName()+` p ON g.id = p.game_id
+		WHERE p.player_id = $1 AND p.invite_status = $2 AND p.bot = false
+	`, userID, models.SchmubblePlayerInvitePending)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

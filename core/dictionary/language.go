@@ -2,7 +2,10 @@ package dictionary
 
 import (
 	_ "embed"
+	"errors"
 )
+
+var ErrLanguageNotFound = errors.New("language not found")
 
 type LanguageCode string
 
@@ -13,15 +16,15 @@ const (
 
 type Language struct {
 	// Unique code identifying the language, e.g., "en" for English
-	code LanguageCode
+	Code LanguageCode
 	// The set of letters used in the language
-	alphabet []rune
+	Alphabet []rune
 	// Points assigned to each letter of the alphabet
-	letterScores map[rune]int
+	LetterScores map[rune]int
 	// Default distribution of letters in the game
-	letterDistribution map[rune]int
+	LetterDistribution map[rune]int
 	// Number of blank tiles (jokers) in the game
-	joker int
+	Joker int
 	// Trie data structure for efficient word lookup in the language
 	trie *Trie
 }
@@ -40,19 +43,27 @@ var englishDictionary string
 //go:embed dictionaries/de.dict
 var germanDictionary string
 
-var Languages = map[LanguageCode]Language{}
+type LanguageRepository interface {
+	GetLanguage(code LanguageCode) (*Language, error)
+}
 
-func init() {
+type InMemoryLanguageRepository struct {
+	languages map[LanguageCode]*Language
+}
+
+func NewInMemoryLanguageRepository() *InMemoryLanguageRepository {
+	languages := make(map[LanguageCode]*Language)
+
 	// Initialize english language
 	englishTrie, err := Import(englishDictionary)
 	if err != nil {
 		panic(err)
 	}
 
-	Languages[LanguageCodeEN] = Language{
-		code:     LanguageCodeEN,
-		alphabet: []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
-		letterScores: map[rune]int{
+	languages[LanguageCodeEN] = &Language{
+		Code:     LanguageCodeEN,
+		Alphabet: []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+		LetterScores: map[rune]int{
 			'A': 1, 'B': 3, 'C': 3, 'D': 2, 'E': 1,
 			'F': 4, 'G': 2, 'H': 4, 'I': 1, 'J': 8,
 			'K': 5, 'L': 1, 'M': 3, 'N': 1, 'O': 1,
@@ -60,7 +71,7 @@ func init() {
 			'U': 1, 'V': 4, 'W': 4, 'X': 8, 'Y': 4,
 			'Z': 10,
 		},
-		letterDistribution: map[rune]int{
+		LetterDistribution: map[rune]int{
 			'A': 9, 'B': 2, 'C': 2, 'D': 4, 'E': 12,
 			'F': 2, 'G': 3, 'H': 2, 'I': 9, 'J': 1,
 			'K': 1, 'L': 4, 'M': 2, 'N': 6, 'O': 8,
@@ -68,7 +79,7 @@ func init() {
 			'U': 4, 'V': 2, 'W': 2, 'X': 1, 'Y': 2,
 			'Z': 1,
 		},
-		joker: 2,
+		Joker: 2,
 		trie:  englishTrie,
 	}
 
@@ -77,10 +88,11 @@ func init() {
 	if err != nil {
 		panic(err)
 	}
-	Languages[LanguageCodeDE] = Language{
-		code:     LanguageCodeDE,
-		alphabet: []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"),
-		letterScores: map[rune]int{
+
+	languages[LanguageCodeDE] = &Language{
+		Code:     LanguageCodeDE,
+		Alphabet: []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"),
+		LetterScores: map[rune]int{
 			'A': 1, 'B': 3, 'C': 4, 'D': 1, 'E': 1,
 			'F': 4, 'G': 2, 'H': 2, 'I': 1, 'J': 6,
 			'K': 4, 'L': 2, 'M': 3, 'N': 1, 'O': 2,
@@ -88,7 +100,7 @@ func init() {
 			'U': 1, 'V': 6, 'W': 3, 'X': 8, 'Y': 10,
 			'Z': 3, 'Ä': 6, 'Ö': 8, 'Ü': 6,
 		},
-		letterDistribution: map[rune]int{
+		LetterDistribution: map[rune]int{
 			'A': 5, 'B': 2, 'C': 2, 'D': 4, 'E': 15,
 			'F': 2, 'G': 3, 'H': 4, 'I': 6, 'J': 1,
 			'K': 2, 'L': 3, 'M': 4, 'N': 9, 'O': 3,
@@ -96,7 +108,19 @@ func init() {
 			'U': 6, 'V': 1, 'W': 1, 'X': 1, 'Y': 1,
 			'Z': 1, 'Ä': 1, 'Ö': 1, 'Ü': 1,
 		},
-		joker: 2,
+		Joker: 2,
 		trie:  germanTrie,
 	}
+
+	return &InMemoryLanguageRepository{
+		languages: languages,
+	}
+}
+
+func (r *InMemoryLanguageRepository) GetLanguage(code LanguageCode) (*Language, error) {
+	lang, exists := r.languages[code]
+	if !exists {
+		return nil, ErrLanguageNotFound
+	}
+	return lang, nil
 }

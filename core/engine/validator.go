@@ -7,12 +7,12 @@ import (
 )
 
 type Validator struct {
-	board *board.Board
+	board.Board
 }
 
 func NewValidator(board *board.Board) *Validator {
 	return &Validator{
-		board: board,
+		Board: *board,
 	}
 }
 
@@ -29,10 +29,10 @@ func (v *Validator) ValidateAxis(placements []board.TilePlacement) (*board.Axis,
 
 	if len(placements) == 1 {
 		placement := placements[0]
-		if v.board.HasAdjacentTileInDirection(placement.Coordinate, vertical.Forward) || v.board.HasAdjacentTileInDirection(placement.Coordinate, vertical.Backward) {
+		if v.HasAdjacentTileInDirection(placement.Coordinate, vertical.Forward) || v.HasAdjacentTileInDirection(placement.Coordinate, vertical.Backward) {
 			return &vertical, nil
 		}
-		if v.board.HasAdjacentTileInDirection(placement.Coordinate, horizontal.Forward) || v.board.HasAdjacentTileInDirection(placement.Coordinate, horizontal.Backward) {
+		if v.HasAdjacentTileInDirection(placement.Coordinate, horizontal.Forward) || v.HasAdjacentTileInDirection(placement.Coordinate, horizontal.Backward) {
 			return &horizontal, nil
 		}
 		return nil, fmt.Errorf("couldn't determine axis for single tile placement (no adjacent tiles)")
@@ -83,7 +83,7 @@ func (v *Validator) ValidateNoDuplicates(placements []board.TilePlacement) error
 // Validates that all positions exist on the board and are empty.
 func (v *Validator) ValidateCellsExistAndAreEmpty(placements []board.TilePlacement) error {
 	for _, placement := range placements {
-		cell := v.board.GetCell(placement.Coordinate)
+		cell := v.GetCell(placement.Coordinate)
 		if cell == nil || !cell.IsEmpty() {
 			return fmt.Errorf("invalid placement at %d-%d", placement.Coordinate.Row, placement.Coordinate.Column)
 		}
@@ -95,7 +95,7 @@ func (v *Validator) ValidateCellsExistAndAreEmpty(placements []board.TilePlaceme
 func (v *Validator) ValidateAdjacentTiles(placements []board.TilePlacement) error {
 	for _, placement := range placements {
 		coordinate := placement.Coordinate
-		if v.board.HasAdjacentTile(coordinate) {
+		if v.HasAdjacentTile(coordinate) {
 			return nil
 		}
 	}
@@ -105,12 +105,7 @@ func (v *Validator) ValidateAdjacentTiles(placements []board.TilePlacement) erro
 // Validates that at least one placement covers the start cell.
 func (v *Validator) ValidateCoversStart(placements []board.TilePlacement) error {
 	for _, placement := range placements {
-		cell := v.board.GetCell(placement.Coordinate)
-		if cell == nil {
-			return fmt.Errorf("invalid placement at %d-%d", placement.Coordinate.Row, placement.Coordinate.Column)
-		}
-		// We allow multiple Start cells with our board setup.
-		// So we need to check here if the start effect is still available (and used by another tile).
+		cell := v.GetCell(placement.Coordinate)
 		if !cell.IsEmpty() {
 			continue
 		}

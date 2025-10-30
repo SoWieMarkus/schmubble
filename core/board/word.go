@@ -1,15 +1,13 @@
-package game
-
-import "github.com/SoWieMarkus/schmubble/core/board"
+package board
 
 type WordCell struct {
-	Coordinate board.Coordinate
-	Tile       board.Tile
-	Effect     *board.Effect
-	Locked     bool
+	Coordinate Coordinate `json:"coordinate"`
+	Tile       Tile       `json:"tile"`
+	Effect     *Effect    `json:"effect"`
+	Locked     bool       `json:"locked"`
 }
 
-func NewWordCell(cell board.Cell, locked bool) WordCell {
+func NewWordCell(cell Cell, locked bool) WordCell {
 	copiedCell := cell.DeepCopy()
 	return WordCell{
 		Coordinate: copiedCell.Coordinate,
@@ -43,8 +41,8 @@ func (w Word) Score() int {
 
 func (w Word) String() string {
 	runes := make([]rune, len(w.Cells))
-	for _, cell := range w.Cells {
-		runes = append(runes, cell.Tile.Letter)
+	for i, cell := range w.Cells {
+		runes[i] = cell.Tile.Letter
 	}
 	return string(runes)
 }

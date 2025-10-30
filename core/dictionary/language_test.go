@@ -14,31 +14,32 @@ func createMockLanguage() Language {
 	}
 
 	return Language{
-		code: LanguageCodeEN,
+		Code: LanguageCodeEN,
 		trie: &trie,
-		alphabet: []rune{
+		Alphabet: []rune{
 			'A', 'B', 'C', 'D', 'E',
 		},
-		letterScores: map[rune]int{
+		LetterScores: map[rune]int{
 			'A': 1,
 			'B': 1,
 			'C': 1,
 			'D': 1,
 			'E': 1,
 		},
-		letterDistribution: map[rune]int{
+		LetterDistribution: map[rune]int{
 			'A': 1,
 			'B': 1,
 			'C': 1,
 			'D': 1,
 			'E': 1,
 		},
-		joker: 2,
+		Joker: 2,
 	}
 
 }
 
-func TestLanguages(t *testing.T) {
+func TestInMemoryLanguageRepository_GetLanguage(t *testing.T) {
+	languageRepository := NewInMemoryLanguageRepository()
 	tests := []struct {
 		name           string
 		code           LanguageCode
@@ -115,17 +116,17 @@ func TestLanguages(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			language, exists := Languages[tt.code]
-			if !exists {
-				t.Fatalf("Language with code %s not found", tt.code)
+			language, err := languageRepository.GetLanguage(tt.code)
+			if err != nil {
+				t.Fatalf("Failed to get lanuage by code %s: %v", tt.code, err)
 			}
 
-			if len(language.alphabet) != len(tt.expectedLetter) {
-				t.Errorf("Expected alphabet length %d, got %d", len(tt.expectedLetter), len(language.alphabet))
+			if len(language.Alphabet) != len(tt.expectedLetter) {
+				t.Errorf("Expected alphabet length %d, got %d", len(tt.expectedLetter), len(language.Alphabet))
 			}
 
-			for idx, letter := range language.alphabet {
-				defaultScore, exists := language.letterScores[letter]
+			for idx, letter := range language.Alphabet {
+				defaultScore, exists := language.LetterScores[letter]
 				if !exists {
 					t.Errorf("Letter %c at index %d not found in DefaultPoints", letter, idx)
 				}
@@ -133,7 +134,7 @@ func TestLanguages(t *testing.T) {
 					t.Errorf("Letter %c has invalid score %d", letter, defaultScore)
 				}
 
-				defaultDistribution, exists := language.letterDistribution[letter]
+				defaultDistribution, exists := language.LetterDistribution[letter]
 				if !exists {
 					t.Errorf("Letter %c at index %d not found in LetterDistribution", letter, idx)
 				}
@@ -150,8 +151,8 @@ func TestLanguages(t *testing.T) {
 					t.Errorf("Letter %c has distribution %d; want %d", letter, defaultDistribution, expected.distribution)
 				}
 			}
-			if len(tt.expectedLetter) != len(language.alphabet) {
-				t.Errorf("Expected %d letters in expectedLetter, got %d", len(language.alphabet), len(tt.expectedLetter))
+			if len(tt.expectedLetter) != len(language.Alphabet) {
+				t.Errorf("Expected %d letters in expectedLetter, got %d", len(language.Alphabet), len(tt.expectedLetter))
 			}
 		})
 	}

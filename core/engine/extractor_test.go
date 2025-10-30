@@ -5,12 +5,11 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
-	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
 )
 
-func getWordCell(score int, letter rune, coordinate board.Coordinate, locked bool) game.WordCell {
-	return game.WordCell{
+func getWordCell(score int, letter rune, coordinate board.Coordinate, locked bool) board.WordCell {
+	return board.WordCell{
 		Coordinate: coordinate,
 		Tile:       board.Tile{Letter: letter, Score: score},
 		Effect:     nil,
@@ -36,7 +35,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 		startCoord    board.Coordinate
 		axis          board.Axis
 		tilesOnBoard  []board.TilePlacement
-		expectedCells []game.WordCell
+		expectedCells []board.WordCell
 	}{
 		{
 			/*
@@ -56,7 +55,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 				getTilePlacement(1, 'E', board.Coordinate{Row: 0, Column: 3}),
 				getTilePlacement(1, 'D', board.Coordinate{Row: 1, Column: 3}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 0}, true),
 				getWordCell(1, 'B', board.Coordinate{Row: 2, Column: 1}, true),
 				getWordCell(1, 'C', board.Coordinate{Row: 2, Column: 2}, true),
@@ -80,7 +79,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 				getTilePlacement(1, 'E', board.Coordinate{Row: 0, Column: 3}),
 				getTilePlacement(1, 'D', board.Coordinate{Row: 1, Column: 3}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'E', board.Coordinate{Row: 0, Column: 3}, true),
 				getWordCell(1, 'D', board.Coordinate{Row: 1, Column: 3}, true),
 			},
@@ -102,7 +101,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 1}),
 				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 2}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'E', board.Coordinate{Row: 1, Column: 3}, true),
 				getWordCell(1, 'D', board.Coordinate{Row: 2, Column: 3}, true),
 			},
@@ -124,7 +123,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 1}),
 				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 2}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 1}, true),
 				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 2}, true),
 			},
@@ -145,7 +144,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 				getTilePlacement(1, 'A', board.Coordinate{Row: 2, Column: 2}),
 				getTilePlacement(1, 'B', board.Coordinate{Row: 2, Column: 3}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, true),
 				getWordCell(1, 'B', board.Coordinate{Row: 2, Column: 3}, true),
 			},
@@ -161,7 +160,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			name:          "no tiles horizontally",
 			startCoord:    board.Coordinate{Row: 0, Column: 0},
 			axis:          board.Horizontal(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -174,7 +173,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			name:          "no tiles vertically",
 			startCoord:    board.Coordinate{Row: 0, Column: 0},
 			axis:          board.Vertical(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -190,7 +189,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			tilesOnBoard: []board.TilePlacement{
 				getTilePlacement(1, 'A', board.Coordinate{Row: 2, Column: 1}),
 			},
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -206,7 +205,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			tilesOnBoard: []board.TilePlacement{
 				getTilePlacement(1, 'A', board.Coordinate{Row: 1, Column: 2}),
 			},
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -219,7 +218,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			name:          "border horizontal",
 			startCoord:    board.Coordinate{Row: 3, Column: 1},
 			axis:          board.Horizontal(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -232,7 +231,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			name:          "border vertical",
 			startCoord:    board.Coordinate{Row: 4, Column: 0},
 			axis:          board.Vertical(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 	}
 
@@ -278,7 +277,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 		startCoord    board.Coordinate
 		axis          board.Axis
 		tilesOnBoard  []board.TilePlacement
-		expectedCells []game.WordCell
+		expectedCells []board.WordCell
 	}{
 		{
 			/*
@@ -298,7 +297,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 				getTilePlacement(1, 'D', board.Coordinate{Row: 2, Column: 1}),
 				getTilePlacement(1, 'E', board.Coordinate{Row: 3, Column: 1}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'A', board.Coordinate{Row: 1, Column: 2}, true),
 				getWordCell(1, 'B', board.Coordinate{Row: 1, Column: 3}, true),
 				getWordCell(1, 'C', board.Coordinate{Row: 1, Column: 4}, true),
@@ -322,7 +321,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 				getTilePlacement(1, 'D', board.Coordinate{Row: 2, Column: 1}),
 				getTilePlacement(1, 'E', board.Coordinate{Row: 3, Column: 1}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'D', board.Coordinate{Row: 2, Column: 1}, true),
 				getWordCell(1, 'E', board.Coordinate{Row: 3, Column: 1}, true),
 			},
@@ -345,7 +344,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 				getTilePlacement(1, 'D', board.Coordinate{Row: 2, Column: 1}),
 				getTilePlacement(1, 'E', board.Coordinate{Row: 3, Column: 1}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'D', board.Coordinate{Row: 2, Column: 1}, true),
 				getWordCell(1, 'E', board.Coordinate{Row: 3, Column: 1}, true),
 			},
@@ -369,7 +368,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 				getTilePlacement(1, 'E', board.Coordinate{Row: 3, Column: 1}),
 				getTilePlacement(1, 'F', board.Coordinate{Row: 4, Column: 1}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
 				getWordCell(1, 'B', board.Coordinate{Row: 0, Column: 3}, true),
 			},
@@ -393,7 +392,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 				getTilePlacement(1, 'E', board.Coordinate{Row: 3, Column: 1}),
 				getTilePlacement(1, 'F', board.Coordinate{Row: 4, Column: 1}),
 			},
-			expectedCells: []game.WordCell{
+			expectedCells: []board.WordCell{
 				getWordCell(1, 'C', board.Coordinate{Row: 1, Column: 1}, true),
 				getWordCell(1, 'D', board.Coordinate{Row: 2, Column: 1}, true),
 				getWordCell(1, 'E', board.Coordinate{Row: 3, Column: 1}, true),
@@ -411,7 +410,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 			name:          "no tiles horizontally",
 			startCoord:    board.Coordinate{Row: 4, Column: 4},
 			axis:          board.Horizontal(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -424,7 +423,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 			name:          "no tiles vertically",
 			startCoord:    board.Coordinate{Row: 4, Column: 4},
 			axis:          board.Vertical(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -440,7 +439,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 			tilesOnBoard: []board.TilePlacement{
 				getTilePlacement(1, 'A', board.Coordinate{Row: 2, Column: 3}),
 			},
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -456,7 +455,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 			tilesOnBoard: []board.TilePlacement{
 				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 2}),
 			},
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -469,7 +468,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 			name:          "border horizontal",
 			startCoord:    board.Coordinate{Row: 0, Column: 3},
 			axis:          board.Horizontal(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 		{
 			/*
@@ -482,7 +481,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 			name:          "border vertical",
 			startCoord:    board.Coordinate{Row: 1, Column: 4},
 			axis:          board.Vertical(),
-			expectedCells: []game.WordCell{},
+			expectedCells: []board.WordCell{},
 		},
 	}
 
@@ -530,7 +529,7 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 		tilesOnBoard []board.TilePlacement
 		newTile      board.TilePlacement
 		axis         board.Axis
-		expectedWord *game.Word
+		expectedWord *board.Word
 	}{
 		{
 			name:         "empty board",
@@ -555,8 +554,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(3, 'C', board.Coordinate{Row: 2, Column: 4}),
 			},
 			axis: board.Horizontal(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, false),
 					getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 3}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 4}, true),
@@ -579,8 +578,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(2, 'B', board.Coordinate{Row: 2, Column: 1}),
 			},
 			axis: board.Horizontal(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 0}, true),
 					getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 1}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
@@ -605,8 +604,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(1, 'E', board.Coordinate{Row: 2, Column: 4}),
 			},
 			axis: board.Horizontal(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 0}, true),
 					getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 1}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
@@ -631,8 +630,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(3, 'C', board.Coordinate{Row: 4, Column: 2}),
 			},
 			axis: board.Vertical(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, false),
 					getWordCell(2, 'B', board.Coordinate{Row: 3, Column: 2}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 4, Column: 2}, true),
@@ -655,8 +654,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(2, 'B', board.Coordinate{Row: 1, Column: 2}),
 			},
 			axis: board.Vertical(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
 					getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
@@ -681,8 +680,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(1, 'E', board.Coordinate{Row: 4, Column: 2}),
 			},
 			axis: board.Vertical(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
 					getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
@@ -713,8 +712,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(4, 'F', board.Coordinate{Row: 2, Column: 4}),
 			},
 			axis: board.Vertical(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
 					getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
@@ -745,8 +744,8 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				getTilePlacement(4, 'F', board.Coordinate{Row: 2, Column: 4}),
 			},
 			axis: board.Horizontal(),
-			expectedWord: &game.Word{
-				Cells: []game.WordCell{
+			expectedWord: &board.Word{
+				Cells: []board.WordCell{
 					getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 0}, true),
 					getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 1}, true),
 					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
@@ -785,6 +784,254 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 				renderedBoard, _ := visualizer.Render()
 				t.Logf("Board State:\n%s", renderedBoard)
 				t.Errorf("Expected adjacent word %v, got %v", tt.expectedWord, word)
+			}
+		})
+	}
+}
+
+func TestExtractor_ExtractMainWord(t *testing.T) {
+	boardPattern := ".......\n.......\n.......\n.......\n.......\n.......\n......."
+
+	tests := []struct {
+		name          string
+		tilesOnBoard  []board.TilePlacement
+		newTiles      []board.TilePlacement
+		axis          board.Axis
+		expectedWord  board.Word
+		expectedError error
+	}{
+		{
+			/*
+				.......
+				.......
+				.......
+				..***..
+				.......
+				.......
+				.......
+			*/
+			name: "horizontal main word ABC",
+			newTiles: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 2}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 3}),
+				getTilePlacement(1, 'C', board.Coordinate{Row: 3, Column: 4}),
+			},
+			axis: board.Horizontal(),
+			expectedWord: board.Word{
+				Cells: []board.WordCell{
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
+				},
+			},
+		},
+		{
+			/*
+				.......
+				.......
+				.......
+				..***AB
+				.......
+				.......
+				.......
+			*/
+			name: "horizontal main word ABCAB with existing suffix",
+			tilesOnBoard: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 5}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 6}),
+			},
+			newTiles: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 2}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 3}),
+				getTilePlacement(1, 'C', board.Coordinate{Row: 3, Column: 4}),
+			},
+			axis: board.Horizontal(),
+			expectedWord: board.Word{
+				Cells: []board.WordCell{
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 5}, true),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 6}, true),
+				},
+			},
+		},
+		{
+			/*
+				.......
+				.......
+				.......
+				AB***..
+				.......
+				.......
+				.......
+			*/
+			name: "horizontal main word ABABC with existing prefix",
+			tilesOnBoard: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 0}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 1}),
+			},
+			newTiles: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 2}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 3}),
+				getTilePlacement(1, 'C', board.Coordinate{Row: 3, Column: 4}),
+			},
+			axis: board.Horizontal(),
+			expectedWord: board.Word{
+				Cells: []board.WordCell{
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 1}, true),
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
+				},
+			},
+		},
+		{
+			/*
+				.......
+				.......
+				.......
+				AB***..
+				.......
+				.......
+				.......
+			*/
+			name: "horizontal main word ABABCAB with existing prefix and suffix",
+			tilesOnBoard: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 0}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 1}),
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 5}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 6}),
+			},
+			newTiles: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 2}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 3}),
+				getTilePlacement(1, 'C', board.Coordinate{Row: 3, Column: 4}),
+			},
+			axis: board.Horizontal(),
+			expectedWord: board.Word{
+				Cells: []board.WordCell{
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 1}, true),
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 5}, true),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 6}, true),
+				},
+			},
+		},
+		{
+			/*
+				.......
+				.......
+				.......
+				A*B*C*D
+				.......
+				.......
+				.......
+			*/
+			name: "horizontal main word AEBFCGD with scattered tiles",
+			tilesOnBoard: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 0}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 2}),
+				getTilePlacement(1, 'C', board.Coordinate{Row: 3, Column: 4}),
+				getTilePlacement(1, 'D', board.Coordinate{Row: 3, Column: 6}),
+			},
+			newTiles: []board.TilePlacement{
+				getTilePlacement(1, 'F', board.Coordinate{Row: 3, Column: 1}),
+				getTilePlacement(1, 'G', board.Coordinate{Row: 3, Column: 3}),
+				getTilePlacement(1, 'H', board.Coordinate{Row: 3, Column: 5}),
+			},
+			axis: board.Horizontal(),
+			expectedWord: board.Word{
+				Cells: []board.WordCell{
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+					getWordCell(1, 'F', board.Coordinate{Row: 3, Column: 1}, false),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 2}, true),
+					getWordCell(1, 'G', board.Coordinate{Row: 3, Column: 3}, false),
+					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, true),
+					getWordCell(1, 'H', board.Coordinate{Row: 3, Column: 5}, false),
+					getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 6}, true),
+				},
+			},
+		},
+		{
+			/*
+				.......
+				.......
+				.......
+				A*BCD*E
+				.......
+				.......
+				.......
+			*/
+			name: "horizontal main word AFBCDGE with scattered tiles missing one in the middle",
+			tilesOnBoard: []board.TilePlacement{
+				getTilePlacement(1, 'A', board.Coordinate{Row: 3, Column: 0}),
+				getTilePlacement(1, 'B', board.Coordinate{Row: 3, Column: 2}),
+				getTilePlacement(1, 'C', board.Coordinate{Row: 3, Column: 3}),
+				getTilePlacement(1, 'D', board.Coordinate{Row: 3, Column: 4}),
+				getTilePlacement(1, 'E', board.Coordinate{Row: 3, Column: 6}),
+			},
+			newTiles: []board.TilePlacement{
+				getTilePlacement(1, 'F', board.Coordinate{Row: 3, Column: 1}),
+				getTilePlacement(1, 'G', board.Coordinate{Row: 3, Column: 5}),
+			},
+			axis: board.Horizontal(),
+			expectedWord: board.Word{
+				Cells: []board.WordCell{
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+					getWordCell(1, 'F', board.Coordinate{Row: 3, Column: 1}, false),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 2}, true),
+					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 3}, true),
+					getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 4}, true),
+					getWordCell(1, 'G', board.Coordinate{Row: 3, Column: 5}, false),
+					getWordCell(1, 'E', board.Coordinate{Row: 3, Column: 6}, true),
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b, err := board.FromString(boardPattern)
+			if err != nil {
+				t.Fatalf("Failed to create board from pattern: %v", err)
+			}
+			// Place tiles on the board
+			if err := b.SetTile(tt.tilesOnBoard...); err != nil {
+				t.Fatalf("Failed to set tiles on board: %v", err)
+			}
+
+			extractor := NewExtractor(b)
+			word, err := extractor.ExtractMainWord(tt.newTiles, tt.axis)
+			if err != nil {
+				visualizer := visualizer.NewConsoleRenderer(
+					b,
+					tt.newTiles,
+					visualizer.VisualizerOptions{
+						ShowEffects: true,
+						BorderCell:  '█',
+						ColorTheme:  visualizer.DefaultColorTheme(),
+					})
+				renderedBoard, _ := visualizer.Render()
+				t.Logf("Board State:\n%s", renderedBoard)
+				t.Fatalf("Failed to extract main word: %v", err)
+			}
+			if !reflect.DeepEqual(word, tt.expectedWord) {
+				visualizer := visualizer.NewConsoleRenderer(
+					b,
+					tt.newTiles,
+					visualizer.VisualizerOptions{
+						ShowEffects: true,
+						BorderCell:  '█',
+						ColorTheme:  visualizer.DefaultColorTheme(),
+					})
+				renderedBoard, _ := visualizer.Render()
+				t.Logf("Board State:\n%s", renderedBoard)
+				t.Errorf("Expected main word %v, got %v", tt.expectedWord, word)
 			}
 		})
 	}

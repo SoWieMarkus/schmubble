@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
 	"github.com/SoWieMarkus/schmubble/server/internal/config"
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
@@ -56,7 +57,8 @@ func main() {
 	// Initiailize repositories
 	userRepository := repositories.NewPostgresUserRepository(postgres)
 	gamesRepository := repositories.NewPostgresSchmubbleRepository(postgres)
-	bots := repositories.NewPostgresBotRepository(postgres)
+	languageRepository := dictionary.NewInMemoryLanguageRepository()
+	botsRepository := repositories.NewPostgresBotRepository(postgres)
 
 	// Initialize services
 	userService := services.NewUserService(
@@ -70,7 +72,8 @@ func main() {
 		eventBus,
 		gamesRepository,
 		userRepository,
-		bots,
+		botsRepository,
+		languageRepository,
 	)
 
 	// Initialize echo client

@@ -24,9 +24,9 @@ const (
 
 // Represents an effect on a cell that modifies scoring
 type Effect struct {
-	Type                EffectType
-	CharacterMultiplier int
-	WordMultiplier      int
+	Type                EffectType `json:"type"`
+	CharacterMultiplier int        `json:"character_multiplier"`
+	WordMultiplier      int        `json:"word_multiplier"`
 }
 
 // DeepCopy creates a deep copy of the Effect struct.

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/dictionary"
 )
 
 func Test_NewBag(t *testing.T) {
@@ -258,5 +259,38 @@ func Test_DecodeBag_Invalid(t *testing.T) {
 				t.Errorf("Expected nil decoded bag for invalid input, got: %v", decodedBag)
 			}
 		})
+	}
+}
+
+func Test_NewBagFromLanguage(t *testing.T) {
+	language := dictionary.Language{
+		Code: "TEST",
+		LetterDistribution: map[rune]int{
+			'A': 2,
+			'B': 3,
+			'C': 1,
+		},
+		Joker: 2,
+	}
+	bag, err := NewBagFromLanguage(&language)
+	if err != nil {
+		t.Fatalf("NewBagFromLanguage() returned error: %v", err)
+	}
+
+	// Expect 8 tiles, 2 A's, 3 B's, 1 C, and 2 Jokers
+	if len(*bag) != 8 {
+		t.Errorf("Expected bag to have 8 tiles, got %d", len(*bag))
+	}
+
+	for letter, count := range language.LetterDistribution {
+		actualCount := 0
+		for _, tile := range *bag {
+			if tile.Letter == letter {
+				actualCount++
+			}
+		}
+		if actualCount != count {
+			t.Errorf("Expected %d tiles of letter '%c', got %d", count, letter, actualCount)
+		}
 	}
 }

@@ -1,8 +1,8 @@
 const fs = require("fs");
 const { Trie, solve } = require("./dist/index");
-const { ScrabbleBoard, Tile} = require("@schmubble/game");
+const { SchmubbleBoard, Tile } = require("@schmubble/game");
 
-const board = ScrabbleBoard.getDefault();
+const board = SchmubbleBoard.getDefault();
 board.setTile(7, 7, Tile.character(1, "a", 1), true);
 board.setTile(7, 8, Tile.character(2, "b", 3), true);
 board.setTile(7, 9, Tile.character(3, "e", 1), true);
@@ -15,6 +15,7 @@ const rack = [
     Tile.character(7, "l", 1),
     Tile.character(9, "n", 1),
     Tile.joker(8),
+    Tile.joker(10)
 ];
 
 // Load the dictionary and create a trie

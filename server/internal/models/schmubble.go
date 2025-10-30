@@ -3,7 +3,9 @@ package models
 import (
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
+	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 )
 
@@ -31,6 +33,8 @@ type SchmubbleGame struct {
 	CurrentTurnIndex int `db:"current_turn_index" json:"currentTurnIndex"`
 	// Remaining tiles in the bag
 	Bag string `db:"tile_bag" json:"-"`
+	// Board pattern that is used for this game
+	Board *string `db:"board" json:"board"`
 }
 
 func (SchmubbleGame) TableName() string {
@@ -41,115 +45,204 @@ func (SchmubbleGame) Indexes() []db.Index {
 	return []db.Index{}
 }
 
-func (g *SchmubbleGame) IsOver() bool {
-	return g.Started && !g.Active
+// Implementing the game.Game interface for SchmubbleGame
+
+func (g *SchmubbleGame) SetState(state game.GameState) {
+	switch state {
+	case game.GameStateAbandoned:
+		g.Active = false
+		g.Started = false
+	case game.GameStateCompleted:
+		g.Active = false
+		g.Started = true
+	case game.GameStateInProgress:
+		g.Active = true
+		g.Started = true
+	case game.GameStateWaitingForPlayers:
+		g.Active = true
+		g.Started = false
+	}
 }
 
-func (g *SchmubbleGame) IsWaitingForParticipants() bool {
-	return !g.Started && g.Active
+func (g SchmubbleGame) GetState() game.GameState {
+	if !g.Started && !g.Active {
+		return game.GameStateAbandoned
+	}
+	if g.Started && !g.Active {
+		return game.GameStateCompleted
+	}
+	if g.Started && g.Active {
+		return game.GameStateInProgress
+	}
+	return game.GameStateWaitingForPlayers
 }
 
-func (g *SchmubbleGame) IsRunning() bool {
-	return g.Started && g.Active
+func (g SchmubbleGame) GetBag() game.Bag {
+	bag, err := game.DecodeBag(g.Bag)
+	if err != nil {
+		panic("failed to decode tile bag: " + err.Error())
+	}
+	return bag
 }
 
-func (g *SchmubbleGame) IsAbandoned() bool {
-	return !g.Started && !g.Active
+func (g *SchmubbleGame) SetBag(bag game.Bag) {
+	g.Bag = bag.Encode()
 }
 
-func (g *SchmubbleGame) SetAbandon() {
-	g.Started = false
-	g.Active = false
+// Convert the board string to a board.Board instance
+func (g SchmubbleGame) GetBoard() *board.Board {
+	if g.Board == nil {
+		defaultBoard, err := board.Default()
+		if err != nil {
+			panic("failed to load default board: " + err.Error())
+		}
+		return defaultBoard
+	}
+
+	b, err := board.FromString(*g.Board)
+	if err != nil {
+		panic("failed to load board from string: " + err.Error())
+	}
+	return b
 }
 
-func (g *SchmubbleGame) SetRunning() {
-	g.Started = true
-	g.Active = true
+func (g SchmubbleGame) GetCurrentPlayerIndex() int {
+	return g.CurrentTurnIndex
 }
 
-func (g *SchmubbleGame) SetOver() {
-	g.Started = true
-	g.Active = false
+func (g *SchmubbleGame) SetCurrentPlayerIndex(index int) {
+	g.CurrentTurnIndex = index
 }
 
-func (g *SchmubbleGame) SetWaitingForParticipants() {
-	g.Started = false
-	g.Active = true
+func (g SchmubbleGame) GetID() int64 {
+	return g.ID
 }
 
-type SchmubbleParticipantInviteStatus string
+type SchmubblePlayerInviteStatus string
 
 const (
-	// Participant has accepted the game invitation
-	SchmubbleParticipantInviteAccepted SchmubbleParticipantInviteStatus = "accepted"
-	// Participant has not yet accepted the game invitation
-	SchmubbleParticipantInvitePending SchmubbleParticipantInviteStatus = "pending"
-	// Participant has declined the game invitation
-	SchmubbleParticipantInviteDeclined SchmubbleParticipantInviteStatus = "declined"
+	// Player has accepted the game invitation
+	SchmubblePlayerInviteAccepted SchmubblePlayerInviteStatus = "accepted"
+	// Player has not yet accepted the game invitation
+	SchmubblePlayerInvitePending SchmubblePlayerInviteStatus = "pending"
+	// Player has declined the game invitation
+	SchmubblePlayerInviteDeclined SchmubblePlayerInviteStatus = "declined"
 )
 
-type SchmubbleParticipant struct {
+type SchmubblePlayer struct {
 	// The ID of the game
 	GameID int64 `db:"game_id,primarykey" json:"gameID"`
-	// The ID of the participant (user or bot)
-	ParticipantID int64 `db:"participant_id,primarykey" json:"participantID"`
-	// Indicates if the participant is a bot
-	IsBot bool `db:"is_bot,primarykey" json:"isBot"`
-	// The score of the participant in the game
+	// The ID of the player (user or bot)
+	PlayerID int64 `db:"player_id,primarykey" json:"playerID"`
+	// Indicates if the player is a bot
+	Bot bool `db:"bot,primarykey" json:"bot"`
+	// The score of the player in the game
 	Score int `db:"score" json:"score"`
 	// Can be "pending", "accepted", or "declined"
-	InviteStatus SchmubbleParticipantInviteStatus `db:"invite_status" json:"inviteStatus"`
-	// Indicates if the participant has forfeited the game
+	InviteStatus SchmubblePlayerInviteStatus `db:"invite_status" json:"inviteStatus"`
+	// Indicates if the player has forfeited the game
 	Forfeited bool `db:"forfeited" json:"forfeited"`
-	// The order in which the participant takes their turn
+	// The order in which the player takes their turn
 	TurnOrder int `db:"turn_order" json:"turnOrder"`
-	// Current rack of letters for the participant
+	// Current rack of letters for the player
 	Rack string `db:"rack" json:"-"`
 }
 
-func (SchmubbleParticipant) TableName() string {
-	return "schmubble_participants"
+func (p SchmubblePlayer) GetID() int64 {
+	return p.PlayerID
 }
 
-func (SchmubbleParticipant) Indexes() []db.Index {
+func (p SchmubblePlayer) IsBot() bool {
+	return p.Bot
+}
+
+// Implementing the game.Player interface for SchmubblePlayer
+func (p SchmubblePlayer) GetRack() game.Rack {
+	rack, err := game.DecodeRack(p.Rack)
+	if err != nil {
+		panic("failed to decode player rack: " + err.Error())
+	}
+	return rack
+}
+
+func (p *SchmubblePlayer) SetRack(rack game.Rack) {
+	p.Rack = rack.Encode()
+}
+
+func (p SchmubblePlayer) Ready() bool {
+	return p.InviteStatus == SchmubblePlayerInviteAccepted
+}
+
+func (p SchmubblePlayer) HasForfeited() bool {
+	return p.Forfeited
+}
+
+func (p *SchmubblePlayer) SetForfeited() {
+	p.Forfeited = true
+}
+
+func (p *SchmubblePlayer) SetTurnOrder(order int) {
+	p.TurnOrder = order
+}
+
+func (p SchmubblePlayer) GetTurnOrder() int {
+	return p.TurnOrder
+}
+
+func (p SchmubblePlayer) GetScore() int {
+	return p.Score
+}
+
+func (p *SchmubblePlayer) AddScore(points int) {
+	p.Score += points
+}
+
+func (SchmubblePlayer) TableName() string {
+	return "schmubble_players"
+}
+
+func (SchmubblePlayer) Indexes() []db.Index {
 	return []db.Index{
 		{
-			Name:        "idx_game_participants_game_id",
-			ColumnNames: []string{"game_id", "participant_id", "is_bot"},
+			Name:        "idx_game_players_game_id",
+			ColumnNames: []string{"game_id", "player_id", "bot"},
 			Unique:      true,
 		},
 	}
 }
 
-func (gp *SchmubbleParticipant) IsActive() bool {
-	return gp.InviteStatus == SchmubbleParticipantInviteAccepted && !gp.Forfeited
-}
-
-type SchmubbleMoveType string
-
-const (
-	// Type of the move when a player plays tiles on the board
-	SchmubbleMoveTypePlay SchmubbleMoveType = "play"
-	// Type of the move when a player passes their turn
-	SchmubbleMoveTypePass SchmubbleMoveType = "pass"
-	// Type of the move when a player exchanges tiles from their rack
-	SchmubbleMoveTypeExchange SchmubbleMoveType = "exchange"
-	// Type of the move when a player forfeits the game
-	SchmubbleMoveTypeForfeit SchmubbleMoveType = "forfeit"
-)
-
 type SchmubbleMove struct {
 	ID int64 `db:"id,primarykey,autoincrement" json:"id"`
 	// Game that this move belongs to
 	GameID int64 `db:"game_id" json:"gameID"`
-	// The participant who made the move
-	TurnOrderIndex int `db:"turn_order_index" json:"turnOrderIndex"`
+	// The player who made the move
+	PlayerID int64 `db:"player_id" json:"playerID"`
+	// Indicates if the player is a bot
+	Bot bool `db:"bot" json:"bot"`
+	// Turn number of the move in the game
+	TurnNumber int `db:"turn_number" json:"turnNumber"`
 	// Type of move, can be "play", "pass", "exchange", or "forfeit"
-	Type SchmubbleMoveType `db:"move_type" json:"type"`
+	Type game.MoveType `db:"move_type" json:"type"`
 	// Data associated with the move (e.g., played tiles and their positions)
 	Data string `db:"move_data" json:"data"`
 	// Timestamp when the move was created
 	CreatedAt time.Time `db:"created_at" json:"createdAt"`
+}
+
+func (s SchmubbleMove) GetType() game.MoveType {
+	return s.Type
+}
+
+func (s SchmubbleMove) GetPayload() string {
+	return s.Data
+}
+
+func (s *SchmubbleMove) SetTurnNumber(turnNumber int) {
+	s.TurnNumber = turnNumber
+}
+
+func (s SchmubbleMove) GetTurnNumber() int {
+	return s.TurnNumber
 }
 
 func (SchmubbleMove) TableName() string {
@@ -160,7 +253,8 @@ func (SchmubbleMove) Indexes() []db.Index {
 	return []db.Index{
 		{
 			Name:        "idx_game_moves_game_id",
-			ColumnNames: []string{"game_id"},
+			ColumnNames: []string{"game_id", "player_id", "bot", "turn_number"},
+			Unique:      true,
 		},
 	}
 }

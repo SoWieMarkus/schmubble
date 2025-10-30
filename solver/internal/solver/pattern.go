@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/game"
 )
 
 // Pattern represents a potential placement area on the board.
@@ -14,6 +15,32 @@ type Pattern struct {
 	Axis board.Axis
 	// Tiles to move from start in the given axis.
 	Length int
+	// Empty cells in the pattern will be filled with tiles from the rack.
+	EmptyCells []board.Coordinate
+}
+
+func (p *Pattern) Fill(tiles []board.Tile) []board.TilePlacement {
+	placements := []board.TilePlacement{}
+	for idx, emptyCell := range p.EmptyCells {
+		tile := tiles[idx]
+		placements = append(placements, board.TilePlacement{
+			Tile:       tile,
+			Coordinate: emptyCell,
+		})
+	}
+	return placements
+}
+
+type PatternExtractor struct {
+	*board.Board
+	rack game.Rack
+}
+
+func NewPatternExtractor(b *board.Board, rack game.Rack) *PatternExtractor {
+	return &PatternExtractor{
+		Board: b,
+		rack:  rack,
+	}
 }
 
 // Get the cell at the given index in the cells slice.
@@ -260,7 +287,7 @@ func calculateEndIndices(cells []*board.Cell, startIndex int) []int {
 	return endIndices
 }
 
-func calculatePatternsFromCells(cells []*board.Cell, axis board.Axis) []Pattern {
+func (pe *PatternExtractor) calculatePatternsFromCells(cells []*board.Cell, axis board.Axis) []Pattern {
 	patterns := make([]Pattern, 0)
 	if len(cells) == 0 {
 		return patterns
@@ -274,10 +301,17 @@ func calculatePatternsFromCells(cells []*board.Cell, axis board.Axis) []Pattern 
 
 		for _, endIdx := range endIndices {
 			length := endIdx - startIdx + 1
+
+			emptyCells, err := pe.validate(startCoordinate, length, axis)
+			if err != nil {
+				continue
+			}
+
 			pattern := &Pattern{
-				Start:  startCoordinate,
-				Axis:   axis,
-				Length: length,
+				Start:      startCoordinate,
+				Axis:       axis,
+				Length:     length,
+				EmptyCells: emptyCells,
 			}
 			patterns = append(patterns, *pattern)
 		}
@@ -290,77 +324,68 @@ var errValidateRackSizeTooSmall = fmt.Errorf("not enough tiles in rack to fill p
 var errValidatePatternNoEmptyCells = fmt.Errorf("pattern has no empty cells")
 var errValidatePatternNoAdjacentTiles = fmt.Errorf("pattern does not connect to existing tiles or start effect")
 
-func validatePattern(pattern Pattern, b *board.Board, rackSize int) error {
+func (pe *PatternExtractor) validate(start board.Coordinate, length int, axis board.Axis) ([]board.Coordinate, error) {
 	// Get amount of empty cells in the pattern
-	currentCoordinate := pattern.Start
+	currentCoordinate := start
 
-	countEmpty := 0
 	hasAdjacentTile := false
 	hitsStartEffect := false
 
-	for i := 0; i < pattern.Length; i++ {
-		cell := b.GetCell(currentCoordinate)
+	emptyCells := make([]board.Coordinate, 0)
+	for i := 0; i < length; i++ {
+		cell := pe.GetCell(currentCoordinate)
 		if cell.IsEmpty() {
-			countEmpty++
+			emptyCells = append(emptyCells, currentCoordinate)
 		}
-		if b.HasAdjacentTile(currentCoordinate) {
+		if pe.HasAdjacentTile(currentCoordinate) {
 			hasAdjacentTile = true
 		}
 		if cell.Effect != nil && cell.Effect.Type == board.EffectTypeStart {
 			hitsStartEffect = true
 		}
-		currentCoordinate = currentCoordinate.Move(pattern.Axis.Forward)
+		currentCoordinate = currentCoordinate.Move(axis.Forward)
 	}
 
 	// Check that there is at least one empty cell in the pattern
-	if countEmpty == 0 {
-		return errValidatePatternNoEmptyCells
+	if len(emptyCells) == 0 {
+		return nil, errValidatePatternNoEmptyCells
 	}
 
-	// Check if the rack has enough tiles to fill the empty cells
-	if rackSize < countEmpty {
-		return errValidateRackSizeTooSmall
+	// Check that there are enough tiles in the rack
+	if len(emptyCells) > len(pe.rack) {
+		return nil, errValidateRackSizeTooSmall
 	}
 
 	// Check that the pattern connects to existing tiles or the start effect
 	if !hasAdjacentTile && !hitsStartEffect {
-		return errValidatePatternNoAdjacentTiles
+		return nil, errValidatePatternNoAdjacentTiles
 	}
 
-	return nil
+	return emptyCells, nil
 }
 
-func CalculatePatterns(b *board.Board, rackSize int) []Pattern {
+func (pe *PatternExtractor) CalculatePatterns() []Pattern {
 	patterns := make([]Pattern, 0)
+
 	// Calculate all patterns from rows (horizontal)
-	for rowIdx := range b.Height() {
-		row, err := b.GetRow(rowIdx)
+	for rowIdx := range pe.Height() {
+		row, err := pe.GetRow(rowIdx)
 		if err != nil {
 			panic(err)
 		}
-		patternsOfRow := calculatePatternsFromCells(row, board.Horizontal())
+		patternsOfRow := pe.calculatePatternsFromCells(row, board.Horizontal())
 		patterns = append(patterns, patternsOfRow...)
 	}
 
 	// Calculate all patterns from columns (vertical)
-	for columnIdx := range b.Width() {
-		column, err := b.GetColumn(columnIdx)
+	for columnIdx := range pe.Width() {
+		column, err := pe.GetColumn(columnIdx)
 		if err != nil {
 			panic(err)
 		}
-		patternsOfColumn := calculatePatternsFromCells(column, board.Vertical())
+		patternsOfColumn := pe.calculatePatternsFromCells(column, board.Vertical())
 		patterns = append(patterns, patternsOfColumn...)
 	}
 
-	// The patterns that are calculated can be invalid, e.g. if there are not enough tiles in the rack to fill them.
-	// Therefore, we validate the patterns here and only return the valid ones.
-	validatedPatterns := make([]Pattern, 0)
-	for _, pattern := range patterns {
-		err := validatePattern(pattern, b, rackSize)
-		if err == nil {
-			validatedPatterns = append(validatedPatterns, pattern)
-		}
-	}
-
-	return validatedPatterns
+	return patterns
 }

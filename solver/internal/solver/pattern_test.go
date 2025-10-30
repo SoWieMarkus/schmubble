@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
 )
 
@@ -698,34 +699,19 @@ func Test_calculateEndIndices(t *testing.T) {
 	}
 }
 
-func Test_validatePattern(t *testing.T) {
-
+func TestPatternExtractor_validate(t *testing.T) {
 	boardPattern := "..#..\n.....\n..S..\n.....\n..#.."
 
 	tests := []struct {
-		name         string
-		pattern      Pattern
-		tilesOnBoard []board.TilePlacement
-		rackSize     int
-		expectError  error
+		name               string
+		start              board.Coordinate
+		axis               board.Axis
+		length             int
+		rack               game.Rack
+		tilesOnBoard       []board.TilePlacement
+		expectedEmptyCells []board.Coordinate
+		expectError        error
 	}{
-		{
-			/*
-			 ..#..
-			 .....
-			 +++++
-			 .....
-			 ..#..
-			*/
-			name: "not enough tiles in rack",
-			pattern: Pattern{
-				Start:  board.Coordinate{Row: 2, Column: 0},
-				Axis:   board.Horizontal(),
-				Length: 5,
-			},
-			rackSize:    2,
-			expectError: errValidateRackSizeTooSmall,
-		},
 		{
 			/*
 			 ..#..
@@ -734,12 +720,10 @@ func Test_validatePattern(t *testing.T) {
 			 .....
 			 ..#..
 			*/
-			name: "not enough tiles in rack",
-			pattern: Pattern{
-				Start:  board.Coordinate{Row: 2, Column: 0},
-				Axis:   board.Horizontal(),
-				Length: 5,
-			},
+			name:   "no empty cells",
+			start:  board.Coordinate{Row: 2, Column: 0},
+			axis:   board.Horizontal(),
+			length: 5,
 			tilesOnBoard: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: board.NewTile('A', 1)},
 				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.NewTile('B', 1)},
@@ -747,8 +731,26 @@ func Test_validatePattern(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.NewTile('D', 1)},
 				{Coordinate: board.Coordinate{Row: 2, Column: 4}, Tile: board.NewTile('E', 1)},
 			},
-			rackSize:    5,
-			expectError: errValidatePatternNoEmptyCells,
+			rack:               []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
+			expectedEmptyCells: nil,
+			expectError:        errValidatePatternNoEmptyCells,
+		},
+		{
+			/*
+			 ..#..
+			 .....
+			 +++++ <-
+			 .....
+			 ..#..
+			*/
+			name:               "not enough tiles on rack",
+			start:              board.Coordinate{Row: 2, Column: 0},
+			axis:               board.Horizontal(),
+			length:             5,
+			rack:               []board.Tile{board.Tile{}, board.Tile{}},
+			tilesOnBoard:       []board.TilePlacement{},
+			expectedEmptyCells: nil,
+			expectError:        errValidateRackSizeTooSmall,
 		},
 		{
 			/*
@@ -758,14 +760,14 @@ func Test_validatePattern(t *testing.T) {
 			 .....
 			 ..#..
 			*/
-			name: "no adjacent tiles or start effect",
-			pattern: Pattern{
-				Start:  board.Coordinate{Row: 1, Column: 0},
-				Axis:   board.Horizontal(),
-				Length: 5,
-			},
-			rackSize:    5,
-			expectError: errValidatePatternNoAdjacentTiles,
+			name:   "no adjacent tiles or start effect",
+			start:  board.Coordinate{Row: 1, Column: 0},
+			axis:   board.Horizontal(),
+			length: 5,
+			rack:   []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
+
+			expectedEmptyCells: nil,
+			expectError:        errValidatePatternNoAdjacentTiles,
 		},
 		{
 			/*
@@ -776,12 +778,19 @@ func Test_validatePattern(t *testing.T) {
 			 ..#..
 			*/
 			name: "valid pattern with enough tiles that touches start",
-			pattern: Pattern{
-				Start:  board.Coordinate{Row: 2, Column: 0},
-				Axis:   board.Horizontal(),
-				Length: 5,
+
+			start:  board.Coordinate{Row: 2, Column: 0},
+			axis:   board.Horizontal(),
+			length: 5,
+			rack:   []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
+
+			expectedEmptyCells: []board.Coordinate{
+				board.Coordinate{Row: 2, Column: 0},
+				board.Coordinate{Row: 2, Column: 1},
+				board.Coordinate{Row: 2, Column: 2},
+				board.Coordinate{Row: 2, Column: 3},
+				board.Coordinate{Row: 2, Column: 4},
 			},
-			rackSize:    5,
 			expectError: nil,
 		},
 		{
@@ -792,17 +801,22 @@ func Test_validatePattern(t *testing.T) {
 			 ..B..
 			 ..#..
 			*/
-			name: "valid pattern with not enough tiles that touches word",
-			pattern: Pattern{
-				Start:  board.Coordinate{Row: 1, Column: 0},
-				Axis:   board.Horizontal(),
-				Length: 5,
+			name:   "valid pattern with enough tiles that touches word",
+			start:  board.Coordinate{Row: 1, Column: 0},
+			axis:   board.Horizontal(),
+			rack:   []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
+			length: 5,
+			expectedEmptyCells: []board.Coordinate{
+				board.Coordinate{Row: 1, Column: 0},
+				board.Coordinate{Row: 1, Column: 1},
+				board.Coordinate{Row: 1, Column: 2},
+				board.Coordinate{Row: 1, Column: 3},
+				board.Coordinate{Row: 1, Column: 4},
 			},
 			tilesOnBoard: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('A', 1)},
 				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.NewTile('B', 1)},
 			},
-			rackSize:    5,
 			expectError: nil,
 		},
 	}
@@ -818,10 +832,16 @@ func Test_validatePattern(t *testing.T) {
 				t.Fatalf("Failed to set tiles on board: %v", err)
 			}
 
-			err = validatePattern(tt.pattern, board, tt.rackSize)
+			patternExtractor := NewPatternExtractor(board, tt.rack)
+
+			emptyCells, err := patternExtractor.validate(tt.start, tt.length, tt.axis)
 			if !testlib.CompareErrors(err, tt.expectError) {
 				t.Fatalf("Expected error: %v, got: %v", tt.expectError, err)
 			}
+			if !reflect.DeepEqual(emptyCells, tt.expectedEmptyCells) {
+				t.Fatalf("Expected empty cells: %v, got: %v", tt.expectedEmptyCells, emptyCells)
+			}
+
 		})
 	}
 }

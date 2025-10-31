@@ -4,6 +4,8 @@
 
 - [ ] Unify error handling across the project
 - [ ] Unify capitalization of logs and test names
+- [ ] Unify points at the end of comments
+- [ ] Implement String method for core types for better logging
 
 ## Commands
 

@@ -21,8 +21,8 @@ const (
 func main() {
 	fmt.Println("📚 Dictionary Creator Started!")
 
-	// Set the input directory to ../../assets/words
-	inputDir := "../../assets/words"
+	// Set the input directory to ../../words
+	inputDir := "../../words"
 
 	fmt.Printf("🔍 Scanning directory: %s\n", inputDir)
 

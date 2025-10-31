@@ -40,6 +40,10 @@ type Axis struct {
 	name string
 }
 
+func (a Axis) String() string {
+	return a.name
+}
+
 var (
 	horizontal = Axis{Forward: right, Backward: left, name: "horizontal"}
 	vertical   = Axis{Forward: down, Backward: up, name: "vertical"}
@@ -85,6 +89,10 @@ func (c Coordinate) DeepCopy() Coordinate {
 
 func (c Coordinate) Encode() string {
 	return fmt.Sprintf("%d_%d", c.Row, c.Column)
+}
+
+func (c Coordinate) String() string {
+	return fmt.Sprintf("(%d, %d)", c.Row, c.Column)
 }
 
 func DecodeCoordinate(encoded string) (*Coordinate, error) {

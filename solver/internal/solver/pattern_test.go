@@ -8,6 +8,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
+	"github.com/SoWieMarkus/schmubble/core/visualizer"
 )
 
 func debugPrint(cells []*board.Cell, startIndices []int, endIndices []int) string {
@@ -703,14 +704,11 @@ func TestPatternExtractor_validate(t *testing.T) {
 	boardPattern := "..#..\n.....\n..S..\n.....\n..#.."
 
 	tests := []struct {
-		name               string
-		start              board.Coordinate
-		axis               board.Axis
-		length             int
-		rack               game.Rack
-		tilesOnBoard       []board.TilePlacement
-		expectedEmptyCells []board.Coordinate
-		expectError        error
+		name         string
+		pattern      Pattern
+		rack         game.Rack
+		tilesOnBoard []board.TilePlacement
+		expectError  error
 	}{
 		{
 			/*
@@ -720,10 +718,12 @@ func TestPatternExtractor_validate(t *testing.T) {
 			 .....
 			 ..#..
 			*/
-			name:   "no empty cells",
-			start:  board.Coordinate{Row: 2, Column: 0},
-			axis:   board.Horizontal(),
-			length: 5,
+			name: "no empty cells",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 2, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
 			tilesOnBoard: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: board.NewTile('A', 1)},
 				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.NewTile('B', 1)},
@@ -731,9 +731,8 @@ func TestPatternExtractor_validate(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.NewTile('D', 1)},
 				{Coordinate: board.Coordinate{Row: 2, Column: 4}, Tile: board.NewTile('E', 1)},
 			},
-			rack:               []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
-			expectedEmptyCells: nil,
-			expectError:        errValidatePatternNoEmptyCells,
+			rack:        []board.Tile{{}, {}, {}, {}, {}},
+			expectError: errValidatePatternNoEmptyCells,
 		},
 		{
 			/*
@@ -743,14 +742,15 @@ func TestPatternExtractor_validate(t *testing.T) {
 			 .....
 			 ..#..
 			*/
-			name:               "not enough tiles on rack",
-			start:              board.Coordinate{Row: 2, Column: 0},
-			axis:               board.Horizontal(),
-			length:             5,
-			rack:               []board.Tile{board.Tile{}, board.Tile{}},
-			tilesOnBoard:       []board.TilePlacement{},
-			expectedEmptyCells: nil,
-			expectError:        errValidateRackSizeTooSmall,
+			name: "not enough tiles on rack",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 2, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
+			rack:         []board.Tile{{}, {}},
+			tilesOnBoard: []board.TilePlacement{},
+			expectError:  errValidateRackSizeTooSmall,
 		},
 		{
 			/*
@@ -760,14 +760,14 @@ func TestPatternExtractor_validate(t *testing.T) {
 			 .....
 			 ..#..
 			*/
-			name:   "no adjacent tiles or start effect",
-			start:  board.Coordinate{Row: 1, Column: 0},
-			axis:   board.Horizontal(),
-			length: 5,
-			rack:   []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
-
-			expectedEmptyCells: nil,
-			expectError:        errValidatePatternNoAdjacentTiles,
+			name: "no adjacent tiles or start effect",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 1, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
+			},
+			rack:        []board.Tile{{}, {}, {}, {}, {}},
+			expectError: errValidatePatternNoAdjacentTiles,
 		},
 		{
 			/*
@@ -778,19 +778,12 @@ func TestPatternExtractor_validate(t *testing.T) {
 			 ..#..
 			*/
 			name: "valid pattern with enough tiles that touches start",
-
-			start:  board.Coordinate{Row: 2, Column: 0},
-			axis:   board.Horizontal(),
-			length: 5,
-			rack:   []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
-
-			expectedEmptyCells: []board.Coordinate{
-				board.Coordinate{Row: 2, Column: 0},
-				board.Coordinate{Row: 2, Column: 1},
-				board.Coordinate{Row: 2, Column: 2},
-				board.Coordinate{Row: 2, Column: 3},
-				board.Coordinate{Row: 2, Column: 4},
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 2, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
 			},
+			rack:        []board.Tile{{}, {}, {}, {}, {}},
 			expectError: nil,
 		},
 		{
@@ -801,18 +794,13 @@ func TestPatternExtractor_validate(t *testing.T) {
 			 ..B..
 			 ..#..
 			*/
-			name:   "valid pattern with enough tiles that touches word",
-			start:  board.Coordinate{Row: 1, Column: 0},
-			axis:   board.Horizontal(),
-			rack:   []board.Tile{board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}, board.Tile{}},
-			length: 5,
-			expectedEmptyCells: []board.Coordinate{
-				board.Coordinate{Row: 1, Column: 0},
-				board.Coordinate{Row: 1, Column: 1},
-				board.Coordinate{Row: 1, Column: 2},
-				board.Coordinate{Row: 1, Column: 3},
-				board.Coordinate{Row: 1, Column: 4},
+			name: "valid pattern with enough tiles that touches word",
+			pattern: Pattern{
+				Start:  board.Coordinate{Row: 1, Column: 0},
+				Axis:   board.Horizontal(),
+				Length: 5,
 			},
+			rack: []board.Tile{{}, {}, {}, {}, {}},
 			tilesOnBoard: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('A', 1)},
 				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.NewTile('B', 1)},
@@ -829,19 +817,586 @@ func TestPatternExtractor_validate(t *testing.T) {
 			}
 
 			if err := board.SetTile(tt.tilesOnBoard...); err != nil {
-				t.Fatalf("Failed to set tiles on board: %v", err)
+				t.Fatalf("Failed to place tiles on board: %v", err)
 			}
 
-			patternExtractor := NewPatternExtractor(board, tt.rack)
-
-			emptyCells, err := patternExtractor.validate(tt.start, tt.length, tt.axis)
-			if !testlib.CompareErrors(err, tt.expectError) {
+			if err := validate(tt.pattern, board, len(tt.rack)); !testlib.CompareErrors(err, tt.expectError) {
 				t.Fatalf("Expected error: %v, got: %v", tt.expectError, err)
 			}
-			if !reflect.DeepEqual(emptyCells, tt.expectedEmptyCells) {
-				t.Fatalf("Expected empty cells: %v, got: %v", tt.expectedEmptyCells, emptyCells)
+		})
+	}
+}
+
+func Test_calculatePatternsFromCells(t *testing.T) {
+	tests := []struct {
+		name     string
+		cells    []*board.Cell
+		axis     board.Axis
+		expected []Pattern
+	}{
+		{
+			name:     "no cells",
+			cells:    []*board.Cell{},
+			axis:     board.Horizontal(),
+			expected: []Pattern{},
+		},
+		{
+			name: "one empty cell",
+			cells: []*board.Cell{
+				board.NewCell(0, 0, nil),
+			},
+			axis:     board.Horizontal(),
+			expected: []Pattern{},
+		},
+		{
+			name: "two empty cells",
+			cells: []*board.Cell{
+				board.NewCell(0, 0, nil),
+				board.NewCell(0, 1, nil),
+			},
+			axis: board.Horizontal(),
+			expected: []Pattern{
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+			},
+		},
+		{
+			name: "three empty cells",
+			cells: []*board.Cell{
+				board.NewCell(0, 0, nil),
+				board.NewCell(0, 1, nil),
+				board.NewCell(0, 2, nil),
+			},
+			axis: board.Horizontal(),
+			expected: []Pattern{
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+			},
+		},
+		{
+			name: "four empty cells",
+			cells: []*board.Cell{
+				board.NewCell(0, 0, nil),
+				board.NewCell(0, 1, nil),
+				board.NewCell(0, 2, nil),
+				board.NewCell(0, 3, nil),
+			},
+			axis: board.Horizontal(),
+			expected: []Pattern{
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+			},
+		},
+		{
+			name: "five empty cells",
+			cells: []*board.Cell{
+				board.NewCell(0, 0, nil),
+				board.NewCell(0, 1, nil),
+				board.NewCell(0, 2, nil),
+				board.NewCell(0, 3, nil),
+				board.NewCell(0, 4, nil),
+			},
+			axis: board.Horizontal(),
+			expected: []Pattern{
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 5,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 3},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+			},
+		},
+		{
+			// ..#..#.
+			name: "with border cells in between",
+			cells: []*board.Cell{
+				board.NewCell(0, 0, nil),
+				board.NewCell(0, 1, nil),
+				nil,
+				board.NewCell(0, 3, nil),
+				board.NewCell(0, 4, nil),
+				nil,
+				board.NewCell(0, 6, nil),
+			},
+			axis: board.Horizontal(),
+			expected: []Pattern{
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 3},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+			},
+		},
+		{
+			// ..ABCD.
+			name: "with filled cells in between",
+			cells: []*board.Cell{
+				{
+					Coordinate: board.Coordinate{Row: 0, Column: 0},
+				},
+				{
+					Coordinate: board.Coordinate{Row: 0, Column: 1},
+				},
+				{
+					Coordinate: board.Coordinate{Row: 0, Column: 2},
+					Tile:       &board.Tile{Letter: 'A', Score: 1},
+				},
+				{
+					Coordinate: board.Coordinate{Row: 0, Column: 3},
+					Tile:       &board.Tile{Letter: 'B', Score: 1},
+				},
+				{
+					Coordinate: board.Coordinate{Row: 0, Column: 4},
+					Tile:       &board.Tile{Letter: 'C', Score: 1},
+				},
+				{
+					Coordinate: board.Coordinate{Row: 0, Column: 5},
+					Tile:       &board.Tile{Letter: 'D', Score: 1},
+				},
+				{
+					Coordinate: board.Coordinate{Row: 0, Column: 6},
+				},
+			},
+			axis: board.Horizontal(),
+			expected: []Pattern{
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 6,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 7,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 5,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 6,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 5,
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			patterns := calculatePatternsFromCells(tt.cells, tt.axis)
+			if !reflect.DeepEqual(patterns, tt.expected) {
+				t.Logf("\nGot:  %v\nWant: %v", patterns, tt.expected)
+				t.Fatalf("Expected patterns do not match actual patterns")
+			}
+		})
+	}
+}
+
+func Test_CalculatePatterns(t *testing.T) {
+	tests := []struct {
+		name            string
+		boardStr        string
+		tilesOnBoard    []board.TilePlacement
+		rack            game.Rack
+		expectedPattern []Pattern
+	}{
+		{
+			/*
+			 .....
+			 .....
+			 ..S..
+			 .....
+			 .....
+			*/
+			name:     "empty board",
+			boardStr: ".....\n.....\n..S..\n.....\n.....\n",
+			rack: game.Rack{
+				board.NewTile('A', 1),
+				board.NewTile('B', 3),
+				board.NewTile('C', 3),
+			},
+			expectedPattern: []Pattern{
+				// Horizontal patterns
+				// ..S..
+				{
+					Start:  board.Coordinate{Row: 2, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+
+				// Vertical patterns
+				// ..S..
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+			},
+		},
+		{
+			/*
+				...##
+				..E..
+				ABCD.
+				##F..
+				##...
+			*/
+			name:     "complex board",
+			boardStr: "...##\n.....\n.....\n##...\n##...",
+			rack: game.Rack{
+				board.NewTile('A', 1),
+				board.NewTile('B', 3),
+				board.NewTile('C', 3),
+			},
+			tilesOnBoard: []board.TilePlacement{
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.NewTile('E', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: board.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('C', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.NewTile('D', 2)},
+				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.NewTile('F', 4)},
+			},
+			expectedPattern: []Pattern{
+				// Horizontal patterns
+				// ...##
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Length: 3,
+					Axis:   board.Horizontal(),
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Length: 2,
+					Axis:   board.Horizontal(),
+				},
+				// ..E..
+				{
+					Start:  board.Coordinate{Row: 1, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 1},
+					Axis:   board.Horizontal(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				// ABCD.
+				{
+					Start:  board.Coordinate{Row: 2, Column: 0},
+					Axis:   board.Horizontal(),
+					Length: 5,
+				},
+				// ##F..
+				{
+					Start:  board.Coordinate{Row: 3, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 3, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+				// ##...
+				{
+					Start:  board.Coordinate{Row: 4, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 4, Column: 2},
+					Axis:   board.Horizontal(),
+					Length: 3,
+				},
+
+				// Vertical patterns
+				// ..A##
+				{
+					Start:  board.Coordinate{Row: 0, Column: 0},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 0},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				// ..B##
+				{
+					Start:  board.Coordinate{Row: 0, Column: 1},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 1},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				// .ECF.
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 0, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 5,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 2},
+					Axis:   board.Vertical(),
+					Length: 4,
+				},
+				// #.D..
+				{
+					Start:  board.Coordinate{Row: 1, Column: 3},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 3},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 3},
+					Axis:   board.Vertical(),
+					Length: 4,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 3},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 3},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+				// #....
+				{
+					Start:  board.Coordinate{Row: 1, Column: 4},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 1, Column: 4},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 4},
+					Axis:   board.Vertical(),
+					Length: 2,
+				},
+				{
+					Start:  board.Coordinate{Row: 2, Column: 4},
+					Axis:   board.Vertical(),
+					Length: 3,
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			board, err := board.FromString(tt.boardStr)
+			if err != nil {
+				t.Fatalf("Failed to create board from string: %v", err)
 			}
 
+			if err := board.SetTile(tt.tilesOnBoard...); err != nil {
+				t.Fatalf("Failed to place tiles on board: %v", err)
+			}
+
+			patterns := CalculatePatterns(board, tt.rack)
+
+			if !reflect.DeepEqual(patterns, tt.expectedPattern) {
+				t.Logf("\nGot:  %v\nWant: %v", patterns, tt.expectedPattern)
+				visualizer := visualizer.NewConsoleRenderer(
+					board,
+					nil,
+					visualizer.VisualizerOptions{
+						ShowEffects: true,
+						BorderCell:  '█',
+						ColorTheme:  visualizer.DefaultColorTheme(),
+					})
+				renderedBoard, _ := visualizer.Render()
+				t.Logf("Board State:\n%s", renderedBoard)
+
+				t.Fatalf("Expected patterns do not match actual patterns")
+			}
 		})
 	}
 }

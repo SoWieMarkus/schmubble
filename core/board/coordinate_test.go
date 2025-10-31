@@ -233,3 +233,20 @@ func TestCoordinate_Decode_Invalid(t *testing.T) {
 		})
 	}
 }
+
+func TestAxis_String(t *testing.T) {
+	axis := Axis{
+		name: "test-axis",
+	}
+	if axis.String() != "test-axis" {
+		t.Errorf("Axis.String() = %s; want %s", axis.String(), "test-axis")
+	}
+}
+
+func TestCoordinate_String(t *testing.T) {
+	coord := Coordinate{Row: 4, Column: 7}
+	expected := "(4, 7)"
+	if coord.String() != expected {
+		t.Errorf("Coordinate.String() = %s; want %s", coord.String(), expected)
+	}
+}

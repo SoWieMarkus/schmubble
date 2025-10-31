@@ -30,7 +30,6 @@ type Solver struct {
 	board              *board.Board
 	rack               game.Rack
 	language           *dictionary.Language
-	patternExtractor   *PatternExtractor
 	wordExtractor      *engine.Extractor
 	possibleJokerTiles []board.Tile
 }
@@ -40,7 +39,6 @@ func NewSolver(b *board.Board, rack game.Rack, language *dictionary.Language) *S
 		board:              b,
 		rack:               rack,
 		language:           language,
-		patternExtractor:   NewPatternExtractor(b, rack),
 		wordExtractor:      engine.NewExtractor(b),
 		possibleJokerTiles: language.GetPossibleJokerTiles(),
 	}
@@ -48,7 +46,7 @@ func NewSolver(b *board.Board, rack game.Rack, language *dictionary.Language) *S
 
 func (s *Solver) Solve() []SolverResult {
 	beforePatterns := time.Now()
-	patterns := s.patternExtractor.CalculatePatterns()
+	patterns := CalculatePatterns(s.board, s.rack)
 	durationPatterns := time.Since(beforePatterns)
 	slog.Info("calculated patterns", "count", len(patterns), "duration", durationPatterns)
 
@@ -91,9 +89,6 @@ func (s *Solver) fillPattern(pattern Pattern) []SolverResult {
 }
 
 func (s *Solver) fillPatternRecursive(current board.Coordinate, currentWord string, axis board.Axis, remainingRack []board.Tile, currentPlacements []board.TilePlacement, results *[]SolverResult, remainingLength int) {
-	if remainingLength < 0 {
-		slog.Info("error: remaining length negative", "current", current, "word", currentWord, "axis", axis, "rack", remainingRack)
-	}
 	currentCell := s.board.GetCell(current)
 	if currentCell == nil {
 		slog.Info("error", "current", current, "word", currentWord, "axis", axis, "rack", remainingRack, "remainingLength", remainingLength)
@@ -152,6 +147,7 @@ func (s *Solver) fillPatternRecursive(current board.Coordinate, currentWord stri
 			// Create a copy of the remaining rack without the used tile
 			removedTile := remainingRack[idx]
 			remainingRack = slices.Delete(remainingRack, idx, idx+1)
+			slog.Info("current", "current", current, "word", currentWord, "length", remainingLength)
 			s.fillPatternRecursive(current.Move(axis.Forward), nextWord, axis, remainingRack, nextPlacements, results, remainingLength-1)
 			remainingRack = slices.Insert(remainingRack, idx, removedTile)
 		}

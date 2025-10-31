@@ -2,10 +2,12 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
+	"github.com/SoWieMarkus/schmubble/core/visualizer"
 	"github.com/SoWieMarkus/schmubble/solver/internal/solver"
 )
 
@@ -39,7 +41,7 @@ func main() {
 		{Letter: 'E', Score: 1},
 		{Letter: 'T', Score: 1},
 		{Letter: 'S', Score: 1},
-		{Letter: 'X', Score: 8},
+		board.Joker(),
 		board.Joker(),
 	}
 
@@ -57,7 +59,7 @@ func main() {
 	fmt.Printf("Total moves found: %d\n", len(results))
 	fmt.Printf("Time taken: %s\n", totalTime)
 
-	/*visualizerOptions := visualizer.VisualizerOptions{
+	visualizerOptions := visualizer.VisualizerOptions{
 		ShowEffects: false,
 		BorderCell:  '█',
 		ColorTheme:  visualizer.DefaultColorTheme(),
@@ -75,5 +77,5 @@ func main() {
 		slog.Info("test", "result", result)
 	}
 	fmt.Printf("Total moves found: %d\n", len(results))
-	fmt.Printf("Time taken: %s\n", totalTime)*/
+	fmt.Printf("Time taken: %s\n", totalTime)
 }

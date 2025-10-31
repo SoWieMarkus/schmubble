@@ -2,9 +2,9 @@ package solver
 
 import (
 	"log/slog"
-	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
@@ -32,6 +32,7 @@ type Solver struct {
 	language           *dictionary.Language
 	wordExtractor      *engine.Extractor
 	possibleJokerTiles []board.Tile
+	results            []SolverResult
 }
 
 func NewSolver(b *board.Board, rack game.Rack, language *dictionary.Language) *Solver {
@@ -55,18 +56,20 @@ func (s *Solver) Solve() []SolverResult {
 		return []SolverResult{}
 	}
 
+	s.results = []SolverResult{}
 	beforeProcess := time.Now()
 	results := []SolverResult{}
 	for _, pattern := range patterns {
-		patternResults := s.fillPattern(pattern)
-		results = append(results, patternResults...)
+		currentPlacements := []board.TilePlacement{}
+		currentRack := s.rack.DeepCopy()
+		s.fillPatternRecursive(pattern, pattern.Start, "", currentRack, currentPlacements)
 	}
 
-	slog.Info("found results", "count", len(results))
+	slog.Info("found results", "count", len(s.results))
 
 	found := map[string]bool{}
 	uniqueResults := []SolverResult{}
-	for _, result := range results {
+	for _, result := range s.results {
 		key := result.String()
 		if !found[key] {
 			found[key] = true
@@ -77,63 +80,53 @@ func (s *Solver) Solve() []SolverResult {
 	slog.Info("unique results", "count", len(results))
 	durationProcess := time.Since(beforeProcess)
 	slog.Info("processed patterns", "duration", durationProcess)
-	return results
+	return s.results
 }
 
-func (s *Solver) fillPattern(pattern Pattern) []SolverResult {
-	results := []SolverResult{}
-	currentPlacements := []board.TilePlacement{}
-	currentRack := s.rack.DeepCopy()
-	s.fillPatternRecursive(pattern.Start, "", pattern.Axis, currentRack, currentPlacements, &results, pattern.Length)
-	return results
-}
-
-func (s *Solver) fillPatternRecursive(current board.Coordinate, currentWord string, axis board.Axis, remainingRack []board.Tile, currentPlacements []board.TilePlacement, results *[]SolverResult, remainingLength int) {
-	currentCell := s.board.GetCell(current)
-	if currentCell == nil {
-		slog.Info("error", "current", current, "word", currentWord, "axis", axis, "rack", remainingRack, "remainingLength", remainingLength)
-		panic("illegal state")
-	}
-
-	for !currentCell.IsEmpty() && remainingLength > 0 {
-		currentWord += string(currentCell.Tile.Letter)
-		if !s.language.HasPrefix(currentWord) {
+func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordinate, word string, rack []board.Tile, placements []board.TilePlacement) {
+	if utf8.RuneCountInString(word) == pattern.Length {
+		if !s.language.HasWord(word) {
 			return
 		}
-		current = current.Move(axis.Forward)
-		currentCell = s.board.GetCell(current)
-		remainingLength--
-		if currentCell == nil {
-			slog.Info("error", "current", current, "word", currentWord, "axis", axis)
-			panic("illegal state")
-		}
-	}
-
-	if remainingLength == 0 {
-		if !s.language.HasWord(currentWord) {
-			return
-		}
-		*results = append(*results, SolverResult{
-			Placements: currentPlacements,
-			Word:       currentWord,
+		s.results = append(s.results, SolverResult{
+			Placements: placements,
+			Word:       word,
 		})
+		return
 	}
 
-	for idx, tile := range remainingRack {
-		tilesToCheck := []board.Tile{tile}
-		if tile.IsJoker {
+	cell := s.board.GetCell(coordinate)
+
+	if cell == nil {
+		slog.Info("failed", "pattern", pattern, "coordinate", coordinate, "word", word, "rack", rack, "placements", placements)
+		panic("invalid state")
+	}
+
+	if !cell.IsEmpty() {
+		word += string(cell.Tile.Letter)
+		nextCoordinate := coordinate.Move(pattern.Axis.Forward)
+		s.fillPatternRecursive(pattern, nextCoordinate, word, rack, placements)
+		return
+	}
+
+	for idx, tileInRack := range rack {
+		tilesToCheck := []board.Tile{tileInRack}
+		// If the tile is a joker, all letters of the language need to be checked
+		if tileInRack.IsJoker {
 			tilesToCheck = s.possibleJokerTiles
 		}
-		for _, tileOption := range tilesToCheck {
-			nextWord := currentWord + string(tileOption.Letter)
+
+		for _, tile := range tilesToCheck {
+			nextWord := word + string(tile.Letter)
 			if !s.language.HasPrefix(nextWord) {
 				continue
 			}
 			placement := board.TilePlacement{
-				Coordinate: current,
-				Tile:       tileOption,
+				Coordinate: coordinate,
+				Tile:       tile,
 			}
-			adjacentWord := s.wordExtractor.ExtractAdjacentWord(placement, axis.Orthogonal())
+			orthogonalAxis := pattern.Axis.Orthogonal()
+			adjacentWord := s.wordExtractor.ExtractAdjacentWord(placement, orthogonalAxis)
 
 			// The adjacent word can be nil if no adjacent word is formed. This is a valid case.
 			// But if it is not nil, we need to check if the word exists in the dictionary.
@@ -141,15 +134,20 @@ func (s *Solver) fillPatternRecursive(current board.Coordinate, currentWord stri
 			if adjacentWord != nil && !s.language.HasWord(adjacentWord.String()) {
 				continue
 			}
-			nextPlacements := make([]board.TilePlacement, len(currentPlacements), len(currentPlacements)+1)
-			copy(nextPlacements, currentPlacements)
+
+			nextPlacements := make([]board.TilePlacement, len(placements), len(placements)+1)
+			copy(nextPlacements, placements)
 			nextPlacements = append(nextPlacements, placement)
+
 			// Create a copy of the remaining rack without the used tile
-			removedTile := remainingRack[idx]
-			remainingRack = slices.Delete(remainingRack, idx, idx+1)
-			slog.Info("current", "current", current, "word", currentWord, "length", remainingLength)
-			s.fillPatternRecursive(current.Move(axis.Forward), nextWord, axis, remainingRack, nextPlacements, results, remainingLength-1)
-			remainingRack = slices.Insert(remainingRack, idx, removedTile)
+			removedTile := rack[idx]
+			rack = append(rack[:idx], rack[idx+1:]...)
+
+			nextCoordinate := coordinate.Move(pattern.Axis.Forward)
+			s.fillPatternRecursive(pattern, nextCoordinate, nextWord, rack, nextPlacements)
+
+			// Restore the rack
+			rack = append(rack[:idx], append([]board.Tile{removedTile}, rack[idx:]...)...)
 		}
 	}
 }

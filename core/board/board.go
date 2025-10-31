@@ -7,9 +7,12 @@ import (
 )
 
 const (
-	MinBoardSize  = 5
-	MaxBoardSize  = 30
-	EmptyCellCode = '#'
+	// The minimum width and height of a Schmubble board
+	MinBoardSize = 5
+	// The maximum width and height of a Schmubble board
+	MaxBoardSize = 30
+	// Character representing a border cell in the string representation of the board
+	BorderCellCode = '#'
 )
 
 // Represents the game board
@@ -70,7 +73,7 @@ func FromString(boardRepresentation string) (*Board, error) {
 	for rowIdx, row := range rows {
 		for colIdx, char := range row {
 			// Empty cells are represented by nil in the matrix
-			if char == EmptyCellCode {
+			if char == BorderCellCode {
 				continue
 			}
 			// Get the effect corresponding to the character

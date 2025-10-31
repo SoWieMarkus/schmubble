@@ -663,3 +663,32 @@ func TestBoard_GetRow(t *testing.T) {
 		})
 	}
 }
+
+func TestBoard_GetState(t *testing.T) {
+	defaultBoard, err := Default()
+	if err != nil {
+		t.Fatalf("Failed to create default board: %v", err)
+	}
+
+	state := defaultBoard.GetState()
+	if len(state) != 0 {
+		t.Errorf("Expected empty state for new board, got %v", state)
+	}
+
+	tiles := []TilePlacement{
+		{Coordinate: Coordinate{Row: 7, Column: 7}, Tile: Tile{Letter: 'H', Score: 4}},
+		{Coordinate: Coordinate{Row: 7, Column: 8}, Tile: Tile{Letter: 'E', Score: 1}},
+		{Coordinate: Coordinate{Row: 7, Column: 9}, Tile: Tile{Letter: 'L', Score: 1}},
+		{Coordinate: Coordinate{Row: 7, Column: 10}, Tile: Tile{Letter: 'L', Score: 1}},
+		{Coordinate: Coordinate{Row: 7, Column: 11}, Tile: Tile{Letter: 'O', Score: 1}},
+	}
+
+	if err := defaultBoard.SetTile(tiles...); err != nil {
+		t.Fatalf("Failed to set tiles on board: %v", err)
+	}
+
+	state = defaultBoard.GetState()
+	if !reflect.DeepEqual(state, tiles) {
+		t.Errorf("Expected state %v, got %v", tiles, state)
+	}
+}

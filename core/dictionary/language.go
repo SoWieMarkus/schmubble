@@ -3,6 +3,8 @@ package dictionary
 import (
 	_ "embed"
 	"errors"
+
+	"github.com/SoWieMarkus/schmubble/core/board"
 )
 
 var ErrLanguageNotFound = errors.New("language not found")
@@ -35,6 +37,16 @@ func (l *Language) HasWord(word string) bool {
 
 func (l *Language) HasPrefix(word string) bool {
 	return l.trie.HasPrefix(word)
+}
+
+func (l *Language) GetPossibleJokerTiles() []board.Tile {
+	tiles := []board.Tile{}
+	for _, letter := range l.Alphabet {
+		jokerTile := board.Joker()
+		jokerTile.Letter = letter
+		tiles = append(tiles, jokerTile)
+	}
+	return tiles
 }
 
 //go:embed dictionaries/en.dict

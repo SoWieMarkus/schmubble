@@ -21,6 +21,10 @@ func main() {
 		{Tile: board.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 7}},
 		{Tile: board.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 8}},
 		{Tile: board.Tile{Letter: 'O', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 9}},
+		{Tile: board.Tile{Letter: 'H', Score: 4}, Coordinate: board.Coordinate{Column: 7, Row: 5}},
+		{Tile: board.Tile{Letter: 'E', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 6}},
+		{Tile: board.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 8}},
+		{Tile: board.Tile{Letter: 'O', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 9}},
 	}
 
 	// Place hello on the board
@@ -35,7 +39,7 @@ func main() {
 		{Letter: 'E', Score: 1},
 		{Letter: 'T', Score: 1},
 		{Letter: 'S', Score: 1},
-		board.Joker(),
+		{Letter: 'X', Score: 8},
 		board.Joker(),
 	}
 
@@ -46,13 +50,15 @@ func main() {
 	}
 
 	before := time.Now()
-	results := solver.Solve(defaultBoard, rack, languageDE)
+	solver := solver.NewSolver(defaultBoard, rack, languageDE)
+	results := solver.Solve()
+
 	totalTime := time.Since(before)
 	fmt.Printf("Total moves found: %d\n", len(results))
 	fmt.Printf("Time taken: %s\n", totalTime)
 
 	/*visualizerOptions := visualizer.VisualizerOptions{
-		ShowEffects: true,
+		ShowEffects: false,
 		BorderCell:  '█',
 		ColorTheme:  visualizer.DefaultColorTheme(),
 	}
@@ -63,7 +69,11 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
+		time.Sleep(1 * time.Second)
 		fmt.Println(renderedBoard)
 		fmt.Printf("Score: %d\n", result.Score)
-	}*/
+		slog.Info("test", "result", result)
+	}
+	fmt.Printf("Total moves found: %d\n", len(results))
+	fmt.Printf("Time taken: %s\n", totalTime)*/
 }

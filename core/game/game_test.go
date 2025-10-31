@@ -576,3 +576,137 @@ func TestSchmubble_GetID(t *testing.T) {
 		t.Errorf("Expected game ID: %d, got: %d", gameID, schmubble.GetID())
 	}
 }
+
+func TestSchmubble_loadBoard(t *testing.T) {
+	tests := []struct {
+		name          string
+		moves         []Move
+		expectedTiles []board.TilePlacement
+	}{
+		{
+			name: "load board with placed tiles",
+			moves: []Move{
+				&mockMove{
+					Type: MoveTypePlace,
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+					}),
+				},
+				&mockMove{
+					Type: MoveTypePass,
+					// Should be ignored since type is pass
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					}),
+				},
+			},
+			expectedTiles: []board.TilePlacement{
+				{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+			},
+		},
+		{
+			name: "ignore move types other than place",
+			moves: []Move{
+				&mockMove{
+					Type: MoveTypePlace,
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+					}),
+				},
+				// Should be ignored since type is not place
+				&mockMove{
+					Type: MoveTypePass,
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					}),
+				},
+				&mockMove{
+					Type: MoveTypeForfeit,
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					}),
+				},
+				&mockMove{
+					Type: MoveTypeExchange,
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					}),
+				},
+			},
+			expectedTiles: []board.TilePlacement{
+				{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+			},
+		},
+		{
+			name: "load board with multiple placed tiles",
+			moves: []Move{
+				&mockMove{
+					Type: MoveTypePlace,
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+						{Tile: board.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+						{Tile: board.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
+						{Tile: board.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
+					}),
+				},
+				&mockMove{
+					Type: MoveTypePass,
+					// Should be ignored since type is pass
+					Payload: EncodeTilePlacements([]board.TilePlacement{
+						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					}),
+				},
+			},
+			expectedTiles: []board.TilePlacement{
+				{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				{Tile: board.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+				{Tile: board.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
+				{Tile: board.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defaultBoard, err := board.Default()
+			if err != nil {
+				t.Fatalf("Failed to create default board: %v", err)
+			}
+			game := &mockGame{
+				board: *defaultBoard,
+			}
+
+			schmubble := NewSchmubbleGame(game, []Player{}, tt.moves, dictionary.Language{})
+			loadedBoard := schmubble.loadBoard()
+
+			for _, expectedPlacement := range tt.expectedTiles {
+				cell := loadedBoard.GetCell(expectedPlacement.Coordinate)
+				if cell.IsEmpty() {
+					t.Errorf("Expected tile %v at coordinate %v, but cell is empty", expectedPlacement.Tile, expectedPlacement.Coordinate)
+				}
+				tile := cell.Tile
+				if *tile != expectedPlacement.Tile {
+					t.Errorf("Expected tile %v at coordinate %v, but got %v", expectedPlacement.Tile, expectedPlacement.Coordinate, tile)
+				}
+			}
+
+			tiles := 0
+			for row := 0; row < loadedBoard.Height(); row++ {
+				for col := 0; col < loadedBoard.Width(); col++ {
+					coord := board.Coordinate{Row: row, Column: col}
+					cell := loadedBoard.GetCell(coord)
+					if cell == nil {
+						continue
+					}
+					if cell.IsEmpty() {
+						continue
+					}
+					tiles++
+				}
+			}
+
+			if tiles != len(tt.expectedTiles) {
+				t.Errorf("Expected total tiles on board: %d, got: %d", len(tt.expectedTiles), tiles)
+			}
+		})
+	}
+}

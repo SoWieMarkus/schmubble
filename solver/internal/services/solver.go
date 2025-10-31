@@ -30,7 +30,7 @@ var errInvalidBoard = errors.New("invalid board")
 var errInvalidLanguage = errors.New("invalid language code")
 var errInvalidRack = errors.New("invalid rack")
 
-func (s *SolverService) Solve(request SolveRequest) ([]solver.ProcessingResult, error) {
+func (s *SolverService) Solve(request SolveRequest) ([]solver.SolverResult, error) {
 	b, err := board.FromString(request.Board)
 	if err != nil {
 		return nil, errInvalidBoard
@@ -44,6 +44,6 @@ func (s *SolverService) Solve(request SolveRequest) ([]solver.ProcessingResult, 
 		return nil, errInvalidRack
 	}
 
-	results := solver.Solve(b, rack, language)
-	return results, nil
+	solver := solver.NewSolver(b, rack, language)
+	return solver.Solve(), nil
 }

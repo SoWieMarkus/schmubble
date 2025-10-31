@@ -1,7 +1,10 @@
 package dictionary
 
 import (
+	"reflect"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/core/board"
 )
 
 func createMockLanguage() Language {
@@ -17,7 +20,7 @@ func createMockLanguage() Language {
 		Code: LanguageCodeEN,
 		trie: &trie,
 		Alphabet: []rune{
-			'A', 'B', 'C', 'D', 'E',
+			'A', 'B', 'C', 'D', 'E', 'Ö', 'Ü', 'Ä',
 		},
 		LetterScores: map[rune]int{
 			'A': 1,
@@ -25,6 +28,9 @@ func createMockLanguage() Language {
 			'C': 1,
 			'D': 1,
 			'E': 1,
+			'Ö': 1,
+			'Ü': 1,
+			'Ä': 1,
 		},
 		LetterDistribution: map[rune]int{
 			'A': 1,
@@ -32,6 +38,9 @@ func createMockLanguage() Language {
 			'C': 1,
 			'D': 1,
 			'E': 1,
+			'Ö': 1,
+			'Ü': 1,
+			'Ä': 1,
 		},
 		Joker: 2,
 	}
@@ -200,5 +209,28 @@ func TestLanguage_HasPrefix(t *testing.T) {
 		if result != test.expected {
 			t.Errorf("HasPrefix(%q) = %v; want %v", test.prefix, result, test.expected)
 		}
+	}
+}
+
+func TestLanguage_GetPossibleJokerTiles(t *testing.T) {
+	language := createMockLanguage()
+	tiles := language.GetPossibleJokerTiles()
+
+	if len(tiles) != len(language.Alphabet) {
+		t.Errorf("Expected %d possible joker tiles, got %d", len(language.Alphabet), len(tiles))
+	}
+
+	expected := []board.Tile{
+		{Letter: 'A', Score: 0, IsJoker: true},
+		{Letter: 'B', Score: 0, IsJoker: true},
+		{Letter: 'C', Score: 0, IsJoker: true},
+		{Letter: 'D', Score: 0, IsJoker: true},
+		{Letter: 'E', Score: 0, IsJoker: true},
+		{Letter: 'Ö', Score: 0, IsJoker: true},
+		{Letter: 'Ü', Score: 0, IsJoker: true},
+		{Letter: 'Ä', Score: 0, IsJoker: true},
+	}
+	if !reflect.DeepEqual(tiles, expected) {
+		t.Errorf("Expected tiles %v, got %v", expected, tiles)
 	}
 }

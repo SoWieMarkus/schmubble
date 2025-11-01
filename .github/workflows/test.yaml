@@ -24,7 +24,9 @@ jobs:
       - name: Run server tests with coverage
         run: |
           cd server
-          # Simpler approach: get coverage by package using go list
+          # Get the module name to strip from package paths
+          module_name=$(go list -m)
+
           for pkg in $(go list ./...); do
             # Skip packages inside cmd folders
             if [[ "$pkg" == *"/cmd/"* ]]; then
@@ -38,13 +40,14 @@ jobs:
             coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
 
             if [ ! -z "$coverage" ]; then
-              pkg_name=$(echo $pkg | sed 's/.*\///')
-              echo "server/$pkg_name,$coverage" >> ../coverage-summary.csv
+              # Get the full package path relative to module root
+              pkg_path=$(echo $pkg | sed "s|$module_name/||")
+              echo "$pkg_path,$coverage" >> ../coverage-summary.csv
             else
               # Check if package has no tests
               if echo "$test_output" | grep -q "no test files"; then
-                pkg_name=$(echo $pkg | sed 's/.*\///')
-                echo "server/$pkg_name,no tests" >> ../coverage-summary.csv
+                pkg_path=$(echo $pkg | sed "s|$module_name/||")
+                echo "$pkg_path,no tests" >> ../coverage-summary.csv
               fi
             fi
           done
@@ -52,6 +55,8 @@ jobs:
       - name: Run core tests with coverage
         run: |
           cd core
+          module_name=$(go list -m)
+
           for pkg in $(go list ./...); do
             # Skip packages inside cmd folders
             if [[ "$pkg" == *"/cmd/"* ]]; then
@@ -62,12 +67,12 @@ jobs:
             coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
 
             if [ ! -z "$coverage" ]; then
-              pkg_name=$(echo $pkg | sed 's/.*\///')
-              echo "core/$pkg_name,$coverage" >> ../coverage-summary.csv
+              pkg_path=$(echo $pkg | sed "s|$module_name/||")
+              echo "$pkg_path,$coverage" >> ../coverage-summary.csv
             else
               if echo "$test_output" | grep -q "no test files"; then
-                pkg_name=$(echo $pkg | sed 's/.*\///')
-                echo "core/$pkg_name,no tests" >> ../coverage-summary.csv
+                pkg_path=$(echo $pkg | sed "s|$module_name/||")
+                echo "$pkg_path,no tests" >> ../coverage-summary.csv
               fi
             fi
           done

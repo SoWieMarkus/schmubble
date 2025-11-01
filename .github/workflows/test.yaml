@@ -24,18 +24,23 @@ jobs:
       - name: Run server tests with coverage
         run: |
           cd server
-          go test -v -coverprofile=coverage.out -coverpkg=./... ./...
-          # Debug: show the raw coverage output first
-          echo "=== Raw coverage output ==="
-          go tool cover -func=coverage.out
-          echo "=== End raw output ==="
-
           # Simpler approach: get coverage by package using go list
           for pkg in $(go list ./...); do
-            coverage=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>/dev/null | grep "coverage:" | awk '{print $5}' | sed 's/[()%]//g')
+            # Run test and capture the full output
+            test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
+
+            # Extract coverage percentage from output like "coverage: 85.2% of statements"
+            coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
+
             if [ ! -z "$coverage" ]; then
               pkg_name=$(echo $pkg | sed 's/.*\///')
-              echo "server/$pkg_name,$coverage%" >> ../coverage-summary.csv
+              echo "server/$pkg_name,$coverage" >> ../coverage-summary.csv
+            else
+              # Check if package has no tests
+              if echo "$test_output" | grep -q "no test files"; then
+                pkg_name=$(echo $pkg | sed 's/.*\///')
+                echo "server/$pkg_name,no tests" >> ../coverage-summary.csv
+              fi
             fi
           done
 
@@ -43,10 +48,17 @@ jobs:
         run: |
           cd core
           for pkg in $(go list ./...); do
-            coverage=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>/dev/null | grep "coverage:" | awk '{print $5}' | sed 's/[()%]//g')
+            test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
+            coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
+
             if [ ! -z "$coverage" ]; then
               pkg_name=$(echo $pkg | sed 's/.*\///')
-              echo "core/$pkg_name,$coverage%" >> ../coverage-summary.csv
+              echo "core/$pkg_name,$coverage" >> ../coverage-summary.csv
+            else
+              if echo "$test_output" | grep -q "no test files"; then
+                pkg_name=$(echo $pkg | sed 's/.*\///')
+                echo "core/$pkg_name,no tests" >> ../coverage-summary.csv
+              fi
             fi
           done
 
@@ -54,10 +66,17 @@ jobs:
         run: |
           cd tools
           for pkg in $(go list ./...); do
-            coverage=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>/dev/null | grep "coverage:" | awk '{print $5}' | sed 's/[()%]//g')
+            test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
+            coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
+
             if [ ! -z "$coverage" ]; then
               pkg_name=$(echo $pkg | sed 's/.*\///')
-              echo "tools/$pkg_name,$coverage%" >> ../coverage-summary.csv
+              echo "tools/$pkg_name,$coverage" >> ../coverage-summary.csv
+            else
+              if echo "$test_output" | grep -q "no test files"; then
+                pkg_name=$(echo $pkg | sed 's/.*\///')
+                echo "tools/$pkg_name,no tests" >> ../coverage-summary.csv
+              fi
             fi
           done
 
@@ -70,20 +89,24 @@ jobs:
 
           if [ -f coverage-summary.csv ]; then
             while IFS=',' read -r package coverage; do
-              # Extract percentage number for comparison
-              if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
-                percent=${BASH_REMATCH[1]}
-                if (( $(echo "$percent >= 80" | bc -l) )); then
-                  emoji="✅"
-                elif (( $(echo "$percent >= 60" | bc -l) )); then
-                  emoji="⚠️"
-                else
-                  emoji="❌"
-                fi
+              if [ "$coverage" = "no tests" ]; then
+                echo "| $package | ⚪ no tests |" >> coverage-report.md
               else
-                emoji="❓"
+                # Extract percentage number for comparison
+                if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
+                  percent=${BASH_REMATCH[1]}
+                  if (( $(echo "$percent >= 80" | bc -l) )); then
+                    emoji="✅"
+                  elif (( $(echo "$percent >= 60" | bc -l) )); then
+                    emoji="⚠️"
+                  else
+                    emoji="❌"
+                  fi
+                  echo "| $package | $emoji $coverage |" >> coverage-report.md
+                else
+                  echo "| $package | ❓ $coverage |" >> coverage-report.md
+                fi
               fi
-              echo "| $package | $emoji $coverage |" >> coverage-report.md
             done < coverage-summary.csv
           else
             echo "| No packages tested | ❓ 0.0% |" >> coverage-report.md

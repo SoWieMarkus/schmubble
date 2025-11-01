@@ -32,8 +32,12 @@ func TestProcessor_NewProcessor(t *testing.T) {
 func TestProcessor_Process(t *testing.T) {
 	boardString := ".###.\n.....\n..S..\n.....\n.###."
 	trie := dictionary.NewTrie()
-	trie.Insert("ABC")
-	trie.Insert("CD")
+	if err := trie.Insert("ABC"); err != nil {
+		t.Fatalf("Failed to insert word into trie: %v", err)
+	}
+	if err := trie.Insert("CD"); err != nil {
+		t.Fatalf("Failed to insert word into trie: %v", err)
+	}
 	mockLanguage := &dictionary.Language{
 		Trie: &trie,
 	}

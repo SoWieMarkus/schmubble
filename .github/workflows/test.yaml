@@ -24,7 +24,6 @@ jobs:
       - name: Run server tests with coverage
         run: |
           cd server
-          # Get the module name to strip from package paths
           module_name=$(go list -m)
 
           for pkg in $(go list ./...); do
@@ -33,20 +32,16 @@ jobs:
               continue
             fi
 
-            # Run test and capture the full output
             test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
-
-            # Extract coverage percentage from output like "coverage: 85.2% of statements"
             coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
 
             if [ ! -z "$coverage" ]; then
-              # Get the full package path relative to module root
-              pkg_path=$(echo $pkg | sed "s|$module_name/||")
+              # Keep "server" prefix and get relative path from module
+              pkg_path=$(echo $pkg | sed "s|$module_name|server|")
               echo "$pkg_path,$coverage" >> ../coverage-summary.csv
             else
-              # Check if package has no tests
               if echo "$test_output" | grep -q "no test files"; then
-                pkg_path=$(echo $pkg | sed "s|$module_name/||")
+                pkg_path=$(echo $pkg | sed "s|$module_name|server|")
                 echo "$pkg_path,no tests" >> ../coverage-summary.csv
               fi
             fi
@@ -67,11 +62,12 @@ jobs:
             coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
 
             if [ ! -z "$coverage" ]; then
-              pkg_path=$(echo $pkg | sed "s|$module_name/||")
+              # Keep "core" prefix and get relative path from module
+              pkg_path=$(echo $pkg | sed "s|$module_name|core|")
               echo "$pkg_path,$coverage" >> ../coverage-summary.csv
             else
               if echo "$test_output" | grep -q "no test files"; then
-                pkg_path=$(echo $pkg | sed "s|$module_name/||")
+                pkg_path=$(echo $pkg | sed "s|$module_name|core|")
                 echo "$pkg_path,no tests" >> ../coverage-summary.csv
               fi
             fi
@@ -89,7 +85,6 @@ jobs:
               if [ "$coverage" = "no tests" ]; then
                 echo "| $package | ⚪ no tests |" >> coverage-report.md
               else
-                # Extract percentage number for comparison
                 if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
                   percent=${BASH_REMATCH[1]}
                   if (( $(echo "$percent >= 80" | bc -l) )); then

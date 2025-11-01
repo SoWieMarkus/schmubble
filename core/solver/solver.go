@@ -68,7 +68,7 @@ func (s *Solver) Solve(rack game.Rack) []SolverResult {
 		}
 	}
 
-	// TODO: Fix this and maybe find a unified way to score moves (currently its implemented 3 times already)
+	// Apply scores
 	for i, result := range uniqueResults {
 		mainWord, err := s.wordExtractor.ExtractMainWord(result.Placements, result.Axis)
 		if err != nil {
@@ -76,14 +76,8 @@ func (s *Solver) Solve(rack game.Rack) []SolverResult {
 		}
 		adjacentWords := s.wordExtractor.ExtractAllAdjacentWords(result.Placements, result.Axis)
 
-		score := mainWord.Score()
-		for _, adjacentWord := range adjacentWords {
-			score += adjacentWord.Score()
-		}
-		if len(result.Placements) == game.BingoBonus {
-			score += game.BingoBonus
-		}
-		uniqueResults[i].Score = score
+		result := board.NewResult(mainWord, adjacentWords)
+		uniqueResults[i].Score = result.Score
 	}
 
 	return uniqueResults

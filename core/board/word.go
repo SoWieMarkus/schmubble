@@ -17,6 +17,9 @@ func NewWordCell(cell Cell, locked bool) WordCell {
 	}
 }
 
+const BingoBonus = 50
+const BingoTileCount = 7
+
 type Word struct {
 	Cells []WordCell
 }
@@ -26,6 +29,7 @@ func (w Word) Score() int {
 
 	wordMultiplier := 1
 
+	usedTiles := 0
 	for _, cell := range w.Cells {
 		characterMultiplier := 1
 
@@ -33,8 +37,14 @@ func (w Word) Score() int {
 			characterMultiplier = cell.Effect.CharacterMultiplier
 			wordMultiplier *= cell.Effect.WordMultiplier
 		}
+		if !cell.Locked {
+			usedTiles++
+		}
 
 		score += cell.Tile.Score * characterMultiplier
+	}
+	if usedTiles == BingoTileCount {
+		score += BingoBonus
 	}
 	return score * wordMultiplier
 }

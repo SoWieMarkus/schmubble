@@ -304,7 +304,7 @@ func (s *GameService) ExchangeTiles(gameID int64, userID int64, tiles []board.Ti
 	return nil
 }
 
-func (s *GameService) ValidateTurn(gameID int64, placements []board.TilePlacement) (*game.MovePlaceResult, error) {
+func (s *GameService) ValidateTurn(gameID int64, placements []board.TilePlacement) (*board.Result, error) {
 	game, err := s.load(gameID)
 	if err != nil {
 		return nil, err
@@ -455,7 +455,7 @@ func (s *GameService) load(gameID int64) (*game.Schmubble, error) {
 		moves[i] = &m
 	}
 
-	schmubble := game.NewSchmubbleGame(schmubbleGame, players, moves, *language)
+	schmubble := game.NewSchmubbleGame(schmubbleGame, players, moves, language)
 
 	return schmubble, nil
 }

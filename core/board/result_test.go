@@ -6,7 +6,7 @@ import (
 )
 
 func TestResult_NewResult(t *testing.T) {
-	mainWord := []WordCell{
+	mainWord := Word{
 		{
 			Tile: Tile{
 				Letter: 'A',
@@ -26,7 +26,7 @@ func TestResult_NewResult(t *testing.T) {
 	}
 
 	adjacentWords := []Word{
-		[]WordCell{
+		{
 			{
 				Tile: Tile{
 					Letter: 'B',
@@ -44,7 +44,7 @@ func TestResult_NewResult(t *testing.T) {
 				Locked: true,
 			},
 		},
-		[]WordCell{
+		{
 			{
 				Tile: Tile{
 					Letter: 'A',

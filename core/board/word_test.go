@@ -28,11 +28,6 @@ func Test_NewWordCell(t *testing.T) {
 }
 
 func TestWord_Score(t *testing.T) {
-	doubleLetter := DoubleLetterEffect()
-	tripleLetter := TripleLetterEffect()
-	doubleWord := DoubleWordEffect()
-	tripleWord := TripleWordEffect()
-
 	tests := []struct {
 		name     string
 		word     Word
@@ -87,17 +82,17 @@ func TestWord_Score(t *testing.T) {
 			word: []WordCell{
 				{
 					Tile:   Tile{Letter: 'A', Score: 1},
-					Effect: &doubleLetter,
+					Effect: &DoubleLetterEffect,
 					Locked: true,
 				},
 				{
 					Tile:   Tile{Letter: 'B', Score: 2},
-					Effect: &tripleLetter,
+					Effect: &TripleLetterEffect,
 					Locked: true,
 				},
 				{
 					Tile:   Tile{Letter: 'C', Score: 3},
-					Effect: &doubleWord,
+					Effect: &DoubleWordEffect,
 					Locked: true,
 				},
 			},
@@ -109,17 +104,17 @@ func TestWord_Score(t *testing.T) {
 			word: []WordCell{
 				{
 					Tile:   Tile{Letter: 'A', Score: 1},
-					Effect: &doubleLetter,
+					Effect: &DoubleLetterEffect,
 					Locked: false,
 				},
 				{
 					Tile:   Tile{Letter: 'B', Score: 2},
-					Effect: &doubleWord,
+					Effect: &DoubleWordEffect,
 					Locked: false,
 				},
 				{
 					Tile:   Tile{Letter: 'C', Score: 3},
-					Effect: &tripleWord,
+					Effect: &TripleWordEffect,
 					Locked: false,
 				},
 			},
@@ -131,17 +126,17 @@ func TestWord_Score(t *testing.T) {
 			word: []WordCell{
 				{
 					Tile:   Tile{Letter: 'A', Score: 1},
-					Effect: &doubleLetter,
+					Effect: &DoubleLetterEffect,
 					Locked: true,
 				},
 				{
 					Tile:   Tile{Letter: 'B', Score: 2},
-					Effect: &doubleWord,
+					Effect: &DoubleWordEffect,
 					Locked: false,
 				},
 				{
 					Tile:   Tile{Letter: 'C', Score: 3},
-					Effect: &tripleWord,
+					Effect: &TripleWordEffect,
 					Locked: false,
 				},
 			},

@@ -38,44 +38,30 @@ func (e Effect) DeepCopy() Effect {
 	}
 }
 
-func DoubleLetterEffect() Effect {
-	return Effect{Type: EffectTypeDoubleLetter, CharacterMultiplier: 2, WordMultiplier: 1}
-}
-
-func TripleLetterEffect() Effect {
-	return Effect{Type: EffectTypeTripleLetter, CharacterMultiplier: 3, WordMultiplier: 1}
-}
-
-func DoubleWordEffect() Effect {
-	return Effect{Type: EffectTypeDoubleWord, CharacterMultiplier: 1, WordMultiplier: 2}
-}
-
-func TripleWordEffect() Effect {
-	return Effect{Type: EffectTypeTripleWord, CharacterMultiplier: 1, WordMultiplier: 3}
-}
-
-func StartEffect() Effect {
-	return Effect{Type: EffectTypeStart, CharacterMultiplier: 1, WordMultiplier: 2}
-}
+var DoubleLetterEffect = Effect{Type: EffectTypeDoubleLetter, CharacterMultiplier: 2, WordMultiplier: 1}
+var TripleLetterEffect = Effect{Type: EffectTypeTripleLetter, CharacterMultiplier: 3, WordMultiplier: 1}
+var DoubleWordEffect = Effect{Type: EffectTypeDoubleWord, CharacterMultiplier: 1, WordMultiplier: 2}
+var TripleWordEffect = Effect{Type: EffectTypeTripleWord, CharacterMultiplier: 1, WordMultiplier: 3}
+var StartEffect = Effect{Type: EffectTypeStart, CharacterMultiplier: 1, WordMultiplier: 2}
 
 func EffectFromCode(code rune) (*Effect, error) {
 	switch code {
 	case EffectCodeEmpty:
 		return nil, nil
 	case EffectCodeStart:
-		effect := StartEffect()
+		effect := StartEffect
 		return &effect, nil
 	case EffectCodeDoubleLetter:
-		effect := DoubleLetterEffect()
+		effect := DoubleLetterEffect
 		return &effect, nil
 	case EffectCodeTripleLetter:
-		effect := TripleLetterEffect()
+		effect := TripleLetterEffect
 		return &effect, nil
 	case EffectCodeDoubleWord:
-		effect := DoubleWordEffect()
+		effect := DoubleWordEffect
 		return &effect, nil
 	case EffectCodeTripleWord:
-		effect := TripleWordEffect()
+		effect := TripleWordEffect
 		return &effect, nil
 	default:
 		return nil, fmt.Errorf("unknown effect code: %v", code)

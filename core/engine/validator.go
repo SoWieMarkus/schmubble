@@ -16,12 +16,24 @@ func NewValidator(board *board.Board) *Validator {
 	}
 }
 
+var ErrValidatorDuplicatePlacement = func(row, column int) error {
+	return fmt.Errorf("duplicate placement found at %d-%d", row, column)
+}
+var ErrValidatorInvalidCell = func(row, column int) error {
+	return fmt.Errorf("cell row=%d, column=%d is invalid", row, column)
+}
+var ErrValidatorNoAdjacentTiles = fmt.Errorf("no adjacent tiles found for placements")
+var ErrValidatorNoPlacements = fmt.Errorf("no placements provided")
+var ErrValidatorNoAxisDetermined = fmt.Errorf("couldn't determine axis for placements")
+var ErrValidatorPlacementsNotAligned = fmt.Errorf("placements are not aligned")
+var ErrValidatorNoStartCoverage = fmt.Errorf("placements do not cover the start cell")
+
 // Validates that all placements are aligned either horizontally or vertically.
 // If they are not aligned, an error is returned.
 // If they are aligned, the corresponding axis is returned.
 func (v *Validator) ValidateAxis(placements []board.TilePlacement) (*board.Axis, error) {
 	if len(placements) == 0 {
-		return nil, fmt.Errorf("no placements provided")
+		return nil, ErrValidatorNoPlacements
 	}
 
 	vertical := board.Vertical()
@@ -35,7 +47,7 @@ func (v *Validator) ValidateAxis(placements []board.TilePlacement) (*board.Axis,
 		if v.HasAdjacentTileInDirection(placement.Coordinate, horizontal.Forward) || v.HasAdjacentTileInDirection(placement.Coordinate, horizontal.Backward) {
 			return &horizontal, nil
 		}
-		return nil, fmt.Errorf("couldn't determine axis for single tile placement (no adjacent tiles)")
+		return nil, ErrValidatorNoAxisDetermined
 	}
 
 	sameRow := true
@@ -53,11 +65,11 @@ func (v *Validator) ValidateAxis(placements []board.TilePlacement) (*board.Axis,
 	}
 
 	if sameRow && sameColumn {
-		return nil, fmt.Errorf("all placements are at the same position")
+		return nil, ErrValidatorDuplicatePlacement(firstRow, firstColumn)
 	}
 
 	if !sameRow && !sameColumn {
-		return nil, fmt.Errorf("placements are not aligned")
+		return nil, ErrValidatorPlacementsNotAligned
 	}
 
 	if sameRow {
@@ -73,7 +85,7 @@ func (v *Validator) ValidateNoDuplicates(placements []board.TilePlacement) error
 	for _, placement := range placements {
 		key := fmt.Sprintf("%d-%d", placement.Coordinate.Row, placement.Coordinate.Column)
 		if seen[key] {
-			return fmt.Errorf("duplicate placement found at %d-%d", placement.Coordinate.Row, placement.Coordinate.Column)
+			return ErrValidatorDuplicatePlacement(placement.Coordinate.Row, placement.Coordinate.Column)
 		}
 		seen[key] = true
 	}
@@ -85,7 +97,7 @@ func (v *Validator) ValidateCellsExistAndAreEmpty(placements []board.TilePlaceme
 	for _, placement := range placements {
 		cell := v.GetCell(placement.Coordinate)
 		if cell == nil || !cell.IsEmpty() {
-			return fmt.Errorf("invalid placement at %d-%d", placement.Coordinate.Row, placement.Coordinate.Column)
+			return ErrValidatorInvalidCell(placement.Coordinate.Row, placement.Coordinate.Column)
 		}
 	}
 	return nil
@@ -99,7 +111,7 @@ func (v *Validator) ValidateAdjacentTiles(placements []board.TilePlacement) erro
 			return nil
 		}
 	}
-	return fmt.Errorf("no adjacent tiles found for placements")
+	return ErrValidatorNoAdjacentTiles
 }
 
 // Validates that at least one placement covers the start cell.
@@ -114,5 +126,5 @@ func (v *Validator) ValidateCoversStart(placements []board.TilePlacement) error 
 			return nil
 		}
 	}
-	return fmt.Errorf("tiles do not cover any start effect")
+	return ErrValidatorNoStartCoverage
 }

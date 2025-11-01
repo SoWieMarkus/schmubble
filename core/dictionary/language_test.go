@@ -18,7 +18,7 @@ func createMockLanguage() Language {
 
 	return Language{
 		Code: LanguageCodeEN,
-		trie: &trie,
+		Trie: &trie,
 		Alphabet: []rune{
 			'A', 'B', 'C', 'D', 'E', 'Ö', 'Ü', 'Ä',
 		},

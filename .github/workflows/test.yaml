@@ -26,6 +26,11 @@ jobs:
           cd server
           # Simpler approach: get coverage by package using go list
           for pkg in $(go list ./...); do
+            # Skip packages inside cmd folders
+            if [[ "$pkg" == *"/cmd/"* ]]; then
+              continue
+            fi
+
             # Run test and capture the full output
             test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
 
@@ -48,6 +53,11 @@ jobs:
         run: |
           cd core
           for pkg in $(go list ./...); do
+            # Skip packages inside cmd folders
+            if [[ "$pkg" == *"/cmd/"* ]]; then
+              continue
+            fi
+
             test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
             coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
 

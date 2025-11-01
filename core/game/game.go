@@ -338,9 +338,7 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*MovePlaceResult, err
 		return nil, fmt.Errorf("invalid main word formed: %s", mainWord.String())
 	}
 
-	// Adjacent words are words formed orthogonally to the main word.
-	orthogonal := axis.Orthogonal()
-	adjacentWords := extractor.ExtractAllAdjacentWords(tiles, orthogonal)
+	adjacentWords := extractor.ExtractAllAdjacentWords(tiles, *axis)
 	for _, w := range adjacentWords {
 		if !s.language.HasWord(w.String()) {
 			return nil, fmt.Errorf("invalid adjacent word formed: %s", w.String())

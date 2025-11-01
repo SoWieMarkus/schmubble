@@ -1,9 +1,7 @@
 package solver
 
 import (
-	"log/slog"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
@@ -13,9 +11,10 @@ import (
 )
 
 type SolverResult struct {
-	Placements []board.TilePlacement
-	Score      int
-	Word       string
+	Placements []board.TilePlacement `json:"placements"`
+	Score      int                   `json:"score"`
+	Word       string                `json:"word"`
+	Axis       board.Axis            `json:"axis"`
 }
 
 func (solverResult *SolverResult) String() string {
@@ -28,45 +27,37 @@ func (solverResult *SolverResult) String() string {
 
 type Solver struct {
 	board              *board.Board
-	rack               game.Rack
 	language           *dictionary.Language
 	wordExtractor      *engine.Extractor
 	possibleJokerTiles []board.Tile
 	results            []SolverResult
 }
 
-func NewSolver(b *board.Board, rack game.Rack, language *dictionary.Language) *Solver {
+func NewSolver(b *board.Board, language *dictionary.Language) *Solver {
 	return &Solver{
 		board:              b,
-		rack:               rack,
 		language:           language,
 		wordExtractor:      engine.NewExtractor(b),
 		possibleJokerTiles: language.GetPossibleJokerTiles(),
 	}
 }
 
-func (s *Solver) Solve() []SolverResult {
-	beforePatterns := time.Now()
-	patterns := CalculatePatterns(s.board, s.rack)
-	durationPatterns := time.Since(beforePatterns)
-	slog.Info("calculated patterns", "count", len(patterns), "duration", durationPatterns)
-
-	if len(s.rack) == 0 {
-		slog.Info("empty rack, no moves possible")
+func (s *Solver) Solve(rack game.Rack) []SolverResult {
+	if len(rack) == 0 {
 		return []SolverResult{}
 	}
 
+	patterns := CalculatePatterns(s.board, rack)
+
+	// Get all valid placements for each pattern
 	s.results = []SolverResult{}
-	beforeProcess := time.Now()
-	results := []SolverResult{}
 	for _, pattern := range patterns {
 		currentPlacements := []board.TilePlacement{}
-		currentRack := s.rack.DeepCopy()
+		currentRack := rack.DeepCopy()
 		s.fillPatternRecursive(pattern, pattern.Start, "", currentRack, currentPlacements)
 	}
 
-	slog.Info("found results", "count", len(s.results))
-
+	// Deduplicate results
 	found := map[string]bool{}
 	uniqueResults := []SolverResult{}
 	for _, result := range s.results {
@@ -76,11 +67,26 @@ func (s *Solver) Solve() []SolverResult {
 			uniqueResults = append(uniqueResults, result)
 		}
 	}
-	results = uniqueResults
-	slog.Info("unique results", "count", len(results))
-	durationProcess := time.Since(beforeProcess)
-	slog.Info("processed patterns", "duration", durationProcess)
-	return s.results
+
+	// TODO: Fix this and maybe find a unified way to score moves (currently its implemented 3 times already)
+	for i, result := range uniqueResults {
+		mainWord, err := s.wordExtractor.ExtractMainWord(result.Placements, result.Axis)
+		if err != nil {
+			panic(err)
+		}
+		adjacentWords := s.wordExtractor.ExtractAllAdjacentWords(result.Placements, result.Axis)
+
+		score := mainWord.Score()
+		for _, adjacentWord := range adjacentWords {
+			score += adjacentWord.Score()
+		}
+		if len(result.Placements) == game.BingoBonus {
+			score += game.BingoBonus
+		}
+		uniqueResults[i].Score = score
+	}
+
+	return uniqueResults
 }
 
 func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordinate, word string, rack []board.Tile, placements []board.TilePlacement) {
@@ -91,16 +97,12 @@ func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordina
 		s.results = append(s.results, SolverResult{
 			Placements: placements,
 			Word:       word,
+			Axis:       pattern.Axis,
 		})
 		return
 	}
 
 	cell := s.board.GetCell(coordinate)
-
-	if cell == nil {
-		slog.Info("failed", "pattern", pattern, "coordinate", coordinate, "word", word, "rack", rack, "placements", placements)
-		panic("invalid state")
-	}
 
 	if !cell.IsEmpty() {
 		word += string(cell.Tile.Letter)
@@ -125,8 +127,7 @@ func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordina
 				Coordinate: coordinate,
 				Tile:       tile,
 			}
-			orthogonalAxis := pattern.Axis.Orthogonal()
-			adjacentWord := s.wordExtractor.ExtractAdjacentWord(placement, orthogonalAxis)
+			adjacentWord := s.wordExtractor.ExtractAdjacentWord(placement, pattern.Axis)
 
 			// The adjacent word can be nil if no adjacent word is formed. This is a valid case.
 			// But if it is not nil, we need to check if the word exists in the dictionary.

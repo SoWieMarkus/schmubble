@@ -2,13 +2,13 @@ package main
 
 import (
 	"fmt"
-	"log/slog"
+	"sort"
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
+	"github.com/SoWieMarkus/schmubble/core/solver"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
-	"github.com/SoWieMarkus/schmubble/solver/internal/solver"
 )
 
 func main() {
@@ -52,12 +52,15 @@ func main() {
 	}
 
 	before := time.Now()
-	solver := solver.NewSolver(defaultBoard, rack, languageDE)
-	results := solver.Solve()
+	solver := solver.NewSolver(defaultBoard, languageDE)
+	results := solver.Solve(rack)
+
+	// Sort results by score in ascending order (lowest score first)
+	sort.Slice(results, func(i, j int) bool {
+		return results[i].Score < results[j].Score
+	})
 
 	totalTime := time.Since(before)
-	fmt.Printf("Total moves found: %d\n", len(results))
-	fmt.Printf("Time taken: %s\n", totalTime)
 
 	visualizerOptions := visualizer.VisualizerOptions{
 		ShowEffects: false,
@@ -71,10 +74,8 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		time.Sleep(1 * time.Second)
 		fmt.Println(renderedBoard)
 		fmt.Printf("Score: %d\n", result.Score)
-		slog.Info("test", "result", result)
 	}
 	fmt.Printf("Total moves found: %d\n", len(results))
 	fmt.Printf("Time taken: %s\n", totalTime)

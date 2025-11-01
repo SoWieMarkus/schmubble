@@ -33,7 +33,7 @@ func DefaultColorTheme() ColorTheme {
 	return ColorTheme{
 		BorderBackgroundColor:  "",
 		JokerTileColor:         BLUE,
-		NewTileLetter:          YELLOW,
+		NewTileLetter:          GREEN,
 		NewTileBackground:      BG_MAGENTA,
 		ExistingTileLetter:     "",
 		ExistingTileBackground: BG_MAGENTA,

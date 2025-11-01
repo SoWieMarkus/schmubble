@@ -20,9 +20,7 @@ FROM alpine:latest
 RUN apk --no-cache add ca-certificates
 WORKDIR /root/
 
-# Copy all binaries
-COPY --from=builder /app/bin/migrations ./
-COPY --from=builder /app/bin/api ./
+# Copy all binaries from the builder stage
 COPY --from=builder /app/bin/solver ./
 
 

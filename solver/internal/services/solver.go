@@ -6,7 +6,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/game"
-	"github.com/SoWieMarkus/schmubble/solver/internal/solver"
+	"github.com/SoWieMarkus/schmubble/core/solver"
 )
 
 type SolverService struct {
@@ -44,6 +44,6 @@ func (s *SolverService) Solve(request SolveRequest) ([]solver.SolverResult, erro
 		return nil, errInvalidRack
 	}
 
-	solver := solver.NewSolver(b, rack, language)
-	return solver.Solve(), nil
+	solver := solver.NewSolver(b, language)
+	return solver.Solve(rack), nil
 }

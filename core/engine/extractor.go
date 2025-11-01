@@ -70,9 +70,10 @@ At the placement coordinate, the tile from the placement is used.
 	...AAAAA_BBBB...
 	   ^        ^    Word
 */
-func (e *Extractor) ExtractAdjacentWord(placement board.TilePlacement, axis board.Axis) *board.Word {
+func (e *Extractor) ExtractAdjacentWord(placement board.TilePlacement, mainWordAxis board.Axis) *board.Word {
 	cells := []board.WordCell{}
 
+	axis := mainWordAxis.Orthogonal()
 	prefix := e.GetPrefix(placement.Coordinate, axis)
 
 	cells = append(cells, prefix...)
@@ -98,11 +99,10 @@ func (e *Extractor) ExtractAdjacentWord(placement board.TilePlacement, axis boar
 
 // Get all adjacent words formed by the given placements.
 // This means all words that are orthogonal to the main word.
-// The related methods uses axis.Orthogonal()
-func (e *Extractor) ExtractAllAdjacentWords(placements []board.TilePlacement, axis board.Axis) []board.Word {
+func (e *Extractor) ExtractAllAdjacentWords(placements []board.TilePlacement, mainWordAxis board.Axis) []board.Word {
 	words := []board.Word{}
 	for _, placement := range placements {
-		word := e.ExtractAdjacentWord(placement, axis.Orthogonal())
+		word := e.ExtractAdjacentWord(placement, mainWordAxis)
 		if word != nil {
 			words = append(words, *word)
 		}

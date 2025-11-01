@@ -153,6 +153,54 @@ func TestWord_Score(t *testing.T) {
 			},
 			expected: 36, // ((1 + 2 + 3) * 2 * 3)
 		},
+		{
+			name: "bingo",
+			word: Word{
+				Cells: []WordCell{
+					{
+						Tile:   Tile{Letter: 'A', Score: 1},
+						Effect: nil,
+						Locked: true,
+					},
+					{
+						Tile:   Tile{Letter: 'B', Score: 1},
+						Effect: nil,
+						Locked: false,
+					},
+					{
+						Tile:   Tile{Letter: 'C', Score: 1},
+						Effect: nil,
+						Locked: false,
+					},
+					{
+						Tile:   Tile{Letter: 'D', Score: 1},
+						Effect: nil,
+						Locked: false,
+					},
+					{
+						Tile:   Tile{Letter: 'E', Score: 1},
+						Effect: nil,
+						Locked: false,
+					},
+					{
+						Tile:   Tile{Letter: 'F', Score: 1},
+						Effect: nil,
+						Locked: false,
+					},
+					{
+						Tile:   Tile{Letter: 'G', Score: 1},
+						Effect: nil,
+						Locked: false,
+					},
+					{
+						Tile:   Tile{Letter: 'H', Score: 1},
+						Effect: nil,
+						Locked: false,
+					},
+				},
+			},
+			expected: 58, // 8 * 1 + 50 bingo bonus
+		},
 	}
 
 	for _, tt := range tests {

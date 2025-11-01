@@ -12,7 +12,6 @@ import (
 
 const MinRequiredPlayers = 2
 const RackSize = 7
-const BingoBonus = 50
 
 type MoveType string
 
@@ -102,12 +101,6 @@ func (r SchmubbleResult) IsDraw() bool {
 	return len(r.Winner) > 1
 }
 
-type MovePlaceResult struct {
-	MainWord      board.Word   `json:"main_word"`
-	AdjacentWords []board.Word `json:"adjacent_words"`
-	Score         int          `json:"score"`
-}
-
 type GameState string
 
 const (
@@ -140,10 +133,10 @@ type Schmubble struct {
 	Game     Game
 	Players  []Player
 	Moves    []Move
-	language dictionary.Language
+	language *dictionary.Language
 }
 
-func NewSchmubbleGame(game Game, players []Player, moves []Move, language dictionary.Language) *Schmubble {
+func NewSchmubbleGame(game Game, players []Player, moves []Move, language *dictionary.Language) *Schmubble {
 	return &Schmubble{
 		Game:     game,
 		Players:  players,
@@ -291,7 +284,7 @@ func (s *Schmubble) loadBoard() *board.Board {
 
 // Check if a list of tiles can be legally placed on the board.
 // Returns the formed main word, adjacent words and the total score if valid.
-func (s *Schmubble) Validate(tiles []board.TilePlacement) (*MovePlaceResult, error) {
+func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error) {
 	if len(tiles) == 0 {
 		return nil, fmt.Errorf("no tiles to place")
 	}
@@ -301,66 +294,14 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*MovePlaceResult, err
 
 	board := s.loadBoard()
 
-	validator := engine.NewValidator(board)
+	processor := engine.NewProcessor(board, s.language)
 
-	// Check that all placements have valid coordinates and the cells are empty
-	if err := validator.ValidateCellsExistAndAreEmpty(tiles); err != nil {
-		return nil, err
-	}
-
-	// Validate that we are not placing two or more tiles on the same coordinate
-	if err := validator.ValidateNoDuplicates(tiles); err != nil {
-		return nil, err
-	}
-
-	// Get the axis of the placements (horizontal or vertical).
-	// This also checks that all placements are in a line.
-	axis, err := validator.ValidateAxis(tiles)
+	result, err := processor.Process(tiles)
 	if err != nil {
-		return nil, fmt.Errorf("invalid axis: %w", err)
+		return nil, fmt.Errorf("failed to process tiles: %v", err)
 	}
 
-	// Check that the placements either cover the start cell or are adjacent to existing tiles.
-	coversStartErr := validator.ValidateCoversStart(tiles)
-	adjacentTilesErr := validator.ValidateAdjacentTiles(tiles)
-	if coversStartErr != nil && adjacentTilesErr != nil {
-		return nil, fmt.Errorf("tiles must cover the start cell or be adjacent to existing tiles")
-	}
-
-	// Extract all words formed by the placements and validate that they exist in the dictionary.
-	extractor := engine.NewExtractor(board)
-	mainWord, err := extractor.ExtractMainWord(tiles, *axis)
-	if err != nil {
-		return nil, fmt.Errorf("failed to extract main word: %v", err)
-	}
-
-	if !s.language.HasWord(mainWord.String()) {
-		return nil, fmt.Errorf("invalid main word formed: %s", mainWord.String())
-	}
-
-	adjacentWords := extractor.ExtractAllAdjacentWords(tiles, *axis)
-	for _, w := range adjacentWords {
-		if !s.language.HasWord(w.String()) {
-			return nil, fmt.Errorf("invalid adjacent word formed: %s", w.String())
-		}
-	}
-
-	// Calculate the total score of the move.
-	score := 0
-	score += mainWord.Score()
-	for _, w := range adjacentWords {
-		score += w.Score()
-	}
-
-	if len(tiles) == RackSize {
-		score += BingoBonus
-	}
-
-	return &MovePlaceResult{
-		AdjacentWords: adjacentWords,
-		MainWord:      mainWord,
-		Score:         score,
-	}, nil
+	return result, nil
 }
 
 // Apply a place move to the game state.

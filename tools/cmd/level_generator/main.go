@@ -50,7 +50,9 @@ func main() {
 			panic(err)
 		}
 		for _, placement := range result.Placements {
-			rack.Pop(placement.Tile)
+			if _, err := rack.Pop(placement.Tile); err != nil {
+				panic(err)
+			}
 		}
 		newTiles := bag.Draw(len(result.Placements))
 		rack.Add(newTiles...)

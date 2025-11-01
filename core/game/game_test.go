@@ -269,7 +269,7 @@ func TestGame_Start(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, dictionary.Language{})
+			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &dictionary.Language{})
 			err := schmubble.Start()
 
 			if !testlib.CompareErrors(err, tt.expectedError) {
@@ -357,7 +357,7 @@ func TestSchmubble_GetCurrentPlayer(t *testing.T) {
 			game := &mockGame{
 				currentPlayerIndex: tt.currentIndex,
 			}
-			schmubble := NewSchmubbleGame(game, tt.players, nil, dictionary.Language{})
+			schmubble := NewSchmubbleGame(game, tt.players, nil, &dictionary.Language{})
 
 			defer func() {
 				if r := recover(); (r != nil) != tt.expectPanic {
@@ -412,7 +412,7 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil, dictionary.Language{})
+			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil, &dictionary.Language{})
 			activeCount := schmubble.amountOfActivePlayers()
 			if activeCount != tt.expectedActive {
 				t.Errorf("Expected active players: %d, got: %d", tt.expectedActive, activeCount)
@@ -470,7 +470,7 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{bag: tt.bag}, tt.players, nil, dictionary.Language{})
+			schmubble := NewSchmubbleGame(&mockGame{bag: tt.bag}, tt.players, nil, &dictionary.Language{})
 			err := schmubble.checkFinishByEmptyRack()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -559,7 +559,7 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, tt.moves, dictionary.Language{})
+			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, tt.moves, &dictionary.Language{})
 			err := schmubble.checkFinishByConsecutivePasses()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -570,7 +570,7 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 func TestSchmubble_GetID(t *testing.T) {
 	gameID := int64(42)
-	schmubble := NewSchmubbleGame(&mockGame{id: gameID}, []Player{}, nil, dictionary.Language{})
+	schmubble := NewSchmubbleGame(&mockGame{id: gameID}, []Player{}, nil, &dictionary.Language{})
 
 	if schmubble.GetID() != gameID {
 		t.Errorf("Expected game ID: %d, got: %d", gameID, schmubble.GetID())
@@ -675,7 +675,7 @@ func TestSchmubble_loadBoard(t *testing.T) {
 				board: *defaultBoard,
 			}
 
-			schmubble := NewSchmubbleGame(game, []Player{}, tt.moves, dictionary.Language{})
+			schmubble := NewSchmubbleGame(game, []Player{}, tt.moves, &dictionary.Language{})
 			loadedBoard := schmubble.loadBoard()
 
 			for _, expectedPlacement := range tt.expectedTiles {

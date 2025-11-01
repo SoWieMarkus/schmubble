@@ -20,35 +20,52 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: 'server/go.mod'
+
       - name: Run server tests with coverage
         run: |
           cd server
           go test -v -coverprofile=coverage.out ./...
-          go tool cover -func=coverage.out > coverage.txt
-          echo "## Server Coverage" >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
-          cat coverage.txt >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
+          # Get only the total coverage percentage
+          COVERAGE=$(go tool cover -func=coverage.out | grep "total:" | awk '{print $3}')
+          echo "server,$COVERAGE" >> ../coverage-summary.csv
 
       - name: Run core tests with coverage
         run: |
           cd core
           go test -v -coverprofile=coverage.out ./...
-          go tool cover -func=coverage.out > coverage.txt
-          echo "## Core Coverage" >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
-          cat coverage.txt >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
+          COVERAGE=$(go tool cover -func=coverage.out | grep "total:" | awk '{print $3}')
+          echo "core,$COVERAGE" >> ../coverage-summary.csv
 
       - name: Run tools tests with coverage
         run: |
           cd tools
           go test -v -coverprofile=coverage.out ./...
-          go tool cover -func=coverage.out > coverage.txt
-          echo "## Tools Coverage" >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
-          cat coverage.txt >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
+          COVERAGE=$(go tool cover -func=coverage.out | grep "total:" | awk '{print $3}')
+          echo "tools,$COVERAGE" >> ../coverage-summary.csv
+
+      - name: Generate coverage report
+        run: |
+          echo "# 📊 Test Coverage Report" > coverage-report.md
+          echo "" >> coverage-report.md
+          echo "| Module | Coverage |" >> coverage-report.md
+          echo "|--------|----------|" >> coverage-report.md
+
+          while IFS=',' read -r module coverage; do
+            # Add emoji based on coverage percentage
+            if [[ "$coverage" =~ ^([0-9]+) ]]; then
+              percent=${BASH_REMATCH[1]}
+              if [ "$percent" -ge 80 ]; then
+                emoji="✅"
+              elif [ "$percent" -ge 60 ]; then
+                emoji="⚠️"
+              else
+                emoji="❌"
+              fi
+            else
+              emoji="❓"
+            fi
+            echo "| $module | $emoji $coverage |" >> coverage-report.md
+          done < coverage-summary.csv
 
       - name: Comment PR with coverage
         if: github.event_name == 'pull_request'
@@ -62,8 +79,8 @@ jobs:
                 issue_number: context.issue.number,
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                body: `# Test Coverage Report\n\n${coverage}`
+                body: coverage
               });
             } catch (error) {
-              console.log('No coverage report found');
+              console.log('No coverage report found:', error.message);
             }

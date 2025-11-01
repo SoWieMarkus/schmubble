@@ -171,6 +171,9 @@ func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error 
 	}
 
 	schmubbleBag, err := game.NewBagFromLanguage(language)
+	if err != nil {
+		return err
+	}
 
 	game := models.SchmubbleGame{
 		CreatorID: userID,
@@ -326,7 +329,9 @@ func (s *GameService) startGameIfPossible(schmubble *game.Schmubble) error {
 	if err := schmubble.Start(); err != nil {
 		return err
 	}
-	s.games.Save(schmubble)
+	if err := s.games.Save(schmubble); err != nil {
+		return err
+	}
 
 	gameStartedEvent := events.GameStarted{GameID: schmubble.GetID()}
 	s.events.Publish(gameStartedEvent)
@@ -352,7 +357,9 @@ func (s *GameService) processMove(gameID int64, userID int64, isBot bool, move g
 		return ErrGameFailedToApplyMove(err)
 	}
 
-	s.games.Save(schmubble)
+	if err := s.games.Save(schmubble); err != nil {
+		return err
+	}
 
 	if err := s.postProcessMove(schmubble); err != nil {
 		return err
@@ -367,13 +374,16 @@ func (s *GameService) postProcessMove(schmubble *game.Schmubble) error {
 	}
 
 	if err := schmubble.Finish(); err == nil {
-		s.games.Save(schmubble)
-
+		if err := s.games.Save(schmubble); err != nil {
+			return err
+		}
 		// TODO: Publish game over event
 		return nil
 	}
 
-	s.games.Save(schmubble)
+	if err := s.games.Save(schmubble); err != nil {
+		return err
+	}
 
 	currentPlayer := schmubble.GetCurrentPlayer()
 	if currentPlayer == nil {

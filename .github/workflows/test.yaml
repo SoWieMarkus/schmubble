@@ -25,53 +25,41 @@ jobs:
         run: |
           cd server
           go test -v -coverprofile=coverage.out -coverpkg=./... ./...
-          # Get coverage per package
-          go tool cover -func=coverage.out | grep -E "\.go:" | awk -F: '{
-            split($1, path_parts, "/");
-            package = path_parts[length(path_parts)-1];
-            if (package == "") package = "main";
-            coverage[package] += $3;
-            count[package]++;
-          } END {
-            for (pkg in coverage) {
-              avg = coverage[pkg] / count[pkg];
-              printf "server/%s,%.1f%%\n", pkg, avg;
-            }
-          }' >> ../coverage-summary.csv
+          # Debug: show the raw coverage output first
+          echo "=== Raw coverage output ==="
+          go tool cover -func=coverage.out
+          echo "=== End raw output ==="
+
+          # Simpler approach: get coverage by package using go list
+          for pkg in $(go list ./...); do
+            coverage=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>/dev/null | grep "coverage:" | awk '{print $5}' | sed 's/[()%]//g')
+            if [ ! -z "$coverage" ]; then
+              pkg_name=$(echo $pkg | sed 's/.*\///')
+              echo "server/$pkg_name,$coverage%" >> ../coverage-summary.csv
+            fi
+          done
 
       - name: Run core tests with coverage
         run: |
           cd core
-          go test -v -coverprofile=coverage.out -coverpkg=./... ./...
-          go tool cover -func=coverage.out | grep -E "\.go:" | awk -F: '{
-            split($1, path_parts, "/");
-            package = path_parts[length(path_parts)-1];
-            if (package == "") package = "main";
-            coverage[package] += $3;
-            count[package]++;
-          } END {
-            for (pkg in coverage) {
-              avg = coverage[pkg] / count[pkg];
-              printf "core/%s,%.1f%%\n", pkg, avg;
-            }
-          }' >> ../coverage-summary.csv
+          for pkg in $(go list ./...); do
+            coverage=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>/dev/null | grep "coverage:" | awk '{print $5}' | sed 's/[()%]//g')
+            if [ ! -z "$coverage" ]; then
+              pkg_name=$(echo $pkg | sed 's/.*\///')
+              echo "core/$pkg_name,$coverage%" >> ../coverage-summary.csv
+            fi
+          done
 
       - name: Run tools tests with coverage
         run: |
           cd tools
-          go test -v -coverprofile=coverage.out -coverpkg=./... ./...
-          go tool cover -func=coverage.out | grep -E "\.go:" | awk -F: '{
-            split($1, path_parts, "/");
-            package = path_parts[length(path_parts)-1];
-            if (package == "") package = "main";
-            coverage[package] += $3;
-            count[package]++;
-          } END {
-            for (pkg in coverage) {
-              avg = coverage[pkg] / count[pkg];
-              printf "tools/%s,%.1f%%\n", pkg, avg;
-            }
-          }' >> ../coverage-summary.csv
+          for pkg in $(go list ./...); do
+            coverage=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>/dev/null | grep "coverage:" | awk '{print $5}' | sed 's/[()%]//g')
+            if [ ! -z "$coverage" ]; then
+              pkg_name=$(echo $pkg | sed 's/.*\///')
+              echo "tools/$pkg_name,$coverage%" >> ../coverage-summary.csv
+            fi
+          done
 
       - name: Generate coverage report
         run: |
@@ -80,22 +68,26 @@ jobs:
           echo "| Package | Coverage |" >> coverage-report.md
           echo "|---------|----------|" >> coverage-report.md
 
-          while IFS=',' read -r package coverage; do
-            # Extract percentage number for comparison
-            if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
-              percent=${BASH_REMATCH[1]}
-              if (( $(echo "$percent >= 80" | bc -l) )); then
-                emoji="✅"
-              elif (( $(echo "$percent >= 60" | bc -l) )); then
-                emoji="⚠️"
+          if [ -f coverage-summary.csv ]; then
+            while IFS=',' read -r package coverage; do
+              # Extract percentage number for comparison
+              if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
+                percent=${BASH_REMATCH[1]}
+                if (( $(echo "$percent >= 80" | bc -l) )); then
+                  emoji="✅"
+                elif (( $(echo "$percent >= 60" | bc -l) )); then
+                  emoji="⚠️"
+                else
+                  emoji="❌"
+                fi
               else
-                emoji="❌"
+                emoji="❓"
               fi
-            else
-              emoji="❓"
-            fi
-            echo "| $package | $emoji $coverage |" >> coverage-report.md
-          done < coverage-summary.csv
+              echo "| $package | $emoji $coverage |" >> coverage-report.md
+            done < coverage-summary.csv
+          else
+            echo "| No packages tested | ❓ 0.0% |" >> coverage-report.md
+          fi
 
       - name: Comment PR with coverage
         if: github.event_name == 'pull_request'

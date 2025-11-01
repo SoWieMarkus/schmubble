@@ -7,7 +7,44 @@ import (
 
 func TestResult_NewResult(t *testing.T) {
 	mainWord := Word{
-		Cells: []WordCell{
+		{
+			Tile: Tile{
+				Letter: 'A',
+				Score:  1,
+			},
+			Effect: nil,
+			Locked: false,
+		},
+		{
+			Tile: Tile{
+				Letter: 'B',
+				Score:  3,
+			},
+			Effect: &doubleWordEffect,
+			Locked: false,
+		},
+	}
+
+	adjacentWords := []Word{
+		{
+			{
+				Tile: Tile{
+					Letter: 'B',
+					Score:  3,
+				},
+				Effect: &doubleWordEffect,
+				Locked: false,
+			},
+			{
+				Tile: Tile{
+					Letter: 'C',
+					Score:  3,
+				},
+				Effect: &tripleLetterEffect,
+				Locked: true,
+			},
+		},
+		{
 			{
 				Tile: Tile{
 					Letter: 'A',
@@ -18,54 +55,11 @@ func TestResult_NewResult(t *testing.T) {
 			},
 			{
 				Tile: Tile{
-					Letter: 'B',
+					Letter: 'C',
 					Score:  3,
 				},
-				Effect: &doubleWordEffect,
-				Locked: false,
-			},
-		},
-	}
-
-	adjacentWords := []Word{
-		{
-			Cells: []WordCell{
-				{
-					Tile: Tile{
-						Letter: 'B',
-						Score:  3,
-					},
-					Effect: &doubleWordEffect,
-					Locked: false,
-				},
-				{
-					Tile: Tile{
-						Letter: 'C',
-						Score:  3,
-					},
-					Effect: &tripleLetterEffect,
-					Locked: true,
-				},
-			},
-		},
-		{
-			Cells: []WordCell{
-				{
-					Tile: Tile{
-						Letter: 'A',
-						Score:  1,
-					},
-					Effect: nil,
-					Locked: false,
-				},
-				{
-					Tile: Tile{
-						Letter: 'C',
-						Score:  3,
-					},
-					Effect: &tripleLetterEffect,
-					Locked: true,
-				},
+				Effect: &tripleLetterEffect,
+				Locked: true,
 			},
 		},
 	}

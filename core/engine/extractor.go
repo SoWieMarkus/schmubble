@@ -92,9 +92,8 @@ func (e *Extractor) ExtractAdjacentWord(placement board.TilePlacement, mainWordA
 		return nil
 	}
 
-	return &board.Word{
-		Cells: cells,
-	}
+	word := board.Word(cells)
+	return &word
 }
 
 // Get all adjacent words formed by the given placements.
@@ -162,7 +161,5 @@ func (e *Extractor) ExtractMainWord(rawPlacements []board.TilePlacement, axis bo
 		return board.Word{}, errors.New("main word is too short")
 	}
 
-	return board.Word{
-		Cells: cells,
-	}, nil
+	return board.Word(cells), nil
 }

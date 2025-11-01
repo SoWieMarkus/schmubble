@@ -20,9 +20,7 @@ func NewWordCell(cell Cell, locked bool) WordCell {
 const BingoBonus = 50
 const BingoTileCount = 7
 
-type Word struct {
-	Cells []WordCell
-}
+type Word []WordCell
 
 func (w Word) Score() int {
 	score := 0
@@ -30,7 +28,7 @@ func (w Word) Score() int {
 	wordMultiplier := 1
 
 	usedTiles := 0
-	for _, cell := range w.Cells {
+	for _, cell := range w {
 		characterMultiplier := 1
 
 		if !cell.Locked && cell.Effect != nil {
@@ -50,8 +48,8 @@ func (w Word) Score() int {
 }
 
 func (w Word) String() string {
-	runes := make([]rune, len(w.Cells))
-	for i, cell := range w.Cells {
+	runes := make([]rune, len(w))
+	for i, cell := range w {
 		runes[i] = cell.Tile.Letter
 	}
 	return string(runes)

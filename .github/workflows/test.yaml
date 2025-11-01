@@ -32,17 +32,36 @@ jobs:
               continue
             fi
 
+            echo "🧪 Testing package: $pkg"
+            # Capture both output and exit code without failing immediately
+            set +e
             test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
+            test_exit_code=$?
+            set -e
+
+            # Always print the test output
+            echo "$test_output"
+
+            # Check if tests failed
+            if [ $test_exit_code -ne 0 ]; then
+              echo "❌ Tests failed for package: $pkg with exit code: $test_exit_code"
+              echo "Full test output:"
+              echo "$test_output"
+              exit 1
+            fi
+
             coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
 
             if [ ! -z "$coverage" ]; then
               # Keep "server" prefix and get relative path from module
               pkg_path=$(echo $pkg | sed "s|$module_name|server|")
               echo "$pkg_path,$coverage" >> ../coverage-summary.csv
+              echo "✅ $pkg_path: $coverage"
             else
               if echo "$test_output" | grep -q "no test files"; then
                 pkg_path=$(echo $pkg | sed "s|$module_name|server|")
                 echo "$pkg_path,no tests" >> ../coverage-summary.csv
+                echo "⚪ $pkg_path: no tests"
               fi
             fi
           done
@@ -58,17 +77,36 @@ jobs:
               continue
             fi
 
+            echo "🧪 Testing package: $pkg"
+            # Capture both output and exit code without failing immediately
+            set +e
             test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
+            test_exit_code=$?
+            set -e
+
+            # Always print the test output
+            echo "$test_output"
+
+            # Check if tests failed
+            if [ $test_exit_code -ne 0 ]; then
+              echo "❌ Tests failed for package: $pkg with exit code: $test_exit_code"
+              echo "Full test output:"
+              echo "$test_output"
+              exit 1
+            fi
+
             coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
 
             if [ ! -z "$coverage" ]; then
               # Keep "core" prefix and get relative path from module
               pkg_path=$(echo $pkg | sed "s|$module_name|core|")
               echo "$pkg_path,$coverage" >> ../coverage-summary.csv
+              echo "✅ $pkg_path: $coverage"
             else
               if echo "$test_output" | grep -q "no test files"; then
                 pkg_path=$(echo $pkg | sed "s|$module_name|core|")
                 echo "$pkg_path,no tests" >> ../coverage-summary.csv
+                echo "⚪ $pkg_path: no tests"
               fi
             fi
           done

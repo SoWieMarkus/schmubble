@@ -6,34 +6,9 @@ on:
   pull_request:
     branches: ['*']
 
-permissions:
-  contents: read
-  pull-requests: read
-
 jobs:
-  detect-changes:
-    runs-on: ubuntu-latest
-    outputs:
-      server: ${{ steps.filter.outputs.server }}
-      core: ${{ steps.filter.outputs.core }}
-      solver: ${{ steps.filter.outputs.solver }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-      - uses: dorny/paths-filter@v2
-        id: filter
-        with:
-          filters: |
-            server:
-              - 'server/**'
-            core:
-              - 'core/**'
-            solver:
-              - 'solver/**'
-
-  test-server:
+  test-go-modules:
     needs: detect-changes
-    if: needs.detect-changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -42,39 +17,50 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: 'server/go.mod'
-      - name: Run server tests
+      - name: Run server tests with coverage
         run: |
           cd server
-          go test -v ./...
+          go test -v -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out > coverage.txt
+          echo "## Server Coverage" >> ../coverage-report.md
+          echo '```' >> ../coverage-report.md
+          cat coverage.txt >> ../coverage-report.md
+          echo '```' >> ../coverage-report.md
 
-  test-core:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.core == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-      - name: Set up Go
-        uses: actions/setup-go@v6
-        with:
-          go-version-file: 'core/go.mod'
-      - name: Run core tests
+      - name: Run core tests with coverage
         run: |
           cd core
-          go test -v ./...
+          go test -v -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out > coverage.txt
+          echo "## Core Coverage" >> ../coverage-report.md
+          echo '```' >> ../coverage-report.md
+          cat coverage.txt >> ../coverage-report.md
+          echo '```' >> ../coverage-report.md
 
-  test-solver:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.solver == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-      - name: Set up Go
-        uses: actions/setup-go@v6
-        with:
-          go-version-file: 'solver/go.mod'
-      - name: Run solver tests
+      - name: Run tools tests with coverage
         run: |
-          cd solver
-          go test -v ./...
+          cd tools
+          go test -v -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out > coverage.txt
+          echo "## Tools Coverage" >> ../coverage-report.md
+          echo '```' >> ../coverage-report.md
+          cat coverage.txt >> ../coverage-report.md
+          echo '```' >> ../coverage-report.md
+
+      - name: Comment PR with coverage
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            try {
+              const coverage = fs.readFileSync('coverage-report.md', 'utf8');
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `# Test Coverage Report\n\n${coverage}`
+              });
+            } catch (error) {
+              console.log('No coverage report found');
+            }

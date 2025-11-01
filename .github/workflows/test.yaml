@@ -24,39 +24,69 @@ jobs:
       - name: Run server tests with coverage
         run: |
           cd server
-          go test -v -coverprofile=coverage.out ./...
-          # Get only the total coverage percentage
-          COVERAGE=$(go tool cover -func=coverage.out | grep "total:" | awk '{print $3}')
-          echo "server,$COVERAGE" >> ../coverage-summary.csv
+          go test -v -coverprofile=coverage.out -coverpkg=./... ./...
+          # Get coverage per package
+          go tool cover -func=coverage.out | grep -E "\.go:" | awk -F: '{
+            split($1, path_parts, "/");
+            package = path_parts[length(path_parts)-1];
+            if (package == "") package = "main";
+            coverage[package] += $3;
+            count[package]++;
+          } END {
+            for (pkg in coverage) {
+              avg = coverage[pkg] / count[pkg];
+              printf "server/%s,%.1f%%\n", pkg, avg;
+            }
+          }' >> ../coverage-summary.csv
 
       - name: Run core tests with coverage
         run: |
           cd core
-          go test -v -coverprofile=coverage.out ./...
-          COVERAGE=$(go tool cover -func=coverage.out | grep "total:" | awk '{print $3}')
-          echo "core,$COVERAGE" >> ../coverage-summary.csv
+          go test -v -coverprofile=coverage.out -coverpkg=./... ./...
+          go tool cover -func=coverage.out | grep -E "\.go:" | awk -F: '{
+            split($1, path_parts, "/");
+            package = path_parts[length(path_parts)-1];
+            if (package == "") package = "main";
+            coverage[package] += $3;
+            count[package]++;
+          } END {
+            for (pkg in coverage) {
+              avg = coverage[pkg] / count[pkg];
+              printf "core/%s,%.1f%%\n", pkg, avg;
+            }
+          }' >> ../coverage-summary.csv
 
       - name: Run tools tests with coverage
         run: |
           cd tools
-          go test -v -coverprofile=coverage.out ./...
-          COVERAGE=$(go tool cover -func=coverage.out | grep "total:" | awk '{print $3}')
-          echo "tools,$COVERAGE" >> ../coverage-summary.csv
+          go test -v -coverprofile=coverage.out -coverpkg=./... ./...
+          go tool cover -func=coverage.out | grep -E "\.go:" | awk -F: '{
+            split($1, path_parts, "/");
+            package = path_parts[length(path_parts)-1];
+            if (package == "") package = "main";
+            coverage[package] += $3;
+            count[package]++;
+          } END {
+            for (pkg in coverage) {
+              avg = coverage[pkg] / count[pkg];
+              printf "tools/%s,%.1f%%\n", pkg, avg;
+            }
+          }' >> ../coverage-summary.csv
 
       - name: Generate coverage report
         run: |
           echo "# 📊 Test Coverage Report" > coverage-report.md
           echo "" >> coverage-report.md
-          echo "| Module | Coverage |" >> coverage-report.md
-          echo "|--------|----------|" >> coverage-report.md
+          echo "| Package | Coverage |" >> coverage-report.md
+          echo "|---------|----------|" >> coverage-report.md
 
-          while IFS=',' read -r module coverage; do
-            # Add emoji based on coverage percentage
-            if [[ "$coverage" =~ ^([0-9]+) ]]; then
+          while IFS=',' read -r package coverage; do
+            # Extract percentage number for comparison
+            if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
               percent=${BASH_REMATCH[1]}
-              if [ "$percent" -ge 80 ]; then
+              if (( $(echo "$percent >= 80" | bc -l) )); then
                 emoji="✅"
-              elif [ "$percent" -ge 60 ]; then
+              elif (( $(echo "$percent >= 60" | bc -l) )); then
                 emoji="⚠️"
               else
                 emoji="❌"
@@ -64,7 +94,7 @@ jobs:
             else
               emoji="❓"
             fi
-            echo "| $module | $emoji $coverage |" >> coverage-report.md
+            echo "| $package | $emoji $coverage |" >> coverage-report.md
           done < coverage-summary.csv
 
       - name: Comment PR with coverage

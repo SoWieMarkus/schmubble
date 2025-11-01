@@ -160,7 +160,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			name:          "no tiles horizontally",
 			startCoord:    board.Coordinate{Row: 0, Column: 0},
 			axis:          board.Horizontal(),
-			expectedCells: []board.WordCell{},
+			expectedCells: board.Word{},
 		},
 		{
 			/*
@@ -173,7 +173,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			name:          "no tiles vertically",
 			startCoord:    board.Coordinate{Row: 0, Column: 0},
 			axis:          board.Vertical(),
-			expectedCells: []board.WordCell{},
+			expectedCells: board.Word{},
 		},
 		{
 			/*
@@ -189,7 +189,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 			tilesOnBoard: []board.TilePlacement{
 				getTilePlacement(1, 'A', board.Coordinate{Row: 2, Column: 1}),
 			},
-			expectedCells: []board.WordCell{},
+			expectedCells: board.Word{},
 		},
 		{
 			/*
@@ -555,11 +555,9 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Vertical(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, false),
-					getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 3}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 4}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, false),
+				getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 3}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 4}, true),
 			},
 		},
 		{
@@ -579,11 +577,9 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Vertical(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 0}, true),
-					getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 1}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 0}, true),
+				getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 1}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
 			},
 		},
 		{
@@ -605,13 +601,11 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Vertical(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 0}, true),
-					getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 1}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
-					getWordCell(1, 'D', board.Coordinate{Row: 2, Column: 3}, true),
-					getWordCell(1, 'E', board.Coordinate{Row: 2, Column: 4}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 0}, true),
+				getWordCell(2, 'B', board.Coordinate{Row: 2, Column: 1}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
+				getWordCell(1, 'D', board.Coordinate{Row: 2, Column: 3}, true),
+				getWordCell(1, 'E', board.Coordinate{Row: 2, Column: 4}, true),
 			},
 		},
 		{
@@ -631,11 +625,9 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Horizontal(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, false),
-					getWordCell(2, 'B', board.Coordinate{Row: 3, Column: 2}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 4, Column: 2}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, false),
+				getWordCell(2, 'B', board.Coordinate{Row: 3, Column: 2}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 4, Column: 2}, true),
 			},
 		},
 		{
@@ -655,11 +647,9 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Horizontal(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
-					getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
+				getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
 			},
 		},
 		{
@@ -681,13 +671,11 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Horizontal(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
-					getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
-					getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 2}, true),
-					getWordCell(1, 'E', board.Coordinate{Row: 4, Column: 2}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
+				getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
+				getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 2}, true),
+				getWordCell(1, 'E', board.Coordinate{Row: 4, Column: 2}, true),
 			},
 		},
 		{
@@ -713,13 +701,11 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Horizontal(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
-					getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
-					getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 2}, true),
-					getWordCell(1, 'E', board.Coordinate{Row: 4, Column: 2}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 0, Column: 2}, true),
+				getWordCell(2, 'B', board.Coordinate{Row: 1, Column: 2}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
+				getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 2}, true),
+				getWordCell(1, 'E', board.Coordinate{Row: 4, Column: 2}, true),
 			},
 		},
 		{
@@ -745,13 +731,11 @@ func TestExtractor_ExtractAdjacentWord(t *testing.T) {
 			},
 			mainWordAxis: board.Vertical(),
 			expectedWord: &board.Word{
-				Cells: []board.WordCell{
-					getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 0}, true),
-					getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 1}, true),
-					getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
-					getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 3}, true),
-					getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 4}, true),
-				},
+				getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 0}, true),
+				getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 1}, true),
+				getWordCell(3, 'C', board.Coordinate{Row: 2, Column: 2}, false),
+				getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 3}, true),
+				getWordCell(4, 'F', board.Coordinate{Row: 2, Column: 4}, true),
 			},
 		},
 		{
@@ -837,11 +821,9 @@ func TestExtractor_ExtractMainWord(t *testing.T) {
 			},
 			axis: board.Horizontal(),
 			expectedWord: board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
-					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+				getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
 			},
 		},
 		{
@@ -866,13 +848,11 @@ func TestExtractor_ExtractMainWord(t *testing.T) {
 			},
 			axis: board.Horizontal(),
 			expectedWord: board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
-					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 5}, true),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 6}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+				getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 5}, true),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 6}, true),
 			},
 		},
 		{
@@ -897,13 +877,11 @@ func TestExtractor_ExtractMainWord(t *testing.T) {
 			},
 			axis: board.Horizontal(),
 			expectedWord: board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 1}, true),
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
-					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 1}, true),
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+				getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
 			},
 		},
 		{
@@ -930,15 +908,13 @@ func TestExtractor_ExtractMainWord(t *testing.T) {
 			},
 			axis: board.Horizontal(),
 			expectedWord: board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 1}, true),
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
-					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 5}, true),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 6}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 1}, true),
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+				getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 5}, true),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 6}, true),
 			},
 		},
 		{
@@ -965,15 +941,13 @@ func TestExtractor_ExtractMainWord(t *testing.T) {
 			},
 			axis: board.Horizontal(),
 			expectedWord: board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
-					getWordCell(1, 'F', board.Coordinate{Row: 3, Column: 1}, false),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 2}, true),
-					getWordCell(1, 'G', board.Coordinate{Row: 3, Column: 3}, false),
-					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, true),
-					getWordCell(1, 'H', board.Coordinate{Row: 3, Column: 5}, false),
-					getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 6}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+				getWordCell(1, 'F', board.Coordinate{Row: 3, Column: 1}, false),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 2}, true),
+				getWordCell(1, 'G', board.Coordinate{Row: 3, Column: 3}, false),
+				getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, true),
+				getWordCell(1, 'H', board.Coordinate{Row: 3, Column: 5}, false),
+				getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 6}, true),
 			},
 		},
 		{
@@ -1000,15 +974,13 @@ func TestExtractor_ExtractMainWord(t *testing.T) {
 			},
 			axis: board.Horizontal(),
 			expectedWord: board.Word{
-				Cells: []board.WordCell{
-					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
-					getWordCell(1, 'F', board.Coordinate{Row: 3, Column: 1}, false),
-					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 2}, true),
-					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 3}, true),
-					getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 4}, true),
-					getWordCell(1, 'G', board.Coordinate{Row: 3, Column: 5}, false),
-					getWordCell(1, 'E', board.Coordinate{Row: 3, Column: 6}, true),
-				},
+				getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 0}, true),
+				getWordCell(1, 'F', board.Coordinate{Row: 3, Column: 1}, false),
+				getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 2}, true),
+				getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 3}, true),
+				getWordCell(1, 'D', board.Coordinate{Row: 3, Column: 4}, true),
+				getWordCell(1, 'G', board.Coordinate{Row: 3, Column: 5}, false),
+				getWordCell(1, 'E', board.Coordinate{Row: 3, Column: 6}, true),
 			},
 		},
 	}
@@ -1135,26 +1107,20 @@ func TestExtractor_ExtractAllAdjacentWords(t *testing.T) {
 			},
 			mainWordAxis: board.Horizontal(),
 			expectedAdjacent: []board.Word{
-				{
-					Cells: []board.WordCell{
-						getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, true),
-						getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
-						getWordCell(1, 'D', board.Coordinate{Row: 4, Column: 2}, true),
-					},
+				board.Word{
+					getWordCell(1, 'A', board.Coordinate{Row: 2, Column: 2}, true),
+					getWordCell(1, 'A', board.Coordinate{Row: 3, Column: 2}, false),
+					getWordCell(1, 'D', board.Coordinate{Row: 4, Column: 2}, true),
 				},
-				{
-					Cells: []board.WordCell{
-						getWordCell(1, 'B', board.Coordinate{Row: 2, Column: 3}, true),
-						getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
-						getWordCell(1, 'E', board.Coordinate{Row: 4, Column: 3}, true),
-					},
+				board.Word{
+					getWordCell(1, 'B', board.Coordinate{Row: 2, Column: 3}, true),
+					getWordCell(1, 'B', board.Coordinate{Row: 3, Column: 3}, false),
+					getWordCell(1, 'E', board.Coordinate{Row: 4, Column: 3}, true),
 				},
-				{
-					Cells: []board.WordCell{
-						getWordCell(1, 'C', board.Coordinate{Row: 2, Column: 4}, true),
-						getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
-						getWordCell(1, 'F', board.Coordinate{Row: 4, Column: 4}, true),
-					},
+				board.Word{
+					getWordCell(1, 'C', board.Coordinate{Row: 2, Column: 4}, true),
+					getWordCell(1, 'C', board.Coordinate{Row: 3, Column: 4}, false),
+					getWordCell(1, 'F', board.Coordinate{Row: 4, Column: 4}, true),
 				},
 			},
 		},

@@ -6,7 +6,6 @@ import (
 )
 
 func TestCell_NewCell(t *testing.T) {
-	exampleEffect := DoubleLetterEffect()
 	tests := []struct {
 		Name     string
 		Row      int
@@ -18,8 +17,8 @@ func TestCell_NewCell(t *testing.T) {
 			Name:     "Cell with DoubleLetterEffect",
 			Row:      0,
 			Column:   0,
-			Effect:   &exampleEffect,
-			expected: &Cell{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: nil, Effect: &exampleEffect},
+			Effect:   &DoubleLetterEffect,
+			expected: &Cell{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: nil, Effect: &DoubleLetterEffect},
 		},
 		{
 			Name:     "Cell with no effect",
@@ -70,7 +69,6 @@ func TestCell_IsEmpty(t *testing.T) {
 }
 
 func TestCell_DeepCopy(t *testing.T) {
-	exampleEffect := DoubleWordEffect()
 	exampleTile := Tile{Letter: 'B', Score: 3}
 	tests := []struct {
 		Name     string
@@ -79,8 +77,8 @@ func TestCell_DeepCopy(t *testing.T) {
 	}{
 		{
 			Name:     "Cell with effect and tile",
-			Cell:     Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &exampleTile, Effect: &exampleEffect},
-			expected: Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &Tile{Letter: 'B', Score: 3}, Effect: &Effect{Type: EffectTypeDoubleWord, CharacterMultiplier: 1, WordMultiplier: 2}},
+			Cell:     Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &exampleTile, Effect: &DoubleLetterEffect},
+			expected: Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &Tile{Letter: 'B', Score: 3}, Effect: &DoubleLetterEffect},
 		},
 		{
 			Name:     "Empty cell with no effect",

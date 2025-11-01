@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
@@ -23,9 +24,15 @@ func NewProcessor(board *board.Board, language *dictionary.Language) *Processor 
 	}
 }
 
+var ErrProcessorNoTilesToPlace = errors.New("no tiles to place")
+var ErrProcessorInvalidPlacement = errors.New("invalid tile placement")
+var ErrProcessorInvalidWordFormed = func(word string) error {
+	return fmt.Errorf("invalid word formed: %s", word)
+}
+
 func (p *Processor) Process(placements []board.TilePlacement) (*board.Result, error) {
 	if len(placements) == 0 {
-		return nil, fmt.Errorf("no tiles to place")
+		return nil, ErrProcessorNoTilesToPlace
 	}
 
 	// Check that all placements have valid coordinates and the cells are empty
@@ -42,35 +49,32 @@ func (p *Processor) Process(placements []board.TilePlacement) (*board.Result, er
 	// This also checks that all placements are in a line.
 	axis, err := p.validator.ValidateAxis(placements)
 	if err != nil {
-		return nil, fmt.Errorf("invalid axis: %w", err)
+		return nil, err
 	}
 
 	// Check that the placements either cover the start cell or are adjacent to existing tiles.
 	coversStartErr := p.validator.ValidateCoversStart(placements)
 	adjacentTilesErr := p.validator.ValidateAdjacentTiles(placements)
 	if coversStartErr != nil && adjacentTilesErr != nil {
-		return nil, fmt.Errorf("tiles must cover the start cell or be adjacent to existing tiles")
+		return nil, ErrProcessorInvalidPlacement
 	}
 
 	// Extract all words formed by the placements and validate that they exist in the dictionary.
 	mainWord, err := p.extractor.ExtractMainWord(placements, *axis)
 	if err != nil {
-		return nil, fmt.Errorf("failed to extract main word: %v", err)
+		return nil, err
 	}
 
 	if !p.language.HasWord(mainWord.String()) {
-		return nil, fmt.Errorf("invalid main word formed: %s", mainWord.String())
+		return nil, ErrProcessorInvalidWordFormed(mainWord.String())
 	}
 
 	adjacentWords := p.extractor.ExtractAllAdjacentWords(placements, *axis)
 	for _, w := range adjacentWords {
 		if !p.language.HasWord(w.String()) {
-			return nil, fmt.Errorf("invalid adjacent word formed: %s", w.String())
+			return nil, ErrProcessorInvalidWordFormed(w.String())
 		}
 	}
 
-	return &board.Result{
-		AdjacentWords: adjacentWords,
-		MainWord:      mainWord,
-	}, nil
+	return board.NewResult(mainWord, adjacentWords), nil
 }

@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 	"github.com/SoWieMarkus/schmubble/server/internal/middleware"
 	"github.com/SoWieMarkus/schmubble/server/internal/services"
 	"github.com/labstack/echo/v4"
@@ -150,7 +151,7 @@ func (s *SchmubbleHandler) Exchange(c echo.Context) error {
 
 	type ExchangeRequestBody struct {
 		GameID int64        `json:"gameId" validate:"required"`
-		Tiles  []board.Tile `json:"tiles" validate:"required,min=1"`
+		Tiles  []tiles.Tile `json:"tiles" validate:"required,min=1"`
 	}
 	var body ExchangeRequestBody
 	if err := json.Unmarshal(b, &body); err != nil {

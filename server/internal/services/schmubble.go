@@ -8,7 +8,8 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
-	"github.com/SoWieMarkus/schmubble/core/game"
+	"github.com/SoWieMarkus/schmubble/core/schmubble"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 	"github.com/SoWieMarkus/schmubble/server/internal/errors"
 	"github.com/SoWieMarkus/schmubble/server/internal/events"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
@@ -49,33 +50,33 @@ type CreateGameOptions struct {
 }
 
 var (
-	ErrGameInvitationAlreadyAnswered = errors.NewError(http.StatusBadRequest, "service.game.invitation.already_answered", "game invitation has already been answered")
-	ErrGameServiceCreateGameLock     = errors.NewError(http.StatusConflict, "service.game.create.lock", "another game creation is already in progress for this user")
+	ErrGameInvitationAlreadyAnswered = errors.NewError(http.StatusBadRequest, "service.schmubble.invitation.already_answered", "game invitation has already been answered")
+	ErrGameServiceCreateGameLock     = errors.NewError(http.StatusConflict, "service.schmubble.create.lock", "another game creation is already in progress for this user")
 	ErrGameServicePlayerNotFound     = func(playerId int64, isBot bool) *errors.Error {
 		message := fmt.Sprintf("player with id %d (isBot: %t) does not exist", playerId, isBot)
-		err := errors.NewError(http.StatusNotFound, "service.game.player_not_found", message)
+		err := errors.NewError(http.StatusNotFound, "service.schmubble.player_not_found", message)
 		return &err
 	}
 
-	ErrGameServiceNotEnoughPlayers      = errors.NewError(http.StatusBadRequest, "service.game.create.not_enough_players", fmt.Sprintf("a minimum of %d players is required to create a game", MinPlayers))
-	ErrGameServiceTooManyPlayers        = errors.NewError(http.StatusBadRequest, "service.game.create.too_many_players", fmt.Sprintf("a maximum of %d players is allowed (excluding the creator)", MaxPlayers))
-	ErrGameServiceMaxActiveGamesReached = errors.NewError(http.StatusConflict, "service.game.create.max_active_games_reached", "user has reached the maximum number of active games they can create")
-	ErrGameServiceInvalidLanguageCode   = errors.NewError(http.StatusBadRequest, "service.game.create.invalid_language_code", "invalid language code")
+	ErrGameServiceNotEnoughPlayers      = errors.NewError(http.StatusBadRequest, "service.schmubble.create.not_enough_players", fmt.Sprintf("a minimum of %d players is required to create a game", MinPlayers))
+	ErrGameServiceTooManyPlayers        = errors.NewError(http.StatusBadRequest, "service.schmubble.create.too_many_players", fmt.Sprintf("a maximum of %d players is allowed (excluding the creator)", MaxPlayers))
+	ErrGameServiceMaxActiveGamesReached = errors.NewError(http.StatusConflict, "service.schmubble.create.max_active_games_reached", "user has reached the maximum number of active games they can create")
+	ErrGameServiceInvalidLanguageCode   = errors.NewError(http.StatusBadRequest, "service.schmubble.create.invalid_language_code", "invalid language code")
 	ErrGameServiceDuplicatePlayer       = func(playerId int64, isBot bool) *errors.Error {
 		message := fmt.Sprintf("duplicate player with id %d (isBot: %t) found", playerId, isBot)
-		err := errors.NewError(http.StatusBadRequest, "service.game.create.duplicate_player", message)
+		err := errors.NewError(http.StatusBadRequest, "service.schmubble.create.duplicate_player", message)
 		return &err
 	}
 
-	ErrGameNotFound          = errors.NewError(http.StatusNotFound, "service.game.not_found", "game not found")
+	ErrGameNotFound          = errors.NewError(http.StatusNotFound, "service.schmubble.not_found", "game not found")
 	ErrGameFailedToApplyMove = func(err error) *errors.Error {
 		message := fmt.Sprintf("failed to apply move to the game state: %v", err)
-		e := errors.NewError(http.StatusInternalServerError, "service.game.failed_to_apply_move", message)
+		e := errors.NewError(http.StatusInternalServerError, "service.schmubble.failed_to_apply_move", message)
 		return &e
 	}
 	ErrGameServiceInvalidMove = func(err error) *errors.Error {
 		message := fmt.Sprintf("invalid move: %v", err)
-		e := errors.NewError(http.StatusBadRequest, "service.game.invalid_move", message)
+		e := errors.NewError(http.StatusBadRequest, "service.schmubble.invalid_move", message)
 		return &e
 	}
 )
@@ -170,7 +171,7 @@ func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error 
 		return &ErrGameServiceMaxActiveGamesReached
 	}
 
-	schmubbleBag, err := game.NewBagFromLanguage(language)
+	schmubbleBag, err := tiles.NewBagFromLanguage(language)
 	if err != nil {
 		return err
 	}
@@ -246,7 +247,7 @@ func (s *GameService) AnswerGameInvitation(gameID int64, userID int64, accept bo
 func (s *GameService) Forfeit(gameID int64, userID int64) error {
 	move := &models.SchmubbleMove{
 		GameID:   gameID,
-		Type:     game.MoveTypeForfeit,
+		Type:     schmubble.MoveTypeForfeit,
 		PlayerID: userID,
 		Bot:      false,
 		// TODO add missing fields
@@ -262,7 +263,7 @@ func (s *GameService) Forfeit(gameID int64, userID int64) error {
 func (s *GameService) Pass(gameID int64, userID int64) error {
 	move := &models.SchmubbleMove{
 		GameID:   gameID,
-		Type:     game.MoveTypePass,
+		Type:     schmubble.MoveTypePass,
 		PlayerID: userID,
 		Bot:      false,
 		// TODO: add missing fields
@@ -278,8 +279,8 @@ func (s *GameService) Pass(gameID int64, userID int64) error {
 func (s *GameService) PlaceTiles(gameID int64, userID int64, placements []board.TilePlacement) error {
 	move := &models.SchmubbleMove{
 		GameID:   gameID,
-		Type:     game.MoveTypePlace,
-		Data:     game.EncodeTilePlacements(placements),
+		Type:     schmubble.MoveTypePlace,
+		Data:     board.EncodeTilePlacements(placements),
 		PlayerID: userID,
 		Bot:      false,
 		// TODO add missing fields
@@ -291,11 +292,11 @@ func (s *GameService) PlaceTiles(gameID int64, userID int64, placements []board.
 	return nil
 }
 
-func (s *GameService) ExchangeTiles(gameID int64, userID int64, tiles []board.Tile) error {
+func (s *GameService) ExchangeTiles(gameID int64, userID int64, tilesToExchange []tiles.Tile) error {
 	move := &models.SchmubbleMove{
 		GameID:   gameID,
-		Type:     game.MoveTypeExchange,
-		Data:     game.EncodeTiles(tiles),
+		Type:     schmubble.MoveTypeExchange,
+		Data:     tiles.EncodeTiles(tilesToExchange),
 		PlayerID: userID,
 		Bot:      false,
 		// TODO add missing fields
@@ -324,7 +325,7 @@ func (s *GameService) ValidateTurn(gameID int64, placements []board.TilePlacemen
 }
 
 // Check if the game can be started, and start it if possible
-func (s *GameService) startGameIfPossible(schmubble *game.Schmubble) error {
+func (s *GameService) startGameIfPossible(schmubble *schmubble.Schmubble) error {
 	// TODO: check if game was abandoned
 	if err := schmubble.Start(); err != nil {
 		return err
@@ -344,7 +345,7 @@ func (s *GameService) startGameIfPossible(schmubble *game.Schmubble) error {
 	return nil
 }
 
-func (s *GameService) processMove(gameID int64, userID int64, isBot bool, move game.Move) error {
+func (s *GameService) processMove(gameID int64, userID int64, isBot bool, move schmubble.Move) error {
 	schmubble, err := s.load(gameID)
 	if err != nil {
 		return err
@@ -368,7 +369,7 @@ func (s *GameService) processMove(gameID int64, userID int64, isBot bool, move g
 	return nil
 }
 
-func (s *GameService) postProcessMove(schmubble *game.Schmubble) error {
+func (s *GameService) postProcessMove(schmubble *schmubble.Schmubble) error {
 	if schmubble == nil || schmubble.Game == nil {
 		return fmt.Errorf("invalid game provided")
 	}
@@ -431,7 +432,7 @@ func (s *GameService) GetGameInvitationsByUserID(userID int64) ([]models.Schmubb
 	return result, nil
 }
 
-func (s *GameService) load(gameID int64) (*game.Schmubble, error) {
+func (s *GameService) load(gameID int64) (*schmubble.Schmubble, error) {
 	schmubbleGame, err := s.games.GetGameById(gameID)
 	if err != nil {
 		return nil, err
@@ -447,7 +448,7 @@ func (s *GameService) load(gameID int64) (*game.Schmubble, error) {
 	if len(schmubblePlayers) == 0 {
 		return nil, fmt.Errorf("no players found for game with id %d", gameID)
 	}
-	players := make([]game.Player, len(schmubblePlayers))
+	players := make([]schmubble.Player, len(schmubblePlayers))
 	for i, p := range schmubblePlayers {
 		players[i] = &p
 	}
@@ -460,12 +461,12 @@ func (s *GameService) load(gameID int64) (*game.Schmubble, error) {
 	if err != nil {
 		return nil, err
 	}
-	moves := make([]game.Move, len(schmubbleMoves))
+	moves := make([]schmubble.Move, len(schmubbleMoves))
 	for i, m := range schmubbleMoves {
 		moves[i] = &m
 	}
 
-	schmubble := game.NewSchmubbleGame(schmubbleGame, players, moves, language)
+	schmubble := schmubble.NewSchmubbleGame(schmubbleGame, players, moves, language)
 
 	return schmubble, nil
 }

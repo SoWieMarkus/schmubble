@@ -7,14 +7,14 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/core/game"
+	"github.com/SoWieMarkus/schmubble/core/schmubble"
 	"github.com/SoWieMarkus/schmubble/server/internal/db"
 	"github.com/SoWieMarkus/schmubble/server/internal/models"
 )
 
 type SchmubbleRepository interface {
 	Create(game models.SchmubbleGame, participants []models.SchmubblePlayer) error
-	Save(schmubble *game.Schmubble) error
+	Save(schmubble *schmubble.Schmubble) error
 	GetActiveGamesCountByCreatorId(creatorId int64) (int64, error)
 	GetGamePlayersByGameID(gameID int64) ([]models.SchmubblePlayer, error)
 	GetGamePlayerByGameIDAndPlayerID(gameID int64, playerID int64, isBot bool) (*models.SchmubblePlayer, error)
@@ -124,7 +124,7 @@ func (r *PostgresSchmubbleRepository) GetGameMovesByGameID(gameID int64) ([]mode
 	return moves, nil
 }
 
-func (r *PostgresSchmubbleRepository) Save(schmubble *game.Schmubble) error {
+func (r *PostgresSchmubbleRepository) Save(schmubble *schmubble.Schmubble) error {
 	if schmubble == nil {
 		return fmt.Errorf("passed nil pointer as schmubble game")
 	}

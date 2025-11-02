@@ -7,7 +7,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/engine"
-	"github.com/SoWieMarkus/schmubble/core/game"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 type SolverResult struct {
@@ -29,7 +29,7 @@ type Solver struct {
 	board              *board.Board
 	language           *dictionary.Language
 	wordExtractor      *engine.Extractor
-	possibleJokerTiles []board.Tile
+	possibleJokerTiles []tiles.Tile
 	results            []SolverResult
 }
 
@@ -38,11 +38,11 @@ func NewSolver(b *board.Board, language *dictionary.Language) *Solver {
 		board:              b,
 		language:           language,
 		wordExtractor:      engine.NewExtractor(b),
-		possibleJokerTiles: language.GetPossibleJokerTiles(),
+		possibleJokerTiles: tiles.GetPossibleJokerTiles(language),
 	}
 }
 
-func (s *Solver) Solve(rack game.Rack) []SolverResult {
+func (s *Solver) Solve(rack tiles.Rack) []SolverResult {
 	if len(rack) == 0 {
 		return []SolverResult{}
 	}
@@ -83,7 +83,7 @@ func (s *Solver) Solve(rack game.Rack) []SolverResult {
 	return uniqueResults
 }
 
-func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordinate, word string, rack []board.Tile, placements []board.TilePlacement) {
+func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordinate, word string, rack []tiles.Tile, placements []board.TilePlacement) {
 	if utf8.RuneCountInString(word) == pattern.Length {
 		if !s.language.HasWord(word) {
 			return
@@ -106,7 +106,7 @@ func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordina
 	}
 
 	for idx, tileInRack := range rack {
-		tilesToCheck := []board.Tile{tileInRack}
+		tilesToCheck := []tiles.Tile{tileInRack}
 		// If the tile is a joker, all letters of the language need to be checked
 		if tileInRack.IsJoker {
 			tilesToCheck = s.possibleJokerTiles
@@ -142,7 +142,7 @@ func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordina
 			s.fillPatternRecursive(pattern, nextCoordinate, nextWord, rack, nextPlacements)
 
 			// Restore the rack
-			rack = append(rack[:idx], append([]board.Tile{removedTile}, rack[idx:]...)...)
+			rack = append(rack[:idx], append([]tiles.Tile{removedTile}, rack[idx:]...)...)
 		}
 	}
 }

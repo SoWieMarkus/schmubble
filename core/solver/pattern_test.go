@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
-	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
 )
 
@@ -197,7 +197,7 @@ func Test_isPreviousCellBorder(t *testing.T) {
 }
 
 func Test_isPreviousCellEmpty(t *testing.T) {
-	a := board.NewTile('A', 1)
+	a := tiles.NewTile('A', 1)
 	empty := board.NewCell(0, 0, nil)
 	tile := board.NewCell(0, 1, nil)
 	tile.Tile = &a
@@ -245,7 +245,7 @@ func Test_isPreviousCellEmpty(t *testing.T) {
 }
 
 func Test_isNextCellEmpty(t *testing.T) {
-	a := board.NewTile('A', 1)
+	a := tiles.NewTile('A', 1)
 	empty := board.NewCell(0, 0, nil)
 	tile := board.NewCell(0, 1, nil)
 	tile.Tile = &a
@@ -293,7 +293,7 @@ func Test_isNextCellEmpty(t *testing.T) {
 }
 
 func Test_calculateStartIndices(t *testing.T) {
-	a := board.NewTile('A', 1)
+	a := tiles.NewTile('A', 1)
 	empty := board.NewCell(0, 0, nil)
 	tile := board.NewCell(0, 1, nil)
 	tile.Tile = &a
@@ -509,7 +509,7 @@ func Test_calculateStartIndices(t *testing.T) {
 }
 
 func Test_calculateEndIndices(t *testing.T) {
-	a := board.NewTile('A', 1)
+	a := tiles.NewTile('A', 1)
 	empty := board.NewCell(0, 0, nil)
 	tile := board.NewCell(0, 1, nil)
 	tile.Tile = &a
@@ -706,7 +706,7 @@ func TestPatternExtractor_validate(t *testing.T) {
 	tests := []struct {
 		name         string
 		pattern      Pattern
-		rack         game.Rack
+		rack         tiles.Rack
 		tilesOnBoard []board.TilePlacement
 		expectError  error
 	}{
@@ -725,13 +725,13 @@ func TestPatternExtractor_validate(t *testing.T) {
 				Length: 5,
 			},
 			tilesOnBoard: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: board.NewTile('A', 1)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.NewTile('B', 1)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('C', 1)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.NewTile('D', 1)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 4}, Tile: board.NewTile('E', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: tiles.NewTile('B', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('C', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: tiles.NewTile('D', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 4}, Tile: tiles.NewTile('E', 1)},
 			},
-			rack:        []board.Tile{{}, {}, {}, {}, {}},
+			rack:        tiles.Rack{{}, {}, {}, {}, {}},
 			expectError: errValidatePatternNoEmptyCells,
 		},
 		{
@@ -748,7 +748,7 @@ func TestPatternExtractor_validate(t *testing.T) {
 				Axis:   board.Horizontal(),
 				Length: 5,
 			},
-			rack:         []board.Tile{{}, {}},
+			rack:         tiles.Rack{{}, {}},
 			tilesOnBoard: []board.TilePlacement{},
 			expectError:  errValidateRackSizeTooSmall,
 		},
@@ -766,7 +766,7 @@ func TestPatternExtractor_validate(t *testing.T) {
 				Axis:   board.Horizontal(),
 				Length: 5,
 			},
-			rack:        []board.Tile{{}, {}, {}, {}, {}},
+			rack:        tiles.Rack{{}, {}, {}, {}, {}},
 			expectError: errValidatePatternNoAdjacentTiles,
 		},
 		{
@@ -783,7 +783,7 @@ func TestPatternExtractor_validate(t *testing.T) {
 				Axis:   board.Horizontal(),
 				Length: 5,
 			},
-			rack:        []board.Tile{{}, {}, {}, {}, {}},
+			rack:        tiles.Rack{{}, {}, {}, {}, {}},
 			expectError: nil,
 		},
 		{
@@ -800,10 +800,10 @@ func TestPatternExtractor_validate(t *testing.T) {
 				Axis:   board.Horizontal(),
 				Length: 5,
 			},
-			rack: []board.Tile{{}, {}, {}, {}, {}},
+			rack: tiles.Rack{{}, {}, {}, {}, {}},
 			tilesOnBoard: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('A', 1)},
-				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.NewTile('B', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: tiles.NewTile('B', 1)},
 			},
 			expectError: nil,
 		},
@@ -1032,19 +1032,19 @@ func Test_calculatePatternsFromCells(t *testing.T) {
 				},
 				{
 					Coordinate: board.Coordinate{Row: 0, Column: 2},
-					Tile:       &board.Tile{Letter: 'A', Score: 1},
+					Tile:       &tiles.Tile{Letter: 'A', Score: 1},
 				},
 				{
 					Coordinate: board.Coordinate{Row: 0, Column: 3},
-					Tile:       &board.Tile{Letter: 'B', Score: 1},
+					Tile:       &tiles.Tile{Letter: 'B', Score: 1},
 				},
 				{
 					Coordinate: board.Coordinate{Row: 0, Column: 4},
-					Tile:       &board.Tile{Letter: 'C', Score: 1},
+					Tile:       &tiles.Tile{Letter: 'C', Score: 1},
 				},
 				{
 					Coordinate: board.Coordinate{Row: 0, Column: 5},
-					Tile:       &board.Tile{Letter: 'D', Score: 1},
+					Tile:       &tiles.Tile{Letter: 'D', Score: 1},
 				},
 				{
 					Coordinate: board.Coordinate{Row: 0, Column: 6},
@@ -1102,7 +1102,7 @@ func Test_CalculatePatterns(t *testing.T) {
 		name            string
 		boardStr        string
 		tilesOnBoard    []board.TilePlacement
-		rack            game.Rack
+		rack            tiles.Rack
 		expectedPattern []Pattern
 	}{
 		{
@@ -1115,10 +1115,10 @@ func Test_CalculatePatterns(t *testing.T) {
 			*/
 			name:     "empty board",
 			boardStr: ".....\n.....\n..S..\n.....\n.....\n",
-			rack: game.Rack{
-				board.NewTile('A', 1),
-				board.NewTile('B', 3),
-				board.NewTile('C', 3),
+			rack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 3),
+				tiles.NewTile('C', 3),
 			},
 			expectedPattern: []Pattern{
 				// Horizontal patterns
@@ -1188,18 +1188,18 @@ func Test_CalculatePatterns(t *testing.T) {
 			*/
 			name:     "complex board",
 			boardStr: "...##\n.....\n.....\n##...\n##...",
-			rack: game.Rack{
-				board.NewTile('A', 1),
-				board.NewTile('B', 3),
-				board.NewTile('C', 3),
+			rack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 3),
+				tiles.NewTile('C', 3),
 			},
 			tilesOnBoard: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.NewTile('E', 1)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: board.NewTile('A', 1)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.NewTile('B', 3)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.NewTile('C', 3)},
-				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.NewTile('D', 2)},
-				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.NewTile('F', 4)},
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: tiles.NewTile('E', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 0}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('C', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: tiles.NewTile('D', 2)},
+				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: tiles.NewTile('F', 4)},
 			},
 			expectedPattern: []Pattern{
 				// Horizontal patterns

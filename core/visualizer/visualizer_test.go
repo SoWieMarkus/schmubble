@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 const testBoard = `4.2.4
@@ -21,7 +22,7 @@ func TestConsoleRenderer_NewConsoleRenderer(t *testing.T) {
 	placements := []board.TilePlacement{
 		{
 			Coordinate: board.Coordinate{Row: 7, Column: 7},
-			Tile:       board.Tile{Letter: 'A', Score: 1},
+			Tile:       tiles.Tile{Letter: 'A', Score: 1},
 		},
 	}
 	options := VisualizerOptions{}
@@ -112,7 +113,7 @@ func TestConsoleRenderer_renderMoveInfo(t *testing.T) {
 			TilePlacements: []board.TilePlacement{
 				{
 					Coordinate: board.Coordinate{Row: 7, Column: 7},
-					Tile:       board.Tile{Letter: 'A', Score: 1},
+					Tile:       tiles.Tile{Letter: 'A', Score: 1},
 				},
 			},
 			Expected: "\nMove: 1 tiles placed\n  1: A at (7,7)\n",
@@ -122,15 +123,15 @@ func TestConsoleRenderer_renderMoveInfo(t *testing.T) {
 			TilePlacements: []board.TilePlacement{
 				{
 					Coordinate: board.Coordinate{Row: 7, Column: 7},
-					Tile:       board.Tile{Letter: 'H', Score: 4},
+					Tile:       tiles.Tile{Letter: 'H', Score: 4},
 				},
 				{
 					Coordinate: board.Coordinate{Row: 7, Column: 8},
-					Tile:       board.Tile{Letter: 'E', Score: 1},
+					Tile:       tiles.Tile{Letter: 'E', Score: 1},
 				},
 				{
 					Coordinate: board.Coordinate{Row: 7, Column: 9},
-					Tile:       board.Tile{Letter: 'L', Score: 1},
+					Tile:       tiles.Tile{Letter: 'L', Score: 1},
 				},
 			},
 			Expected: "\nMove: 3 tiles placed\n  1: H at (7,7)\n  2: E at (7,8)\n  3: L at (7,9)\n",
@@ -140,7 +141,7 @@ func TestConsoleRenderer_renderMoveInfo(t *testing.T) {
 			TilePlacements: []board.TilePlacement{
 				{
 					Coordinate: board.Coordinate{Row: 0, Column: 0},
-					Tile:       board.Tile{Letter: 'Z', Score: 10, IsJoker: true},
+					Tile:       tiles.Tile{Letter: 'Z', Score: 10, IsJoker: true},
 				},
 			},
 			Expected: "\nMove: 1 tiles placed\n  1: Z at (0,0)\n",
@@ -150,7 +151,7 @@ func TestConsoleRenderer_renderMoveInfo(t *testing.T) {
 			TilePlacements: []board.TilePlacement{
 				{
 					Coordinate: board.Coordinate{Row: 14, Column: 14},
-					Tile:       board.Tile{Letter: 'X', Score: 8},
+					Tile:       tiles.Tile{Letter: 'X', Score: 8},
 				},
 			},
 			Expected: "\nMove: 1 tiles placed\n  1: X at (14,14)\n",
@@ -160,11 +161,11 @@ func TestConsoleRenderer_renderMoveInfo(t *testing.T) {
 			TilePlacements: []board.TilePlacement{
 				{
 					Coordinate: board.Coordinate{Row: 3, Column: 5},
-					Tile:       board.Tile{Letter: 'Q', Score: 10},
+					Tile:       tiles.Tile{Letter: 'Q', Score: 10},
 				},
 				{
 					Coordinate: board.Coordinate{Row: 4, Column: 5},
-					Tile:       board.Tile{Letter: 'U', Score: 1},
+					Tile:       tiles.Tile{Letter: 'U', Score: 1},
 				},
 			},
 			Expected: "\nMove: 2 tiles placed\n  1: Q at (3,5)\n  2: U at (4,5)\n",
@@ -195,23 +196,23 @@ func TestConsoleRenderer_buildDisplayMatrix(t *testing.T) {
 	placements := []board.TilePlacement{
 		{
 			Coordinate: board.Coordinate{Row: 0, Column: 2},
-			Tile:       board.Tile{Letter: 'H', Score: 4},
+			Tile:       tiles.Tile{Letter: 'H', Score: 4},
 		},
 		{
 			Coordinate: board.Coordinate{Row: 1, Column: 2},
-			Tile:       board.Tile{Letter: 'E', Score: 1},
+			Tile:       tiles.Tile{Letter: 'E', Score: 1},
 		},
 		{
 			Coordinate: board.Coordinate{Row: 2, Column: 2},
-			Tile:       board.Tile{Letter: 'L', Score: 1},
+			Tile:       tiles.Tile{Letter: 'L', Score: 1},
 		},
 		{
 			Coordinate: board.Coordinate{Row: 3, Column: 2},
-			Tile:       board.Tile{Letter: 'L', Score: 1},
+			Tile:       tiles.Tile{Letter: 'L', Score: 1},
 		},
 		{
 			Coordinate: board.Coordinate{Row: 4, Column: 2},
-			Tile:       board.Tile{Letter: 'O', Score: 1},
+			Tile:       tiles.Tile{Letter: 'O', Score: 1},
 		},
 	}
 

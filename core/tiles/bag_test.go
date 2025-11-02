@@ -1,30 +1,18 @@
-package game
+package tiles
 
 import (
 	"reflect"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 )
 
-func Test_NewBag(t *testing.T) {
-	tiles := []board.Tile{
-		{Letter: 'A', Score: 1},
-		{Letter: 'B', Score: 3},
-	}
-	bag := NewBag(tiles)
-	if len(bag) != 2 {
-		t.Errorf("Expected 2 tiles in bag, got %d", len(bag))
-	}
-}
-
 func TestBag_DeepCopy(t *testing.T) {
-	originalTiles := []board.Tile{
+	originalTiles := []Tile{
 		{Letter: 'A', Score: 1},
 		{Letter: 'B', Score: 3},
 	}
-	bag := NewBag(originalTiles)
+	bag := Bag(originalTiles)
 	copiedBag := bag.DeepCopy()
 
 	// Modify the copied bag
@@ -39,44 +27,44 @@ func TestBag_DeepCopy(t *testing.T) {
 func TestBag_Draw(t *testing.T) {
 	tests := []struct {
 		name         string
-		initialTiles []board.Tile
+		initialTiles []Tile
 		drawAmount   int
-		expectedDraw []board.Tile
+		expectedDraw []Tile
 		expectedLeft int
 	}{
 		{
 			name: "Draw fewer tiles than available",
-			initialTiles: []board.Tile{
+			initialTiles: []Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
 			},
 			drawAmount:   2,
-			expectedDraw: []board.Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
+			expectedDraw: []Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
 			expectedLeft: 1,
 		},
 		{
 			name: "Draw more tiles than available",
-			initialTiles: []board.Tile{
+			initialTiles: []Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 			},
 			drawAmount:   5,
-			expectedDraw: []board.Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
+			expectedDraw: []Tile{{Letter: 'A', Score: 1}, {Letter: 'B', Score: 3}},
 			expectedLeft: 0,
 		},
 		{
 			name:         "Draw from empty bag",
-			initialTiles: []board.Tile{},
+			initialTiles: []Tile{},
 			drawAmount:   3,
-			expectedDraw: []board.Tile{},
+			expectedDraw: []Tile{},
 			expectedLeft: 0,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			bag := NewBag(tt.initialTiles)
+			bag := Bag(tt.initialTiles)
 			drawnTiles := bag.Draw(tt.drawAmount)
 
 			if len(drawnTiles) != len(tt.expectedDraw) {
@@ -96,27 +84,27 @@ func TestBag_Exchange(t *testing.T) {
 	tests := []struct {
 		name          string
 		initialTiles  Bag
-		exchangeTiles []board.Tile
-		expectedTiles []board.Tile
+		exchangeTiles []Tile
+		expectedTiles []Tile
 		expectedBag   Bag
 		expectedError bool
 	}{
 		{
 			name: "Successful exchange",
-			initialTiles: []board.Tile{
+			initialTiles: []Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
 			},
-			exchangeTiles: []board.Tile{
+			exchangeTiles: []Tile{
 				{Letter: 'D', Score: 2},
 				{Letter: 'E', Score: 1},
 			},
-			expectedTiles: []board.Tile{
+			expectedTiles: []Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 			},
-			expectedBag: []board.Tile{
+			expectedBag: []Tile{
 				{Letter: 'C', Score: 3},
 				{Letter: 'D', Score: 2},
 				{Letter: 'E', Score: 1},
@@ -125,15 +113,15 @@ func TestBag_Exchange(t *testing.T) {
 		},
 		{
 			name: "Exchange more tiles than in bag",
-			initialTiles: []board.Tile{
+			initialTiles: []Tile{
 				{Letter: 'A', Score: 1},
 			},
-			exchangeTiles: []board.Tile{
+			exchangeTiles: []Tile{
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
 			},
 			expectedTiles: nil,
-			expectedBag: []board.Tile{
+			expectedBag: []Tile{
 				{Letter: 'A', Score: 1},
 			},
 			expectedError: true,
@@ -142,7 +130,7 @@ func TestBag_Exchange(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			bag := NewBag(tt.initialTiles)
+			bag := Bag(tt.initialTiles)
 			exchangedTiles, err := bag.Exchange(tt.exchangeTiles)
 
 			if (err != nil) != tt.expectedError {
@@ -171,14 +159,14 @@ func TestBag_Exchange(t *testing.T) {
 }
 
 func TestBag_Shuffle(t *testing.T) {
-	tiles := []board.Tile{
+	tiles := []Tile{
 		{Letter: 'A', Score: 1},
 		{Letter: 'B', Score: 3},
 		{Letter: 'C', Score: 3},
 		{Letter: 'D', Score: 2},
 		{Letter: 'E', Score: 1},
 	}
-	original := NewBag(tiles)
+	original := Bag(tiles)
 
 	// Shuffle with a fixed seed
 	bag := original.DeepCopy()
@@ -207,11 +195,11 @@ func TestBag_Shuffle(t *testing.T) {
 func TestBag_EncodeDecode(t *testing.T) {
 	tests := []struct {
 		name         string
-		initialTiles []board.Tile
+		initialTiles []Tile
 	}{
 		{
 			name: "Encode and Decode Bag",
-			initialTiles: []board.Tile{
+			initialTiles: []Tile{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
@@ -219,13 +207,13 @@ func TestBag_EncodeDecode(t *testing.T) {
 		},
 		{
 			name:         "Encode and Decode Empty Bag",
-			initialTiles: []board.Tile{},
+			initialTiles: []Tile{},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			bag := NewBag(tt.initialTiles)
+			bag := Bag(tt.initialTiles)
 			encoded := bag.Encode()
 			decodedBag, err := DecodeBag(encoded)
 			if err != nil {
@@ -262,7 +250,7 @@ func Test_DecodeBag_Invalid(t *testing.T) {
 	}
 }
 
-func Test_NewBagFromLanguage(t *testing.T) {
+func Test_BagFromLanguage(t *testing.T) {
 	language := dictionary.Language{
 		Code: "TEST",
 		LetterDistribution: map[rune]int{
@@ -274,7 +262,7 @@ func Test_NewBagFromLanguage(t *testing.T) {
 	}
 	bag, err := NewBagFromLanguage(&language)
 	if err != nil {
-		t.Fatalf("NewBagFromLanguage() returned error: %v", err)
+		t.Fatalf("BagFromLanguage() returned error: %v", err)
 	}
 
 	// Expect 8 tiles, 2 A's, 3 B's, 1 C, and 2 Jokers

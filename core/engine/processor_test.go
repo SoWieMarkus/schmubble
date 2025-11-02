@@ -7,6 +7,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
 )
 
@@ -84,7 +85,7 @@ func TestProcessor_Process(t *testing.T) {
 			},
 			tilesOnBoard: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'A'},
+					Tile:       tiles.NewTile('A', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 2},
 				},
 			},
@@ -152,11 +153,11 @@ func TestProcessor_Process(t *testing.T) {
 			},
 			tilesOnBoard: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'A'},
+					Tile:       tiles.NewTile('A', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 1},
 				},
 				{
-					Tile:       board.Tile{Letter: 'B'},
+					Tile:       tiles.NewTile('B', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 2},
 				},
 			},
@@ -173,17 +174,17 @@ func TestProcessor_Process(t *testing.T) {
 			name: "tiles not contiguous",
 			placements: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'B'},
+					Tile:       tiles.NewTile('B', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 2},
 				},
 				{
-					Tile:       board.Tile{Letter: 'C'},
+					Tile:       tiles.NewTile('C', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 4},
 				},
 			},
 			tilesOnBoard: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'A'},
+					Tile:       tiles.NewTile('A', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 1},
 				},
 			},
@@ -200,17 +201,17 @@ func TestProcessor_Process(t *testing.T) {
 			name: "illegal main word",
 			placements: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'X'},
+					Tile:       tiles.NewTile('X', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 2},
 				},
 				{
-					Tile:       board.Tile{Letter: 'X'},
+					Tile:       tiles.NewTile('X', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 3},
 				},
 			},
 			tilesOnBoard: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'A'},
+					Tile:       tiles.NewTile('A', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 1},
 				},
 			},
@@ -227,21 +228,21 @@ func TestProcessor_Process(t *testing.T) {
 			name: "illegal adjacent word",
 			placements: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'B'},
+					Tile:       tiles.NewTile('B', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 2},
 				},
 				{
-					Tile:       board.Tile{Letter: 'C'},
+					Tile:       tiles.NewTile('C', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 3},
 				},
 			},
 			tilesOnBoard: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'A'},
+					Tile:       tiles.NewTile('A', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 1},
 				},
 				{
-					Tile:       board.Tile{Letter: 'X'},
+					Tile:       tiles.NewTile('X', 1),
 					Coordinate: board.Coordinate{Row: 1, Column: 3},
 				},
 			},
@@ -258,15 +259,15 @@ func TestProcessor_Process(t *testing.T) {
 			name: "valid placement with main and adjacent words",
 			placements: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'A', Score: 1},
+					Tile:       tiles.NewTile('A', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 1},
 				},
 				{
-					Tile:       board.Tile{Letter: 'B', Score: 1},
+					Tile:       tiles.NewTile('B', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 2},
 				},
 				{
-					Tile:       board.Tile{Letter: 'C', Score: 1},
+					Tile:       tiles.NewTile('C', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 3},
 				},
 			},
@@ -277,19 +278,19 @@ func TestProcessor_Process(t *testing.T) {
 					board.WordCell{
 						Effect:     nil,
 						Coordinate: board.Coordinate{Row: 2, Column: 1},
-						Tile:       board.Tile{Letter: 'A', Score: 1},
+						Tile:       tiles.NewTile('A', 1),
 						Locked:     false,
 					},
 					board.WordCell{
 						Effect:     &board.StartEffect,
 						Coordinate: board.Coordinate{Row: 2, Column: 2},
-						Tile:       board.Tile{Letter: 'B', Score: 1},
+						Tile:       tiles.NewTile('B', 1),
 						Locked:     false,
 					},
 					board.WordCell{
 						Effect:     nil,
 						Coordinate: board.Coordinate{Row: 2, Column: 3},
-						Tile:       board.Tile{Letter: 'C', Score: 1},
+						Tile:       tiles.NewTile('C', 1),
 						Locked:     false,
 					},
 				},
@@ -308,21 +309,21 @@ func TestProcessor_Process(t *testing.T) {
 			name: "valid placement with main and adjacent words",
 			placements: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'B', Score: 1},
+					Tile:       tiles.NewTile('B', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 2},
 				},
 				{
-					Tile:       board.Tile{Letter: 'C', Score: 1},
+					Tile:       tiles.NewTile('C', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 3},
 				},
 			},
 			tilesOnBoard: []board.TilePlacement{
 				{
-					Tile:       board.Tile{Letter: 'A', Score: 1},
+					Tile:       tiles.NewTile('A', 1),
 					Coordinate: board.Coordinate{Row: 2, Column: 1},
 				},
 				{
-					Tile:       board.Tile{Letter: 'D', Score: 2},
+					Tile:       tiles.NewTile('D', 2),
 					Coordinate: board.Coordinate{Row: 3, Column: 3},
 				},
 			},
@@ -332,19 +333,19 @@ func TestProcessor_Process(t *testing.T) {
 					board.WordCell{
 						Effect:     nil,
 						Coordinate: board.Coordinate{Row: 2, Column: 1},
-						Tile:       board.Tile{Letter: 'A', Score: 1},
+						Tile:       tiles.NewTile('A', 1),
 						Locked:     true,
 					},
 					board.WordCell{
 						Effect:     &board.StartEffect,
 						Coordinate: board.Coordinate{Row: 2, Column: 2},
-						Tile:       board.Tile{Letter: 'B', Score: 1},
+						Tile:       tiles.NewTile('B', 1),
 						Locked:     false,
 					},
 					board.WordCell{
 						Effect:     nil,
 						Coordinate: board.Coordinate{Row: 2, Column: 3},
-						Tile:       board.Tile{Letter: 'C', Score: 1},
+						Tile:       tiles.NewTile('C', 1),
 						Locked:     false,
 					},
 				},
@@ -353,13 +354,13 @@ func TestProcessor_Process(t *testing.T) {
 						board.WordCell{
 							Effect:     nil,
 							Coordinate: board.Coordinate{Row: 2, Column: 3},
-							Tile:       board.Tile{Letter: 'C', Score: 1},
+							Tile:       tiles.NewTile('C', 1),
 							Locked:     false,
 						},
 						board.WordCell{
 							Effect:     nil,
 							Coordinate: board.Coordinate{Row: 3, Column: 3},
-							Tile:       board.Tile{Letter: 'D', Score: 2},
+							Tile:       tiles.NewTile('D', 2),
 							Locked:     true,
 						},
 					},

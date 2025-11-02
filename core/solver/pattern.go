@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
-	"github.com/SoWieMarkus/schmubble/core/game"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 // Pattern represents a potential placement area on the board.
@@ -334,7 +334,7 @@ func validate(pattern Pattern, b *board.Board, maxSize int) error {
 	return nil
 }
 
-func CalculatePatterns(b *board.Board, rack game.Rack) []Pattern {
+func CalculatePatterns(b *board.Board, rack tiles.Rack) []Pattern {
 	patterns := make([]Pattern, 0)
 
 	// Calculate all patterns from rows (horizontal)

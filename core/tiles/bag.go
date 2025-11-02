@@ -1,43 +1,36 @@
-package game
+package tiles
 
 import (
 	"fmt"
 	"math/rand"
-	"strings"
 
-	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 )
 
 // Collection of tiles remaining to be drawn
-type Bag []board.Tile
-
-// Create a new bag with the given tiles
-func NewBag(tiles []board.Tile) Bag {
-	return Bag(tiles)
-}
+type Bag []Tile
 
 func NewBagFromLanguage(language *dictionary.Language) (*Bag, error) {
-	tiles := []board.Tile{}
+	tiles := []Tile{}
 	for letter, count := range language.LetterDistribution {
 		score, exists := language.LetterScores[letter]
 		if !exists {
 			score = 0
 		}
 		for range count {
-			tiles = append(tiles, board.Tile{Letter: letter, Score: score})
+			tiles = append(tiles, Tile{Letter: letter, Score: score})
 		}
 	}
 	for i := 0; i < language.Joker; i++ {
-		tiles = append(tiles, board.Tile{Letter: ' ', Score: 0})
+		tiles = append(tiles, Tile{Letter: ' ', Score: 0})
 	}
-	bag := NewBag(tiles)
+	bag := Bag(tiles)
 	return &bag, nil
 }
 
 // Create a deep copy of the bag
 func (b Bag) DeepCopy() Bag {
-	copiedTiles := make([]board.Tile, len(b))
+	copiedTiles := make([]Tile, len(b))
 	for i, tile := range b {
 		copiedTiles[i] = tile.DeepCopy()
 	}
@@ -45,9 +38,9 @@ func (b Bag) DeepCopy() Bag {
 }
 
 // Draw a tile from the bag
-func (b *Bag) Draw(amount int) []board.Tile {
+func (b *Bag) Draw(amount int) []Tile {
 	if len(*b) == 0 {
-		return []board.Tile{}
+		return []Tile{}
 	}
 	if amount > len(*b) {
 		amount = len(*b)
@@ -69,7 +62,7 @@ func (b *Bag) Shuffle(seed int64) {
 }
 
 // Exchange tiles in the bag with the given tiles
-func (b *Bag) Exchange(tiles []board.Tile) ([]board.Tile, error) {
+func (b *Bag) Exchange(tiles []Tile) ([]Tile, error) {
 	if len(tiles) > len(*b) {
 		return nil, fmt.Errorf("not enough tiles in bag to exchange")
 	}
@@ -79,28 +72,15 @@ func (b *Bag) Exchange(tiles []board.Tile) ([]board.Tile, error) {
 }
 
 // Encode the bag into a string representation. The tile encodings are separated by '|'.
-func (b *Bag) Encode() string {
-	encodedTiles := make([]string, len(*b))
-	for i, tile := range *b {
-		encodedTiles[i] = tile.Encode()
-	}
-	return strings.Join(encodedTiles, "|")
+func (b Bag) Encode() string {
+	return EncodeTiles(b)
 }
 
 // Decode a bag from its string representation.
 func DecodeBag(encoded string) (Bag, error) {
-	if encoded == "" {
-		return Bag{}, nil
+	tiles, err := DecodeTiles(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode bag: %v", err)
 	}
-	tileStrs := strings.Split(encoded, "|")
-	tiles := make([]board.Tile, len(tileStrs))
-	for i, tileStr := range tileStrs {
-		tile, err := board.DecodeTile(tileStr)
-		if err != nil {
-			return nil, err
-		}
-		tiles[i] = *tile
-	}
-	bag := NewBag(tiles)
-	return bag, nil
+	return Bag(tiles), nil
 }

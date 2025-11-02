@@ -1,8 +1,10 @@
 package board
 
+import "github.com/SoWieMarkus/schmubble/core/tiles"
+
 type WordCell struct {
 	Coordinate Coordinate `json:"coordinate"`
-	Tile       Tile       `json:"tile"`
+	Tile       tiles.Tile `json:"tile"`
 	Effect     *Effect    `json:"effect"`
 	Locked     bool       `json:"locked"`
 }

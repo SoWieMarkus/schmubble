@@ -1,125 +1,17 @@
-package game
+package schmubble
 
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/engine"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 const MinRequiredPlayers = 2
 const RackSize = 7
-
-type MoveType string
-
-const (
-	MoveTypePlace    MoveType = "place"
-	MoveTypeExchange MoveType = "exchange"
-	MoveTypePass     MoveType = "pass"
-	MoveTypeForfeit  MoveType = "forfeit"
-)
-
-type Move interface {
-	GetType() MoveType
-	GetPayload() string
-	GetTurnNumber() int
-	SetTurnNumber(turnNumber int)
-}
-
-func EncodeTilePlacements(placements []board.TilePlacement) string {
-	encodedPlacements := []string{}
-	for _, placement := range placements {
-		encodedPlacements = append(encodedPlacements, placement.Encode())
-	}
-	return strings.Join(encodedPlacements, "|")
-}
-
-func EncodeTiles(tiles []board.Tile) string {
-	encodedTiles := []string{}
-	for _, tile := range tiles {
-		encodedTiles = append(encodedTiles, tile.Encode())
-	}
-	return strings.Join(encodedTiles, "|")
-}
-
-func DecodeTilePlacements(data string) ([]board.TilePlacement, error) {
-	placements := []board.TilePlacement{}
-	if data == "" {
-		return placements, nil
-	}
-	encodedPlacements := strings.SplitSeq(data, "|")
-	for encodedPlacement := range encodedPlacements {
-		placement, err := board.DecodeTilePlacement(encodedPlacement)
-		if err != nil {
-			return nil, fmt.Errorf("failed to decode tile placement: %v", err)
-		}
-		placements = append(placements, *placement)
-	}
-	return placements, nil
-}
-
-func DecodeTiles(data string) ([]board.Tile, error) {
-	tiles := []board.Tile{}
-	if data == "" {
-		return tiles, nil
-	}
-
-	encodedTiles := strings.SplitSeq(data, "|")
-	for encodedTile := range encodedTiles {
-		tile, err := board.DecodeTile(encodedTile)
-		if err != nil {
-			return nil, fmt.Errorf("failed to decode tile: %v", err)
-		}
-		tiles = append(tiles, *tile)
-	}
-	return tiles, nil
-}
-
-type Player interface {
-	GetID() int64
-	IsBot() bool
-	GetRack() Rack
-	SetRack(rack Rack)
-	Ready() bool
-	HasForfeited() bool
-	SetForfeited()
-	SetTurnOrder(order int)
-	GetTurnOrder() int
-	GetScore() int
-	AddScore(points int)
-}
-
-type SchmubbleResult struct {
-	Winner []Player
-	Score  int
-}
-
-func (r SchmubbleResult) IsDraw() bool {
-	return len(r.Winner) > 1
-}
-
-type GameState string
-
-const (
-	GameStateWaitingForPlayers GameState = "waiting_for_players"
-	GameStateInProgress        GameState = "in_progress"
-	GameStateAbandoned         GameState = "abandoned"
-	GameStateCompleted         GameState = "completed"
-)
-
-type Game interface {
-	GetID() int64
-	GetBag() Bag
-	SetBag(bag Bag)
-	GetBoard() *board.Board
-	GetState() GameState
-	SetState(state GameState)
-	GetCurrentPlayerIndex() int
-	SetCurrentPlayerIndex(index int)
-}
 
 var errInvalidState = errors.New("invalid state")
 var errNotAllPlayersReady = errors.New("not all players are ready")
@@ -174,8 +66,8 @@ func (s *Schmubble) Start() error {
 	bag := s.Game.GetBag()
 	for idx, player := range s.Players {
 		player.SetTurnOrder(idx)
-		tiles := bag.Draw(RackSize)
-		rack := NewRack(tiles)
+		initialTiles := bag.Draw(RackSize)
+		rack := tiles.Rack(initialTiles)
 		player.SetRack(rack)
 	}
 
@@ -235,16 +127,16 @@ func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
 	rack := player.GetRack()
 
 	payload := move.GetPayload()
-	tiles, err := DecodeTiles(payload)
+	tilesFromPayload, err := tiles.DecodeTiles(payload)
 	if err != nil {
 		return fmt.Errorf("failed to decode exchange payload: %v", err)
 	}
-	if len(tiles) == 0 {
+	if len(tilesFromPayload) == 0 {
 		return errors.New("no tiles to exchange")
 	}
 
-	tilesToExchange := []board.Tile{}
-	for _, tile := range tiles {
+	tilesToExchange := []tiles.Tile{}
+	for _, tile := range tilesFromPayload {
 		tileFromRack, err := rack.Pop(tile)
 		if err != nil {
 			return fmt.Errorf("tile to exchange not found in rack: %v", err)
@@ -266,20 +158,20 @@ func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
 
 // Load the board with the current state including all previously placed tiles.
 func (s *Schmubble) loadBoard() *board.Board {
-	board := s.Game.GetBoard()
+	b := s.Game.GetBoard()
 	for _, move := range s.Moves {
 		if move.GetType() != MoveTypePlace {
 			continue
 		}
-		placedTiles, err := DecodeTilePlacements(move.GetPayload())
+		placedTiles, err := board.DecodeTilePlacements(move.GetPayload())
 		if err != nil {
 			panic(fmt.Sprintf("failed to decode previously placed tiles: %v", err))
 		}
-		if err := board.SetTile(placedTiles...); err != nil {
+		if err := b.SetTile(placedTiles...); err != nil {
 			panic(fmt.Sprintf("failed to place previously placed tiles: %v", err))
 		}
 	}
-	return board
+	return b
 }
 
 // Check if a list of tiles can be legally placed on the board.
@@ -306,7 +198,7 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error)
 
 // Apply a place move to the game state.
 func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
-	tiles, err := DecodeTilePlacements(move.GetPayload())
+	tiles, err := board.DecodeTilePlacements(move.GetPayload())
 	if err != nil {
 		return fmt.Errorf("failed to decode place payload: %v", err)
 	}

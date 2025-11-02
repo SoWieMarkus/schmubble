@@ -6,6 +6,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
+	"github.com/SoWieMarkus/schmubble/core/engine"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
 	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
@@ -590,4 +591,966 @@ func TestSchmubble_loadBoard(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSchmubble_GetResult(t *testing.T) {
+	tests := []struct {
+		name           string
+		players        []Player
+		game           Game
+		expectedResult *Result
+	}{
+		{
+			name: "game state in progress",
+			game: &game{
+				state: GameStateInProgress,
+			},
+			expectedResult: nil,
+		},
+		{
+			name: "game state waiting for players",
+			game: &game{
+				state: GameStateWaitingForPlayers,
+			},
+			expectedResult: nil,
+		},
+		{
+			name: "game state abandoned",
+			game: &game{
+				state: GameStateAbandoned,
+			},
+			expectedResult: nil,
+		},
+		{
+			name: "single winner",
+			players: []Player{
+				&player{ID: 1, score: 100},
+				&player{ID: 2, score: 80},
+			},
+			game: &game{
+				state: GameStateCompleted,
+			},
+			expectedResult: &Result{
+				Winner: []Player{&player{ID: 1, score: 100}},
+				Score:  100,
+			},
+		},
+		{
+			name: "draw between players",
+			players: []Player{
+				&player{ID: 1, score: 90},
+				&player{ID: 2, score: 90},
+				&player{ID: 3, score: 80},
+			},
+			game: &game{
+				state: GameStateCompleted,
+			},
+			expectedResult: &Result{
+				Winner: []Player{
+					&player{ID: 1, score: 90},
+					&player{ID: 2, score: 90},
+				},
+				Score: 90,
+			},
+		},
+		{
+			name: "forfeited players are ignored",
+			players: []Player{
+				&player{ID: 1, score: 100, forfeited: true},
+				&player{ID: 2, score: 60},
+				&player{ID: 3, score: 80},
+			},
+			game: &game{
+				state: GameStateCompleted,
+			},
+			expectedResult: &Result{
+				Winner: []Player{&player{ID: 3, score: 80}},
+				Score:  80,
+			},
+		},
+		{
+			name: "only one player",
+			players: []Player{
+				&player{ID: 3, score: 80},
+			},
+			game: &game{
+				state: GameStateCompleted,
+			},
+			expectedResult: &Result{
+				Winner: []Player{&player{ID: 3, score: 80}},
+				Score:  80,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &dictionary.Language{})
+			result := schmubble.GetResult()
+			if !reflect.DeepEqual(result, tt.expectedResult) {
+				t.Errorf("Expected result: %v, got: %v", tt.expectedResult, result)
+			}
+		})
+	}
+}
+
+func TestSchmubble_Finish(t *testing.T) {
+	tests := []struct {
+		name          string
+		players       []Player
+		game          Game
+		moves         []Move
+		expectedState GameState
+		expectError   error
+	}{
+		{
+			name: "game state completed",
+			game: &game{
+				state: GameStateCompleted,
+			},
+			players:       []Player{},
+			expectedState: GameStateCompleted,
+			expectError:   errInvalidState,
+		},
+		{
+			name: "game state abandoned",
+			game: &game{
+				state: GameStateAbandoned,
+			},
+			players:       []Player{},
+			expectedState: GameStateAbandoned,
+			expectError:   errInvalidState,
+		},
+		{
+			name: "game state waiting for players",
+			game: &game{
+				state: GameStateWaitingForPlayers,
+			},
+			players:       []Player{},
+			expectedState: GameStateWaitingForPlayers,
+			expectError:   errInvalidState,
+		},
+		{
+			name: "only one active player remains",
+			game: &game{
+				state: GameStateInProgress,
+			},
+			players: []Player{
+				&player{ID: 1, forfeited: false},
+				&player{ID: 2, forfeited: true},
+				&player{ID: 3, forfeited: true},
+			},
+			expectedState: GameStateCompleted,
+			expectError:   nil,
+		},
+		{
+			name: "bag empty and at least one player with empty rack",
+			game: &game{
+				state: GameStateInProgress,
+				bag:   tiles.Bag{},
+			},
+			players: []Player{
+				&player{ID: 1, forfeited: false, rack: tiles.Rack{}},
+				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+			},
+			expectedState: GameStateCompleted,
+			expectError:   nil,
+		},
+		{
+			name: "last n times 2 moves are all passes or forfeits",
+			game: &game{
+				state: GameStateInProgress,
+				bag:   tiles.Bag{tiles.NewTile('B', 1)},
+			},
+			players: []Player{
+				&player{ID: 1, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+			},
+			moves: []Move{
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypePass},
+			},
+			expectedState: GameStateCompleted,
+			expectError:   nil,
+		},
+		{
+			name: "last n times 2 are not all passes or forfeits",
+			game: &game{
+				state: GameStateInProgress,
+				bag:   tiles.Bag{tiles.NewTile('B', 1)},
+			},
+			players: []Player{
+				&player{ID: 1, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+			},
+			moves: []Move{
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypePlace},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypePass},
+			},
+			expectedState: GameStateInProgress,
+			expectError:   errGameCanNotBeFinished,
+		},
+		{
+			name: "two active player remains and bag not empty",
+			game: &game{
+				state: GameStateInProgress,
+				bag: tiles.Bag{
+					tiles.NewTile('A', 1),
+				},
+			},
+			players: []Player{
+				&player{ID: 1, forfeited: false, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+			},
+			expectedState: GameStateInProgress,
+			expectError:   errGameCanNotBeFinished,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schmubble := NewSchmubbleGame(tt.game, tt.players, tt.moves, &dictionary.Language{})
+
+			if err := schmubble.Finish(); !testlib.CompareErrors(err, tt.expectError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectError, err)
+			}
+			if schmubble.Game.GetState() != tt.expectedState {
+				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.Game.GetState())
+			}
+		})
+	}
+}
+
+func TestSchmubble_applyPlaceMove(t *testing.T) {
+	trie := dictionary.NewTrie()
+	trie.Insert("AB")
+
+	language := &dictionary.Language{
+		Trie: &trie,
+	}
+
+	tests := []struct {
+		name          string
+		player        Player
+		move          Move
+		expectedRack  tiles.Rack
+		initialBag    tiles.Bag
+		expectedBag   tiles.Bag
+		expectedError error
+	}{
+		{
+			name: "invalid payload",
+			initialBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			player: &player{
+				rack: tiles.Rack{},
+			},
+			expectedRack: tiles.Rack{},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload:  "INVALID",
+			},
+			expectedError: errInvalidPayload,
+		},
+		{
+			name: "no tiles to place",
+			initialBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			player: &player{
+				rack: tiles.Rack{},
+			},
+			expectedRack: tiles.Rack{},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload:  board.EncodeTilePlacements([]board.TilePlacement{}),
+			},
+			expectedError: errNoTilesToPlace,
+		},
+		{
+			name: "too many tiles to place",
+			initialBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			player: &player{
+				// In theory this rack is in a state that should not be possible in a real game,
+				// but we want to test the error handling here.
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.NewTile('B', 1),
+					tiles.NewTile('C', 1),
+					tiles.NewTile('D', 1),
+					tiles.NewTile('E', 1),
+					tiles.NewTile('F', 1),
+					tiles.NewTile('G', 1),
+					tiles.NewTile('H', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+				tiles.NewTile('C', 1),
+				tiles.NewTile('D', 1),
+				tiles.NewTile('E', 1),
+				tiles.NewTile('F', 1),
+				tiles.NewTile('G', 1),
+				tiles.NewTile('H', 1),
+			},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+					{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					{Tile: tiles.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
+					{Tile: tiles.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
+					{Tile: tiles.NewTile('E', 1), Coordinate: board.Coordinate{Row: 0, Column: 4}},
+					{Tile: tiles.NewTile('F', 1), Coordinate: board.Coordinate{Row: 0, Column: 5}},
+					{Tile: tiles.NewTile('G', 1), Coordinate: board.Coordinate{Row: 0, Column: 6}},
+					{Tile: tiles.NewTile('H', 1), Coordinate: board.Coordinate{Row: 0, Column: 7}},
+				}),
+			},
+			expectedError: errTooManyTilesToPlace,
+		},
+		{
+			name:       "tile not in rack",
+			initialBag: tiles.Bag{},
+			player: &player{
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('X', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				}),
+			},
+			expectedError: errTileNotInRack,
+		},
+		{
+			name:       "invalid placement",
+			initialBag: tiles.Bag{},
+			player: &player{
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: -1, Column: -1}},
+				}),
+			},
+			expectedError: engine.ErrValidatorInvalidCell(-1, -1),
+		},
+		{
+			name:       "tiles not aligned",
+			initialBag: tiles.Bag{},
+			player: &player{
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.NewTile('B', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 1, Column: 1}},
+					{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 2, Column: 2}},
+				}),
+			},
+			expectedError: engine.ErrValidatorPlacementsNotAligned,
+		},
+		{
+			name: "valid placement",
+			initialBag: tiles.Bag{
+				tiles.NewTile('C', 1),
+				tiles.NewTile('D', 1),
+			},
+			player: &player{
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.NewTile('B', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('C', 1),
+				tiles.NewTile('D', 1),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}},
+					{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 7, Column: 8}},
+				}),
+			},
+			expectedError: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			boardOfGame, err := board.Default()
+			if err != nil {
+				t.Fatalf("Failed to create default board: %v", err)
+			}
+			game := &game{
+				bag:   tt.initialBag,
+				board: *boardOfGame,
+			}
+			schmubble := NewSchmubbleGame(game, []Player{tt.player}, nil, language)
+
+			err = schmubble.applyPlaceMove(tt.player, tt.move)
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
+			}
+
+			if !reflect.DeepEqual(tt.player.GetRack(), tt.expectedRack) {
+				t.Errorf("Expected rack: %v, got: %v", tt.expectedRack, tt.player.GetRack())
+			}
+			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
+			}
+		})
+	}
+}
+
+func TestSchmubble_applyExchangeMove(t *testing.T) {
+	tests := []struct {
+		name          string
+		initialBag    tiles.Bag
+		player        Player
+		move          Move
+		expectedRack  tiles.Rack
+		expectedBag   tiles.Bag
+		expectedError error
+	}{
+		{
+			name: "successful exchange",
+			initialBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+				tiles.NewTile('C', 1),
+			},
+			player: &player{
+				ID: 1,
+				rack: tiles.Rack{
+					tiles.NewTile('D', 1),
+					tiles.NewTile('E', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+			},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('C', 1),
+				tiles.NewTile('D', 1),
+				tiles.NewTile('E', 1),
+			},
+			move: &move{
+				moveType: MoveTypeExchange,
+				payload:  tiles.EncodeTiles([]tiles.Tile{tiles.NewTile('D', 1), tiles.NewTile('E', 1)}),
+			},
+		},
+		{
+			name: "invalid payload",
+			initialBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+				tiles.NewTile('C', 1),
+			},
+			player: &player{
+				ID: 1,
+				rack: tiles.Rack{
+					tiles.NewTile('D', 1),
+					tiles.NewTile('E', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('D', 1),
+				tiles.NewTile('E', 1),
+			},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+				tiles.NewTile('C', 1),
+			},
+			move: &move{
+				moveType: MoveTypeExchange,
+				payload:  "INVALID",
+			},
+			expectedError: errInvalidPayload,
+		},
+		{
+			name: "tile not in rack",
+			initialBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+				tiles.NewTile('C', 1),
+			},
+			player: &player{
+				ID: 1,
+				rack: tiles.Rack{
+					tiles.NewTile('D', 1),
+					tiles.NewTile('E', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('D', 1),
+				tiles.NewTile('E', 1),
+			},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+				tiles.NewTile('C', 1),
+			},
+			move: &move{
+				moveType: MoveTypeExchange,
+				payload:  tiles.EncodeTiles([]tiles.Tile{tiles.NewTile('X', 1)}),
+			},
+			expectedError: errTileNotInRack,
+		},
+		{
+			name:       "tile not in bag",
+			initialBag: tiles.Bag{},
+			player: &player{
+				ID: 1,
+				rack: tiles.Rack{
+					tiles.NewTile('D', 1),
+					tiles.NewTile('E', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('D', 1),
+				tiles.NewTile('E', 1),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypeExchange,
+				payload:  tiles.EncodeTiles([]tiles.Tile{tiles.NewTile('D', 1)}),
+			},
+			expectedError: errNoTilesToExchangeAvailable,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			game := &game{
+				bag: tt.initialBag,
+			}
+			schmubble := NewSchmubbleGame(game, []Player{tt.player}, nil, &dictionary.Language{})
+
+			err := schmubble.applyExchangeMove(tt.player, tt.move)
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
+			}
+
+			if !reflect.DeepEqual(tt.player.GetRack(), tt.expectedRack) {
+				t.Errorf("Expected rack: %v, got: %v", tt.expectedRack, tt.player.GetRack())
+			}
+			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
+			}
+		})
+	}
+}
+
+func TestSchmubble_Validate(t *testing.T) {
+	trie := dictionary.NewTrie()
+	trie.Insert("AB")
+
+	language := &dictionary.Language{
+		Trie: &trie,
+	}
+
+	tests := []struct {
+		name          string
+		tiles         []board.TilePlacement
+		result        *board.Result
+		expectedError error
+	}{
+		{
+			name:          "no tiles placed",
+			tiles:         []board.TilePlacement{},
+			result:        nil,
+			expectedError: errNoTilesToPlace,
+		},
+		{
+			name: "too many tiles to be placed",
+			tiles: []board.TilePlacement{
+				{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+				{Tile: tiles.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
+				{Tile: tiles.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
+				{Tile: tiles.NewTile('E', 1), Coordinate: board.Coordinate{Row: 0, Column: 4}},
+				{Tile: tiles.NewTile('F', 1), Coordinate: board.Coordinate{Row: 0, Column: 5}},
+				{Tile: tiles.NewTile('G', 1), Coordinate: board.Coordinate{Row: 0, Column: 6}},
+				{Tile: tiles.NewTile('H', 1), Coordinate: board.Coordinate{Row: 0, Column: 7}},
+			},
+			result:        nil,
+			expectedError: errTooManyTilesToPlace,
+		},
+		{
+			name: "invalid placement",
+			tiles: []board.TilePlacement{
+				{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: -1, Column: -1}},
+			},
+			result:        nil,
+			expectedError: engine.ErrValidatorInvalidCell(-1, -1),
+		},
+		{
+			name: "invalid placement",
+			tiles: []board.TilePlacement{
+				{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}},
+				{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 7, Column: 8}},
+			},
+			result: &board.Result{
+				Score: 4, // (1+1)*2 (start effect)
+				MainWord: board.Word{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}, Locked: false, Effect: &board.StartEffect},
+					{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 7, Column: 8}, Locked: false, Effect: nil},
+				},
+				AdjacentWords: []board.Word{},
+			},
+			expectedError: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defaultBoard, err := board.Default()
+			if err != nil {
+				t.Fatalf("Failed to create default board: %v", err)
+			}
+			game := &game{
+				board: *defaultBoard,
+			}
+			schmubble := NewSchmubbleGame(game, []Player{}, nil, language)
+			result, err := schmubble.Validate(tt.tiles)
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
+			}
+
+			if !reflect.DeepEqual(result, tt.result) {
+				t.Errorf("Expected result: %v, got: %v", tt.result, result)
+			}
+		})
+	}
+}
+
+func TestSchmubble_ApplyMove(t *testing.T) {
+	trie := dictionary.NewTrie()
+	trie.Insert("AB")
+
+	language := &dictionary.Language{
+		Trie: &trie,
+	}
+
+	tests := []struct {
+		name            string
+		playerID        int64
+		isBot           bool
+		move            Move
+		game            Game
+		players         []Player
+		expectedPlayers []Player
+		expectedBag     tiles.Bag
+		expectedError   error
+	}{
+		{
+			name:     "game state waiting for players",
+			playerID: 1,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateWaitingForPlayers,
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypePass,
+			},
+			expectedError: errInvalidState,
+		},
+		{
+			name:     "game state completed",
+			playerID: 1,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateCompleted,
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypePass,
+			},
+			expectedError: errInvalidState,
+		},
+		{
+			name:     "game state abandoned",
+			playerID: 1,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateAbandoned,
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypePass,
+			},
+			expectedError: errInvalidState,
+		},
+		{
+			name:     "player does not exist",
+			playerID: 99,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateInProgress,
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypePass,
+			},
+			expectedError: errNotPlayersTurn,
+		},
+		{
+			name:     "not players turn",
+			playerID: 2,
+			isBot:    true,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateInProgress,
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypePass,
+			},
+			expectedError: errNotPlayersTurn,
+		},
+		{
+			name:     "valid pass move",
+			playerID: 1,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateInProgress,
+				bag: tiles.Bag{
+					tiles.NewTile('A', 1),
+				},
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypePass,
+			},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedError: nil,
+		},
+		{
+			name:     "valid forfeit move",
+			playerID: 1,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateInProgress,
+				bag: tiles.Bag{
+					tiles.NewTile('A', 1),
+				},
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypeForfeit,
+			},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1, forfeited: true, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedError: nil,
+		},
+		{
+			name:     "valid exchange move",
+			playerID: 1,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateInProgress,
+				bag: tiles.Bag{
+					tiles.NewTile('A', 1),
+					tiles.NewTile('B', 1),
+				},
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypeExchange,
+				payload:  tiles.EncodeTiles([]tiles.Tile{tiles.NewTile('C', 1)}),
+			},
+			expectedBag: tiles.Bag{
+				tiles.NewTile('B', 1),
+				tiles.NewTile('C', 1),
+			},
+			expectedPlayers: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1, rack: tiles.Rack{tiles.NewTile('A', 1)}},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedError: nil,
+		},
+		{
+			name:     "valid place move",
+			playerID: 1,
+			isBot:    false,
+			game: &game{
+				currentPlayerIndex: 1,
+				state:              GameStateInProgress,
+				bag: tiles.Bag{
+					tiles.NewTile('D', 1),
+					tiles.NewTile('E', 1),
+				},
+				board: func() board.Board {
+					b, err := board.Default()
+					if err != nil {
+						t.Fatalf("Failed to create default board: %v", err)
+					}
+					return *b
+				}(),
+			},
+			players: []Player{
+				&player{ID: 1, isBot: false, turnOrder: 1, rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.NewTile('B', 1),
+				}},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}},
+					{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 7, Column: 8}},
+				}),
+			},
+			// Bag should be empty after refilling player's rack
+			expectedBag: tiles.Bag{},
+			expectedPlayers: []Player{
+				&player{
+					ID:        1,
+					isBot:     false,
+					turnOrder: 1,
+					// Player's score should be updated after placing tiles
+					score: 4,
+					// Player's rack should be refilled from the bag
+					rack: tiles.Rack{
+						tiles.NewTile('D', 1),
+						tiles.NewTile('E', 1),
+					},
+				},
+				&player{ID: 2, isBot: true, turnOrder: 2},
+			},
+			expectedError: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, language)
+			err := schmubble.ApplyMove(tt.playerID, tt.isBot, tt.move)
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
+			}
+			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
+			}
+			for i := range tt.players {
+				if !reflect.DeepEqual(schmubble.Players[i], tt.expectedPlayers[i]) {
+					t.Errorf("Expected player %d: %v, got: %v", i, tt.expectedPlayers[i], schmubble.Players[i])
+				}
+			}
+			if !reflect.DeepEqual(tt.players, tt.expectedPlayers) {
+				t.Errorf("Expected players: %v, got: %v", tt.expectedPlayers, tt.players)
+			}
+		})
+	}
+
+}
+
+func TestSchmubble_Next(t *testing.T) {
+	// This test can be expanded based on the turn progression logic
 }

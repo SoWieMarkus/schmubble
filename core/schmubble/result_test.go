@@ -5,12 +5,12 @@ import "testing"
 func TestSchmubbleResult_IsDraw(t *testing.T) {
 	tests := []struct {
 		name   string
-		result SchmubbleResult
+		result Result
 		want   bool
 	}{
 		{
 			name: "Single Winner",
-			result: SchmubbleResult{
+			result: Result{
 				Winner: []Player{&player{ID: 1}},
 				Score:  100,
 			},
@@ -18,7 +18,7 @@ func TestSchmubbleResult_IsDraw(t *testing.T) {
 		},
 		{
 			name: "Multiple Winners (Draw)",
-			result: SchmubbleResult{
+			result: Result{
 				Winner: []Player{&player{ID: 1}, &player{ID: 2}},
 				Score:  80,
 			},
@@ -26,7 +26,7 @@ func TestSchmubbleResult_IsDraw(t *testing.T) {
 		},
 		{
 			name: "No Winners",
-			result: SchmubbleResult{
+			result: Result{
 				Winner: []Player{},
 				Score:  0,
 			},

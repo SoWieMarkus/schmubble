@@ -21,9 +21,14 @@ func (r *Rack) Pop(tile Tile) (*Tile, error) {
 		if t != tile {
 			continue
 		}
+		removedTile := t
+
 		// Remove tile from rack
-		*r = append((*r)[:idx], (*r)[idx+1:]...)
-		return &t, nil
+		newRack := make(Rack, 0, len(*r)-1)
+		newRack = append(newRack, (*r)[:idx]...)
+		newRack = append(newRack, (*r)[idx+1:]...)
+		*r = newRack
+		return &removedTile, nil
 	}
 	return nil, fmt.Errorf("tile not found")
 }

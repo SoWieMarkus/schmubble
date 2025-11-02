@@ -1,10 +1,10 @@
 package schmubble
 
-type SchmubbleResult struct {
+type Result struct {
 	Winner []Player
 	Score  int
 }
 
-func (r SchmubbleResult) IsDraw() bool {
+func (r Result) IsDraw() bool {
 	return len(r.Winner) > 1
 }

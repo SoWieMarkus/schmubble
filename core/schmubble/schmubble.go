@@ -20,6 +20,13 @@ var errFinishRemainingTilesInBag = errors.New("cannot finish game while tiles re
 var errFinishNoPlayerEmptiedRack = errors.New("no player has emptied their rack")
 var errFinishNotEnoughConsecutiveMoves = errors.New("not enough moves to determine consecutive passes")
 var errFinishLastMovesNotAllPassesOrForfeits = errors.New("last moves are not all passes or forfeits")
+var errGameCanNotBeFinished = errors.New("game cannot be finished yet")
+var errInvalidPayload = errors.New("invalid payload")
+var errNoTilesToExchangeProvided = errors.New("no tiles to exchange")
+var errTileNotInRack = errors.New("tile not found in rack")
+var errNoTilesToExchangeAvailable = errors.New("no tiles to exchange available in bag")
+var errNoTilesToPlace = errors.New("no tiles to place")
+var errTooManyTilesToPlace = errors.New("too many tiles to place")
 
 type Schmubble struct {
 	Game     Game
@@ -117,8 +124,9 @@ func (s *Schmubble) ApplyMove(playerID int64, isBot bool, move Move) error {
 		}
 
 	}
-	s.Moves = append(s.Moves, move)
+
 	move.SetTurnNumber(len(s.Moves))
+	s.Moves = append(s.Moves, move)
 	s.Next()
 	return nil
 }
@@ -129,17 +137,17 @@ func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
 	payload := move.GetPayload()
 	tilesFromPayload, err := tiles.DecodeTiles(payload)
 	if err != nil {
-		return fmt.Errorf("failed to decode exchange payload: %v", err)
+		return errInvalidPayload
 	}
 	if len(tilesFromPayload) == 0 {
-		return errors.New("no tiles to exchange")
+		return errNoTilesToExchangeProvided
 	}
 
 	tilesToExchange := []tiles.Tile{}
 	for _, tile := range tilesFromPayload {
 		tileFromRack, err := rack.Pop(tile)
 		if err != nil {
-			return fmt.Errorf("tile to exchange not found in rack: %v", err)
+			return errTileNotInRack
 		}
 		tilesToExchange = append(tilesToExchange, *tileFromRack)
 	}
@@ -147,7 +155,7 @@ func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
 	bag := s.Game.GetBag()
 	exchangedTiles, err := bag.Exchange(tilesToExchange)
 	if err != nil {
-		return fmt.Errorf("failed to exchange tiles: %v", err)
+		return errNoTilesToExchangeAvailable
 	}
 
 	rack.Add(exchangedTiles...)
@@ -178,10 +186,10 @@ func (s *Schmubble) loadBoard() *board.Board {
 // Returns the formed main word, adjacent words and the total score if valid.
 func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error) {
 	if len(tiles) == 0 {
-		return nil, fmt.Errorf("no tiles to place")
+		return nil, errNoTilesToPlace
 	}
 	if len(tiles) > RackSize {
-		return nil, fmt.Errorf("too many tiles to place")
+		return nil, errTooManyTilesToPlace
 	}
 
 	board := s.loadBoard()
@@ -190,7 +198,7 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error)
 
 	result, err := processor.Process(tiles)
 	if err != nil {
-		return nil, fmt.Errorf("failed to process tiles: %v", err)
+		return nil, err
 	}
 
 	return result, nil
@@ -200,7 +208,7 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error)
 func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 	tiles, err := board.DecodeTilePlacements(move.GetPayload())
 	if err != nil {
-		return fmt.Errorf("failed to decode place payload: %v", err)
+		return errInvalidPayload
 	}
 
 	// Check that the player has the tiles in their rack and remove them from the rack.
@@ -208,15 +216,14 @@ func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 	for _, placement := range tiles {
 		_, err := rack.Pop(placement.Tile)
 		if err != nil {
-			return fmt.Errorf("tile to place not found in rack: %v", err)
+			return errTileNotInRack
 		}
 	}
 
 	result, err := s.Validate(tiles)
 	if err != nil {
-		return fmt.Errorf("failed to validate place move: %v", err)
+		return err
 	}
-
 	player.AddScore(result.Score)
 
 	bag := s.Game.GetBag()
@@ -312,12 +319,12 @@ func (s *Schmubble) Finish() error {
 		return nil
 	}
 
-	return errors.New("game cannot be finished yet")
+	return errGameCanNotBeFinished
 }
 
 // Returns nil if the game is not completed yet.
 // Otherwise returns the result of the game. (Winner and winning score)
-func (s *Schmubble) GetResult() *SchmubbleResult {
+func (s *Schmubble) GetResult() *Result {
 	if s.Game.GetState() != GameStateCompleted {
 		return nil
 	}
@@ -338,7 +345,7 @@ func (s *Schmubble) GetResult() *SchmubbleResult {
 		}
 	}
 
-	return &SchmubbleResult{
+	return &Result{
 		Winner: winners,
 		Score:  highestScore,
 	}

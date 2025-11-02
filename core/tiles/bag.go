@@ -63,7 +63,7 @@ func (b *Bag) Shuffle(seed int64) {
 
 // Exchange tiles in the bag with the given tiles
 func (b *Bag) Exchange(tiles []Tile) ([]Tile, error) {
-	if len(tiles) > len(*b) {
+	if len(tiles) >= len(*b) {
 		return nil, fmt.Errorf("not enough tiles in bag to exchange")
 	}
 	exchangedTiles := b.Draw(len(tiles))

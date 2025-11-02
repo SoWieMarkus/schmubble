@@ -83,7 +83,7 @@ func TestBag_Draw(t *testing.T) {
 func TestBag_Exchange(t *testing.T) {
 	tests := []struct {
 		name          string
-		initialTiles  Bag
+		initialBag    Bag
 		exchangeTiles []Tile
 		expectedTiles []Tile
 		expectedBag   Bag
@@ -91,7 +91,7 @@ func TestBag_Exchange(t *testing.T) {
 	}{
 		{
 			name: "Successful exchange",
-			initialTiles: []Tile{
+			initialBag: Bag{
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 				{Letter: 'C', Score: 3},
@@ -104,7 +104,7 @@ func TestBag_Exchange(t *testing.T) {
 				{Letter: 'A', Score: 1},
 				{Letter: 'B', Score: 3},
 			},
-			expectedBag: []Tile{
+			expectedBag: Bag{
 				{Letter: 'C', Score: 3},
 				{Letter: 'D', Score: 2},
 				{Letter: 'E', Score: 1},
@@ -113,7 +113,7 @@ func TestBag_Exchange(t *testing.T) {
 		},
 		{
 			name: "Exchange more tiles than in bag",
-			initialTiles: []Tile{
+			initialBag: []Tile{
 				{Letter: 'A', Score: 1},
 			},
 			exchangeTiles: []Tile{
@@ -126,27 +126,43 @@ func TestBag_Exchange(t *testing.T) {
 			},
 			expectedError: true,
 		},
+		{
+			name: "Exchange exactly the amount of tiles than in bag",
+			initialBag: []Tile{
+				{Letter: 'A', Score: 1},
+				{Letter: 'B', Score: 3},
+			},
+			exchangeTiles: []Tile{
+				{Letter: 'C', Score: 3},
+				{Letter: 'D', Score: 3},
+			},
+			expectedTiles: nil,
+			expectedBag: []Tile{
+				{Letter: 'A', Score: 1},
+				{Letter: 'B', Score: 3},
+			},
+			expectedError: true,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			bag := Bag(tt.initialTiles)
-			exchangedTiles, err := bag.Exchange(tt.exchangeTiles)
+			exchangedTiles, err := tt.initialBag.Exchange(tt.exchangeTiles)
 
 			if (err != nil) != tt.expectedError {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
 
-			if !reflect.DeepEqual(bag, tt.expectedBag) {
-				t.Errorf("Expected bag tiles after exchange to be %v, got %v", tt.expectedBag, bag)
+			if !reflect.DeepEqual(tt.initialBag, tt.expectedBag) {
+				t.Errorf("Expected bag tiles after exchange to be %v, got %v", tt.expectedBag, tt.initialBag)
 			}
 
 			if tt.expectedError {
 				if exchangedTiles != nil {
 					t.Errorf("Expected exchanged tiles to be nil on error, got %v", exchangedTiles)
 				}
-				if !reflect.DeepEqual(bag, tt.initialTiles) {
-					t.Errorf("Expected bag tiles to remain unchanged, got %v", bag)
+				if !reflect.DeepEqual(tt.initialBag, tt.initialBag) {
+					t.Errorf("Expected bag tiles to remain unchanged, got %v", tt.initialBag)
 				}
 				return
 			}

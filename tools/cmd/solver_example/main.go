@@ -8,6 +8,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/solver"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
 )
 
@@ -18,15 +19,15 @@ func main() {
 	}
 
 	initialState := []board.TilePlacement{
-		{Tile: board.Tile{Letter: 'H', Score: 4}, Coordinate: board.Coordinate{Row: 7, Column: 5}},
-		{Tile: board.Tile{Letter: 'E', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 6}},
-		{Tile: board.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 7}},
-		{Tile: board.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 8}},
-		{Tile: board.Tile{Letter: 'O', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 9}},
-		{Tile: board.Tile{Letter: 'H', Score: 4}, Coordinate: board.Coordinate{Column: 7, Row: 5}},
-		{Tile: board.Tile{Letter: 'E', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 6}},
-		{Tile: board.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 8}},
-		{Tile: board.Tile{Letter: 'O', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 9}},
+		{Tile: tiles.Tile{Letter: 'H', Score: 4}, Coordinate: board.Coordinate{Row: 7, Column: 5}},
+		{Tile: tiles.Tile{Letter: 'E', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 6}},
+		{Tile: tiles.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 7}},
+		{Tile: tiles.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 8}},
+		{Tile: tiles.Tile{Letter: 'O', Score: 1}, Coordinate: board.Coordinate{Row: 7, Column: 9}},
+		{Tile: tiles.Tile{Letter: 'H', Score: 4}, Coordinate: board.Coordinate{Column: 7, Row: 5}},
+		{Tile: tiles.Tile{Letter: 'E', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 6}},
+		{Tile: tiles.Tile{Letter: 'L', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 8}},
+		{Tile: tiles.Tile{Letter: 'O', Score: 1}, Coordinate: board.Coordinate{Column: 7, Row: 9}},
 	}
 
 	// Place hello on the board
@@ -35,14 +36,14 @@ func main() {
 	}
 
 	// Define a sample rack
-	rack := []board.Tile{
+	rack := []tiles.Tile{
 		{Letter: 'A', Score: 1},
 		{Letter: 'R', Score: 1},
 		{Letter: 'E', Score: 1},
 		{Letter: 'T', Score: 1},
 		{Letter: 'S', Score: 1},
-		board.Joker(),
-		board.Joker(),
+		tiles.Joker(),
+		tiles.Joker(),
 	}
 
 	repo := dictionary.NewInMemoryLanguageRepository()

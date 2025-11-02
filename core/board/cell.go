@@ -1,11 +1,13 @@
 package board
 
+import "github.com/SoWieMarkus/schmubble/core/tiles"
+
 // Represents a cell of the game board
 type Cell struct {
 	// Row and column of the cell on the board
 	Coordinate Coordinate
 	// Current tile in the cell, nil if empty
-	Tile *Tile
+	Tile *tiles.Tile
 	// Special effect of the cell, nil if none
 	Effect *Effect
 }
@@ -32,7 +34,7 @@ func (c Cell) DeepCopy() Cell {
 		effectCopy = &copiedEffect
 	}
 
-	var tileCopy *Tile
+	var tileCopy *tiles.Tile
 	if c.Tile != nil {
 		copiedTile := c.Tile.DeepCopy()
 		tileCopy = &copiedTile

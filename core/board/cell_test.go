@@ -3,6 +3,8 @@ package board
 import (
 	"reflect"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 func TestCell_NewCell(t *testing.T) {
@@ -40,7 +42,7 @@ func TestCell_NewCell(t *testing.T) {
 }
 
 func TestCell_IsEmpty(t *testing.T) {
-	exampleTile := Tile{Letter: 'A', Score: 1}
+	exampleTile := tiles.Tile{Letter: 'A', Score: 1}
 	tests := []struct {
 		Name     string
 		Cell     *Cell
@@ -69,7 +71,7 @@ func TestCell_IsEmpty(t *testing.T) {
 }
 
 func TestCell_DeepCopy(t *testing.T) {
-	exampleTile := Tile{Letter: 'B', Score: 3}
+	exampleTile := tiles.Tile{Letter: 'B', Score: 3}
 	tests := []struct {
 		Name     string
 		Cell     Cell
@@ -78,7 +80,7 @@ func TestCell_DeepCopy(t *testing.T) {
 		{
 			Name:     "Cell with effect and tile",
 			Cell:     Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &exampleTile, Effect: &DoubleLetterEffect},
-			expected: Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &Tile{Letter: 'B', Score: 3}, Effect: &DoubleLetterEffect},
+			expected: Cell{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: &tiles.Tile{Letter: 'B', Score: 3}, Effect: &DoubleLetterEffect},
 		},
 		{
 			Name:     "Empty cell with no effect",
@@ -95,7 +97,7 @@ func TestCell_DeepCopy(t *testing.T) {
 			}
 
 			// Modify the copy and ensure the original is unchanged
-			copied.Tile = &Tile{Letter: 'Z', Score: 10}
+			copied.Tile = &tiles.Tile{Letter: 'Z', Score: 10}
 			if reflect.DeepEqual(copied, tt.Cell) {
 				t.Errorf("Modifying the copy affected the original cell")
 			}

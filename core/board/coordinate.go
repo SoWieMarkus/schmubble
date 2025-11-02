@@ -95,21 +95,23 @@ func (c Coordinate) String() string {
 	return fmt.Sprintf("(%d, %d)", c.Row, c.Column)
 }
 
-func DecodeCoordinate(encoded string) (*Coordinate, error) {
+func (c *Coordinate) Decode(encoded string) error {
 	parts := strings.Split(encoded, "_")
 	if len(parts) != 2 {
-		return nil, fmt.Errorf("invalid coordinate encoding")
+		return fmt.Errorf("invalid coordinate encoding")
 	}
 
 	row, err := strconv.Atoi(parts[0])
 	if err != nil {
-		return nil, fmt.Errorf("invalid row in coordinate encoding")
+		return fmt.Errorf("invalid row in coordinate encoding")
 	}
 
 	column, err := strconv.Atoi(parts[1])
 	if err != nil {
-		return nil, fmt.Errorf("invalid column in coordinate encoding")
+		return fmt.Errorf("invalid column in coordinate encoding")
 	}
 
-	return &Coordinate{Row: row, Column: column}, nil
+	c.Row = row
+	c.Column = column
+	return nil
 }

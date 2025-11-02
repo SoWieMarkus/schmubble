@@ -186,11 +186,12 @@ func TestCoordinate_EncodeDecode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
 			encoded := tt.Coordinate.Encode()
-			decoded, err := DecodeCoordinate(encoded)
-			if err != nil {
+
+			var decoded Coordinate
+			if err := decoded.Decode(encoded); err != nil {
 				t.Fatalf("DecodeCoordinate() returned error: %v", err)
 			}
-			if *decoded != tt.Coordinate {
+			if decoded != tt.Coordinate {
 				t.Errorf("After Encode and Decode, got %v; want %v", decoded, tt.Coordinate)
 			}
 		})
@@ -222,13 +223,9 @@ func TestCoordinate_Decode_Invalid(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
-			coord, err := DecodeCoordinate(tt.Encoded)
-			if err == nil {
-				t.Errorf("DecodeCoordinate(%q) expected error, got nil", tt.Encoded)
-
-			}
-			if coord != nil {
-				t.Errorf("DecodeCoordinate(%q) expected nil coordinate, got %v", tt.Encoded, coord)
+			var coordinate Coordinate
+			if err := coordinate.Decode(tt.Encoded); err == nil {
+				t.Errorf("Decode(%q) expected error, got nil", tt.Encoded)
 			}
 		})
 	}

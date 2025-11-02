@@ -6,6 +6,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 func TestValidator_NewValidator(t *testing.T) {
@@ -39,10 +40,10 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// ..+..
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
 			},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  &vertical,
 			ExpectedError: nil,
@@ -55,10 +56,10 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
 			},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  &vertical,
 			ExpectedError: nil,
@@ -71,10 +72,10 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
 			},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  &horizontal,
 			ExpectedError: nil,
@@ -87,10 +88,10 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
 			},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  &horizontal,
 			ExpectedError: nil,
@@ -103,10 +104,10 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
 			},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  nil,
 			ExpectedError: ErrValidatorNoAxisDetermined,
@@ -120,9 +121,9 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  &horizontal,
 			ExpectedError: nil,
@@ -136,9 +137,9 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 3, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 3, Column: 3}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  &vertical,
 			ExpectedError: nil,
@@ -164,9 +165,9 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 3, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 3, Column: 3}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  nil,
 			ExpectedError: ErrValidatorPlacementsNotAligned,
@@ -180,8 +181,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			// .....
 			ExistingBoardTiles: []board.TilePlacement{},
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedAxis:  nil,
 			ExpectedError: ErrValidatorDuplicatePlacement(2, 2),
@@ -238,8 +239,8 @@ func TestValidator_ValidateNoDuplicates(t *testing.T) {
 			// .....
 			placements: []board.TilePlacement{
 
-				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			expectedError: nil,
 		},
@@ -251,8 +252,8 @@ func TestValidator_ValidateNoDuplicates(t *testing.T) {
 			// .....
 			// .....
 			placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: tiles.NewTile('B', 3)},
 			},
 			expectedError: ErrValidatorDuplicatePlacement(1, 1),
 		},
@@ -284,11 +285,11 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to create board from string: %v", err)
 	}
-	tiles := []board.TilePlacement{
-		{Coordinate: board.Coordinate{Row: 3, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-		{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+	tilesOnBoard := []board.TilePlacement{
+		{Coordinate: board.Coordinate{Row: 3, Column: 1}, Tile: tiles.NewTile('A', 1)},
+		{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: tiles.NewTile('B', 3)},
 	}
-	err = testBoard.SetTile(tiles...)
+	err = testBoard.SetTile(tilesOnBoard...)
 	if err != nil {
 		t.Fatalf("Failed to set tiles on test board: %v", err)
 	}
@@ -306,8 +307,8 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 			// AB...
 			// #####
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedError: nil,
 		},
@@ -321,8 +322,8 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 			//  +
 			Name: "Placements out of bound",
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: -1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 5, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: -1, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 5, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedError: ErrValidatorInvalidCell(-1, 1),
 		},
@@ -334,7 +335,7 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 			// AB...
 			// #####
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: tiles.NewTile('A', 1)},
 			},
 			ExpectedError: ErrValidatorInvalidCell(0, 1),
 		},
@@ -346,8 +347,8 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 			// A++..
 			// #####
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 3, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 3, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: tiles.NewTile('A', 1)},
 			},
 			ExpectedError: ErrValidatorInvalidCell(3, 1),
 		},
@@ -369,7 +370,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to create board from string: %v", err)
 	}
-	if err := testBoard.SetTile(board.TilePlacement{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}}); err != nil {
+	if err := testBoard.SetTile(board.TilePlacement{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)}); err != nil {
 		t.Fatalf("Failed to set tile on test board: %v", err)
 	}
 	validator := NewValidator(testBoard)
@@ -387,7 +388,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedError: nil,
 		},
@@ -399,7 +400,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			// ..+..
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedError: nil,
 		},
@@ -411,7 +412,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedError: nil,
 		},
@@ -423,7 +424,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedError: nil,
 		},
@@ -435,7 +436,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: board.Tile{Letter: 'B', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: tiles.NewTile('B', 3)},
 			},
 			ExpectedError: ErrValidatorNoAdjacentTiles,
 		},
@@ -447,8 +448,8 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'C', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: tiles.NewTile('C', 3)},
 			},
 			ExpectedError: nil,
 		},
@@ -460,8 +461,8 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: board.Tile{Letter: 'B', Score: 3}},
-				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: board.Tile{Letter: 'C', Score: 3}},
+				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: tiles.NewTile('B', 3)},
+				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: tiles.NewTile('C', 3)},
 			},
 			ExpectedError: ErrValidatorNoAdjacentTiles,
 		},
@@ -483,7 +484,7 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to create board from string: %v", err)
 	}
-	if err := testBoard.SetTile(board.TilePlacement{Coordinate: board.Coordinate{Row: 0, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}}); err != nil {
+	if err := testBoard.SetTile(board.TilePlacement{Coordinate: board.Coordinate{Row: 0, Column: 2}, Tile: tiles.NewTile('A', 1)}); err != nil {
 		t.Fatalf("Failed to set tile on test board: %v", err)
 	}
 
@@ -502,7 +503,7 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
 			},
 			ExpectedError: nil,
 		},
@@ -514,9 +515,9 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: tiles.NewTile('A', 1)},
 			},
 			ExpectedError: nil,
 		},
@@ -528,9 +529,9 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: tiles.NewTile('A', 1)},
 			},
 			ExpectedError: ErrValidatorNoStartCoverage,
 		},
@@ -542,9 +543,9 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 			// .....
 			// .....
 			Placements: []board.TilePlacement{
-				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 0, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
-				{Coordinate: board.Coordinate{Row: 0, Column: 3}, Tile: board.Tile{Letter: 'A', Score: 1}},
+				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 0, Column: 2}, Tile: tiles.NewTile('A', 1)},
+				{Coordinate: board.Coordinate{Row: 0, Column: 3}, Tile: tiles.NewTile('A', 1)},
 			},
 			ExpectedError: ErrValidatorNoStartCoverage,
 		},

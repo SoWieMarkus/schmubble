@@ -3,12 +3,14 @@ package board
 import (
 	"reflect"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 func TestResult_NewResult(t *testing.T) {
 	mainWord := Word{
 		{
-			Tile: Tile{
+			Tile: tiles.Tile{
 				Letter: 'A',
 				Score:  1,
 			},
@@ -16,7 +18,7 @@ func TestResult_NewResult(t *testing.T) {
 			Locked: false,
 		},
 		{
-			Tile: Tile{
+			Tile: tiles.Tile{
 				Letter: 'B',
 				Score:  3,
 			},
@@ -28,7 +30,7 @@ func TestResult_NewResult(t *testing.T) {
 	adjacentWords := []Word{
 		{
 			{
-				Tile: Tile{
+				Tile: tiles.Tile{
 					Letter: 'B',
 					Score:  3,
 				},
@@ -36,7 +38,7 @@ func TestResult_NewResult(t *testing.T) {
 				Locked: false,
 			},
 			{
-				Tile: Tile{
+				Tile: tiles.Tile{
 					Letter: 'C',
 					Score:  3,
 				},
@@ -46,7 +48,7 @@ func TestResult_NewResult(t *testing.T) {
 		},
 		{
 			{
-				Tile: Tile{
+				Tile: tiles.Tile{
 					Letter: 'A',
 					Score:  1,
 				},
@@ -54,7 +56,7 @@ func TestResult_NewResult(t *testing.T) {
 				Locked: false,
 			},
 			{
-				Tile: Tile{
+				Tile: tiles.Tile{
 					Letter: 'C',
 					Score:  3,
 				},

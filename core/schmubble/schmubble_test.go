@@ -1,4 +1,4 @@
-package game
+package schmubble
 
 import (
 	"reflect"
@@ -7,127 +7,8 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
-
-type mockMove struct {
-	Type       MoveType
-	Payload    string
-	turnNumber int
-}
-
-func (m mockMove) GetType() MoveType {
-	return m.Type
-}
-
-func (m mockMove) GetPayload() string {
-	return m.Payload
-}
-
-func (m *mockMove) SetTurnNumber(turnNumber int) {
-	m.turnNumber = turnNumber
-}
-
-func (m mockMove) GetTurnNumber() int {
-	return m.turnNumber
-}
-
-type mockPlayer struct {
-	ID        int64
-	rack      Rack
-	ready     bool
-	forfeited bool
-	turnOrder int
-	score     int
-	isBot     bool
-}
-
-func (m *mockPlayer) GetID() int64 {
-	return m.ID
-}
-
-func (m *mockPlayer) IsBot() bool {
-	return m.isBot
-}
-
-func (m *mockPlayer) GetRack() Rack {
-	return m.rack
-}
-
-func (m *mockPlayer) SetRack(rack Rack) {
-	m.rack = rack
-}
-
-func (m *mockPlayer) Ready() bool {
-	return m.ready
-}
-
-func (m *mockPlayer) HasForfeited() bool {
-	return m.forfeited
-}
-
-func (m *mockPlayer) SetTurnOrder(order int) {
-	m.turnOrder = order
-}
-
-func (m *mockPlayer) GetTurnOrder() int {
-	return m.turnOrder
-}
-
-func (m *mockPlayer) SetForfeited() {
-	m.forfeited = true
-}
-
-func (m *mockPlayer) SetReady(ready bool) {
-	m.ready = ready
-}
-
-func (m *mockPlayer) AddScore(points int) {
-	m.score += points
-}
-
-func (m *mockPlayer) GetScore() int {
-	return m.score
-}
-
-type mockGame struct {
-	bag                Bag
-	board              board.Board
-	state              GameState
-	currentPlayerIndex int
-	id                 int64
-}
-
-func (m *mockGame) GetID() int64 {
-	return m.id
-}
-
-func (m *mockGame) GetBag() Bag {
-	return m.bag
-}
-
-func (m *mockGame) SetBag(bag Bag) {
-	m.bag = bag
-}
-
-func (m *mockGame) GetBoard() *board.Board {
-	return &m.board
-}
-
-func (m *mockGame) GetState() GameState {
-	return m.state
-}
-
-func (m *mockGame) SetState(state GameState) {
-	m.state = state
-}
-
-func (m *mockGame) GetCurrentPlayerIndex() int {
-	return m.currentPlayerIndex
-}
-
-func (m *mockGame) SetCurrentPlayerIndex(index int) {
-	m.currentPlayerIndex = index
-}
 
 func TestGame_Start(t *testing.T) {
 	tests := []struct {
@@ -135,13 +16,13 @@ func TestGame_Start(t *testing.T) {
 		game            Game
 		players         []Player
 		expectedPlayers []Player
-		expectedBag     Bag
+		expectedBag     tiles.Bag
 		expectedError   error
 		expectedState   GameState
 	}{
 		{
 			name: "wrong game state abandoned",
-			game: &mockGame{
+			game: &game{
 				state: GameStateAbandoned,
 			},
 			players:         []Player{},
@@ -151,7 +32,7 @@ func TestGame_Start(t *testing.T) {
 		},
 		{
 			name: "wrong game state completed",
-			game: &mockGame{
+			game: &game{
 				state: GameStateCompleted,
 			},
 			players:         []Player{},
@@ -161,7 +42,7 @@ func TestGame_Start(t *testing.T) {
 		},
 		{
 			name: "wrong game state in progress",
-			game: &mockGame{
+			game: &game{
 				state: GameStateInProgress,
 			},
 			players:         []Player{},
@@ -171,99 +52,99 @@ func TestGame_Start(t *testing.T) {
 		},
 		{
 			name: "not all players ready",
-			game: &mockGame{
+			game: &game{
 				state: GameStateWaitingForPlayers,
 			},
 			players: []Player{
-				&mockPlayer{ID: 1, ready: true},
-				&mockPlayer{ID: 2, ready: false},
+				&player{ID: 1, ready: true},
+				&player{ID: 2, ready: false},
 			},
 			expectedPlayers: []Player{
-				&mockPlayer{ID: 1, ready: true},
-				&mockPlayer{ID: 2, ready: false},
+				&player{ID: 1, ready: true},
+				&player{ID: 2, ready: false},
 			},
 			expectedError: errNotAllPlayersReady,
 			expectedState: GameStateWaitingForPlayers,
 		},
 		{
 			name: "insufficient players, game abandoned",
-			game: &mockGame{
+			game: &game{
 				state: GameStateWaitingForPlayers,
 			},
 			players: []Player{
-				&mockPlayer{ID: 1, ready: true},
+				&player{ID: 1, ready: true},
 			},
 			expectedPlayers: []Player{
-				&mockPlayer{ID: 1, ready: true},
+				&player{ID: 1, ready: true},
 			},
 			expectedError: nil,
 			expectedState: GameStateAbandoned,
 		},
 		{
 			name: "successful start",
-			game: &mockGame{
+			game: &game{
 				state: GameStateWaitingForPlayers,
-				bag: NewBag([]board.Tile{
+				bag: tiles.Bag{
 					// Tiles to player 1
-					board.NewTile('A', 1),
-					board.NewTile('B', 1),
-					board.NewTile('C', 1),
-					board.NewTile('D', 1),
-					board.NewTile('E', 1),
-					board.NewTile('F', 1),
-					board.NewTile('G', 1),
+					tiles.NewTile('A', 1),
+					tiles.NewTile('B', 1),
+					tiles.NewTile('C', 1),
+					tiles.NewTile('D', 1),
+					tiles.NewTile('E', 1),
+					tiles.NewTile('F', 1),
+					tiles.NewTile('G', 1),
 					// Tiles to player 2
-					board.NewTile('H', 1),
-					board.NewTile('I', 1),
-					board.NewTile('J', 1),
-					board.NewTile('K', 1),
-					board.NewTile('L', 1),
-					board.NewTile('M', 1),
-					board.NewTile('N', 1),
+					tiles.NewTile('H', 1),
+					tiles.NewTile('I', 1),
+					tiles.NewTile('J', 1),
+					tiles.NewTile('K', 1),
+					tiles.NewTile('L', 1),
+					tiles.NewTile('M', 1),
+					tiles.NewTile('N', 1),
 
 					// Remaining tiles in bag
-					board.NewTile('O', 1),
-				}),
+					tiles.NewTile('O', 1),
+				},
 			},
 			players: []Player{
-				&mockPlayer{ID: 1, ready: true},
-				&mockPlayer{ID: 2, ready: true},
+				&player{ID: 1, ready: true},
+				&player{ID: 2, ready: true},
 			},
 			expectedPlayers: []Player{
-				&mockPlayer{
+				&player{
 					ID:        1,
 					ready:     true,
 					turnOrder: 0,
-					rack: []board.Tile{
-						board.NewTile('A', 1),
-						board.NewTile('B', 1),
-						board.NewTile('C', 1),
-						board.NewTile('D', 1),
-						board.NewTile('E', 1),
-						board.NewTile('F', 1),
-						board.NewTile('G', 1),
+					rack: tiles.Rack{
+						tiles.NewTile('A', 1),
+						tiles.NewTile('B', 1),
+						tiles.NewTile('C', 1),
+						tiles.NewTile('D', 1),
+						tiles.NewTile('E', 1),
+						tiles.NewTile('F', 1),
+						tiles.NewTile('G', 1),
 					},
 				},
-				&mockPlayer{
+				&player{
 					ID:        2,
 					ready:     true,
 					turnOrder: 1,
-					rack: []board.Tile{
-						board.NewTile('H', 1),
-						board.NewTile('I', 1),
-						board.NewTile('J', 1),
-						board.NewTile('K', 1),
-						board.NewTile('L', 1),
-						board.NewTile('M', 1),
-						board.NewTile('N', 1),
+					rack: tiles.Rack{
+						tiles.NewTile('H', 1),
+						tiles.NewTile('I', 1),
+						tiles.NewTile('J', 1),
+						tiles.NewTile('K', 1),
+						tiles.NewTile('L', 1),
+						tiles.NewTile('M', 1),
+						tiles.NewTile('N', 1),
 					},
 				},
 			},
 			expectedError: nil,
 			expectedState: GameStateInProgress,
-			expectedBag: NewBag([]board.Tile{
-				board.NewTile('O', 1),
-			}),
+			expectedBag: tiles.Bag{
+				tiles.NewTile('O', 1),
+			},
 		},
 	}
 
@@ -305,37 +186,37 @@ func TestSchmubble_GetCurrentPlayer(t *testing.T) {
 			name:         "single player",
 			currentIndex: 0,
 			players: []Player{
-				&mockPlayer{ID: 1, turnOrder: 0},
+				&player{ID: 1, turnOrder: 0},
 			},
-			expectedPlayer: &mockPlayer{ID: 1, turnOrder: 0},
+			expectedPlayer: &player{ID: 1, turnOrder: 0},
 			expectPanic:    false,
 		},
 		{
 			name:         "multiple players, first player's turn",
 			currentIndex: 0,
 			players: []Player{
-				&mockPlayer{ID: 1, turnOrder: 0},
-				&mockPlayer{ID: 2, turnOrder: 1},
+				&player{ID: 1, turnOrder: 0},
+				&player{ID: 2, turnOrder: 1},
 			},
-			expectedPlayer: &mockPlayer{ID: 1, turnOrder: 0},
+			expectedPlayer: &player{ID: 1, turnOrder: 0},
 			expectPanic:    false,
 		},
 		{
 			name:         "multiple players, second player's turn",
 			currentIndex: 1,
 			players: []Player{
-				&mockPlayer{ID: 1, turnOrder: 0},
-				&mockPlayer{ID: 2, turnOrder: 1},
+				&player{ID: 1, turnOrder: 0},
+				&player{ID: 2, turnOrder: 1},
 			},
-			expectedPlayer: &mockPlayer{ID: 2, turnOrder: 1},
+			expectedPlayer: &player{ID: 2, turnOrder: 1},
 			expectPanic:    false,
 		},
 		{
 			name:         "current index out of bounds",
 			currentIndex: 2,
 			players: []Player{
-				&mockPlayer{ID: 1, turnOrder: 0},
-				&mockPlayer{ID: 2, turnOrder: 1},
+				&player{ID: 1, turnOrder: 0},
+				&player{ID: 2, turnOrder: 1},
 			},
 			expectedPlayer: nil,
 			expectPanic:    true,
@@ -344,8 +225,8 @@ func TestSchmubble_GetCurrentPlayer(t *testing.T) {
 			name:         "negative current index",
 			currentIndex: -1,
 			players: []Player{
-				&mockPlayer{ID: 1, turnOrder: 0},
-				&mockPlayer{ID: 2, turnOrder: 1},
+				&player{ID: 1, turnOrder: 0},
+				&player{ID: 2, turnOrder: 1},
 			},
 			expectedPlayer: nil,
 			expectPanic:    true,
@@ -354,7 +235,7 @@ func TestSchmubble_GetCurrentPlayer(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			game := &mockGame{
+			game := &game{
 				currentPlayerIndex: tt.currentIndex,
 			}
 			schmubble := NewSchmubbleGame(game, tt.players, nil, &dictionary.Language{})
@@ -386,25 +267,25 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 		{
 			name: "all active players",
 			players: []Player{
-				&mockPlayer{ID: 1, forfeited: false},
-				&mockPlayer{ID: 2, forfeited: false},
+				&player{ID: 1, forfeited: false},
+				&player{ID: 2, forfeited: false},
 			},
 			expectedActive: 2,
 		},
 		{
 			name: "some forfeited players",
 			players: []Player{
-				&mockPlayer{ID: 1, forfeited: false},
-				&mockPlayer{ID: 2, forfeited: true},
-				&mockPlayer{ID: 3, forfeited: false},
+				&player{ID: 1, forfeited: false},
+				&player{ID: 2, forfeited: true},
+				&player{ID: 3, forfeited: false},
 			},
 			expectedActive: 2,
 		},
 		{
 			name: "all forfeited players",
 			players: []Player{
-				&mockPlayer{ID: 1, forfeited: true},
-				&mockPlayer{ID: 2, forfeited: true},
+				&player{ID: 1, forfeited: true},
+				&player{ID: 2, forfeited: true},
 			},
 			expectedActive: 0,
 		},
@@ -412,7 +293,7 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(&game{}, tt.players, nil, &dictionary.Language{})
 			activeCount := schmubble.amountOfActivePlayers()
 			if activeCount != tt.expectedActive {
 				t.Errorf("Expected active players: %d, got: %d", tt.expectedActive, activeCount)
@@ -424,45 +305,45 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 	tests := []struct {
 		name          string
-		bag           Bag
+		bag           tiles.Bag
 		players       []Player
 		expectedError error
 	}{
 		{
 			name: "bag not empty",
-			bag: NewBag([]board.Tile{
-				board.NewTile('A', 1),
-			}),
+			bag: tiles.Bag{
+				tiles.NewTile('A', 1),
+			},
 			players: []Player{
-				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.NewTile('B', 1)})},
+				&player{ID: 1, rack: tiles.Rack{tiles.NewTile('B', 1)}},
 			},
 			expectedError: errFinishRemainingTilesInBag,
 		},
 		{
 			name: "no player with empty rack",
-			bag:  NewBag([]board.Tile{}),
+			bag:  tiles.Bag{},
 			players: []Player{
-				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.NewTile('B', 1)})},
-				&mockPlayer{ID: 2, rack: NewRack([]board.Tile{board.NewTile('C', 1)})},
+				&player{ID: 1, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
 			expectedError: errFinishNoPlayerEmptiedRack,
 		},
 		{
 			name: "player with empty rack",
-			bag:  NewBag([]board.Tile{}),
+			bag:  tiles.Bag{},
 			players: []Player{
-				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{})},
-				&mockPlayer{ID: 2, rack: NewRack([]board.Tile{board.NewTile('C', 1)})},
+				&player{ID: 1, rack: tiles.Rack{}},
+				&player{ID: 2, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
 			expectedError: nil,
 		},
 		{
 			name: "ignore forfeited player with empty rack",
-			bag:  NewBag([]board.Tile{}),
+			bag:  tiles.Bag{},
 			players: []Player{
-				&mockPlayer{ID: 1, rack: NewRack([]board.Tile{board.Joker()})},
-				&mockPlayer{ID: 2, rack: NewRack([]board.Tile{board.NewTile('C', 1)})},
-				&mockPlayer{ID: 3, rack: NewRack([]board.Tile{}), forfeited: true},
+				&player{ID: 1, rack: tiles.Rack{tiles.Joker()}},
+				&player{ID: 2, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 3, rack: tiles.Rack{}, forfeited: true},
 			},
 			expectedError: errFinishNoPlayerEmptiedRack,
 		},
@@ -470,7 +351,7 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{bag: tt.bag}, tt.players, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(&game{bag: tt.bag}, tt.players, nil, &dictionary.Language{})
 			err := schmubble.checkFinishByEmptyRack()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -489,69 +370,69 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 		{
 			name: "not enough moves",
 			players: []Player{
-				&mockPlayer{ID: 1},
-				&mockPlayer{ID: 2},
+				&player{ID: 1},
+				&player{ID: 2},
 			},
 			moves: []Move{
-				&mockMove{Type: MoveTypePass},
-				&mockMove{Type: MoveTypeForfeit},
-				&mockMove{Type: MoveTypePass},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypePass},
 			},
 			expectedError: errFinishNotEnoughConsecutiveMoves,
 		},
 		{
 			name: "enough moves but not all passes or forfeits",
 			players: []Player{
-				&mockPlayer{ID: 1},
-				&mockPlayer{ID: 2},
+				&player{ID: 1},
+				&player{ID: 2},
 			},
 			moves: []Move{
-				&mockMove{Type: MoveTypePass},
-				&mockMove{Type: MoveTypePlace},
-				&mockMove{Type: MoveTypePass},
-				&mockMove{Type: MoveTypeForfeit},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypePlace},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypeForfeit},
 			},
 			expectedError: errFinishLastMovesNotAllPassesOrForfeits,
 		},
 		{
 			name: "enough moves all passes",
 			players: []Player{
-				&mockPlayer{ID: 1},
-				&mockPlayer{ID: 2},
+				&player{ID: 1},
+				&player{ID: 2},
 			},
 			moves: []Move{
-				&mockMove{Type: MoveTypePass},
-				&mockMove{Type: MoveTypePass},
-				&mockMove{Type: MoveTypePass},
-				&mockMove{Type: MoveTypePass},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypePass},
 			},
 			expectedError: nil,
 		},
 		{
 			name: "enough moves all forfeits",
 			players: []Player{
-				&mockPlayer{ID: 1},
-				&mockPlayer{ID: 2},
+				&player{ID: 1},
+				&player{ID: 2},
 			},
 			moves: []Move{
-				&mockMove{Type: MoveTypeForfeit},
-				&mockMove{Type: MoveTypeForfeit},
-				&mockMove{Type: MoveTypeForfeit},
-				&mockMove{Type: MoveTypeForfeit},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypeForfeit},
 			},
 			expectedError: nil,
 		},
 		{
 			name: "enough moves mixed forfeits and passes",
 			players: []Player{
-				&mockPlayer{ID: 1},
-				&mockPlayer{ID: 2},
+				&player{ID: 1},
+				&player{ID: 2},
 			},
 			moves: []Move{
-				&mockMove{Type: MoveTypePass},
-				&mockMove{Type: MoveTypeForfeit},
-				&mockMove{Type: MoveTypeForfeit},
-				&mockMove{Type: MoveTypePass},
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypePass},
 			},
 			expectedError: nil,
 		},
@@ -559,7 +440,7 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&mockGame{}, tt.players, tt.moves, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(&game{}, tt.players, tt.moves, &dictionary.Language{})
 			err := schmubble.checkFinishByConsecutivePasses()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -570,7 +451,7 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 func TestSchmubble_GetID(t *testing.T) {
 	gameID := int64(42)
-	schmubble := NewSchmubbleGame(&mockGame{id: gameID}, []Player{}, nil, &dictionary.Language{})
+	schmubble := NewSchmubbleGame(&game{id: gameID}, []Player{}, nil, &dictionary.Language{})
 
 	if schmubble.GetID() != gameID {
 		t.Errorf("Expected game ID: %d, got: %d", gameID, schmubble.GetID())
@@ -586,82 +467,82 @@ func TestSchmubble_loadBoard(t *testing.T) {
 		{
 			name: "load board with placed tiles",
 			moves: []Move{
-				&mockMove{
-					Type: MoveTypePlace,
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				&move{
+					moveType: MoveTypePlace,
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
 					}),
 				},
-				&mockMove{
-					Type: MoveTypePass,
+				&move{
+					moveType: MoveTypePass,
 					// Should be ignored since type is pass
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
 					}),
 				},
 			},
 			expectedTiles: []board.TilePlacement{
-				{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
 			},
 		},
 		{
 			name: "ignore move types other than place",
 			moves: []Move{
-				&mockMove{
-					Type: MoveTypePlace,
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				&move{
+					moveType: MoveTypePlace,
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
 					}),
 				},
 				// Should be ignored since type is not place
-				&mockMove{
-					Type: MoveTypePass,
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+				&move{
+					moveType: MoveTypePass,
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
 					}),
 				},
-				&mockMove{
-					Type: MoveTypeForfeit,
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+				&move{
+					moveType: MoveTypeForfeit,
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
 					}),
 				},
-				&mockMove{
-					Type: MoveTypeExchange,
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+				&move{
+					moveType: MoveTypeExchange,
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
 					}),
 				},
 			},
 			expectedTiles: []board.TilePlacement{
-				{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
 			},
 		},
 		{
 			name: "load board with multiple placed tiles",
 			moves: []Move{
-				&mockMove{
-					Type: MoveTypePlace,
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
-						{Tile: board.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
-						{Tile: board.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
-						{Tile: board.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
+				&move{
+					moveType: MoveTypePlace,
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+						{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+						{Tile: tiles.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
+						{Tile: tiles.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
 					}),
 				},
-				&mockMove{
-					Type: MoveTypePass,
+				&move{
+					moveType: MoveTypePass,
 					// Should be ignored since type is pass
-					Payload: EncodeTilePlacements([]board.TilePlacement{
-						{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+					payload: board.EncodeTilePlacements([]board.TilePlacement{
+						{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
 					}),
 				},
 			},
 			expectedTiles: []board.TilePlacement{
-				{Tile: board.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
-				{Tile: board.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
-				{Tile: board.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
-				{Tile: board.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
+				{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
+				{Tile: tiles.NewTile('B', 1), Coordinate: board.Coordinate{Row: 0, Column: 1}},
+				{Tile: tiles.NewTile('C', 1), Coordinate: board.Coordinate{Row: 0, Column: 2}},
+				{Tile: tiles.NewTile('D', 1), Coordinate: board.Coordinate{Row: 0, Column: 3}},
 			},
 		},
 	}
@@ -671,7 +552,7 @@ func TestSchmubble_loadBoard(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Failed to create default board: %v", err)
 			}
-			game := &mockGame{
+			game := &game{
 				board: *defaultBoard,
 			}
 

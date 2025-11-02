@@ -3,10 +3,12 @@ package board
 import (
 	"reflect"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 func Test_NewWordCell(t *testing.T) {
-	a := NewTile('A', 1)
+	a := tiles.NewTile('A', 1)
 	effect := &Effect{CharacterMultiplier: 2, WordMultiplier: 3}
 	cell := NewCell(0, 0, effect)
 	cell.Tile = &a
@@ -37,17 +39,17 @@ func TestWord_Score(t *testing.T) {
 			name: "simple word without effects",
 			word: []WordCell{
 				{
-					Tile:   Tile{Letter: 'A', Score: 1},
+					Tile:   tiles.Tile{Letter: 'A', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'B', Score: 2},
+					Tile:   tiles.Tile{Letter: 'B', Score: 2},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'C', Score: 3},
+					Tile:   tiles.Tile{Letter: 'C', Score: 3},
 					Effect: nil,
 					Locked: false,
 				},
@@ -59,17 +61,17 @@ func TestWord_Score(t *testing.T) {
 			name: "simple word without effects and locked cells",
 			word: []WordCell{
 				{
-					Tile:   Tile{Letter: 'A', Score: 1},
+					Tile:   tiles.Tile{Letter: 'A', Score: 1},
 					Effect: nil,
 					Locked: true,
 				},
 				{
-					Tile:   Tile{Letter: 'B', Score: 2},
+					Tile:   tiles.Tile{Letter: 'B', Score: 2},
 					Effect: nil,
 					Locked: true,
 				},
 				{
-					Tile:   Tile{Letter: 'C', Score: 3},
+					Tile:   tiles.Tile{Letter: 'C', Score: 3},
 					Effect: nil,
 					Locked: true,
 				},
@@ -81,17 +83,17 @@ func TestWord_Score(t *testing.T) {
 			name: "ignore locked word cell effects",
 			word: []WordCell{
 				{
-					Tile:   Tile{Letter: 'A', Score: 1},
+					Tile:   tiles.Tile{Letter: 'A', Score: 1},
 					Effect: &DoubleLetterEffect,
 					Locked: true,
 				},
 				{
-					Tile:   Tile{Letter: 'B', Score: 2},
+					Tile:   tiles.Tile{Letter: 'B', Score: 2},
 					Effect: &TripleLetterEffect,
 					Locked: true,
 				},
 				{
-					Tile:   Tile{Letter: 'C', Score: 3},
+					Tile:   tiles.Tile{Letter: 'C', Score: 3},
 					Effect: &DoubleWordEffect,
 					Locked: true,
 				},
@@ -103,17 +105,17 @@ func TestWord_Score(t *testing.T) {
 			name: "use effects of not locked word cells",
 			word: []WordCell{
 				{
-					Tile:   Tile{Letter: 'A', Score: 1},
+					Tile:   tiles.Tile{Letter: 'A', Score: 1},
 					Effect: &DoubleLetterEffect,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'B', Score: 2},
+					Tile:   tiles.Tile{Letter: 'B', Score: 2},
 					Effect: &DoubleWordEffect,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'C', Score: 3},
+					Tile:   tiles.Tile{Letter: 'C', Score: 3},
 					Effect: &TripleWordEffect,
 					Locked: false,
 				},
@@ -125,17 +127,17 @@ func TestWord_Score(t *testing.T) {
 			name: "mixed locked and not locked word cells",
 			word: []WordCell{
 				{
-					Tile:   Tile{Letter: 'A', Score: 1},
+					Tile:   tiles.Tile{Letter: 'A', Score: 1},
 					Effect: &DoubleLetterEffect,
 					Locked: true,
 				},
 				{
-					Tile:   Tile{Letter: 'B', Score: 2},
+					Tile:   tiles.Tile{Letter: 'B', Score: 2},
 					Effect: &DoubleWordEffect,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'C', Score: 3},
+					Tile:   tiles.Tile{Letter: 'C', Score: 3},
 					Effect: &TripleWordEffect,
 					Locked: false,
 				},
@@ -147,42 +149,42 @@ func TestWord_Score(t *testing.T) {
 			name: "bingo",
 			word: []WordCell{
 				{
-					Tile:   Tile{Letter: 'A', Score: 1},
+					Tile:   tiles.Tile{Letter: 'A', Score: 1},
 					Effect: nil,
 					Locked: true,
 				},
 				{
-					Tile:   Tile{Letter: 'B', Score: 1},
+					Tile:   tiles.Tile{Letter: 'B', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'C', Score: 1},
+					Tile:   tiles.Tile{Letter: 'C', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'D', Score: 1},
+					Tile:   tiles.Tile{Letter: 'D', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'E', Score: 1},
+					Tile:   tiles.Tile{Letter: 'E', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'F', Score: 1},
+					Tile:   tiles.Tile{Letter: 'F', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'G', Score: 1},
+					Tile:   tiles.Tile{Letter: 'G', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
 				{
-					Tile:   Tile{Letter: 'H', Score: 1},
+					Tile:   tiles.Tile{Letter: 'H', Score: 1},
 					Effect: nil,
 					Locked: false,
 				},
@@ -209,13 +211,13 @@ func TestWord_String(t *testing.T) {
 		{
 			word: []WordCell{
 				{
-					Tile: Tile{Letter: 'A'},
+					Tile: tiles.Tile{Letter: 'A'},
 				},
 				{
-					Tile: Tile{Letter: 'B'},
+					Tile: tiles.Tile{Letter: 'B'},
 				},
 				{
-					Tile: Tile{Letter: 'C'},
+					Tile: tiles.Tile{Letter: 'C'},
 				},
 			},
 
@@ -228,22 +230,22 @@ func TestWord_String(t *testing.T) {
 		{
 			word: []WordCell{
 				{
-					Tile: Tile{Letter: 'Ö'},
+					Tile: tiles.Tile{Letter: 'Ö'},
 				},
 				{
-					Tile: Tile{Letter: 'Ü'},
+					Tile: tiles.Tile{Letter: 'Ü'},
 				},
 				{
-					Tile: Tile{Letter: 'Ä'},
+					Tile: tiles.Tile{Letter: 'Ä'},
 				},
 				{
-					Tile: Tile{Letter: 'O'},
+					Tile: tiles.Tile{Letter: 'O'},
 				},
 				{
-					Tile: Tile{Letter: 'U'},
+					Tile: tiles.Tile{Letter: 'U'},
 				},
 				{
-					Tile: Tile{Letter: 'A'},
+					Tile: tiles.Tile{Letter: 'A'},
 				},
 			},
 

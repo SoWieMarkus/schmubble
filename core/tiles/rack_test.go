@@ -1,19 +1,17 @@
-package game
+package tiles
 
 import (
 	"reflect"
 	"slices"
 	"testing"
-
-	"github.com/SoWieMarkus/schmubble/core/board"
 )
 
 func TestRack_DeepCopy(t *testing.T) {
-	original := NewRack([]board.Tile{
-		board.NewTile('A', 1),
-		board.Joker(),
-		board.NewTile('B', 3),
-	})
+	original := Rack{
+		NewTile('A', 1),
+		Joker(),
+		NewTile('B', 3),
+	}
 	copy := original.DeepCopy()
 
 	if !reflect.DeepEqual(original, copy) {
@@ -21,7 +19,7 @@ func TestRack_DeepCopy(t *testing.T) {
 	}
 
 	// Modify the copy and ensure the original is not affected
-	copy[0] = board.NewTile('C', 4)
+	copy[0] = NewTile('C', 4)
 
 	if reflect.DeepEqual(original, copy) {
 		t.Errorf("DeepCopy() did not create a true deep copy; original = %v, modified copy = %v", original, copy)
@@ -34,19 +32,19 @@ func TestRack_EncodeDecode(t *testing.T) {
 	}{
 		{
 			name: "Full Rack",
-			Rack: NewRack([]board.Tile{
-				board.NewTile('A', 1),
-				board.Joker(),
-				board.NewTile('B', 3),
-			}),
+			Rack: Rack{
+				NewTile('A', 1),
+				Joker(),
+				NewTile('B', 3),
+			},
 		},
 		{
 			name: "Empty Rack",
-			Rack: NewRack([]board.Tile{}),
+			Rack: Rack{},
 		},
 		{
 			name: "Two Jokers",
-			Rack: NewRack([]board.Tile{board.Joker(), board.Joker()}),
+			Rack: Rack{Joker(), Joker()},
 		},
 	}
 	for _, tt := range tests {
@@ -95,10 +93,10 @@ func Test_DecodeRack_Invalid(t *testing.T) {
 }
 
 func TestRack_Add(t *testing.T) {
-	a := board.NewTile('A', 1)
-	j := board.Joker()
+	a := NewTile('A', 1)
+	j := Joker()
 
-	rack := NewRack([]board.Tile{})
+	rack := Rack{}
 	rack.Add(a, j)
 	if len(rack) != 2 {
 		t.Errorf("Add() failed, expected count 2, got %d", len(rack))
@@ -114,12 +112,12 @@ func TestRack_Add(t *testing.T) {
 }
 
 func TestRack_Pop(t *testing.T) {
-	a := board.NewTile('A', 1)
-	aDuplicate := board.NewTile('A', 1)
-	aDifferentScore := board.NewTile('A', 3)
-	j := board.Joker()
-	nonExistent := board.NewTile('Z', 10)
-	rack := NewRack([]board.Tile{a, aDuplicate, aDifferentScore, j})
+	a := NewTile('A', 1)
+	aDuplicate := NewTile('A', 1)
+	aDifferentScore := NewTile('A', 3)
+	j := Joker()
+	nonExistent := NewTile('Z', 10)
+	rack := Rack{a, aDuplicate, aDifferentScore, j}
 
 	if tile, err := rack.Pop(nonExistent); err == nil {
 		t.Errorf("Pop() failed, expected error for non-existent tile %v, got tile %v", nonExistent, tile)

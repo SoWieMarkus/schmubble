@@ -9,8 +9,8 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
-	"github.com/SoWieMarkus/schmubble/core/game"
 	"github.com/SoWieMarkus/schmubble/core/solver"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
 )
 
@@ -21,7 +21,7 @@ func main() {
 		panic(err)
 	}
 
-	bag, err := game.NewBagFromLanguage(de)
+	bag, err := tiles.NewBagFromLanguage(de)
 	if err != nil {
 		panic(err)
 	}
@@ -36,8 +36,8 @@ func main() {
 	solver := solver.NewSolver(b, de)
 	seed := time.Now().UnixNano()
 	bag.Shuffle(seed)
-	rack := game.NewRack(bag.Draw(7))
-	for i := 0; i < iterations; i++ {
+	rack := tiles.Rack(bag.Draw(7))
+	for i := range iterations {
 		results := solver.Solve(rack)
 		println("Iteration", i+1, "found moves:", len(results))
 		if len(results) == 0 {

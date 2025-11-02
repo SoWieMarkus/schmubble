@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
 //go:embed boards/test.board
@@ -254,7 +256,7 @@ func TestBoard_HasAdjacentTileInDirection(t *testing.T) {
 		t.Fatalf("Failed to create board from string: %v", err)
 	}
 
-	board.cells[2][2].Tile = &Tile{Letter: 'A', Score: 1} // Place a tile at (2,2)
+	board.cells[2][2].Tile = &tiles.Tile{Letter: 'A', Score: 1} // Place a tile at (2,2)
 
 	tests := []struct {
 		Name       string
@@ -340,7 +342,7 @@ func TestBoard_SetTile(t *testing.T) {
 		t.Fatalf("Failed to create board from string: %v", err)
 	}
 
-	board.cells[2][2].Tile = &Tile{Letter: 'B', Score: 1} // Place a tile at (2,2)
+	board.cells[2][2].Tile = &tiles.Tile{Letter: 'B', Score: 1} // Place a tile at (2,2)
 
 	tests := []struct {
 		Name          string
@@ -350,65 +352,65 @@ func TestBoard_SetTile(t *testing.T) {
 		{
 			Name: "Valid cell (1,1) - empty cell",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 1, Column: 1}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: 1, Column: 1}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: false,
 		},
 		{
 			Name: "Valid cell (0,0) - empty cell",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: Tile{Letter: 'C', Score: 3}},
+				{Coordinate: Coordinate{Row: 0, Column: 0}, Tile: tiles.Tile{Letter: 'C', Score: 3}},
 			},
 			ExpectError: false,
 		},
 		{
 			Name: "Invalid cell (-1,0)",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: -1, Column: 0}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: -1, Column: 0}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: true,
 		},
 		{
 			Name: "Invalid cell (0,-1)",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 0, Column: -1}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: 0, Column: -1}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: true,
 		},
 		{
 			Name: "Invalid cell (5,0)",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 5, Column: 0}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: 5, Column: 0}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: true,
 		},
 		{
 			Name: "Invalid cell (0,5)",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 0, Column: 5}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: 0, Column: 5}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: true,
 		},
 		{
 			Name: "Invalid cell (2,2) - not empty cell",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: true,
 		},
 		{
 			Name: "Check no partial update on error (2,2) - not empty cell",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 0, Column: 2}, Tile: Tile{Letter: 'C', Score: 3}},
-				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: 0, Column: 2}, Tile: tiles.Tile{Letter: 'C', Score: 3}},
+				{Coordinate: Coordinate{Row: 2, Column: 2}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: true,
 		},
 		{
 			Name: "Multiple placements (all valid)",
 			TilePlacement: []TilePlacement{
-				{Coordinate: Coordinate{Row: 0, Column: 2}, Tile: Tile{Letter: 'C', Score: 3}},
-				{Coordinate: Coordinate{Row: 1, Column: 2}, Tile: Tile{Letter: 'A', Score: 1}},
+				{Coordinate: Coordinate{Row: 0, Column: 2}, Tile: tiles.Tile{Letter: 'C', Score: 3}},
+				{Coordinate: Coordinate{Row: 1, Column: 2}, Tile: tiles.Tile{Letter: 'A', Score: 1}},
 			},
 			ExpectError: false,
 		},
@@ -456,7 +458,7 @@ func TestBoard_HasAdjacentTile(t *testing.T) {
 		t.Fatalf("Failed to create board from string: %v", err)
 	}
 
-	board.cells[2][2].Tile = &Tile{Letter: 'A', Score: 1} // Place a tile at (2,2)
+	board.cells[2][2].Tile = &tiles.Tile{Letter: 'A', Score: 1} // Place a tile at (2,2)
 
 	tests := []struct {
 		Name       string
@@ -668,11 +670,11 @@ func TestBoard_GetState(t *testing.T) {
 	}
 
 	tiles := []TilePlacement{
-		{Coordinate: Coordinate{Row: 7, Column: 7}, Tile: Tile{Letter: 'H', Score: 4}},
-		{Coordinate: Coordinate{Row: 7, Column: 8}, Tile: Tile{Letter: 'E', Score: 1}},
-		{Coordinate: Coordinate{Row: 7, Column: 9}, Tile: Tile{Letter: 'L', Score: 1}},
-		{Coordinate: Coordinate{Row: 7, Column: 10}, Tile: Tile{Letter: 'L', Score: 1}},
-		{Coordinate: Coordinate{Row: 7, Column: 11}, Tile: Tile{Letter: 'O', Score: 1}},
+		{Coordinate: Coordinate{Row: 7, Column: 7}, Tile: tiles.Tile{Letter: 'H', Score: 4}},
+		{Coordinate: Coordinate{Row: 7, Column: 8}, Tile: tiles.Tile{Letter: 'E', Score: 1}},
+		{Coordinate: Coordinate{Row: 7, Column: 9}, Tile: tiles.Tile{Letter: 'L', Score: 1}},
+		{Coordinate: Coordinate{Row: 7, Column: 10}, Tile: tiles.Tile{Letter: 'L', Score: 1}},
+		{Coordinate: Coordinate{Row: 7, Column: 11}, Tile: tiles.Tile{Letter: 'O', Score: 1}},
 	}
 
 	if err := defaultBoard.SetTile(tiles...); err != nil {

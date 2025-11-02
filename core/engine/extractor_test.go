@@ -6,13 +6,14 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/core/board"
 	"github.com/SoWieMarkus/schmubble/core/testlib"
+	"github.com/SoWieMarkus/schmubble/core/tiles"
 	"github.com/SoWieMarkus/schmubble/core/visualizer"
 )
 
 func getWordCell(score int, letter rune, coordinate board.Coordinate, locked bool) board.WordCell {
 	return board.WordCell{
 		Coordinate: coordinate,
-		Tile:       board.Tile{Letter: letter, Score: score},
+		Tile:       tiles.Tile{Letter: letter, Score: score},
 		Effect:     nil,
 		Locked:     locked,
 	}
@@ -20,7 +21,7 @@ func getWordCell(score int, letter rune, coordinate board.Coordinate, locked boo
 
 func getTilePlacement(score int, letter rune, coordinate board.Coordinate) board.TilePlacement {
 	return board.TilePlacement{
-		Tile: board.Tile{
+		Tile: tiles.Tile{
 			Letter: letter,
 			Score:  score,
 		},
@@ -254,7 +255,7 @@ func TestExtractor_GetPrefix(t *testing.T) {
 				visualizer := visualizer.NewConsoleRenderer(
 					b,
 					[]board.TilePlacement{
-						{Coordinate: tt.startCoord, Tile: board.Tile{Letter: '*', Score: 0}},
+						{Coordinate: tt.startCoord, Tile: tiles.NewTile('*', 0)},
 					},
 					visualizer.VisualizerOptions{
 						ShowEffects: true,
@@ -504,7 +505,7 @@ func TestExtractor_GetSuffix(t *testing.T) {
 				visualizer := visualizer.NewConsoleRenderer(
 					b,
 					[]board.TilePlacement{
-						{Coordinate: tt.startCoord, Tile: board.Tile{Letter: '*', Score: 0}},
+						{Coordinate: tt.startCoord, Tile: tiles.NewTile('*', 0)},
 					},
 					visualizer.VisualizerOptions{
 						ShowEffects: true,

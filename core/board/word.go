@@ -17,31 +17,39 @@ func NewWordCell(cell Cell, locked bool) WordCell {
 	}
 }
 
-type Word struct {
-	Cells []WordCell
-}
+const BingoBonus = 50
+const BingoTileCount = 7
+
+type Word []WordCell
 
 func (w Word) Score() int {
 	score := 0
 
 	wordMultiplier := 1
 
-	for _, cell := range w.Cells {
+	usedTiles := 0
+	for _, cell := range w {
 		characterMultiplier := 1
 
 		if !cell.Locked && cell.Effect != nil {
 			characterMultiplier = cell.Effect.CharacterMultiplier
 			wordMultiplier *= cell.Effect.WordMultiplier
 		}
+		if !cell.Locked {
+			usedTiles++
+		}
 
 		score += cell.Tile.Score * characterMultiplier
+	}
+	if usedTiles == BingoTileCount {
+		score += BingoBonus
 	}
 	return score * wordMultiplier
 }
 
 func (w Word) String() string {
-	runes := make([]rune, len(w.Cells))
-	for i, cell := range w.Cells {
+	runes := make([]rune, len(w))
+	for i, cell := range w {
 		runes[i] = cell.Tile.Letter
 	}
 	return string(runes)

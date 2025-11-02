@@ -1,7 +1,8 @@
 package main
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 )
@@ -10,7 +11,7 @@ func main() {
 	// Get the directory of the current file
 	currentDir, err := os.Getwd()
 	if err != nil {
-		log.Fatalf("Failed to get current directory: %v", err)
+		slog.Error("Failed to get current directory", "err", err)
 	}
 
 	// Serve files from the current directory
@@ -19,8 +20,8 @@ func main() {
 
 	// Start the server
 	port := "8080"
-	log.Printf("Serving files from %s on http://localhost:%s", currentDir, port)
+	slog.Info("Started board builder server", "url", fmt.Sprintf("http://localhost:%s", port))
 	if err := http.ListenAndServe(":"+port, nil); err != nil {
-		log.Fatalf("Failed to start server: %v", err)
+		slog.Error("Failed to start server", "err", err)
 	}
 }

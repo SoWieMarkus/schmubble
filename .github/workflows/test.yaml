@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: ['*']
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   test-go-modules:
     runs-on: ubuntu-latest
@@ -16,36 +20,148 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: 'server/go.mod'
+
       - name: Run server tests with coverage
         run: |
           cd server
-          go test -v -coverprofile=coverage.out ./...
-          go tool cover -func=coverage.out > coverage.txt
-          echo "## Server Coverage" >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
-          cat coverage.txt >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
+          module_name=$(go list -m)
+
+          for pkg in $(go list ./...); do
+            # Skip packages inside cmd folders
+            if [[ "$pkg" == *"/cmd/"* ]]; then
+              continue
+            fi
+
+            echo "🧪 Testing package: $pkg"
+            # Capture both output and exit code without failing immediately
+            set +e
+            test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
+            test_exit_code=$?
+            set -e
+
+            # Always print the test output
+            echo "$test_output"
+
+            # Check if tests failed
+            if [ $test_exit_code -ne 0 ]; then
+              echo "❌ Tests failed for package: $pkg with exit code: $test_exit_code"
+              echo "Full test output:"
+              echo "$test_output"
+              exit 1
+            fi
+
+            coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
+
+            if [ ! -z "$coverage" ]; then
+              # Keep "server" prefix and get relative path from module
+              pkg_path=$(echo $pkg | sed "s|$module_name|server|")
+              echo "$pkg_path,$coverage" >> ../coverage-summary.csv
+              echo "✅ $pkg_path: $coverage"
+            else
+              if echo "$test_output" | grep -q "no test files"; then
+                pkg_path=$(echo $pkg | sed "s|$module_name|server|")
+                echo "$pkg_path,no tests" >> ../coverage-summary.csv
+                echo "⚪ $pkg_path: no tests"
+              fi
+            fi
+          done
 
       - name: Run core tests with coverage
         run: |
           cd core
-          go test -v -coverprofile=coverage.out ./...
-          go tool cover -func=coverage.out > coverage.txt
-          echo "## Core Coverage" >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
-          cat coverage.txt >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
+          module_name=$(go list -m)
 
-      - name: Run tools tests with coverage
+          for pkg in $(go list ./...); do
+            # Skip packages inside cmd folders
+            if [[ "$pkg" == *"/cmd/"* ]]; then
+              continue
+            fi
+
+            echo "🧪 Testing package: $pkg"
+            # Capture both output and exit code without failing immediately
+            set +e
+            test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
+            test_exit_code=$?
+            set -e
+
+            # Always print the test output
+            echo "$test_output"
+
+            # Check if tests failed
+            if [ $test_exit_code -ne 0 ]; then
+              echo "❌ Tests failed for package: $pkg with exit code: $test_exit_code"
+              echo "Full test output:"
+              echo "$test_output"
+              exit 1
+            fi
+
+            coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
+
+            if [ ! -z "$coverage" ]; then
+              # Keep "core" prefix and get relative path from module
+              pkg_path=$(echo $pkg | sed "s|$module_name|core|")
+              echo "$pkg_path,$coverage" >> ../coverage-summary.csv
+              echo "✅ $pkg_path: $coverage"
+            else
+              if echo "$test_output" | grep -q "no test files"; then
+                pkg_path=$(echo $pkg | sed "s|$module_name|core|")
+                echo "$pkg_path,no tests" >> ../coverage-summary.csv
+                echo "⚪ $pkg_path: no tests"
+              fi
+            fi
+          done
+
+      - name: Generate coverage report
         run: |
-          cd tools
-          go test -v -coverprofile=coverage.out ./...
-          go tool cover -func=coverage.out > coverage.txt
-          echo "## Tools Coverage" >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
-          cat coverage.txt >> ../coverage-report.md
-          echo '```' >> ../coverage-report.md
+          echo "# 📊 Test Coverage Report" > coverage-report.md
+          echo "" >> coverage-report.md
+          echo "| Package | Coverage |" >> coverage-report.md
+          echo "|---------|----------|" >> coverage-report.md
 
+          if [ -f coverage-summary.csv ]; then
+            while IFS=',' read -r package coverage; do
+              if [ "$coverage" = "no tests" ]; then
+                echo "| $package | ⚪ no tests |" >> coverage-report.md
+              else
+                if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
+                  percent=${BASH_REMATCH[1]}
+                  if (( $(echo "$percent >= 80" | bc -l) )); then
+                    emoji="✅"
+                  elif (( $(echo "$percent >= 60" | bc -l) )); then
+                    emoji="⚠️"
+                  else
+                    emoji="❌"
+                  fi
+                  echo "| $package | $emoji $coverage |" >> coverage-report.md
+                else
+                  echo "| $package | ❓ $coverage |" >> coverage-report.md
+                fi
+              fi
+            done < coverage-summary.csv
+          else
+            echo "| No packages tested | ❓ 0.0% |" >> coverage-report.md
+          fi
+
+      - name: Delete old coverage comments (PR only)
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const coverageCommentTag = '<!-- coverage-comment -->';
+            for (const comment of comments) {
+              if (comment.body.includes(coverageCommentTag)) {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: comment.id,
+                });
+              }
+            }
       - name: Comment PR with coverage
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v8
@@ -54,12 +170,13 @@ jobs:
             const fs = require('fs');
             try {
               const coverage = fs.readFileSync('coverage-report.md', 'utf8');
+              const commentBody = '<!-- coverage-comment -->\n' + coverage;
               github.rest.issues.createComment({
                 issue_number: context.issue.number,
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                body: `# Test Coverage Report\n\n${coverage}`
+                body: commentBody
               });
             } catch (error) {
-              console.log('No coverage report found');
+              console.log('No coverage report found:', error.message);
             }

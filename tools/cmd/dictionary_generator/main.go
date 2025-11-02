@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
@@ -14,54 +16,52 @@ import (
 const (
 	wordsExtension = ".words"
 	dictExtension  = ".dict"
-	outputDir      = "../../core/dictionary/dictionaries"
 )
 
 // Convert a list of words into a trie and save it to a file
 func main() {
-	fmt.Println("📚 Dictionary Creator Started!")
+	_, currentFile, _, ok := runtime.Caller(0)
+	if !ok {
+		slog.Error("Failed to get current file path")
+		os.Exit(1)
+	}
 
-	// Set the input directory to ../../words
-	inputDir := "../../words"
+	currentDirectory := filepath.Dir(currentFile)
+	inputDirectory := filepath.Join(currentDirectory, "..", "..", "..", "words")
+	outputDirectory := filepath.Join(currentDirectory, "..", "..", "..", "core", "dictionary", "dictionaries")
 
-	fmt.Printf("🔍 Scanning directory: %s\n", inputDir)
+	slog.Info("Started generating dictionaries", "input", inputDirectory, "output", outputDirectory)
+	slog.Info("Scanning input directory for .words files")
 
 	// Find all .words files
-	wordsFiles, err := findWordsFiles(inputDir)
+	wordsFiles, err := findWordsFiles(inputDirectory)
 	if err != nil {
-		fmt.Printf("❌ Error finding .words files: %v\n", err)
+		slog.Error("Failed to find .words files", "error", err)
 		os.Exit(1)
 	}
 
 	if len(wordsFiles) == 0 {
-		fmt.Println("⚠️  No .words files found in the current directory")
+		slog.Warn("No .words files found in the current directory")
 		return
 	}
 
-	fmt.Printf("✨ Found %d .words files:\n", len(wordsFiles))
-	for _, file := range wordsFiles {
-		fmt.Printf("   📄 %s\n", file)
-	}
+	slog.Info("Found .words files", "count", len(wordsFiles))
 
 	// Ensure output directory exists
-	if err := ensureOutputDir(); err != nil {
-		fmt.Printf("❌ Error creating output directory: %v\n", err)
+	if err := os.MkdirAll(outputDirectory, 0755); err != nil {
+		slog.Error("Failed to create output directory", "error", err)
 		os.Exit(1)
 	}
 
-	// Process each .words file
 	for _, wordsFile := range wordsFiles {
-		fmt.Printf("\n🔄 Processing %s...\n", wordsFile)
-
-		if err := processWordsFile(wordsFile); err != nil {
-			fmt.Printf("❌ Error processing %s: %v\n", wordsFile, err)
+		slog.Info("Processing .words file", "file", wordsFile)
+		if err := processWordsFile(wordsFile, outputDirectory); err != nil {
+			slog.Error("Failed to process .words file", "file", wordsFile, "error", err)
 			continue
 		}
-
-		fmt.Printf("✅ Successfully created dictionary for %s\n", wordsFile)
+		slog.Info("Successfully created dictionary for .words file", "file", wordsFile)
 	}
-
-	fmt.Println("\n🎉 Dictionary creation completed!")
+	slog.Info("Dictionary creation completed!")
 }
 
 // findWordsFiles recursively finds all .words files in the given directory
@@ -83,24 +83,19 @@ func findWordsFiles(rootDir string) ([]string, error) {
 	return wordsFiles, err
 }
 
-// ensureOutputDir creates the output directory if it doesn't exist
-func ensureOutputDir() error {
-	return os.MkdirAll(outputDir, 0755)
-}
-
 // processWordsFile reads a .words file, creates a trie, and saves it as .dict
-func processWordsFile(wordsFilePath string) error {
+func processWordsFile(wordsFilePath string, outputDirectory string) error {
 	// Read words from file
-	fmt.Println("   📖 Reading words from file...")
+	slog.Info("Reading words from .words file", "file", wordsFilePath)
 	words, err := readWordsFromFile(wordsFilePath)
 	if err != nil {
 		return fmt.Errorf("failed to read words: %w", err)
 	}
 
-	fmt.Printf("   📊 Found %d words\n", len(words))
+	slog.Info("Found words", "count", len(words))
 
 	// Create trie from words
-	fmt.Println("   🌳 Building trie...")
+	slog.Info("Building trie...")
 	trie := dictionary.NewTrie()
 	for _, word := range words {
 		err := trie.Insert(strings.ToUpper(strings.TrimSpace(word)))
@@ -110,21 +105,21 @@ func processWordsFile(wordsFilePath string) error {
 	}
 
 	// Export trie to dictionary format
-	fmt.Println("   🔧 Exporting trie...")
+	slog.Info("Exporting trie...")
 	dictContent := trie.Export()
 
 	// Test the dictionary by importing it and checking all words
-	fmt.Println("   🧪 Testing dictionary...")
+	slog.Info("Testing dictionary...")
 	if err := testDictionary(dictContent, words); err != nil {
 		return fmt.Errorf("dictionary test failed: %w", err)
 	}
 
 	// Generate output file path
 	baseName := strings.TrimSuffix(filepath.Base(wordsFilePath), wordsExtension)
-	outputPath := filepath.Join(outputDir, baseName+dictExtension)
+	outputPath := filepath.Join(outputDirectory, baseName+dictExtension)
 
 	// Save to file
-	fmt.Printf("   💾 Saving to %s...\n", outputPath)
+	slog.Info("Saving to .dict file", "file", outputPath)
 	if err := saveDictToFile(outputPath, dictContent); err != nil {
 		return fmt.Errorf("failed to save dictionary: %w", err)
 	}
@@ -195,10 +190,10 @@ func testDictionary(dict string, originalWords []string) error {
 
 	if len(missingWords) > 0 {
 		exampleCount := min(10, len(missingWords))
-		fmt.Printf("   ❌ First %d missing words: %v\n", exampleCount, missingWords[:exampleCount])
+		slog.Info("First missing words", "count", exampleCount, "words", missingWords[:exampleCount])
 		return fmt.Errorf("missing words in dictionary: %d of %d missing", len(missingWords), len(originalWords))
 	}
 
-	fmt.Printf("   ✅ Dictionary test passed - all %d words found\n", len(originalWords))
+	slog.Info("Dictionary test passed - all words found", "count", len(originalWords))
 	return nil
 }

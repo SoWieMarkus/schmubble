@@ -171,6 +171,9 @@ func (s *GameService) CreateGame(userID int64, options CreateGameOptions) error 
 	}
 
 	schmubbleBag, err := game.NewBagFromLanguage(language)
+	if err != nil {
+		return err
+	}
 
 	game := models.SchmubbleGame{
 		CreatorID: userID,
@@ -304,7 +307,7 @@ func (s *GameService) ExchangeTiles(gameID int64, userID int64, tiles []board.Ti
 	return nil
 }
 
-func (s *GameService) ValidateTurn(gameID int64, placements []board.TilePlacement) (*game.MovePlaceResult, error) {
+func (s *GameService) ValidateTurn(gameID int64, placements []board.TilePlacement) (*board.Result, error) {
 	game, err := s.load(gameID)
 	if err != nil {
 		return nil, err
@@ -326,7 +329,9 @@ func (s *GameService) startGameIfPossible(schmubble *game.Schmubble) error {
 	if err := schmubble.Start(); err != nil {
 		return err
 	}
-	s.games.Save(schmubble)
+	if err := s.games.Save(schmubble); err != nil {
+		return err
+	}
 
 	gameStartedEvent := events.GameStarted{GameID: schmubble.GetID()}
 	s.events.Publish(gameStartedEvent)
@@ -352,7 +357,9 @@ func (s *GameService) processMove(gameID int64, userID int64, isBot bool, move g
 		return ErrGameFailedToApplyMove(err)
 	}
 
-	s.games.Save(schmubble)
+	if err := s.games.Save(schmubble); err != nil {
+		return err
+	}
 
 	if err := s.postProcessMove(schmubble); err != nil {
 		return err
@@ -367,13 +374,16 @@ func (s *GameService) postProcessMove(schmubble *game.Schmubble) error {
 	}
 
 	if err := schmubble.Finish(); err == nil {
-		s.games.Save(schmubble)
-
+		if err := s.games.Save(schmubble); err != nil {
+			return err
+		}
 		// TODO: Publish game over event
 		return nil
 	}
 
-	s.games.Save(schmubble)
+	if err := s.games.Save(schmubble); err != nil {
+		return err
+	}
 
 	currentPlayer := schmubble.GetCurrentPlayer()
 	if currentPlayer == nil {
@@ -455,7 +465,7 @@ func (s *GameService) load(gameID int64) (*game.Schmubble, error) {
 		moves[i] = &m
 	}
 
-	schmubble := game.NewSchmubbleGame(schmubbleGame, players, moves, *language)
+	schmubble := game.NewSchmubbleGame(schmubbleGame, players, moves, language)
 
 	return schmubble, nil
 }

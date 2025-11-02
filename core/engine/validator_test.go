@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
+	"github.com/SoWieMarkus/schmubble/core/testlib"
 )
 
 func TestValidator_NewValidator(t *testing.T) {
@@ -28,7 +29,7 @@ func TestValidator_ValidateAxis(t *testing.T) {
 		ExistingBoardTiles []board.TilePlacement
 		Placements         []board.TilePlacement
 		ExpectedAxis       *board.Axis
-		ExpectError        bool
+		ExpectedError      error
 	}{
 		{
 			Name: "Single placement with adjacent tile vertically (up)",
@@ -43,8 +44,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: &vertical,
-			ExpectError:  false,
+			ExpectedAxis:  &vertical,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Single placement with adjacent tile vertically (down)",
@@ -59,8 +60,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: &vertical,
-			ExpectError:  false,
+			ExpectedAxis:  &vertical,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Single placement with adjacent tile horizontally (left)",
@@ -75,8 +76,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: &horizontal,
-			ExpectError:  false,
+			ExpectedAxis:  &horizontal,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Single placement with adjacent tile horizontally (right)",
@@ -91,8 +92,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: &horizontal,
-			ExpectError:  false,
+			ExpectedAxis:  &horizontal,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Single placement with no adjacent tiles",
@@ -107,8 +108,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: nil,
-			ExpectError:  true,
+			ExpectedAxis:  nil,
+			ExpectedError: ErrValidatorNoAxisDetermined,
 		},
 		{
 			Name: "Multiple placements aligned horizontally",
@@ -123,8 +124,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: &horizontal,
-			ExpectError:  false,
+			ExpectedAxis:  &horizontal,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Multiple placements aligned vertically",
@@ -139,8 +140,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
 				{Coordinate: board.Coordinate{Row: 3, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: &vertical,
-			ExpectError:  false,
+			ExpectedAxis:  &vertical,
+			ExpectedError: nil,
 		},
 		{
 			Name: "No placements provided",
@@ -152,7 +153,7 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			ExistingBoardTiles: []board.TilePlacement{},
 			Placements:         []board.TilePlacement{},
 			ExpectedAxis:       nil,
-			ExpectError:        true,
+			ExpectedError:      ErrValidatorNoPlacements,
 		},
 		{
 			Name: "Not aligned placements",
@@ -167,8 +168,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 				{Coordinate: board.Coordinate{Row: 3, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: nil,
-			ExpectError:  true,
+			ExpectedAxis:  nil,
+			ExpectedError: ErrValidatorPlacementsNotAligned,
 		},
 		{
 			Name: "Duplicate placements",
@@ -182,8 +183,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectedAxis: nil,
-			ExpectError:  true,
+			ExpectedAxis:  nil,
+			ExpectedError: ErrValidatorDuplicatePlacement(2, 2),
 		},
 	}
 
@@ -200,8 +201,8 @@ func TestValidator_ValidateAxis(t *testing.T) {
 			}
 
 			axis, err := validator.ValidateAxis(tt.Placements)
-			if (err != nil) != tt.ExpectError {
-				t.Errorf("ValidateAxis() error = %v; want error: %v", err, tt.ExpectError)
+			if !testlib.CompareErrors(err, tt.ExpectedError) {
+				t.Errorf("ValidateAxis() error = %v; want error: %v", err, tt.ExpectedError)
 			}
 
 			if err != nil && axis != nil {
@@ -224,54 +225,54 @@ func TestValidator_ValidateNoDuplicates(t *testing.T) {
 	validator := NewValidator(testBoard)
 
 	tests := []struct {
-		Name        string
-		Placements  []board.TilePlacement
-		ExpectError bool
+		name          string
+		placements    []board.TilePlacement
+		expectedError error
 	}{
 		{
-			Name: "No duplicates",
+			name: "No duplicates",
 			// .....
 			// .++..
 			// .....
 			// .....
 			// .....
-			Placements: []board.TilePlacement{
+			placements: []board.TilePlacement{
 
 				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: false,
+			expectedError: nil,
 		},
 		{
-			Name: "With duplicates",
+			name: "With duplicates",
 			// .....
 			// .+...
 			// .....
 			// .....
 			// .....
-			Placements: []board.TilePlacement{
+			placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: true,
+			expectedError: ErrValidatorDuplicatePlacement(1, 1),
 		},
 		{
-			Name: "Empty placements",
+			name: "Empty placements",
 			// .....
 			// .....
 			// .....
 			// .....
 			// .....
-			Placements:  []board.TilePlacement{},
-			ExpectError: false,
+			placements:    []board.TilePlacement{},
+			expectedError: nil,
 		},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.Name, func(t *testing.T) {
-			err := validator.ValidateNoDuplicates(tt.Placements)
-			if (err != nil) != tt.ExpectError {
-				t.Errorf("ValidateNoDuplicates() error = %v; want error: %v", err, tt.ExpectError)
+		t.Run(tt.name, func(t *testing.T) {
+			err := validator.ValidateNoDuplicates(tt.placements)
+			if !testlib.CompareErrors(err, tt.expectedError) {
+				t.Errorf("ValidateNoDuplicates() error = %v; want error: %v", err, tt.expectedError)
 			}
 		})
 	}
@@ -293,9 +294,9 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 	}
 	validator := NewValidator(testBoard)
 	tests := []struct {
-		Name        string
-		Placements  []board.TilePlacement
-		ExpectError bool
+		Name          string
+		Placements    []board.TilePlacement
+		ExpectedError error
 	}{
 		{
 			Name: "All placements valid and empty",
@@ -308,7 +309,7 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			//  +
@@ -323,7 +324,7 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: -1, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 5, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: true,
+			ExpectedError: ErrValidatorInvalidCell(-1, 1),
 		},
 		{
 			Name: "Placements on border cells",
@@ -335,7 +336,7 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
 			},
-			ExpectError: true,
+			ExpectedError: ErrValidatorInvalidCell(0, 1),
 		},
 		{
 			Name: "Placements on non empty cells",
@@ -348,15 +349,15 @@ func TestValidator_ValidateCellsExistAndAreEmpty(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 3, Column: 1}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
 			},
-			ExpectError: true,
+			ExpectedError: ErrValidatorInvalidCell(3, 1),
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
 			err := validator.ValidateCellsExistAndAreEmpty(tt.Placements)
-			if (err != nil) != tt.ExpectError {
-				t.Errorf("ValidateCellsExistAndAreEmpty() error = %v; want error: %v", err, tt.ExpectError)
+			if !testlib.CompareErrors(err, tt.ExpectedError) {
+				t.Errorf("ValidateCellsExistAndAreEmpty() error = %v; want error: %v", err, tt.ExpectedError)
 			}
 		})
 	}
@@ -374,9 +375,9 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 	validator := NewValidator(testBoard)
 
 	tests := []struct {
-		Name        string
-		Placements  []board.TilePlacement
-		ExpectError bool
+		Name          string
+		Placements    []board.TilePlacement
+		ExpectedError error
 	}{
 		{
 			Name: "Placement adjacent to existing tile (down)",
@@ -388,7 +389,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Placement adjacent to existing tile (up)",
@@ -400,7 +401,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 3, Column: 2}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Placement adjacent to existing tile (left)",
@@ -412,7 +413,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Placement adjacent to existing tile (right)",
@@ -424,7 +425,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 1}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Placement not adjacent to any existing tile",
@@ -436,7 +437,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: board.Tile{Letter: 'B', Score: 3}},
 			},
-			ExpectError: true,
+			ExpectedError: ErrValidatorNoAdjacentTiles,
 		},
 		{
 			Name: "Multiple placements with one adjacent to existing tile",
@@ -449,7 +450,7 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: board.Tile{Letter: 'B', Score: 3}},
 				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'C', Score: 3}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Multiple placements none adjacent to existing tile",
@@ -462,15 +463,15 @@ func TestValidator_ValidateAdjacentTiles(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 0, Column: 0}, Tile: board.Tile{Letter: 'B', Score: 3}},
 				{Coordinate: board.Coordinate{Row: 0, Column: 1}, Tile: board.Tile{Letter: 'C', Score: 3}},
 			},
-			ExpectError: true,
+			ExpectedError: ErrValidatorNoAdjacentTiles,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
 			err := validator.ValidateAdjacentTiles(tt.Placements)
-			if (err != nil) != tt.ExpectError {
-				t.Errorf("ValidateAdjacentTiles() error = %v; want error: %v", err, tt.ExpectError)
+			if !testlib.CompareErrors(err, tt.ExpectedError) {
+				t.Errorf("ValidateAdjacentTiles() error = %v; want error: %v", err, tt.ExpectedError)
 			}
 		})
 	}
@@ -489,9 +490,9 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 	validator := NewValidator(testBoard)
 
 	tests := []struct {
-		Name        string
-		Placements  []board.TilePlacement
-		ExpectError bool
+		Name          string
+		Placements    []board.TilePlacement
+		ExpectedError error
 	}{
 		{
 			Name: "Placement covers empty start cell",
@@ -503,7 +504,7 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 			Placements: []board.TilePlacement{
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Placement with multiple tiles covers start cell",
@@ -517,7 +518,7 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 2, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 2, Column: 3}, Tile: board.Tile{Letter: 'A', Score: 1}},
 			},
-			ExpectError: false,
+			ExpectedError: nil,
 		},
 		{
 			Name: "Placement does not cover start cell",
@@ -531,7 +532,7 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 1, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 1, Column: 3}, Tile: board.Tile{Letter: 'A', Score: 1}},
 			},
-			ExpectError: true,
+			ExpectedError: ErrValidatorNoStartCoverage,
 		},
 		{
 			Name: "Placement covers not empty start cell",
@@ -545,15 +546,15 @@ func TestValidator_ValidateCoversStart(t *testing.T) {
 				{Coordinate: board.Coordinate{Row: 0, Column: 2}, Tile: board.Tile{Letter: 'A', Score: 1}},
 				{Coordinate: board.Coordinate{Row: 0, Column: 3}, Tile: board.Tile{Letter: 'A', Score: 1}},
 			},
-			ExpectError: true,
+			ExpectedError: ErrValidatorNoStartCoverage,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
 			err := validator.ValidateCoversStart(tt.Placements)
-			if (err != nil) != tt.ExpectError {
-				t.Errorf("ValidateCoversStart() error = %v; want error: %v", err, tt.ExpectError)
+			if !testlib.CompareErrors(err, tt.ExpectedError) {
+				t.Errorf("ValidateCoversStart() error = %v; want error: %v", err, tt.ExpectedError)
 			}
 		})
 	}

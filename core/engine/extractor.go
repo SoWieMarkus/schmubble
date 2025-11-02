@@ -2,7 +2,6 @@ package engine
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/SoWieMarkus/schmubble/core/board"
@@ -19,6 +18,9 @@ func NewExtractor(board *board.Board) *Extractor {
 }
 
 const MinWordLength = 2
+
+var ErrExtractorNoWordFormed = errors.New("no word formed")
+var ErrExtractorPlacementsNotContiguous = errors.New("placements are not contiguous")
 
 /*
 Move backword from the current coordinate and find all adjacent tiles.
@@ -92,9 +94,8 @@ func (e *Extractor) ExtractAdjacentWord(placement board.TilePlacement, mainWordA
 		return nil
 	}
 
-	return &board.Word{
-		Cells: cells,
-	}
+	word := board.Word(cells)
+	return &word
 }
 
 // Get all adjacent words formed by the given placements.
@@ -112,7 +113,7 @@ func (e *Extractor) ExtractAllAdjacentWords(placements []board.TilePlacement, ma
 
 func (e *Extractor) ExtractMainWord(rawPlacements []board.TilePlacement, axis board.Axis) (board.Word, error) {
 	if len(rawPlacements) == 0 {
-		return board.Word{}, errors.New("no tile placements provided")
+		return board.Word{}, ErrExtractorNoWordFormed
 	}
 
 	// Copy placements
@@ -124,9 +125,9 @@ func (e *Extractor) ExtractMainWord(rawPlacements []board.TilePlacement, axis bo
 	// Sort placements based on axis
 	slices.SortFunc(placements, func(a, b board.TilePlacement) int {
 		if axis == board.Horizontal() {
-			return a.Coordinate.Row - b.Coordinate.Row
+			return a.Coordinate.Column - b.Coordinate.Column
 		}
-		return a.Coordinate.Column - b.Coordinate.Column
+		return a.Coordinate.Row - b.Coordinate.Row
 	})
 
 	// Get all tiles before the first placement
@@ -140,7 +141,7 @@ func (e *Extractor) ExtractMainWord(rawPlacements []board.TilePlacement, axis bo
 		// If the current coordinate is not the same as the placement coordinate,
 		// there is a gap in the placements without tiles.
 		if current != placement.Coordinate {
-			return board.Word{}, fmt.Errorf("placements are not contiguous current=%v to expected=%v", current, placement.Coordinate)
+			return board.Word{}, ErrExtractorPlacementsNotContiguous
 		}
 
 		currentCell := e.GetCell(placement.Coordinate).DeepCopy()
@@ -159,10 +160,8 @@ func (e *Extractor) ExtractMainWord(rawPlacements []board.TilePlacement, axis bo
 	}
 
 	if len(cells) < MinWordLength {
-		return board.Word{}, errors.New("main word is too short")
+		return board.Word{}, ErrExtractorNoWordFormed
 	}
 
-	return board.Word{
-		Cells: cells,
-	}, nil
+	return board.Word(cells), nil
 }

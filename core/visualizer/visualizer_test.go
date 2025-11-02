@@ -33,21 +33,16 @@ func TestConsoleRenderer_NewConsoleRenderer(t *testing.T) {
 }
 
 func TestConsoleRenderer_getEffectColor(t *testing.T) {
-	startEffect := board.StartEffect()
-	doubleLetterEffect := board.DoubleLetterEffect()
-	tripleLetterEffect := board.TripleLetterEffect()
-	doubleWordEffect := board.DoubleWordEffect()
-	tripleWordEffect := board.TripleWordEffect()
 	tests := []struct {
 		Name     string
 		Effect   *board.Effect
 		Expected string
 	}{
-		{"StartEffect", &startEffect, BG_MAGENTA},
-		{"DoubleLetterEffect", &doubleLetterEffect, BG_CYAN},
-		{"TripleLetterEffect", &tripleLetterEffect, BG_BLUE},
-		{"DoubleWordEffect", &doubleWordEffect, BG_RED},
-		{"TripleWordEffect", &tripleWordEffect, BG_GREEN},
+		{"StartEffect", &board.StartEffect, BG_MAGENTA},
+		{"DoubleLetterEffect", &board.DoubleLetterEffect, BG_CYAN},
+		{"TripleLetterEffect", &board.TripleLetterEffect, BG_BLUE},
+		{"DoubleWordEffect", &board.DoubleWordEffect, BG_RED},
+		{"TripleWordEffect", &board.TripleWordEffect, BG_GREEN},
 		{"NilEffect", nil, ""},
 		{"UnknownEffect", &board.Effect{Type: board.EffectType(999), CharacterMultiplier: 1, WordMultiplier: 1}, BG_GRAY},
 	}
@@ -76,22 +71,16 @@ func TestConsoleRenderer_getEffectColor(t *testing.T) {
 }
 
 func TestConsoleRenderer_getEffectCode(t *testing.T) {
-	startEffect := board.StartEffect()
-	doubleLetterEffect := board.DoubleLetterEffect()
-	tripleLetterEffect := board.TripleLetterEffect()
-	doubleWordEffect := board.DoubleWordEffect()
-	tripleWordEffect := board.TripleWordEffect()
-
 	tests := []struct {
 		Name     string
 		Effect   *board.Effect
 		Expected rune
 	}{
-		{"StartEffect", &startEffect, board.EffectCodeStart},
-		{"DoubleLetterEffect", &doubleLetterEffect, board.EffectCodeDoubleLetter},
-		{"TripleLetterEffect", &tripleLetterEffect, board.EffectCodeTripleLetter},
-		{"DoubleWordEffect", &doubleWordEffect, board.EffectCodeDoubleWord},
-		{"TripleWordEffect", &tripleWordEffect, board.EffectCodeTripleWord},
+		{"StartEffect", &board.StartEffect, board.EffectCodeStart},
+		{"DoubleLetterEffect", &board.DoubleLetterEffect, board.EffectCodeDoubleLetter},
+		{"TripleLetterEffect", &board.TripleLetterEffect, board.EffectCodeTripleLetter},
+		{"DoubleWordEffect", &board.DoubleWordEffect, board.EffectCodeDoubleWord},
+		{"TripleWordEffect", &board.TripleWordEffect, board.EffectCodeTripleWord},
 		{"NilEffect", nil, board.EffectCodeEmpty},
 		{"UnknownEffect", &board.Effect{Type: board.EffectType(999), CharacterMultiplier: 1, WordMultiplier: 1}, '?'},
 	}

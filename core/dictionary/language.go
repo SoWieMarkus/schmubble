@@ -28,15 +28,15 @@ type Language struct {
 	// Number of blank tiles (jokers) in the game
 	Joker int
 	// Trie data structure for efficient word lookup in the language
-	trie *Trie
+	Trie *Trie
 }
 
 func (l *Language) HasWord(word string) bool {
-	return l.trie.HasWord(word)
+	return l.Trie.HasWord(word)
 }
 
 func (l *Language) HasPrefix(word string) bool {
-	return l.trie.HasPrefix(word)
+	return l.Trie.HasPrefix(word)
 }
 
 func (l *Language) GetPossibleJokerTiles() []board.Tile {
@@ -92,7 +92,7 @@ func NewInMemoryLanguageRepository() *InMemoryLanguageRepository {
 			'Z': 1,
 		},
 		Joker: 2,
-		trie:  englishTrie,
+		Trie:  englishTrie,
 	}
 
 	// Initialize german language
@@ -121,7 +121,7 @@ func NewInMemoryLanguageRepository() *InMemoryLanguageRepository {
 			'Z': 1, 'Ä': 1, 'Ö': 1, 'Ü': 1,
 		},
 		Joker: 2,
-		trie:  germanTrie,
+		Trie:  germanTrie,
 	}
 
 	return &InMemoryLanguageRepository{

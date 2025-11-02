@@ -5,8 +5,10 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/SoWieMarkus/schmubble/server/internal/events"
 	"github.com/gorilla/websocket"
+
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/events"
+	websocketEvents "github.com/SoWieMarkus/schmubble/server/internal/websocket/events"
 )
 
 type ConnectionManager struct {
@@ -17,7 +19,7 @@ type ConnectionManager struct {
 	disconnect chan *PlayerConnection
 	broadcast  chan []byte
 
-	events events.EventBusInterface
+	events events.Events
 
 	mutex sync.RWMutex
 }
@@ -29,7 +31,7 @@ type PlayerConnection struct {
 	userID  int64
 }
 
-func NewConnectionManager(events events.EventBusInterface) *ConnectionManager {
+func NewConnectionManager(events events.Events) *ConnectionManager {
 	return &ConnectionManager{
 		userConnections: make(map[int64]*PlayerConnection),
 		connect:         make(chan *PlayerConnection),
@@ -60,7 +62,7 @@ func (m *ConnectionManager) handleConnection(conn *PlayerConnection) {
 
 	m.userConnections[conn.userID] = conn
 
-	m.events.Publish(events.UserConnected{
+	m.events.Publish(websocketEvents.ClientConnected{
 		UserID: conn.userID,
 	})
 
@@ -77,7 +79,7 @@ func (m *ConnectionManager) handleDisconnection(conn *PlayerConnection) {
 		close(conn.send)
 	}
 
-	m.events.Publish(events.UserDisconnected{
+	m.events.Publish(websocketEvents.ClientDisconnected{
 		UserID: conn.userID,
 	})
 

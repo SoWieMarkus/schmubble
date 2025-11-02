@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/security"
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
 )
@@ -28,10 +28,10 @@ var socketUpgrader = websocket.Upgrader{
 
 type WebSocketHandler struct {
 	manager   *ConnectionManager
-	generator authentication.TokenGenerator
+	generator security.TokenGenerator
 }
 
-func NewWebSocketHandler(manager *ConnectionManager, generator authentication.TokenGenerator) *WebSocketHandler {
+func NewWebSocketHandler(manager *ConnectionManager, generator security.TokenGenerator) *WebSocketHandler {
 	return &WebSocketHandler{
 		manager:   manager,
 		generator: generator,

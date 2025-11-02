@@ -826,7 +826,9 @@ func TestSchmubble_Finish(t *testing.T) {
 
 func TestSchmubble_applyPlaceMove(t *testing.T) {
 	trie := dictionary.NewTrie()
-	trie.Insert("AB")
+	if err := trie.Insert("AB"); err != nil {
+		t.Fatalf("Failed to insert word into trie: %v", err)
+	}
 
 	language := &dictionary.Language{
 		Trie: &trie,
@@ -1185,7 +1187,9 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 
 func TestSchmubble_Validate(t *testing.T) {
 	trie := dictionary.NewTrie()
-	trie.Insert("AB")
+	if err := trie.Insert("AB"); err != nil {
+		t.Fatalf("Failed to insert word into trie: %v", err)
+	}
 
 	language := &dictionary.Language{
 		Trie: &trie,
@@ -1268,7 +1272,9 @@ func TestSchmubble_Validate(t *testing.T) {
 
 func TestSchmubble_ApplyMove(t *testing.T) {
 	trie := dictionary.NewTrie()
-	trie.Insert("AB")
+	if err := trie.Insert("AB"); err != nil {
+		t.Fatalf("Failed to insert word into trie: %v", err)
+	}
 
 	language := &dictionary.Language{
 		Trie: &trie,

@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 
-	"github.com/SoWieMarkus/schmubble/server/internal/config"
-	"github.com/SoWieMarkus/schmubble/server/internal/db"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/config"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/db"
 )
 
 func main() {

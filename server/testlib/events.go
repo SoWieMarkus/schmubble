@@ -3,7 +3,7 @@ package testlib
 import (
 	"fmt"
 
-	"github.com/SoWieMarkus/schmubble/server/internal/events"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/events"
 )
 
 type MockEventBus struct {

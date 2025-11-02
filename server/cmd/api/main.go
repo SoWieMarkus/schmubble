@@ -7,19 +7,22 @@ import (
 	"log/slog"
 
 	"github.com/SoWieMarkus/schmubble/core/dictionary"
-	"github.com/SoWieMarkus/schmubble/server/internal/authentication"
-	"github.com/SoWieMarkus/schmubble/server/internal/config"
-	"github.com/SoWieMarkus/schmubble/server/internal/db"
-	"github.com/SoWieMarkus/schmubble/server/internal/events"
-	"github.com/SoWieMarkus/schmubble/server/internal/handler"
-	"github.com/SoWieMarkus/schmubble/server/internal/repositories"
-	"github.com/SoWieMarkus/schmubble/server/internal/services"
-	"github.com/SoWieMarkus/schmubble/server/internal/validator"
+	"github.com/SoWieMarkus/schmubble/server/internal/domains/authentication"
+	"github.com/SoWieMarkus/schmubble/server/internal/domains/avatar"
+	"github.com/SoWieMarkus/schmubble/server/internal/domains/schmubble"
+	"github.com/SoWieMarkus/schmubble/server/internal/echo/middleware"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/config"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/db"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/events"
+	"github.com/SoWieMarkus/schmubble/server/internal/shared/security"
 	"github.com/SoWieMarkus/schmubble/server/internal/websocket"
 	"github.com/labstack/echo/v4"
 	echoMiddleware "github.com/labstack/echo/v4/middleware"
 
-	"github.com/SoWieMarkus/schmubble/server/internal/middleware"
+	authRepository "github.com/SoWieMarkus/schmubble/server/internal/domains/authentication/repository"
+	botRepository "github.com/SoWieMarkus/schmubble/server/internal/domains/bot/repository"
+	schmubbleRepository "github.com/SoWieMarkus/schmubble/server/internal/domains/schmubble/repository"
+	"github.com/SoWieMarkus/schmubble/server/internal/echo/validator"
 )
 
 //go:embed assets/avatars/default.jpg
@@ -51,27 +54,26 @@ func main() {
 	eventBus := events.NewEventBus()
 
 	// Initialize authentications providers
-	jwtGenerator := authentication.NewJsonWebTokenGenerator(config.Authentication)
-	bcryptHasher := authentication.NewBcryptHasher()
+	jwtGenerator := security.NewJsonWebTokenGenerator(config.Authentication)
+	bcryptHasher := security.NewBcryptHasher()
 
 	// Initiailize repositories
-	userRepository := repositories.NewPostgresUserRepository(postgres)
-	gamesRepository := repositories.NewPostgresSchmubbleRepository(postgres)
+	authRepository := authRepository.NewPostgresRepository(postgres)
+	gamesRepository := schmubbleRepository.NewPostgresRepository(postgres)
 	languageRepository := dictionary.NewInMemoryLanguageRepository()
-	botsRepository := repositories.NewPostgresBotRepository(postgres)
+	botsRepository := botRepository.NewPostgresRepository(postgres)
 
 	// Initialize services
-	userService := services.NewUserService(
+	authService := authentication.NewService(
 		bcryptHasher,
 		jwtGenerator,
 		eventBus,
-		userRepository,
-		gamesRepository,
+		authRepository,
 	)
-	gameService := services.NewGameService(
+	gameService := schmubble.NewService(
 		eventBus,
 		gamesRepository,
-		userRepository,
+		authRepository,
 		botsRepository,
 		languageRepository,
 	)
@@ -89,49 +91,19 @@ func main() {
 	e.Use(middleware.Errors)
 
 	api := e.Group("/api")
-	userHandler := handler.NewUserHandler(userService)
-	userHandler.RegisterRoutes(api)
+	authHandler := authentication.NewHandler(authService)
+	authHandler.RegisterRoutes(api)
 
-	avatarHandler := handler.NewAvatarHandler(avatars)
+	avatarHandler := avatar.NewHandler(avatars)
 	avatarHandler.RegisterRoutes(api)
 
-	gameHandler := handler.NewSchmubbleHandler(gameService)
+	gameHandler := schmubble.NewHandler(gameService)
 	gameHandler.RegisterRoutes(api)
 
 	websocketManager := websocket.NewConnectionManager(eventBus)
 	websocketHandler := websocket.NewWebSocketHandler(websocketManager, jwtGenerator)
 	go websocketManager.Start()
 	e.GET("/ws", websocketHandler.HandleConnection)
-
-	if err := eventBus.On(events.UserConnected{}, func(e events.Event) {
-		event, ok := e.(events.UserConnected)
-		if !ok {
-			slog.Error("failed to cast event to UserConnected")
-			return
-		}
-
-		slog.Info("user connected", "user_id", event.UserID)
-		if err := userRepository.UpdateUserOnlineStatus(event.UserID, true); err != nil {
-			slog.Error("failed to update user online status", "user_id", event.UserID, "error", err)
-		}
-	}); err != nil {
-		panic("failed to register user connected event")
-	}
-
-	if err := eventBus.On(events.UserDisconnected{}, func(e events.Event) {
-		event, ok := e.(events.UserDisconnected)
-		if !ok {
-			slog.Error("failed to cast event to UserDisconnected")
-			return
-		}
-
-		slog.Info("user disconnected", "user_id", event.UserID)
-		if err := userRepository.UpdateUserOnlineStatus(event.UserID, false); err != nil {
-			slog.Error("failed to update user online status", "user_id", event.UserID, "error", err)
-		}
-	}); err != nil {
-		panic("failed to register user disconnected event")
-	}
 
 	if err := e.Start(":8080"); err != nil {
 		panic(fmt.Sprintf("failed to start server: %v", err))

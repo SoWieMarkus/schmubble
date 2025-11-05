@@ -7,6 +7,5 @@ The `Dictionary Generator` is a command-line tool designed to create dictionary 
 To run the Dictionary Generator, use the following command:
 
 ```bash
-cd tools
-go run cmd/dictionary_generator/main.go
+go run cmd/tools/dictionary_generator/main.go
 ```

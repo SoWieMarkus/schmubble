@@ -7,8 +7,7 @@ The `Board Builder` is a web-based tool that allows users to create and customiz
 To run the Board Builder, use the following command:
 
 ```bash
-cd tools
-go run cmd/board_builder/main.go
+go run cmd/tools/board_builder/main.go
 ```
 
 This will start a local web server, and you can access the Board Builder in your web browser at `http://localhost:8080`.

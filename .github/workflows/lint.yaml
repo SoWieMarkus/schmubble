@@ -17,22 +17,11 @@ jobs:
         uses: actions/setup-go@v6
         with:
           check-latest: true
-          go-version-file: 'server/go.mod'
-      - name: Lint server module
+          go-version-file: 'go.mod'
+      - name: Lint modules
         uses: golangci/golangci-lint-action@v8
         with:
           version: latest
-          working-directory: ./server
-      - name: Lint core module
-        uses: golangci/golangci-lint-action@v8
-        with:
-          version: latest
-          working-directory: ./core
-      - name: Lint tools module
-        uses: golangci/golangci-lint-action@v8
-        with:
-          version: latest
-          working-directory: ./tools
 
   lint-website:
     name: Lint website

@@ -116,25 +116,6 @@ jobs:
             echo "| \`$package\` | $pkg_emoji ${rounded_coverage}% |" >> coverage-report.md
           done
 
-          # Add a section with detailed file coverage for debugging (collapsed)
-          echo "" >> coverage-report.md
-          echo "<details>" >> coverage-report.md
-          echo "<summary>📄 Detailed File Coverage (click to expand)</summary>" >> coverage-report.md
-          echo "" >> coverage-report.md
-          echo "| File | Coverage |" >> coverage-report.md
-          echo "|------|----------|" >> coverage-report.md
-
-          while IFS= read -r line; do
-            if [[ $line == *".go:"* ]] && [[ $line != *"total:"* ]]; then
-              file=$(echo "$line" | awk '{print $1}' | sed 's|github.com/SoWieMarkus/schmubble/||')
-              coverage=$(echo "$line" | awk '{print $3}')
-              echo "| \`$file\` | $coverage |" >> coverage-report.md
-            fi
-          done < coverage.txt
-
-          echo "" >> coverage-report.md
-          echo "</details>" >> coverage-report.md
-
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
         with:

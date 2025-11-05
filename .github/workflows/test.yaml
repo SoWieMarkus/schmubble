@@ -56,29 +56,84 @@ jobs:
 
           echo "$emoji **Overall Status:** $total_coverage" >> coverage-report.md
           echo "" >> coverage-report.md
-          echo "## Package Details" >> coverage-report.md
+          echo "## Package Coverage" >> coverage-report.md
           echo "" >> coverage-report.md
           echo "| Package | Coverage |" >> coverage-report.md
           echo "|---------|----------|" >> coverage-report.md
 
-          # Parse per-package coverage
+          # Aggregate coverage by package
+          declare -A package_totals
+          declare -A package_covered
+
+          # Parse coverage data and aggregate by package
           while IFS= read -r line; do
             if [[ $line == *".go:"* ]] && [[ $line != *"total:"* ]]; then
-              package=$(echo "$line" | awk '{print $1}' | sed 's|github.com/SoWieMarkus/schmubble/||' | cut -d'/' -f1-2)
-              coverage=$(echo "$line" | awk '{print $3}')
-              percent=$(echo $coverage | sed 's/%//')
+              # Extract package path (everything before the filename)
+              full_path=$(echo "$line" | awk '{print $1}')
+              package_path=$(dirname "$full_path" | sed 's|github.com/SoWieMarkus/schmubble/||')
 
-              if (( $(echo "$percent >= 80" | bc -l) )); then
-                pkg_emoji="✅"
-              elif (( $(echo "$percent >= 60" | bc -l) )); then
-                pkg_emoji="⚠️"
-              else
-                pkg_emoji="❌"
+              # Skip if package_path is empty (root level files)
+              if [[ -z "$package_path" || "$package_path" == "." ]]; then
+                continue
               fi
 
-              echo "| $package | $pkg_emoji $coverage |" >> coverage-report.md
+              # Extract coverage percentage and convert to decimal
+              coverage_percent=$(echo "$line" | awk '{print $3}' | sed 's/%//')
+
+              # Skip if coverage is empty or invalid
+              if [[ -z "$coverage_percent" || ! "$coverage_percent" =~ ^[0-9]+\.?[0-9]*$ ]]; then
+                continue
+              fi
+
+              # Add to package totals (simple average for now)
+              if [[ -z "${package_totals[$package_path]}" ]]; then
+                package_totals[$package_path]=$coverage_percent
+                package_covered[$package_path]=1
+              else
+                current_total=${package_totals[$package_path]}
+                current_count=${package_covered[$package_path]}
+                new_total=$(echo "scale=2; ($current_total * $current_count + $coverage_percent) / ($current_count + 1)" | bc -l)
+                package_totals[$package_path]=$new_total
+                package_covered[$package_path]=$((current_count + 1))
+              fi
             fi
           done < coverage.txt
+
+          # Sort packages and output
+          for package in $(printf '%s\n' "${!package_totals[@]}" | sort); do
+            coverage=${package_totals[$package]}
+            # Round to 1 decimal place
+            rounded_coverage=$(printf "%.1f" "$coverage")
+
+            if (( $(echo "$rounded_coverage >= 80" | bc -l) )); then
+              pkg_emoji="✅"
+            elif (( $(echo "$rounded_coverage >= 60" | bc -l) )); then
+              pkg_emoji="⚠️"
+            else
+              pkg_emoji="❌"
+            fi
+
+            echo "| \`$package\` | $pkg_emoji ${rounded_coverage}% |" >> coverage-report.md
+          done
+
+          # Add a section with detailed file coverage for debugging (collapsed)
+          echo "" >> coverage-report.md
+          echo "<details>" >> coverage-report.md
+          echo "<summary>📄 Detailed File Coverage (click to expand)</summary>" >> coverage-report.md
+          echo "" >> coverage-report.md
+          echo "| File | Coverage |" >> coverage-report.md
+          echo "|------|----------|" >> coverage-report.md
+
+          while IFS= read -r line; do
+            if [[ $line == *".go:"* ]] && [[ $line != *"total:"* ]]; then
+              file=$(echo "$line" | awk '{print $1}' | sed 's|github.com/SoWieMarkus/schmubble/||')
+              coverage=$(echo "$line" | awk '{print $3}')
+              echo "| \`$file\` | $coverage |" >> coverage-report.md
+            fi
+          done < coverage.txt
+
+          echo "" >> coverage-report.md
+          echo "</details>" >> coverage-report.md
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4

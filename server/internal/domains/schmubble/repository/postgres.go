@@ -29,6 +29,8 @@ func NewPostgresRepository(db *db.Database) *PostgresRepository {
 	return &PostgresRepository{db: db}
 }
 
+// --- Implementation of Repository interface ---
+
 func (r *PostgresRepository) Create(game models.Game, participants []models.Player) error {
 	transaction, err := r.db.Begin()
 	if err != nil {
@@ -62,7 +64,7 @@ func (r *PostgresRepository) GetActiveGamesCountByCreatorId(userID int64) (int64
 	return count, nil
 }
 
-func (r *PostgresRepository) GetGamePlayersByGameID(gameID int64) ([]models.Player, error) {
+func (r *PostgresRepository) GetPlayersByGameID(gameID int64) ([]models.Player, error) {
 	var participants []models.Player
 	_, err := r.db.Select(&participants, "SELECT * FROM "+models.Player{}.TableName()+" WHERE game_id = $1 ORDER BY turn_order", gameID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -72,18 +74,6 @@ func (r *PostgresRepository) GetGamePlayersByGameID(gameID int64) ([]models.Play
 		return nil, err
 	}
 	return participants, nil
-}
-
-func (r *PostgresRepository) GetGamePlayerByGameIDAndPlayerID(gameID int64, playerID int64, isBot bool) (*models.Player, error) {
-	var participant models.Player
-	err := r.db.SelectOne(&participant, "SELECT * FROM "+models.Player{}.TableName()+" WHERE game_id = $1 AND player_id = $2 AND bot = $3", gameID, playerID, isBot)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &participant, nil
 }
 
 func (r *PostgresRepository) GetGameById(gameID int64) (*models.Game, error) {
@@ -98,7 +88,7 @@ func (r *PostgresRepository) GetGameById(gameID int64) (*models.Game, error) {
 	return &game, nil
 }
 
-func (r *PostgresRepository) GetGameMovesByGameID(gameID int64) ([]models.Move, error) {
+func (r *PostgresRepository) GetMovesByGameID(gameID int64) ([]models.Move, error) {
 	var moves []models.Move
 	_, err := r.db.Select(&moves, "SELECT * FROM "+models.Move{}.TableName()+" WHERE game_id = $1 ORDER BY created_at ASC", gameID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -185,7 +175,7 @@ func (r *PostgresRepository) GetStatisticsByUserID(userID int64) (*models.Statis
 	return &stats, nil
 }
 
-func (r *PostgresRepository) GetGameInvitationsByUserID(userID int64) ([]models.Game, error) {
+func (r *PostgresRepository) GetInvitationsByUserID(userID int64) ([]models.Game, error) {
 	var games []models.Game
 	_, err := r.db.Select(&games, `
 		SELECT g.* FROM `+models.Game{}.TableName()+` g

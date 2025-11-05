@@ -16,15 +16,15 @@ const (
 
 type User struct {
 	// Unique identifier for the user
-	ID int64 `db:"id,primarykey,autoincrement" json:"id"`
+	ID int64 `db:"id,primarykey,autoincrement"`
 	// Username of the user
 	Username string `db:"username" json:"-"`
 	// Password of the user (hashed)
 	Password string `db:"password" json:"-"`
 	// Timestamp when the user was created
-	CreatedAt time.Time `db:"created_at" json:"createdAt"`
+	CreatedAt time.Time `db:"created_at"`
 	// Role of the user, can be "user", "moderator", or "admin"
-	UserRole UserRole `db:"user_role" json:"userRole"`
+	UserRole UserRole `db:"user_role"`
 }
 
 func (User) TableName() string {

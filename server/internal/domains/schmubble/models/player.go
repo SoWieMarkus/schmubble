@@ -27,8 +27,8 @@ type Player struct {
 	Score int `db:"score" json:"score"`
 	// Can be "pending", "accepted", or "declined"
 	InviteStatus PlayerInviteStatus `db:"invite_status" json:"inviteStatus"`
-	// Indicates if the player has forfeited the game
-	Forfeited bool `db:"forfeited" json:"forfeited"`
+	// Indicates if the player is active in the game
+	Active bool `db:"active" json:"active"`
 	// The order in which the player takes their turn
 	TurnOrder int `db:"turn_order" json:"turnOrder"`
 	// Current rack of letters for the player
@@ -71,16 +71,20 @@ func (p *Player) SetRack(rack tiles.Rack) {
 	p.Rack = rack.Encode()
 }
 
+func (p Player) Pending() bool {
+	return p.InviteStatus == PlayerInvitePending
+}
+
 func (p Player) Ready() bool {
 	return p.InviteStatus == PlayerInviteAccepted
 }
 
-func (p Player) HasForfeited() bool {
-	return p.Forfeited
+func (p Player) IsActive() bool {
+	return p.Active && p.InviteStatus == PlayerInviteAccepted
 }
 
-func (p *Player) SetForfeited() {
-	p.Forfeited = true
+func (p *Player) Forfeit() {
+	p.Active = false
 }
 
 func (p *Player) SetTurnOrder(order int) {

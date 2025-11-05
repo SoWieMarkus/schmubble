@@ -7,7 +7,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/core/tiles"
 )
 
-func TestPlayer_GetID(t *testing.T) {
+func TestPlayer_SetID_GetID(t *testing.T) {
 	player := &player{ID: 42}
 	if player.GetID() != 42 {
 		t.Errorf("GetID() = %d; want 42", player.GetID())
@@ -16,22 +16,21 @@ func TestPlayer_GetID(t *testing.T) {
 
 func TestPlayer_IsBot(t *testing.T) {
 	botPlayer := &player{isBot: true}
-	humanPlayer := &player{isBot: false}
-
 	if !botPlayer.IsBot() {
 		t.Errorf("IsBot() = %v; want true", botPlayer.IsBot())
 	}
 
+	humanPlayer := &player{isBot: false}
 	if humanPlayer.IsBot() {
 		t.Errorf("IsBot() = %v; want false", humanPlayer.IsBot())
 	}
 }
 
 func TestPlayer_AddScore_GetScore(t *testing.T) {
-	player := &player{score: 10}
+	player := &player{}
 	player.AddScore(5)
-	if player.GetScore() != 15 {
-		t.Errorf("GetScore() = %d; want 15", player.GetScore())
+	if player.GetScore() != 5 {
+		t.Errorf("GetScore() = %d; want 5", player.GetScore())
 	}
 }
 
@@ -55,21 +54,29 @@ func TestPlayer_SetReady_Ready(t *testing.T) {
 		t.Errorf("Ready() = %v; want false", player.Ready())
 	}
 
-	player.SetReady(true)
+	player.ready = true
 	if !player.Ready() {
 		t.Errorf("Ready() = %v; want true", player.Ready())
 	}
 }
 
-func TestPlayer_SetForfeited_HasForfeited(t *testing.T) {
-	player := &player{forfeited: false}
-	if player.HasForfeited() {
-		t.Errorf("HasForfeited() = %v; want false", player.HasForfeited())
+func TestPlayer_SetActive_IsActive(t *testing.T) {
+	player := &player{}
+	player.Forfeit()
+	if !player.IsActive() {
+		t.Errorf("IsActive() = %v; want true", player.IsActive())
+	}
+}
+
+func TestPlayer_Pending(t *testing.T) {
+	player := &player{ready: false}
+	if !player.Pending() {
+		t.Errorf("Pending() = %v; want true", player.Pending())
 	}
 
-	player.SetForfeited()
-	if !player.HasForfeited() {
-		t.Errorf("HasForfeited() = %v; want true", player.HasForfeited())
+	player.ready = true
+	if player.Pending() {
+		t.Errorf("Pending() = %v; want false", player.Pending())
 	}
 }
 

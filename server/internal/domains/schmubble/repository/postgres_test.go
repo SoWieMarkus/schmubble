@@ -196,7 +196,7 @@ func PostgresRepository_GetActiveGamesCountByCreatorId(t *testing.T) {
 	}
 }
 
-func PostgresRepository_GetPlayersOfGame(t *testing.T) {
+func PostgresRepository_GetPlayersByGameID(t *testing.T) {
 	tests := []struct {
 		name            string
 		existingPlayers []any
@@ -240,9 +240,9 @@ func PostgresRepository_GetPlayersOfGame(t *testing.T) {
 				t.Fatalf("Failed to insert existing participants: %v", err)
 			}
 
-			participants, err := repo.GetGamePlayersByGameID(tt.gameID)
+			participants, err := repo.GetPlayersByGameID(tt.gameID)
 			if err != nil {
-				t.Fatalf("GetGamePlayersByGameID() error: %v", err)
+				t.Fatalf("GetPlayersByGameID() error: %v", err)
 			}
 
 			if len(participants) != len(tt.expectedPlayers) {
@@ -367,7 +367,7 @@ func TestPostgresRepository_GetStatisticsByUserID(t *testing.T) {
 	}
 }
 
-func TestPostgresRepository_GetGameMovesByGameID(t *testing.T) {
+func TestPostgresRepository_GetMovesByGameID(t *testing.T) {
 	tests := []struct {
 		name          string
 		existingMoves []any
@@ -407,25 +407,25 @@ func TestPostgresRepository_GetGameMovesByGameID(t *testing.T) {
 				t.Fatalf("Failed to insert existing moves: %v", err)
 			}
 
-			moves, err := repo.GetGameMovesByGameID(tt.gameID)
+			moves, err := repo.GetMovesByGameID(tt.gameID)
 			if err != nil {
-				t.Fatalf("GetGameMovesByGameID() error: %v", err)
+				t.Fatalf("GetMovesByGameID() error: %v", err)
 			}
 
 			if len(moves) != len(tt.expectedMoves) {
-				t.Fatalf("GetGameMovesByGameID() returned %d moves, expected %d", len(moves), len(tt.expectedMoves))
+				t.Fatalf("GetMovesByGameID() returned %d moves, expected %d", len(moves), len(tt.expectedMoves))
 			}
 
 			for i := range moves {
 				if !reflect.DeepEqual(moves[i], tt.expectedMoves[i]) {
-					t.Errorf("GetGameMovesByGameID() = %+v, want %+v", moves[i], tt.expectedMoves[i])
+					t.Errorf("GetMovesByGameID() = %+v, want %+v", moves[i], tt.expectedMoves[i])
 				}
 			}
 		})
 	}
 }
 
-func TestPostgresRepository_GetGameInvitationsByUserID(t *testing.T) {
+func TestPostgresRepository_GetInvitationsByUserID(t *testing.T) {
 	tests := []struct {
 		name            string
 		existingInvites []any
@@ -489,13 +489,13 @@ func TestPostgresRepository_GetGameInvitationsByUserID(t *testing.T) {
 				t.Fatalf("Failed to insert existing invitations: %v", err)
 			}
 
-			invites, err := repo.GetGameInvitationsByUserID(tt.userID)
+			invites, err := repo.GetInvitationsByUserID(tt.userID)
 			if err != nil {
-				t.Fatalf("GetGameInvitationByUserID() error: %v", err)
+				t.Fatalf("GetInvitationByUserID() error: %v", err)
 			}
 
 			if !reflect.DeepEqual(invites, tt.expectedInvites) {
-				t.Errorf("GetGameInvitationByUserID() = %+v, want %+v", invites, tt.expectedInvites)
+				t.Errorf("GetInvitationByUserID() = %+v, want %+v", invites, tt.expectedInvites)
 			}
 		})
 	}

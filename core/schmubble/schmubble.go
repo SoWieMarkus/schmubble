@@ -13,20 +13,20 @@ import (
 const MinRequiredPlayers = 2
 const RackSize = 7
 
-var errInvalidState = errors.New("invalid state")
-var errNotAllPlayersReady = errors.New("not all players are ready")
-var errNotPlayersTurn = errors.New("not player's turn")
-var errFinishRemainingTilesInBag = errors.New("cannot finish game while tiles remain in bag")
-var errFinishNoPlayerEmptiedRack = errors.New("no player has emptied their rack")
-var errFinishNotEnoughConsecutiveMoves = errors.New("not enough moves to determine consecutive passes")
-var errFinishLastMovesNotAllPassesOrForfeits = errors.New("last moves are not all passes or forfeits")
-var errGameCanNotBeFinished = errors.New("game cannot be finished yet")
-var errInvalidPayload = errors.New("invalid payload")
-var errNoTilesToExchangeProvided = errors.New("no tiles to exchange")
-var errTileNotInRack = errors.New("tile not found in rack")
-var errNoTilesToExchangeAvailable = errors.New("no tiles to exchange available in bag")
-var errNoTilesToPlace = errors.New("no tiles to place")
-var errTooManyTilesToPlace = errors.New("too many tiles to place")
+var ErrInvalidState = errors.New("invalid state")
+var ErrNotAllPlayersReady = errors.New("not all players are ready")
+var ErrNotPlayersTurn = errors.New("not player's turn")
+var ErrFinishRemainingTilesInBag = errors.New("cannot finish game while tiles remain in bag")
+var ErrFinishNoPlayerEmptiedRack = errors.New("no player has emptied their rack")
+var ErrFinishNotEnoughConsecutiveMoves = errors.New("not enough moves to determine consecutive passes")
+var ErrFinishLastMovesNotAllPassesOrForfeits = errors.New("last moves are not all passes or forfeits")
+var ErrGameCanNotBeFinished = errors.New("game cannot be finished yet")
+var ErrInvalidPayload = errors.New("invalid payload")
+var ErrNoTilesToExchangeProvided = errors.New("no tiles to exchange")
+var ErrTileNotInRack = errors.New("tile not found in rack")
+var ErrNoTilesToExchangeAvailable = errors.New("no tiles to exchange available in bag")
+var ErrNoTilesToPlace = errors.New("no tiles to place")
+var ErrTooManyTilesToPlace = errors.New("too many tiles to place")
 
 type Schmubble struct {
 	Game     Game
@@ -50,17 +50,19 @@ func NewSchmubbleGame(game Game, players []Player, moves []Move, language *dicti
 func (s *Schmubble) Start() error {
 	state := s.Game.GetState()
 	if state != GameStateWaitingForPlayers {
-		return errInvalidState
+		return ErrInvalidState
 	}
 
 	// Count how many players are ready.
 	// If not all players are ready, return an error.
 	readyCount := 0
 	for _, player := range s.Players {
-		if !player.Ready() {
-			return errNotAllPlayersReady
+		if player.Pending() {
+			return ErrNotAllPlayersReady
 		}
-		readyCount++
+		if player.Ready() {
+			readyCount++
+		}
 	}
 
 	// All players are ready.
@@ -72,6 +74,10 @@ func (s *Schmubble) Start() error {
 
 	bag := s.Game.GetBag()
 	for idx, player := range s.Players {
+		if !player.IsActive() {
+			continue
+		}
+
 		player.SetTurnOrder(idx)
 		initialTiles := bag.Draw(RackSize)
 		rack := tiles.Rack(initialTiles)
@@ -96,11 +102,11 @@ func (s *Schmubble) GetCurrentPlayer() Player {
 
 func (s *Schmubble) ApplyMove(playerID int64, isBot bool, move Move) error {
 	if s.Game.GetState() != GameStateInProgress {
-		return errInvalidState
+		return ErrInvalidState
 	}
 	currentPlayer := s.GetCurrentPlayer()
 	if currentPlayer.GetID() != playerID || currentPlayer.IsBot() != isBot {
-		return errNotPlayersTurn
+		return ErrNotPlayersTurn
 	}
 	switch move.GetType() {
 	case MoveTypePass:
@@ -113,7 +119,7 @@ func (s *Schmubble) ApplyMove(playerID int64, isBot bool, move Move) error {
 		// would have to draw the tiles that the forfeiting player just returned.
 		// This would be unfair as the next player would get more tiles than
 		// the other players.
-		currentPlayer.SetForfeited()
+		currentPlayer.Forfeit()
 	case MoveTypePlace:
 		if err := s.applyPlaceMove(currentPlayer, move); err != nil {
 			return err
@@ -127,7 +133,6 @@ func (s *Schmubble) ApplyMove(playerID int64, isBot bool, move Move) error {
 
 	move.SetTurnNumber(len(s.Moves))
 	s.Moves = append(s.Moves, move)
-	s.Next()
 	return nil
 }
 
@@ -137,17 +142,17 @@ func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
 	payload := move.GetPayload()
 	tilesFromPayload, err := tiles.DecodeTiles(payload)
 	if err != nil {
-		return errInvalidPayload
+		return ErrInvalidPayload
 	}
 	if len(tilesFromPayload) == 0 {
-		return errNoTilesToExchangeProvided
+		return ErrNoTilesToExchangeProvided
 	}
 
 	tilesToExchange := []tiles.Tile{}
 	for _, tile := range tilesFromPayload {
 		tileFromRack, err := rack.Pop(tile)
 		if err != nil {
-			return errTileNotInRack
+			return ErrTileNotInRack
 		}
 		tilesToExchange = append(tilesToExchange, *tileFromRack)
 	}
@@ -155,7 +160,7 @@ func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
 	bag := s.Game.GetBag()
 	exchangedTiles, err := bag.Exchange(tilesToExchange)
 	if err != nil {
-		return errNoTilesToExchangeAvailable
+		return ErrNoTilesToExchangeAvailable
 	}
 
 	rack.Add(exchangedTiles...)
@@ -186,10 +191,10 @@ func (s *Schmubble) loadBoard() *board.Board {
 // Returns the formed main word, adjacent words and the total score if valid.
 func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error) {
 	if len(tiles) == 0 {
-		return nil, errNoTilesToPlace
+		return nil, ErrNoTilesToPlace
 	}
 	if len(tiles) > RackSize {
-		return nil, errTooManyTilesToPlace
+		return nil, ErrTooManyTilesToPlace
 	}
 
 	board := s.loadBoard()
@@ -208,7 +213,7 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error)
 func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 	tiles, err := board.DecodeTilePlacements(move.GetPayload())
 	if err != nil {
-		return errInvalidPayload
+		return ErrInvalidPayload
 	}
 
 	// Check that the player has the tiles in their rack and remove them from the rack.
@@ -216,7 +221,7 @@ func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 	for _, placement := range tiles {
 		_, err := rack.Pop(placement.Tile)
 		if err != nil {
-			return errTileNotInRack
+			return ErrTileNotInRack
 		}
 	}
 
@@ -235,14 +240,38 @@ func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 }
 
 func (s *Schmubble) Next() {
-	// TODO: Implement turn advancement logic
+	currentIndex := s.Game.GetCurrentPlayerIndex()
+	maxTries := len(s.Players)
+	tries := 0
+	for tries < maxTries {
+		currentIndex = (currentIndex + 1) % len(s.Players)
+		// Get player by turn order
+		var nextPlayer Player
+		for _, player := range s.Players {
+			if player.GetTurnOrder() == currentIndex {
+				nextPlayer = player
+				break
+			}
+		}
+		if nextPlayer == nil {
+			panic("next player not found")
+		}
+		if nextPlayer.IsActive() {
+			break
+		}
+		tries++
+	}
+	if tries == maxTries {
+		panic("no active players found")
+	}
+	s.Game.SetCurrentPlayerIndex(currentIndex)
 }
 
 // Count the number of active (not forfeited) players
 func (s *Schmubble) amountOfActivePlayers() int {
 	activePlayers := 0
 	for _, player := range s.Players {
-		if !player.HasForfeited() {
+		if player.IsActive() {
 			activePlayers++
 		}
 	}
@@ -253,12 +282,12 @@ func (s *Schmubble) amountOfActivePlayers() int {
 func (s *Schmubble) checkFinishByEmptyRack() error {
 	bag := s.Game.GetBag()
 	if len(bag) > 0 {
-		return errFinishRemainingTilesInBag
+		return ErrFinishRemainingTilesInBag
 	}
 
 	var winner Player
 	for _, player := range s.Players {
-		if player.HasForfeited() {
+		if !player.IsActive() {
 			continue
 		}
 		rack := player.GetRack()
@@ -269,7 +298,7 @@ func (s *Schmubble) checkFinishByEmptyRack() error {
 	}
 
 	if winner == nil {
-		return errFinishNoPlayerEmptiedRack
+		return ErrFinishNoPlayerEmptiedRack
 	}
 
 	return nil
@@ -280,13 +309,13 @@ func (s *Schmubble) checkFinishByConsecutivePasses() error {
 	activePlayers := s.amountOfActivePlayers()
 	requiredPasses := activePlayers * 2
 	if len(s.Moves) < requiredPasses {
-		return errFinishNotEnoughConsecutiveMoves
+		return ErrFinishNotEnoughConsecutiveMoves
 	}
 
 	for i := len(s.Moves) - requiredPasses; i < len(s.Moves); i++ {
 		moveType := s.Moves[i].GetType()
 		if moveType != MoveTypePass && moveType != MoveTypeForfeit {
-			return errFinishLastMovesNotAllPassesOrForfeits
+			return ErrFinishLastMovesNotAllPassesOrForfeits
 		}
 	}
 
@@ -298,7 +327,7 @@ func (s *Schmubble) checkFinishByConsecutivePasses() error {
 // Check the game state after calling to determine the result.
 func (s *Schmubble) Finish() error {
 	if s.Game.GetState() != GameStateInProgress {
-		return errInvalidState
+		return ErrInvalidState
 	}
 
 	// Check if less than 2 (min required players) active participants remain.
@@ -319,7 +348,7 @@ func (s *Schmubble) Finish() error {
 		return nil
 	}
 
-	return errGameCanNotBeFinished
+	return ErrGameCanNotBeFinished
 }
 
 // Returns nil if the game is not completed yet.
@@ -333,7 +362,7 @@ func (s *Schmubble) GetResult() *Result {
 	winners := []Player{}
 
 	for _, player := range s.Players {
-		if player.HasForfeited() {
+		if !player.IsActive() {
 			continue
 		}
 		if player.GetScore() > highestScore {

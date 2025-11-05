@@ -27,7 +27,7 @@ func NewPostgresRepository(db *db.Database) *PostgresRepository {
 	return &PostgresRepository{db: db}
 }
 
-// --- Implementation of AuthenticationRepository interface ---
+// --- Implementation of Repository interface ---
 
 func (r *PostgresRepository) GetUserById(userID int64) (*models.User, error) {
 	var user models.User

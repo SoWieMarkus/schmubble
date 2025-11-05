@@ -2,7 +2,7 @@ package models
 
 import "github.com/SoWieMarkus/schmubble/server/internal/shared/db"
 
-type LevelStatistics struct {
+type Statistics struct {
 	// Unique identifier for the statistics entry
 	UserID int64 `db:"user_id,primarykey"`
 	// Amount of bronze scores achieved
@@ -17,10 +17,10 @@ type LevelStatistics struct {
 	LevelsCompleted int `db:"levels_completed"`
 }
 
-func (LevelStatistics) TableName() string {
+func (Statistics) TableName() string {
 	return "level_statistics"
 }
 
-func (LevelStatistics) Indexes() []db.Index {
+func (Statistics) Indexes() []db.Index {
 	return nil
 }

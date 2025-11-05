@@ -2,7 +2,7 @@ package models
 
 import "github.com/SoWieMarkus/schmubble/server/internal/shared/db"
 
-type LevelResult struct {
+type Result struct {
 	// Unique identifier for the level result entry
 	UserID int64 `db:"user_id,primarykey"`
 	// Level identifier
@@ -13,10 +13,10 @@ type LevelResult struct {
 	Solution string `db:"solution"`
 }
 
-func (LevelResult) TableName() string {
+func (Result) TableName() string {
 	return "level_results"
 }
 
-func (LevelResult) Indexes() []db.Index {
+func (Result) Indexes() []db.Index {
 	return nil
 }

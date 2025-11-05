@@ -28,7 +28,7 @@ func TestGame_Start(t *testing.T) {
 			},
 			players:         []Player{},
 			expectedPlayers: []Player{},
-			expectedError:   errInvalidState,
+			expectedError:   ErrInvalidState,
 			expectedState:   GameStateAbandoned,
 		},
 		{
@@ -38,7 +38,7 @@ func TestGame_Start(t *testing.T) {
 			},
 			players:         []Player{},
 			expectedPlayers: []Player{},
-			expectedError:   errInvalidState,
+			expectedError:   ErrInvalidState,
 			expectedState:   GameStateCompleted,
 		},
 		{
@@ -48,7 +48,7 @@ func TestGame_Start(t *testing.T) {
 			},
 			players:         []Player{},
 			expectedPlayers: []Player{},
-			expectedError:   errInvalidState,
+			expectedError:   ErrInvalidState,
 			expectedState:   GameStateInProgress,
 		},
 		{
@@ -64,7 +64,7 @@ func TestGame_Start(t *testing.T) {
 				&player{ID: 1, ready: true},
 				&player{ID: 2, ready: false},
 			},
-			expectedError: errNotAllPlayersReady,
+			expectedError: ErrNotAllPlayersReady,
 			expectedState: GameStateWaitingForPlayers,
 		},
 		{
@@ -108,8 +108,8 @@ func TestGame_Start(t *testing.T) {
 				},
 			},
 			players: []Player{
-				&player{ID: 1, ready: true},
-				&player{ID: 2, ready: true},
+				&player{ID: 1, ready: true, active: true},
+				&player{ID: 2, ready: true, active: true},
 			},
 			expectedPlayers: []Player{
 				&player{
@@ -125,6 +125,7 @@ func TestGame_Start(t *testing.T) {
 						tiles.NewTile('F', 1),
 						tiles.NewTile('G', 1),
 					},
+					active: true,
 				},
 				&player{
 					ID:        2,
@@ -139,6 +140,7 @@ func TestGame_Start(t *testing.T) {
 						tiles.NewTile('M', 1),
 						tiles.NewTile('N', 1),
 					},
+					active: true,
 				},
 			},
 			expectedError: nil,
@@ -268,25 +270,25 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 		{
 			name: "all active players",
 			players: []Player{
-				&player{ID: 1, forfeited: false},
-				&player{ID: 2, forfeited: false},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: true},
 			},
 			expectedActive: 2,
 		},
 		{
-			name: "some forfeited players",
+			name: "some inactive players",
 			players: []Player{
-				&player{ID: 1, forfeited: false},
-				&player{ID: 2, forfeited: true},
-				&player{ID: 3, forfeited: false},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: false},
+				&player{ID: 3, active: true},
 			},
 			expectedActive: 2,
 		},
 		{
 			name: "all forfeited players",
 			players: []Player{
-				&player{ID: 1, forfeited: true},
-				&player{ID: 2, forfeited: true},
+				&player{ID: 1, active: false},
+				&player{ID: 2, active: false},
 			},
 			expectedActive: 0,
 		},
@@ -318,23 +320,23 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 			players: []Player{
 				&player{ID: 1, rack: tiles.Rack{tiles.NewTile('B', 1)}},
 			},
-			expectedError: errFinishRemainingTilesInBag,
+			expectedError: ErrFinishRemainingTilesInBag,
 		},
 		{
 			name: "no player with empty rack",
 			bag:  tiles.Bag{},
 			players: []Player{
-				&player{ID: 1, rack: tiles.Rack{tiles.NewTile('B', 1)}},
-				&player{ID: 2, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
-			expectedError: errFinishNoPlayerEmptiedRack,
+			expectedError: ErrFinishNoPlayerEmptiedRack,
 		},
 		{
 			name: "player with empty rack",
 			bag:  tiles.Bag{},
 			players: []Player{
-				&player{ID: 1, rack: tiles.Rack{}},
-				&player{ID: 2, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, rack: tiles.Rack{}},
+				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
 			expectedError: nil,
 		},
@@ -342,11 +344,11 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 			name: "ignore forfeited player with empty rack",
 			bag:  tiles.Bag{},
 			players: []Player{
-				&player{ID: 1, rack: tiles.Rack{tiles.Joker()}},
-				&player{ID: 2, rack: tiles.Rack{tiles.NewTile('C', 1)}},
-				&player{ID: 3, rack: tiles.Rack{}, forfeited: true},
+				&player{ID: 1, active: true, rack: tiles.Rack{tiles.Joker()}},
+				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 3, active: false, rack: tiles.Rack{}},
 			},
-			expectedError: errFinishNoPlayerEmptiedRack,
+			expectedError: ErrFinishNoPlayerEmptiedRack,
 		},
 	}
 
@@ -371,21 +373,21 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 		{
 			name: "not enough moves",
 			players: []Player{
-				&player{ID: 1},
-				&player{ID: 2},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: true},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypePass},
 				&move{moveType: MoveTypeForfeit},
 				&move{moveType: MoveTypePass},
 			},
-			expectedError: errFinishNotEnoughConsecutiveMoves,
+			expectedError: ErrFinishNotEnoughConsecutiveMoves,
 		},
 		{
 			name: "enough moves but not all passes or forfeits",
 			players: []Player{
-				&player{ID: 1},
-				&player{ID: 2},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: true},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypePass},
@@ -393,13 +395,13 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 				&move{moveType: MoveTypePass},
 				&move{moveType: MoveTypeForfeit},
 			},
-			expectedError: errFinishLastMovesNotAllPassesOrForfeits,
+			expectedError: ErrFinishLastMovesNotAllPassesOrForfeits,
 		},
 		{
 			name: "enough moves all passes",
 			players: []Player{
-				&player{ID: 1},
-				&player{ID: 2},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: true},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypePass},
@@ -412,8 +414,8 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 		{
 			name: "enough moves all forfeits",
 			players: []Player{
-				&player{ID: 1},
-				&player{ID: 2},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: true},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypeForfeit},
@@ -426,8 +428,23 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 		{
 			name: "enough moves mixed forfeits and passes",
 			players: []Player{
-				&player{ID: 1},
-				&player{ID: 2},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: true},
+			},
+			moves: []Move{
+				&move{moveType: MoveTypePass},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypeForfeit},
+				&move{moveType: MoveTypePass},
+			},
+			expectedError: nil,
+		},
+		{
+			name: "ignore inactive players when checking for consecutive passes",
+			players: []Player{
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: true},
+				&player{ID: 2, active: false},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypePass},
@@ -624,31 +641,31 @@ func TestSchmubble_GetResult(t *testing.T) {
 		{
 			name: "single winner",
 			players: []Player{
-				&player{ID: 1, score: 100},
-				&player{ID: 2, score: 80},
+				&player{ID: 1, score: 100, active: true},
+				&player{ID: 2, score: 80, active: true},
 			},
 			game: &game{
 				state: GameStateCompleted,
 			},
 			expectedResult: &Result{
-				Winner: []Player{&player{ID: 1, score: 100}},
+				Winner: []Player{&player{ID: 1, score: 100, active: true}},
 				Score:  100,
 			},
 		},
 		{
 			name: "draw between players",
 			players: []Player{
-				&player{ID: 1, score: 90},
-				&player{ID: 2, score: 90},
-				&player{ID: 3, score: 80},
+				&player{ID: 1, score: 90, active: true},
+				&player{ID: 2, score: 90, active: true},
+				&player{ID: 3, score: 80, active: true},
 			},
 			game: &game{
 				state: GameStateCompleted,
 			},
 			expectedResult: &Result{
 				Winner: []Player{
-					&player{ID: 1, score: 90},
-					&player{ID: 2, score: 90},
+					&player{ID: 1, score: 90, active: true},
+					&player{ID: 2, score: 90, active: true},
 				},
 				Score: 90,
 			},
@@ -656,28 +673,28 @@ func TestSchmubble_GetResult(t *testing.T) {
 		{
 			name: "forfeited players are ignored",
 			players: []Player{
-				&player{ID: 1, score: 100, forfeited: true},
-				&player{ID: 2, score: 60},
-				&player{ID: 3, score: 80},
+				&player{ID: 1, score: 100, active: false},
+				&player{ID: 2, score: 60, active: true},
+				&player{ID: 3, score: 80, active: true},
 			},
 			game: &game{
 				state: GameStateCompleted,
 			},
 			expectedResult: &Result{
-				Winner: []Player{&player{ID: 3, score: 80}},
+				Winner: []Player{&player{ID: 3, score: 80, active: true}},
 				Score:  80,
 			},
 		},
 		{
 			name: "only one player",
 			players: []Player{
-				&player{ID: 3, score: 80},
+				&player{ID: 3, score: 80, active: true},
 			},
 			game: &game{
 				state: GameStateCompleted,
 			},
 			expectedResult: &Result{
-				Winner: []Player{&player{ID: 3, score: 80}},
+				Winner: []Player{&player{ID: 3, score: 80, active: true}},
 				Score:  80,
 			},
 		},
@@ -710,7 +727,7 @@ func TestSchmubble_Finish(t *testing.T) {
 			},
 			players:       []Player{},
 			expectedState: GameStateCompleted,
-			expectError:   errInvalidState,
+			expectError:   ErrInvalidState,
 		},
 		{
 			name: "game state abandoned",
@@ -719,7 +736,7 @@ func TestSchmubble_Finish(t *testing.T) {
 			},
 			players:       []Player{},
 			expectedState: GameStateAbandoned,
-			expectError:   errInvalidState,
+			expectError:   ErrInvalidState,
 		},
 		{
 			name: "game state waiting for players",
@@ -728,7 +745,7 @@ func TestSchmubble_Finish(t *testing.T) {
 			},
 			players:       []Player{},
 			expectedState: GameStateWaitingForPlayers,
-			expectError:   errInvalidState,
+			expectError:   ErrInvalidState,
 		},
 		{
 			name: "only one active player remains",
@@ -736,9 +753,9 @@ func TestSchmubble_Finish(t *testing.T) {
 				state: GameStateInProgress,
 			},
 			players: []Player{
-				&player{ID: 1, forfeited: false},
-				&player{ID: 2, forfeited: true},
-				&player{ID: 3, forfeited: true},
+				&player{ID: 1, active: true},
+				&player{ID: 2, active: false},
+				&player{ID: 3, active: false},
 			},
 			expectedState: GameStateCompleted,
 			expectError:   nil,
@@ -750,8 +767,8 @@ func TestSchmubble_Finish(t *testing.T) {
 				bag:   tiles.Bag{},
 			},
 			players: []Player{
-				&player{ID: 1, forfeited: false, rack: tiles.Rack{}},
-				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, rack: tiles.Rack{}},
+				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
 			expectedState: GameStateCompleted,
 			expectError:   nil,
@@ -763,8 +780,8 @@ func TestSchmubble_Finish(t *testing.T) {
 				bag:   tiles.Bag{tiles.NewTile('B', 1)},
 			},
 			players: []Player{
-				&player{ID: 1, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
-				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypePass},
@@ -782,8 +799,8 @@ func TestSchmubble_Finish(t *testing.T) {
 				bag:   tiles.Bag{tiles.NewTile('B', 1)},
 			},
 			players: []Player{
-				&player{ID: 1, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
-				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypePass},
@@ -792,7 +809,7 @@ func TestSchmubble_Finish(t *testing.T) {
 				&move{moveType: MoveTypePass},
 			},
 			expectedState: GameStateInProgress,
-			expectError:   errGameCanNotBeFinished,
+			expectError:   ErrGameCanNotBeFinished,
 		},
 		{
 			name: "two active player remains and bag not empty",
@@ -803,11 +820,11 @@ func TestSchmubble_Finish(t *testing.T) {
 				},
 			},
 			players: []Player{
-				&player{ID: 1, forfeited: false, rack: tiles.Rack{tiles.NewTile('B', 1)}},
-				&player{ID: 2, forfeited: false, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
 			},
 			expectedState: GameStateInProgress,
-			expectError:   errGameCanNotBeFinished,
+			expectError:   ErrGameCanNotBeFinished,
 		},
 	}
 	for _, tt := range tests {
@@ -849,7 +866,8 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				tiles.NewTile('A', 1),
 			},
 			player: &player{
-				rack: tiles.Rack{},
+				active: true,
+				rack:   tiles.Rack{},
 			},
 			expectedRack: tiles.Rack{},
 			expectedBag: tiles.Bag{
@@ -859,7 +877,7 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				moveType: MoveTypePlace,
 				payload:  "INVALID",
 			},
-			expectedError: errInvalidPayload,
+			expectedError: ErrInvalidPayload,
 		},
 		{
 			name: "no tiles to place",
@@ -867,7 +885,8 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				tiles.NewTile('A', 1),
 			},
 			player: &player{
-				rack: tiles.Rack{},
+				active: true,
+				rack:   tiles.Rack{},
 			},
 			expectedRack: tiles.Rack{},
 			expectedBag: tiles.Bag{
@@ -877,7 +896,7 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				moveType: MoveTypePlace,
 				payload:  board.EncodeTilePlacements([]board.TilePlacement{}),
 			},
-			expectedError: errNoTilesToPlace,
+			expectedError: ErrNoTilesToPlace,
 		},
 		{
 			name: "too many tiles to place",
@@ -885,6 +904,7 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				tiles.NewTile('A', 1),
 			},
 			player: &player{
+				active: true,
 				// In theory this rack is in a state that should not be possible in a real game,
 				// but we want to test the error handling here.
 				rack: tiles.Rack{
@@ -924,12 +944,13 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 					{Tile: tiles.NewTile('H', 1), Coordinate: board.Coordinate{Row: 0, Column: 7}},
 				}),
 			},
-			expectedError: errTooManyTilesToPlace,
+			expectedError: ErrTooManyTilesToPlace,
 		},
 		{
 			name:       "tile not in rack",
 			initialBag: tiles.Bag{},
 			player: &player{
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('A', 1),
 				},
@@ -944,12 +965,13 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 					{Tile: tiles.NewTile('X', 1), Coordinate: board.Coordinate{Row: 0, Column: 0}},
 				}),
 			},
-			expectedError: errTileNotInRack,
+			expectedError: ErrTileNotInRack,
 		},
 		{
 			name:       "invalid placement",
 			initialBag: tiles.Bag{},
 			player: &player{
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('A', 1),
 				},
@@ -970,6 +992,7 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 			name:       "tiles not aligned",
 			initialBag: tiles.Bag{},
 			player: &player{
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('A', 1),
 					tiles.NewTile('B', 1),
@@ -996,6 +1019,7 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				tiles.NewTile('D', 1),
 			},
 			player: &player{
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('A', 1),
 					tiles.NewTile('B', 1),
@@ -1062,7 +1086,8 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 				tiles.NewTile('C', 1),
 			},
 			player: &player{
-				ID: 1,
+				ID:     1,
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('D', 1),
 					tiles.NewTile('E', 1),
@@ -1090,7 +1115,8 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 				tiles.NewTile('C', 1),
 			},
 			player: &player{
-				ID: 1,
+				ID:     1,
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('D', 1),
 					tiles.NewTile('E', 1),
@@ -1109,7 +1135,7 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 				moveType: MoveTypeExchange,
 				payload:  "INVALID",
 			},
-			expectedError: errInvalidPayload,
+			expectedError: ErrInvalidPayload,
 		},
 		{
 			name: "tile not in rack",
@@ -1119,7 +1145,8 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 				tiles.NewTile('C', 1),
 			},
 			player: &player{
-				ID: 1,
+				ID:     1,
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('D', 1),
 					tiles.NewTile('E', 1),
@@ -1138,13 +1165,14 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 				moveType: MoveTypeExchange,
 				payload:  tiles.EncodeTiles([]tiles.Tile{tiles.NewTile('X', 1)}),
 			},
-			expectedError: errTileNotInRack,
+			expectedError: ErrTileNotInRack,
 		},
 		{
 			name:       "tile not in bag",
 			initialBag: tiles.Bag{},
 			player: &player{
-				ID: 1,
+				ID:     1,
+				active: true,
 				rack: tiles.Rack{
 					tiles.NewTile('D', 1),
 					tiles.NewTile('E', 1),
@@ -1159,7 +1187,7 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 				moveType: MoveTypeExchange,
 				payload:  tiles.EncodeTiles([]tiles.Tile{tiles.NewTile('D', 1)}),
 			},
-			expectedError: errNoTilesToExchangeAvailable,
+			expectedError: ErrNoTilesToExchangeAvailable,
 		},
 	}
 
@@ -1205,7 +1233,7 @@ func TestSchmubble_Validate(t *testing.T) {
 			name:          "no tiles placed",
 			tiles:         []board.TilePlacement{},
 			result:        nil,
-			expectedError: errNoTilesToPlace,
+			expectedError: ErrNoTilesToPlace,
 		},
 		{
 			name: "too many tiles to be placed",
@@ -1220,7 +1248,7 @@ func TestSchmubble_Validate(t *testing.T) {
 				{Tile: tiles.NewTile('H', 1), Coordinate: board.Coordinate{Row: 0, Column: 7}},
 			},
 			result:        nil,
-			expectedError: errTooManyTilesToPlace,
+			expectedError: ErrTooManyTilesToPlace,
 		},
 		{
 			name: "invalid placement",
@@ -1310,7 +1338,7 @@ func TestSchmubble_ApplyMove(t *testing.T) {
 			move: &move{
 				moveType: MoveTypePass,
 			},
-			expectedError: errInvalidState,
+			expectedError: ErrInvalidState,
 		},
 		{
 			name:     "game state completed",
@@ -1331,7 +1359,7 @@ func TestSchmubble_ApplyMove(t *testing.T) {
 			move: &move{
 				moveType: MoveTypePass,
 			},
-			expectedError: errInvalidState,
+			expectedError: ErrInvalidState,
 		},
 		{
 			name:     "game state abandoned",
@@ -1352,7 +1380,7 @@ func TestSchmubble_ApplyMove(t *testing.T) {
 			move: &move{
 				moveType: MoveTypePass,
 			},
-			expectedError: errInvalidState,
+			expectedError: ErrInvalidState,
 		},
 		{
 			name:     "player does not exist",
@@ -1373,7 +1401,7 @@ func TestSchmubble_ApplyMove(t *testing.T) {
 			move: &move{
 				moveType: MoveTypePass,
 			},
-			expectedError: errNotPlayersTurn,
+			expectedError: ErrNotPlayersTurn,
 		},
 		{
 			name:     "not players turn",
@@ -1394,7 +1422,7 @@ func TestSchmubble_ApplyMove(t *testing.T) {
 			move: &move{
 				moveType: MoveTypePass,
 			},
-			expectedError: errNotPlayersTurn,
+			expectedError: ErrNotPlayersTurn,
 		},
 		{
 			name:     "valid pass move",
@@ -1445,7 +1473,7 @@ func TestSchmubble_ApplyMove(t *testing.T) {
 				tiles.NewTile('A', 1),
 			},
 			expectedPlayers: []Player{
-				&player{ID: 1, isBot: false, turnOrder: 1, forfeited: true, rack: tiles.Rack{tiles.NewTile('B', 1)}},
+				&player{ID: 1, isBot: false, turnOrder: 1, active: false, rack: tiles.Rack{tiles.NewTile('B', 1)}},
 				&player{ID: 2, isBot: true, turnOrder: 2},
 			},
 			expectedError: nil,

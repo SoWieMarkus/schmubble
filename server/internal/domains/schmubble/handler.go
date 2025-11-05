@@ -25,9 +25,6 @@ func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group := router.Group("/schmubble")
 	group.POST("/create", h.CreateGame)
 
-	invitations := group.Group("/invitations")
-	invitations.POST("/answer", h.AnswerGameInvitation)
-
 	moves := group.Group("/move")
 	moves.POST("/place", h.PlaceTiles)
 	moves.POST("/exchange", h.Exchange)
@@ -56,33 +53,6 @@ func (h *Handler) CreateGame(c echo.Context) error {
 		return err
 	}
 	return c.NoContent(http.StatusCreated)
-}
-
-func (h *Handler) AnswerGameInvitation(c echo.Context) error {
-	userID, err := middleware.GetAuthenticatedUser(c)
-	if err != nil {
-		return echo.ErrUnauthorized
-	}
-
-	b, _ := io.ReadAll(c.Request().Body)
-
-	type AnswerInvitationRequestBody struct {
-		GameID int64 `json:"gameId" validate:"required"`
-		Accept bool  `json:"accept" validate:"required"`
-	}
-	var body AnswerInvitationRequestBody
-	if err := json.Unmarshal(b, &body); err != nil {
-		return echo.ErrBadRequest
-	}
-
-	if err := c.Validate(&body); err != nil {
-		return echo.ErrBadRequest
-	}
-
-	if err := h.service.AnswerGameInvitation(body.GameID, userID, body.Accept); err != nil {
-		return err
-	}
-	return c.NoContent(http.StatusOK)
 }
 
 func (s *Handler) PlaceTiles(c echo.Context) error {

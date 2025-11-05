@@ -1,33 +1,11 @@
 package models
 
 import (
-	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/SoWieMarkus/schmubble/server/internal/shared/db"
 	"github.com/SoWieMarkus/schmubble/server/testlib"
 )
-
-func TestUser_JsonMarshaling(t *testing.T) {
-	user := User{
-		ID:        1,
-		Username:  "testuser1",
-		Password:  "hashedpassword",
-		CreatedAt: time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC),
-		UserRole:  UserRoleUser,
-	}
-
-	marshaled, err := json.Marshal(user)
-	if err != nil {
-		t.Fatalf("Failed to marshal User: %v", err)
-	}
-
-	expectedJSON := `{"id":1,"createdAt":"2024-01-01T12:00:00Z","userRole":"user"}`
-	if string(marshaled) != expectedJSON {
-		t.Errorf("Unexpected JSON output: got %q, want %q", marshaled, expectedJSON)
-	}
-}
 
 func TestUser_UniqueConstraint(t *testing.T) {
 	dbEnv := testlib.SQLite(t)

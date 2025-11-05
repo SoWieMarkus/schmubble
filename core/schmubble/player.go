@@ -7,11 +7,12 @@ type Player interface {
 	IsBot() bool
 	GetRack() tiles.Rack
 	SetRack(rack tiles.Rack)
+	Pending() bool
 	Ready() bool
-	HasForfeited() bool
-	SetForfeited()
-	SetTurnOrder(order int)
+	IsActive() bool
+	Forfeit()
 	GetTurnOrder() int
+	SetTurnOrder(order int)
 	GetScore() int
 	AddScore(points int)
 }
@@ -21,7 +22,7 @@ type player struct {
 	ID        int64
 	rack      tiles.Rack
 	ready     bool
-	forfeited bool
+	active    bool
 	turnOrder int
 	score     int
 	isBot     bool
@@ -43,12 +44,12 @@ func (p *player) SetRack(rack tiles.Rack) {
 	p.rack = rack
 }
 
-func (p *player) Ready() bool {
-	return p.ready
+func (p *player) Pending() bool {
+	return !p.ready
 }
 
-func (p *player) SetReady(ready bool) {
-	p.ready = ready
+func (p *player) Ready() bool {
+	return p.ready
 }
 
 func (p *player) SetTurnOrder(order int) {
@@ -59,12 +60,12 @@ func (p *player) GetTurnOrder() int {
 	return p.turnOrder
 }
 
-func (p *player) SetForfeited() {
-	p.forfeited = true
+func (p *player) Forfeit() {
+	p.active = false
 }
 
-func (p *player) HasForfeited() bool {
-	return p.forfeited
+func (p *player) IsActive() bool {
+	return p.active
 }
 
 func (p *player) AddScore(points int) {

@@ -123,12 +123,38 @@ func TestPlayer_SetTurnOrder_GetTurnOrder(t *testing.T) {
 	}
 }
 
-func TestPlayer_SetForfeited_HasForfeited(t *testing.T) {
-	player := Player{Forfeited: false}
+func TestPlayer_Forfeit_IsActive(t *testing.T) {
+	player := Player{Active: true, InviteStatus: PlayerInviteAccepted}
 
-	player.SetForfeited()
-	if !player.HasForfeited() {
-		t.Errorf("Expected HasForfeited to return true, got false")
+	if !player.IsActive() {
+		t.Errorf("Expected IsActive to return true, got false")
+	}
+
+	player.Forfeit()
+	if player.IsActive() {
+		t.Errorf("Expected IsActive to return false, got true")
+	}
+}
+
+func TestPlayer_IsActive(t *testing.T) {
+	player := Player{Active: true, InviteStatus: PlayerInviteAccepted}
+	if !player.IsActive() {
+		t.Errorf("Expected IsActive to return true, got false")
+	}
+
+	player = Player{Active: false, InviteStatus: PlayerInviteAccepted}
+	if player.IsActive() {
+		t.Errorf("Expected IsActive to return false, got true")
+	}
+
+	player = Player{Active: false, InviteStatus: PlayerInvitePending}
+	if player.IsActive() {
+		t.Errorf("Expected IsActive to return false, got true")
+	}
+
+	player = Player{Active: false, InviteStatus: PlayerInviteDeclined}
+	if player.IsActive() {
+		t.Errorf("Expected IsActive to return false, got true")
 	}
 }
 

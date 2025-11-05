@@ -48,14 +48,6 @@ const MinRequiredPlayersToStart = 2
 const MinPlayers = 1
 const MaxPlayers = 3
 
-type CreateGameOptions struct {
-	Players []struct {
-		IsBot bool  `validate:"required" json:"isBot"`
-		ID    int64 `validate:"required" json:"id"`
-	} `validate:"required" json:"players"`
-	Language dictionary.LanguageCode `validate:"required"`
-}
-
 var (
 	ErrGameInvitationAlreadyAnswered = errors.NewError(http.StatusBadRequest, "service.schmubble.invitation.already_answered", "game invitation has already been answered")
 	ErrServiceCreateGameLock         = errors.NewError(http.StatusConflict, "service.schmubble.create.lock", "another game creation is already in progress for this user")
@@ -102,7 +94,7 @@ func (s *Service) validatePlayers(userID int64, options CreateGameOptions) ([]mo
 
 		// If player is a bot, check if it exists
 		if player.IsBot {
-			bot, err := s.bots.GetBotById(player.ID)
+			bot, err := s.bots.GetBotByID(player.ID)
 			if err != nil {
 				return nil, fmt.Errorf("failed to get bot by id %d: %w", player.ID, err)
 			}
@@ -218,36 +210,6 @@ func (s *Service) CreateGame(userID int64, options CreateGameOptions) error {
 		return nil
 	}
 
-	return nil
-}
-
-func (s *Service) AnswerGameInvitation(gameID int64, userID int64, accept bool) error {
-	player, err := s.games.GetGamePlayerByGameIDAndPlayerID(gameID, userID, false)
-	if err != nil {
-		return err
-	}
-	if player == nil {
-		return ErrServicePlayerNotFound(userID, false)
-	}
-
-	if player.InviteStatus != models.PlayerInvitePending {
-		return &ErrGameInvitationAlreadyAnswered
-	}
-
-	// TODO: Update invite status in DB
-
-	event := schmubbleEvents.SchmubbleInvitationAnswered{GameID: gameID, UserID: userID, Accepted: accept}
-	s.events.Publish(event)
-
-	schmubble, err := s.load(gameID)
-	if err != nil {
-		return err
-	}
-
-	// Try to start the game if possible
-	if err := s.startGameIfPossible(schmubble); err != nil {
-		return nil
-	}
 	return nil
 }
 
@@ -416,7 +378,7 @@ func (s *Service) load(gameID int64) (*schmubble.Schmubble, error) {
 		return nil, &ErrGameNotFound
 	}
 
-	schmubblePlayers, err := s.games.GetGamePlayersByGameID(gameID)
+	schmubblePlayers, err := s.games.GetPlayersByGameID(gameID)
 	if err != nil {
 		return nil, err
 	}
@@ -428,7 +390,7 @@ func (s *Service) load(gameID int64) (*schmubble.Schmubble, error) {
 		players[i] = &p
 	}
 
-	schmubbleMoves, err := s.games.GetGameMovesByGameID(gameID)
+	schmubbleMoves, err := s.games.GetMovesByGameID(gameID)
 	if err != nil {
 		return nil, err
 	}

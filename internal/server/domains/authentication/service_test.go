@@ -9,7 +9,6 @@ import (
 	profileModels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
-	coreTests "github.com/SoWieMarkus/schmubble/internal/testlib"
 )
 
 type mockPasswordHasher struct {
@@ -100,7 +99,7 @@ func TestUserService_Register(t *testing.T) {
 			"anotherpassword": "hashedanotherpassword",
 		},
 	}
-	mockToken := coreTests.Ptr("mocked_jwt_token")
+	mockToken := testlib.Ptr("mocked_jwt_token")
 	generator := &testlib.MockTokenGenerator{
 		MockGenerateFunc: func(userID int64) (*string, error) {
 			return mockToken, nil
@@ -126,7 +125,7 @@ func TestUserService_Register(t *testing.T) {
 			}
 
 			token, err := service.Register(tt.username, tt.password)
-			if !coreTests.CompareErrors(err, tt.expectedError) {
+			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Fatalf("Expected error %v, got %v", tt.expectedError, err)
 			}
 
@@ -217,7 +216,7 @@ func TestUserService_Login(t *testing.T) {
 		"anyPassword":     "wronghashedpassword",
 		"wrongpassword":   "wronghashedpassword",
 	}}
-	mockToken := coreTests.Ptr("mocked_jwt_token")
+	mockToken := testlib.Ptr("mocked_jwt_token")
 	generator := &testlib.MockTokenGenerator{
 		MockGenerateFunc: func(userID int64) (*string, error) {
 			return mockToken, nil
@@ -248,7 +247,7 @@ func TestUserService_Login(t *testing.T) {
 			}
 
 			token, err := service.Login(tt.username, tt.password)
-			if !coreTests.CompareErrors(err, tt.expectedError) {
+			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Fatalf("Expected error %v, got %v", tt.expectedError, err)
 			}
 			if tt.expectedError != nil {

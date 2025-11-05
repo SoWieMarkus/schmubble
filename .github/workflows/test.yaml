@@ -44,18 +44,6 @@ jobs:
           echo "**Total Coverage: $total_coverage**" >> coverage-report.md
           echo "" >> coverage-report.md
 
-          # Determine emoji based on coverage
-          percent=$(echo $total_coverage | sed 's/%//')
-          if (( $(echo "$percent >= 80" | bc -l) )); then
-            emoji="✅"
-          elif (( $(echo "$percent >= 60" | bc -l) )); then
-            emoji="⚠️"
-          else
-            emoji="❌"
-          fi
-
-          echo "$emoji **Overall Status:** $total_coverage" >> coverage-report.md
-          echo "" >> coverage-report.md
           echo "## Package Coverage" >> coverage-report.md
           echo "" >> coverage-report.md
           echo "| Package | Coverage |" >> coverage-report.md

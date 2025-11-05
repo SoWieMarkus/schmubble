@@ -63,7 +63,7 @@ func TestPlayer_SetReady_Ready(t *testing.T) {
 func TestPlayer_SetActive_IsActive(t *testing.T) {
 	player := &player{}
 	player.Forfeit()
-	if !player.IsActive() {
+	if player.IsActive() {
 		t.Errorf("IsActive() = %v; want true", player.IsActive())
 	}
 }

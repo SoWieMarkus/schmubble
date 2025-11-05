@@ -65,6 +65,36 @@ jobs:
             fi
           done
 
+      - name: Generate coverage report
+        run: |
+          echo "# 📊 Test Coverage Report" > coverage-report.md
+          echo "" >> coverage-report.md
+          echo "| Package | Coverage |" >> coverage-report.md
+          echo "|---------|----------|" >> coverage-report.md
+          if [ -f coverage-summary.csv ]; then
+            while IFS=',' read -r package coverage; do
+              if [ "$coverage" = "no tests" ]; then
+                echo "| $package | ⚪ no tests |" >> coverage-report.md
+              else
+                if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
+                  percent=${BASH_REMATCH[1]}
+                  if (( $(echo "$percent >= 80" | bc -l) )); then
+                    emoji="✅"
+                  elif (( $(echo "$percent >= 60" | bc -l) )); then
+                    emoji="⚠️"
+                  else
+                    emoji="❌"
+                  fi
+                  echo "| $package | $emoji $coverage |" >> coverage-report.md
+                else
+                  echo "| $package | ❓ $coverage |" >> coverage-report.md
+                fi
+              fi
+            done < coverage-summary.csv
+          else
+            echo "| No packages tested | ❓ 0.0% |" >> coverage-report.md
+          fi
+
       - name: Delete old coverage comments (PR only)
         if: ${{ github.event_name == 'pull_request' }}
         uses: actions/github-script@v8

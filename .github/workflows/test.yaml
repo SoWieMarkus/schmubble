@@ -11,11 +11,12 @@ permissions:
   pull-requests: write
 
 jobs:
-  test-go-modules:
+  test-go:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
@@ -23,88 +24,85 @@ jobs:
 
       - name: Run tests with coverage
         run: |
-          module_name=$(go list -m)
-
-          for pkg in $(go list ./...); do
-            # Skip packages inside cmd folders
-            if [[ "$pkg" == *"/cmd/"* ]]; then
-              continue
-            fi
-
-            echo "🧪 Testing package: $pkg"
-            # Capture both output and exit code without failing immediately
-            set +e
-            test_output=$(go test -coverprofile=temp.out -coverpkg=$pkg $pkg 2>&1)
-            test_exit_code=$?
-            set -e
-
-            # Always print the test output
-            echo "$test_output"
-
-            # Check if tests failed
-            if [ $test_exit_code -ne 0 ]; then
-              echo "❌ Tests failed for package: $pkg with exit code: $test_exit_code"
-              echo "Full test output:"
-              echo "$test_output"
-              exit 1
-            fi
-
-            coverage=$(echo "$test_output" | grep -o "coverage: [0-9]*\.[0-9]*%" | sed 's/coverage: //')
-
-            if [ ! -z "$coverage" ]; then
-              # Keep "server" prefix and get relative path from module
-              pkg_path=$(echo $pkg | sed "s|$module_name|server|")
-              echo "$pkg_path,$coverage" >> ../coverage-summary.csv
-              echo "✅ $pkg_path: $coverage"
-            else
-              if echo "$test_output" | grep -q "no test files"; then
-                pkg_path=$(echo $pkg | sed "s|$module_name|server|")
-                echo "$pkg_path,no tests" >> ../coverage-summary.csv
-                echo "⚪ $pkg_path: no tests"
-              fi
-            fi
-          done
+          # Run tests for all packages except cmd (which contain main functions)
+          go test -v -coverprofile=coverage.out -coverpkg=./... $(go list ./... | grep -v '/cmd/')
 
       - name: Generate coverage report
         run: |
+          # Generate HTML coverage report
+          go tool cover -html=coverage.out -o coverage.html
+
+          # Generate text summary
+          go tool cover -func=coverage.out > coverage.txt
+
+          # Calculate total coverage
+          total_coverage=$(go tool cover -func=coverage.out | grep total | awk '{print $3}')
+
+          # Generate markdown report
           echo "# 📊 Test Coverage Report" > coverage-report.md
+          echo "" >> coverage-report.md
+          echo "**Total Coverage: $total_coverage**" >> coverage-report.md
+          echo "" >> coverage-report.md
+
+          # Determine emoji based on coverage
+          percent=$(echo $total_coverage | sed 's/%//')
+          if (( $(echo "$percent >= 80" | bc -l) )); then
+            emoji="✅"
+          elif (( $(echo "$percent >= 60" | bc -l) )); then
+            emoji="⚠️"
+          else
+            emoji="❌"
+          fi
+
+          echo "$emoji **Overall Status:** $total_coverage" >> coverage-report.md
+          echo "" >> coverage-report.md
+          echo "## Package Details" >> coverage-report.md
           echo "" >> coverage-report.md
           echo "| Package | Coverage |" >> coverage-report.md
           echo "|---------|----------|" >> coverage-report.md
-          if [ -f coverage-summary.csv ]; then
-            while IFS=',' read -r package coverage; do
-              if [ "$coverage" = "no tests" ]; then
-                echo "| $package | ⚪ no tests |" >> coverage-report.md
-              else
-                if [[ "$coverage" =~ ^([0-9]+\.?[0-9]*)% ]]; then
-                  percent=${BASH_REMATCH[1]}
-                  if (( $(echo "$percent >= 80" | bc -l) )); then
-                    emoji="✅"
-                  elif (( $(echo "$percent >= 60" | bc -l) )); then
-                    emoji="⚠️"
-                  else
-                    emoji="❌"
-                  fi
-                  echo "| $package | $emoji $coverage |" >> coverage-report.md
-                else
-                  echo "| $package | ❓ $coverage |" >> coverage-report.md
-                fi
-              fi
-            done < coverage-summary.csv
-          else
-            echo "| No packages tested | ❓ 0.0% |" >> coverage-report.md
-          fi
 
-      - name: Delete old coverage comments (PR only)
-        if: ${{ github.event_name == 'pull_request' }}
+          # Parse per-package coverage
+          while IFS= read -r line; do
+            if [[ $line == *".go:"* ]] && [[ $line != *"total:"* ]]; then
+              package=$(echo "$line" | awk '{print $1}' | sed 's|github.com/SoWieMarkus/schmubble/||' | cut -d'/' -f1-2)
+              coverage=$(echo "$line" | awk '{print $3}')
+              percent=$(echo $coverage | sed 's/%//')
+
+              if (( $(echo "$percent >= 80" | bc -l) )); then
+                pkg_emoji="✅"
+              elif (( $(echo "$percent >= 60" | bc -l) )); then
+                pkg_emoji="⚠️"
+              else
+                pkg_emoji="❌"
+              fi
+
+              echo "| $package | $pkg_emoji $coverage |" >> coverage-report.md
+            fi
+          done < coverage.txt
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            coverage.out
+            coverage.html
+            coverage-report.md
+
+      - name: Comment PR with coverage
+        if: github.event_name == 'pull_request'
         uses: actions/github-script@v8
         with:
           script: |
+            const fs = require('fs');
+
+            // Delete old coverage comments
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
             });
+
             const coverageCommentTag = '<!-- coverage-comment -->';
             for (const comment of comments) {
               if (comment.body.includes(coverageCommentTag)) {
@@ -115,16 +113,12 @@ jobs:
                 });
               }
             }
-      - name: Comment PR with coverage
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const fs = require('fs');
+
+            // Add new coverage comment
             try {
               const coverage = fs.readFileSync('coverage-report.md', 'utf8');
               const commentBody = '<!-- coverage-comment -->\n' + coverage;
-              github.rest.issues.createComment({
+              await github.rest.issues.createComment({
                 issue_number: context.issue.number,
                 owner: context.repo.owner,
                 repo: context.repo.repo,

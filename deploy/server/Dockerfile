@@ -19,6 +19,7 @@ COPY pkg/ ./pkg/
 # Build binaries
 RUN CGO_ENABLED=0 GOOS=linux go build -o bin/migrations ./cmd/migrations
 RUN CGO_ENABLED=0 GOOS=linux go build -o bin/api ./cmd/api
+RUN CGO_ENABLED=0 GOOS=linux go build -o bin/seeding ./cmd/seeding
 
 # Final stage
 FROM alpine:latest
@@ -29,8 +30,10 @@ WORKDIR /root/
 # Copy all binaries from builder
 COPY --from=builder /app/server/bin/migrations ./
 COPY --from=builder /app/server/bin/api ./
+COPY --from=builder /app/server/bin/seeding ./
 
-RUN chmod +x ./migrations ./api
+
+RUN chmod +x ./migrations ./api ./seeding
 
 # Default to API
 CMD ["./api"]

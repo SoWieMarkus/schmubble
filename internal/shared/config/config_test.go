@@ -198,6 +198,66 @@ func Test_loadAuthenticationConfig(t *testing.T) {
 	}
 }
 
+func Test_LoadAdminConfig(t *testing.T) {
+	tests := []struct {
+		Name        string
+		EnvVars     map[string]string
+		Expected    *AdminConfig
+		ExpectError bool
+	}{
+		{
+			Name: "Set all variables",
+			EnvVars: map[string]string{
+				"ADMIN_USERNAME": "admin",
+				"ADMIN_PASSWORD": "password123",
+			},
+			Expected: &AdminConfig{
+				AdminUsername: "admin",
+				AdminPassword: "password123",
+			},
+			ExpectError: false,
+		},
+		{
+			Name: "Required ADMIN_USERNAME missing",
+			EnvVars: map[string]string{
+				"ADMIN_PASSWORD": "password123",
+			},
+			Expected:    &AdminConfig{},
+			ExpectError: true,
+		},
+		{
+			Name: "Required ADMIN_PASSWORD missing",
+			EnvVars: map[string]string{
+				"ADMIN_USERNAME": "admin",
+			},
+			Expected:    &AdminConfig{},
+			ExpectError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			// Set environment variables
+			for key, value := range tt.EnvVars {
+				t.Setenv(key, value)
+			}
+
+			config, err := LoadAdminConfig()
+			if tt.ExpectError != (err != nil) {
+				t.Errorf("Expected error: %v, but got error: %v", tt.ExpectError, err)
+			}
+
+			if tt.ExpectError {
+				return
+			}
+
+			if !reflect.DeepEqual(config, tt.Expected) {
+				t.Errorf("Expected config %+v but got %+v", tt.Expected, config)
+			}
+		})
+	}
+}
+
 func Test_LoadConfig(t *testing.T) {
 	// Set environment variables for both database and authentication
 	t.Setenv("DB_HOST", "db.example.com")
@@ -207,6 +267,9 @@ func Test_LoadConfig(t *testing.T) {
 	t.Setenv("DB_NAME", "envdb")
 	t.Setenv("DB_SSLMODE", "require")
 	t.Setenv("JWT_SECRET", "mysecretkey")
+	t.Setenv("TOKEN_EXPIRY_HOURS", "24")
+	t.Setenv("ADMIN_USERNAME", "admin")
+	t.Setenv("ADMIN_PASSWORD", "password123")
 
 	expectedDatabaseConfig := &DatabaseConfig{
 		HostName:     "db.example.com",
@@ -222,6 +285,11 @@ func Test_LoadConfig(t *testing.T) {
 		TokenExpiryHours: 24,
 	}
 
+	expectedAdminConfig := &AdminConfig{
+		AdminUsername: "admin",
+		AdminPassword: "password123",
+	}
+
 	config, err := LoadConfig()
 	if err != nil {
 		t.Fatalf("Expected no error, but got: %v", err)
@@ -233,5 +301,9 @@ func Test_LoadConfig(t *testing.T) {
 
 	if !reflect.DeepEqual(config.Authentication, expectedAuthenticationConfig) {
 		t.Errorf("Expected authentication config %+v but got %+v", expectedAuthenticationConfig, config.Authentication)
+	}
+
+	if !reflect.DeepEqual(config.Admin, expectedAdminConfig) {
+		t.Errorf("Expected admin config %+v but got %+v", expectedAdminConfig, config.Admin)
 	}
 }

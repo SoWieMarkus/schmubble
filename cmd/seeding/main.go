@@ -5,9 +5,9 @@ import (
 
 	authModels "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/models"
 	profileModels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/seeders"
 	"github.com/SoWieMarkus/schmubble/internal/shared/config"
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
-	"github.com/SoWieMarkus/schmubble/internal/shared/db/seeders"
 )
 
 func main() {

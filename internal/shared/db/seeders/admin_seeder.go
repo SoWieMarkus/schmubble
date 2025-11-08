@@ -2,6 +2,8 @@ package seeders
 
 import (
 	"context"
+	"database/sql"
+	"log/slog"
 	"time"
 
 	authModels "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/models"
@@ -40,11 +42,15 @@ func (s *AdminSeeder) Seed(ctx context.Context, db *db.Database) error {
 		return err
 	}
 
-	tx, err := db.Begin()
+	transaction, err := db.Begin()
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() {
+		if err := transaction.Rollback(); err != nil && err != sql.ErrTxDone {
+			slog.Error("failed to rollback transaction", "error", err)
+		}
+	}()
 
 	// Create admin user
 	adminUser := &authModels.User{
@@ -54,7 +60,7 @@ func (s *AdminSeeder) Seed(ctx context.Context, db *db.Database) error {
 		CreatedAt: time.Now(),
 	}
 
-	if err := tx.Insert(adminUser); err != nil {
+	if err := transaction.Insert(adminUser); err != nil {
 		return err
 	}
 
@@ -66,9 +72,9 @@ func (s *AdminSeeder) Seed(ctx context.Context, db *db.Database) error {
 		CreatedAt: time.Now(),
 	}
 
-	if err := tx.Insert(profile); err != nil {
+	if err := transaction.Insert(profile); err != nil {
 		return err
 	}
 
-	return tx.Commit()
+	return transaction.Commit()
 }

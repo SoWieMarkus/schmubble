@@ -4,29 +4,28 @@ import (
 	_ "embed"
 	"net/http"
 
-	avatarRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/avatar/repository"
 	"github.com/labstack/echo/v4"
 )
 
 type Handler struct {
-	avatars avatarRepository.Repository
+	service *Service
 }
 
-func NewHandler(avatars avatarRepository.Repository) *Handler {
+func NewHandler(service *Service) *Handler {
 	return &Handler{
-		avatars: avatars,
+		service: service,
 	}
 }
 
 func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group := router.Group("/avatar")
 	group.GET("/:name", h.getAvatar)
-	group.GET("/available", h.getAvailableAvatars)
+	group.GET("/", h.getAvailableAvatars)
 }
 
 func (h *Handler) getAvatar(c echo.Context) error {
 	avatarName := c.Param("name")
-	avatar, err := h.avatars.GetAvatar(avatarName)
+	avatar, err := h.service.GetAvatar(avatarName)
 	if err != nil {
 		return err
 	}
@@ -37,6 +36,6 @@ func (h *Handler) getAvatar(c echo.Context) error {
 }
 
 func (h *Handler) getAvailableAvatars(c echo.Context) error {
-	avatarNames := h.avatars.GetAvailableAvatars()
+	avatarNames := h.service.GetAvailableAvatars()
 	return c.JSON(http.StatusOK, avatarNames)
 }

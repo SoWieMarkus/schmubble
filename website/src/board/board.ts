@@ -1,0 +1,121 @@
+import { Cell } from "./cell";
+import { Coordinate } from "./coordinate";
+import { EffectMapping } from "./effects";
+
+export const SCRABBLE_BOARD_MIN_SIZE = 5;
+export const SCRABBLE_BOARD_MAX_SIZE = 30;
+
+export class Board {
+
+    public readonly cells: (Cell | null)[][];
+
+    constructor(
+        public readonly amountRows: number,
+        public readonly amountColumns: number,
+        initialize: (row: number, column: number) => Cell | null,
+    ) {
+        if (amountRows < SCRABBLE_BOARD_MIN_SIZE || amountColumns < SCRABBLE_BOARD_MIN_SIZE) {
+            throw new Error("The amount of rows and columns must be greater than or equal to 5");
+        }
+
+        if (amountRows % 1 !== 0 || amountColumns % 1 !== 0) {
+            throw new Error("The amount of rows and columns must be an integer");
+        }
+
+        if (amountColumns > SCRABBLE_BOARD_MAX_SIZE || amountRows > SCRABBLE_BOARD_MAX_SIZE) {
+            throw new Error("The amount of rows and columns must be less than or equal to 30");
+        }
+
+        this.cells = [];
+        for (let row = 0; row < amountRows; row++) {
+            const rowArray: (Cell | null)[] = [];
+            for (let column = 0; column < amountColumns; column++) {
+                rowArray.push(initialize(row, column));
+            }
+            this.cells.push(rowArray);
+        }
+    }
+
+    public static fromString(representation: string) {
+        const cells = representation.split("\n").map((row) => row.split(""));
+        const amountRows = cells.length;
+        const amountColumns = Math.max(...cells.map((row) => row.length));
+
+        if (amountRows < SCRABBLE_BOARD_MIN_SIZE || amountColumns < SCRABBLE_BOARD_MIN_SIZE) {
+            throw new Error(`Board must be at least ${SCRABBLE_BOARD_MIN_SIZE}x${SCRABBLE_BOARD_MIN_SIZE}`);
+        }
+
+        if (amountRows > SCRABBLE_BOARD_MAX_SIZE || amountColumns > SCRABBLE_BOARD_MAX_SIZE) {
+            throw new Error(`Board must be at most ${SCRABBLE_BOARD_MAX_SIZE}x${SCRABBLE_BOARD_MAX_SIZE}`);
+        }
+
+        const board = new Board(amountRows, amountColumns, (row, column) => {
+            const value = cells[row][column];
+            if (value === undefined) {
+                throw new Error(`Row ${row} is shorter than expected`);
+            }
+
+            if (value === "#") {
+                return null
+            }
+
+            const effect = EffectMapping[value];
+            if (effect === undefined) {
+                throw new Error(`Invalid character ${value} at row ${row} and column ${column}`);
+            }
+            return {
+                coordinate: { row, column },
+                effect: effect,
+                tile: null,
+            }
+        });
+
+        return board;
+    }
+
+    public inside(row: number, column: number): boolean {
+        return row >= 0 && row < this.amountRows && column >= 0 && column < this.amountColumns;
+    }
+
+    public get(row: number, column: number): Cell | null {
+        if (!this.inside(row, column)) {
+            throw new Error(`The cell at row ${row} and column ${column} does not exist`);
+        }
+        return this.cells[row][column];
+    }
+
+    public getByCoordinates({ row, column }: Coordinate) {
+        return this.get(row, column);
+    }
+
+    public foreach(callback: (row: number, column: number, value: Cell | null) => void) {
+        for (let row = 0; row < this.amountRows; row++) {
+            for (let column = 0; column < this.amountColumns; column++) {
+                callback(row, column, this.get(row, column));
+            }
+        }
+    }
+
+    *[Symbol.iterator](): IterableIterator<Cell | null> {
+        for (let row = 0; row < this.amountRows; row++) {
+            for (let column = 0; column < this.amountColumns; column++) {
+                yield this.get(row, column);
+            }
+        }
+    }
+
+    public getRow(index: number) {
+        if (index < 0 || index >= this.amountRows) {
+            throw new Error(`There is no row with index ${index}`);
+        }
+        return this.cells[index];
+    }
+
+    public getColumn(index: number) {
+        if (index < 0 || index >= this.amountColumns) {
+            throw new Error(`There is no column with index ${index}`);
+        }
+        return this.cells.map((row) => row[index]);
+    }
+}
+

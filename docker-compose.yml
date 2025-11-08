@@ -15,6 +15,19 @@ services:
       timeout: 5s
       retries: 5
 
+  seeding:
+    build:
+      context: .
+      dockerfile: deploy/server/Dockerfile
+    command: [ "./seeding" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+
   migrations:
     build:
       context: .
@@ -33,6 +46,10 @@ services:
     command: [ "./api" ]
     depends_on:
       migrations:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      seeding:
         condition: service_completed_successfully
     ports:
       - "8080:8080"

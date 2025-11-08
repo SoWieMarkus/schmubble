@@ -28,9 +28,21 @@ func LoadAuthenticationConfig() (*AuthenticationConfig, error) {
 	return &config, err
 }
 
+type AdminConfig struct {
+	AdminUsername string `envconfig:"ADMIN_USERNAME" required:"true"`
+	AdminPassword string `envconfig:"ADMIN_PASSWORD" required:"true"`
+}
+
+func LoadAdminConfig() (*AdminConfig, error) {
+	var config AdminConfig
+	err := envconfig.Process("", &config)
+	return &config, err
+}
+
 type Config struct {
 	Database       *DatabaseConfig
 	Authentication *AuthenticationConfig
+	Admin          *AdminConfig
 }
 
 func LoadConfig() (*Config, error) {
@@ -42,8 +54,14 @@ func LoadConfig() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	adminConfig := &AdminConfig{}
+	err = envconfig.Process("", adminConfig)
+	if err != nil {
+		return nil, err
+	}
 	return &Config{
 		Database:       dbConfig,
 		Authentication: authConfig,
+		Admin:          adminConfig,
 	}, nil
 }

@@ -6,14 +6,14 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 	"github.com/SoWieMarkus/schmubble/pkg/visualizer"
 )
 
 func TestProcessor_NewProcessor(t *testing.T) {
 	board := &board.Board{}
-	language := &dictionary.Language{}
+	language := &language.Language{}
 	processor := NewProcessor(board, language)
 
 	if processor.board != board {
@@ -32,14 +32,14 @@ func TestProcessor_NewProcessor(t *testing.T) {
 
 func TestProcessor_Process(t *testing.T) {
 	boardString := ".###.\n.....\n..S..\n.....\n.###."
-	trie := dictionary.NewTrie()
+	trie := language.NewTrie()
 	if err := trie.Insert("ABC"); err != nil {
 		t.Fatalf("Failed to insert word into trie: %v", err)
 	}
 	if err := trie.Insert("CD"); err != nil {
 		t.Fatalf("Failed to insert word into trie: %v", err)
 	}
-	mockLanguage := &dictionary.Language{
+	mockLanguage := &language.Language{
 		Trie: &trie,
 	}
 

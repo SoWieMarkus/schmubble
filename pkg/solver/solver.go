@@ -5,8 +5,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
 	"github.com/SoWieMarkus/schmubble/pkg/engine"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -27,13 +27,13 @@ func (solverResult *SolverResult) String() string {
 
 type Solver struct {
 	board              *board.Board
-	language           *dictionary.Language
+	language           *language.Language
 	wordExtractor      *engine.Extractor
 	possibleJokerTiles []tiles.Tile
 	results            []SolverResult
 }
 
-func NewSolver(b *board.Board, language *dictionary.Language) *Solver {
+func NewSolver(b *board.Board, language *language.Language) *Solver {
 	return &Solver{
 		board:              b,
 		language:           language,
@@ -124,7 +124,7 @@ func (s *Solver) fillPatternRecursive(pattern Pattern, coordinate board.Coordina
 			adjacentWord := s.wordExtractor.ExtractAdjacentWord(placement, pattern.Axis)
 
 			// The adjacent word can be nil if no adjacent word is formed. This is a valid case.
-			// But if it is not nil, we need to check if the word exists in the dictionary.
+			// But if it is not nil, we need to check if the word exists in the language.
 			// If not the placement is invalid.
 			if adjacentWord != nil && !s.language.HasWord(adjacentWord.String()) {
 				continue

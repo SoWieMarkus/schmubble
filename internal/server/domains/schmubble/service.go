@@ -8,13 +8,13 @@ import (
 
 	authRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/repository"
 	botRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/repository"
+	languageRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/language/repository"
 	schmubbleEvents "github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble/events"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble/models"
 	schmubbleRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 	"github.com/SoWieMarkus/schmubble/internal/shared/events"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
@@ -24,7 +24,7 @@ type Service struct {
 	games           schmubbleRepository.Repository
 	authentication  authRepository.Repository
 	bots            botRepository.Repository
-	languages       dictionary.LanguageRepository
+	languages       languageRepository.Repository
 	processingMoves sync.Map
 }
 
@@ -33,7 +33,7 @@ func NewService(
 	games schmubbleRepository.Repository,
 	authentication authRepository.Repository,
 	bots botRepository.Repository,
-	languages dictionary.LanguageRepository,
+	languages languageRepository.Repository,
 ) *Service {
 	return &Service{events: events,
 		games:          games,

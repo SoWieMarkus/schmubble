@@ -5,21 +5,20 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
 )
 
-type PostgresRepository struct {
+type PostgresResultRepository struct {
 	db *db.Database
 }
 
-func NewPostgresRepository(db *db.Database) *PostgresRepository {
+func NewResultDBRepository(db *db.Database) *PostgresResultRepository {
 	// Ensure the level specific tables exist
 	if err := db.CreateTable(
-		db.AddTable(models.Level{}),
 		db.AddTable(models.Statistics{}),
 		db.AddTable(models.Result{}),
 	); err != nil {
 		panic(err)
 	}
 
-	return &PostgresRepository{
+	return &PostgresResultRepository{
 		db: db,
 	}
 }

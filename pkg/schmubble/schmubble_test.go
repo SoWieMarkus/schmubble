@@ -6,8 +6,8 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
 	"github.com/SoWieMarkus/schmubble/pkg/engine"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -153,7 +153,7 @@ func TestGame_Start(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &language.Language{})
 			err := schmubble.Start()
 
 			if !testlib.CompareErrors(err, tt.expectedError) {
@@ -241,7 +241,7 @@ func TestSchmubble_GetCurrentPlayer(t *testing.T) {
 			game := &game{
 				currentPlayerIndex: tt.currentIndex,
 			}
-			schmubble := NewSchmubbleGame(game, tt.players, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(game, tt.players, nil, &language.Language{})
 
 			defer func() {
 				if r := recover(); (r != nil) != tt.expectPanic {
@@ -296,7 +296,7 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&game{}, tt.players, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(&game{}, tt.players, nil, &language.Language{})
 			activeCount := schmubble.amountOfActivePlayers()
 			if activeCount != tt.expectedActive {
 				t.Errorf("Expected active players: %d, got: %d", tt.expectedActive, activeCount)
@@ -354,7 +354,7 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&game{bag: tt.bag}, tt.players, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(&game{bag: tt.bag}, tt.players, nil, &language.Language{})
 			err := schmubble.checkFinishByEmptyRack()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -458,7 +458,7 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&game{}, tt.players, tt.moves, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(&game{}, tt.players, tt.moves, &language.Language{})
 			err := schmubble.checkFinishByConsecutivePasses()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -469,7 +469,7 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 func TestSchmubble_GetID(t *testing.T) {
 	gameID := int64(42)
-	schmubble := NewSchmubbleGame(&game{id: gameID}, []Player{}, nil, &dictionary.Language{})
+	schmubble := NewSchmubbleGame(&game{id: gameID}, []Player{}, nil, &language.Language{})
 
 	if schmubble.GetID() != gameID {
 		t.Errorf("Expected game ID: %d, got: %d", gameID, schmubble.GetID())
@@ -574,7 +574,7 @@ func TestSchmubble_loadBoard(t *testing.T) {
 				board: *defaultBoard,
 			}
 
-			schmubble := NewSchmubbleGame(game, []Player{}, tt.moves, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(game, []Player{}, tt.moves, &language.Language{})
 			loadedBoard := schmubble.loadBoard()
 
 			for _, expectedPlacement := range tt.expectedTiles {
@@ -702,7 +702,7 @@ func TestSchmubble_GetResult(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &language.Language{})
 			result := schmubble.GetResult()
 			if !reflect.DeepEqual(result, tt.expectedResult) {
 				t.Errorf("Expected result: %v, got: %v", tt.expectedResult, result)
@@ -829,7 +829,7 @@ func TestSchmubble_Finish(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, tt.moves, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(tt.game, tt.players, tt.moves, &language.Language{})
 
 			if err := schmubble.Finish(); !testlib.CompareErrors(err, tt.expectError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectError, err)
@@ -842,12 +842,12 @@ func TestSchmubble_Finish(t *testing.T) {
 }
 
 func TestSchmubble_applyPlaceMove(t *testing.T) {
-	trie := dictionary.NewTrie()
+	trie := language.NewTrie()
 	if err := trie.Insert("AB"); err != nil {
 		t.Fatalf("Failed to insert word into trie: %v", err)
 	}
 
-	language := &dictionary.Language{
+	language := &language.Language{
 		Trie: &trie,
 	}
 
@@ -1196,7 +1196,7 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 			game := &game{
 				bag: tt.initialBag,
 			}
-			schmubble := NewSchmubbleGame(game, []Player{tt.player}, nil, &dictionary.Language{})
+			schmubble := NewSchmubbleGame(game, []Player{tt.player}, nil, &language.Language{})
 
 			err := schmubble.applyExchangeMove(tt.player, tt.move)
 			if !testlib.CompareErrors(err, tt.expectedError) {
@@ -1214,12 +1214,12 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 }
 
 func TestSchmubble_Validate(t *testing.T) {
-	trie := dictionary.NewTrie()
+	trie := language.NewTrie()
 	if err := trie.Insert("AB"); err != nil {
 		t.Fatalf("Failed to insert word into trie: %v", err)
 	}
 
-	language := &dictionary.Language{
+	language := &language.Language{
 		Trie: &trie,
 	}
 
@@ -1299,12 +1299,12 @@ func TestSchmubble_Validate(t *testing.T) {
 }
 
 func TestSchmubble_ApplyMove(t *testing.T) {
-	trie := dictionary.NewTrie()
+	trie := language.NewTrie()
 	if err := trie.Insert("AB"); err != nil {
 		t.Fatalf("Failed to insert word into trie: %v", err)
 	}
 
-	language := &dictionary.Language{
+	language := &language.Language{
 		Trie: &trie,
 	}
 

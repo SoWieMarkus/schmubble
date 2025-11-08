@@ -1,4 +1,4 @@
-package dictionary
+package language
 
 import (
 	"reflect"

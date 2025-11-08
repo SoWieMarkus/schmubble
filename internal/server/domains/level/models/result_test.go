@@ -14,16 +14,16 @@ func TestResult_UniqueConstraints(t *testing.T) {
 	defer dbEnv.Close()
 
 	result1 := Result{
-		UserID:   1,
-		LevelID:  1,
-		Score:    100,
-		Solution: "solution1",
+		UserID:      1,
+		LevelNumber: 1,
+		Score:       100,
+		Solution:    "solution1",
 	}
 	result2 := Result{
-		UserID:   1,
-		LevelID:  1,
-		Score:    150,
-		Solution: "solution2",
+		UserID:      1,
+		LevelNumber: 1,
+		Score:       150,
+		Solution:    "solution2",
 	}
 
 	if err := db.CreateTable(

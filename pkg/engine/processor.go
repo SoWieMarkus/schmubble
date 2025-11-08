@@ -5,17 +5,17 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 type Processor struct {
 	board     *board.Board
 	extractor *Extractor
 	validator *Validator
-	language  *dictionary.Language
+	language  *language.Language
 }
 
-func NewProcessor(board *board.Board, language *dictionary.Language) *Processor {
+func NewProcessor(board *board.Board, language *language.Language) *Processor {
 	return &Processor{
 		board:     board,
 		extractor: NewExtractor(board),

@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
 	"github.com/SoWieMarkus/schmubble/pkg/engine"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -32,10 +32,10 @@ type Schmubble struct {
 	Game     Game
 	Players  []Player
 	Moves    []Move
-	language *dictionary.Language
+	language *language.Language
 }
 
-func NewSchmubbleGame(game Game, players []Player, moves []Move, language *dictionary.Language) *Schmubble {
+func NewSchmubbleGame(game Game, players []Player, moves []Move, language *language.Language) *Schmubble {
 	return &Schmubble{
 		Game:     game,
 		Players:  players,

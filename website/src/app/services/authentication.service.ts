@@ -21,7 +21,7 @@ export class AuthenticationService {
 	public validatePassword(password: string): string | null {
 		const result = this.passwordSchema.safeParse(password);
 		if (!result.success) {
-			return result.error.errors[0].message;
+			return result.error.issues[0].message;
 		}
 		return null;
 	}

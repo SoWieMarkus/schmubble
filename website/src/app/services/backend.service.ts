@@ -1,9 +1,8 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import type { Observable } from "rxjs";
-import type * as z from "zod";
+import z from "zod";
 import { environment } from "../../environments/environment";
-import { UserProfileWithStatisticsSchema } from "../models/profile";
 import { TokenSchema } from "../models/authentication";
 import { GameWithCreatorSchema } from "../models/schmubble";
 
@@ -25,7 +24,7 @@ export class BackendService {
 					}
 					const { success, data, error } = responseModel.safeParse(response);
 					if (!success) {
-						reject(new Error(error.message));
+						reject(new Error(z.prettifyError(error)));
 						return;
 					}
 					resolve(data);

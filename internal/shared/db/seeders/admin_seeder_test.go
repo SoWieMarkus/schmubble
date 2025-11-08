@@ -19,7 +19,7 @@ func Test_NewAdminSeeder(t *testing.T) {
 	}
 	seeder := NewAdminSeeder(adminConfig)
 	if seeder == nil {
-		t.Error("Expected non-nil AdminSeeder")
+		t.Fatalf("Expected non-nil AdminSeeder")
 	}
 
 	if !reflect.DeepEqual(seeder.config, adminConfig) {

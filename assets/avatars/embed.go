@@ -30,7 +30,7 @@ func init() {
 	}
 }
 
-// GetAvatar returns an avatar by name
+// Get avatar by name
 func GetAvatar(name string) ([]byte, error) {
 	filename := fmt.Sprintf("%s.jpg", name)
 	data, err := levelsFS.ReadFile(filename)
@@ -40,6 +40,7 @@ func GetAvatar(name string) ([]byte, error) {
 	return data, nil
 }
 
+// Get a list of all available avatar names
 func GetAvailableAvatars() []string {
 	return availableAvatars
 }

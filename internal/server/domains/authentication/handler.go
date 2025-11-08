@@ -30,7 +30,7 @@ func (h *Handler) Login(c echo.Context) error {
 
 	type LoginRequestBody struct {
 		Username string `json:"username" validate:"required,min=2,max=32"`
-		Password string `json:"password" validate:"required,min=8,max=256"`
+		Password string `json:"password" validate:"required,max=256"`
 	}
 	var body LoginRequestBody
 	if err := json.Unmarshal(b, &body); err != nil {

@@ -17,7 +17,7 @@ func NewHandler(service *Service) *Handler {
 func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group := router.Group("/skin")
 	group.GET("/:name", h.getSkin)
-	group.GET("/", h.getAvailableSkins)
+	group.GET("", h.getAvailableSkins)
 }
 
 func (h *Handler) getSkin(c echo.Context) error {

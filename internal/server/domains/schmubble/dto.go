@@ -3,7 +3,7 @@ package schmubble
 import (
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
@@ -13,7 +13,7 @@ type CreateGameOptions struct {
 		IsBot bool  `validate:"required" json:"isBot"`
 		ID    int64 `validate:"required" json:"id"`
 	} `validate:"required,min=1,max=3" json:"players"`
-	Language dictionary.LanguageCode `validate:"required"`
+	Language language.Code `validate:"required"`
 }
 
 type InvitedPlayer struct {
@@ -24,13 +24,13 @@ type InvitedPlayer struct {
 }
 
 type Invitation struct {
-	GameID        int64                   `json:"gameId"`
-	InviterID     int64                   `json:"inviterId"`
-	InviterName   string                  `json:"inviterName"`
-	InviterAvatar string                  `json:"inviterAvatar"`
-	InvitedAt     time.Time               `json:"invitedAt"`
-	Language      dictionary.LanguageCode `json:"language"`
-	Players       []InvitedPlayer         `json:"players"`
+	GameID        int64           `json:"gameId"`
+	InviterID     int64           `json:"inviterId"`
+	InviterName   string          `json:"inviterName"`
+	InviterAvatar string          `json:"inviterAvatar"`
+	InvitedAt     time.Time       `json:"invitedAt"`
+	Language      language.Code   `json:"language"`
+	Players       []InvitedPlayer `json:"players"`
 }
 
 type SchmubblePlayerDTO struct {

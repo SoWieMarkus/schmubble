@@ -7,15 +7,14 @@ import (
 	"sort"
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
 	"github.com/SoWieMarkus/schmubble/pkg/solver"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 	"github.com/SoWieMarkus/schmubble/pkg/visualizer"
 )
 
 func main() {
-	languages := dictionary.NewInMemoryLanguageRepository()
 	de, err := languages.GetLanguage("de")
 	if err != nil {
 		panic(err)

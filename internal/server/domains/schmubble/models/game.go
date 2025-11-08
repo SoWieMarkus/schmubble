@@ -5,7 +5,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
@@ -29,7 +29,7 @@ type Game struct {
 	// Timestamp when the game was created
 	CreatedAt time.Time `db:"created_at" json:"createdAt"`
 	// Language of the game (e.g., "en", "de")
-	Language dictionary.LanguageCode `db:"language" json:"language"`
+	Language language.Code `db:"language" json:"language"`
 	// Index of the current participant
 	CurrentTurnIndex int `db:"current_turn_index" json:"currentTurnIndex"`
 	// Remaining tiles in the bag

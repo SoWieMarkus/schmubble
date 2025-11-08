@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 func TestBag_DeepCopy(t *testing.T) {
@@ -267,7 +267,7 @@ func Test_DecodeBag_Invalid(t *testing.T) {
 }
 
 func Test_BagFromLanguage(t *testing.T) {
-	language := dictionary.Language{
+	language := language.Language{
 		Code: "TEST",
 		LetterDistribution: map[rune]int{
 			'A': 2,

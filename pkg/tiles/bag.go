@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"math/rand"
 
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 // Collection of tiles remaining to be drawn
 type Bag []Tile
 
-func NewBagFromLanguage(language *dictionary.Language) (*Bag, error) {
+func NewBagFromLanguage(language *language.Language) (*Bag, error) {
 	tiles := []Tile{}
 	for letter, count := range language.LetterDistribution {
 		score, exists := language.LetterScores[letter]

@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 const (
@@ -96,7 +96,7 @@ func processWordsFile(wordsFilePath string, outputDirectory string) error {
 
 	// Create trie from words
 	slog.Info("Building trie...")
-	trie := dictionary.NewTrie()
+	trie := language.NewTrie()
 	for _, word := range words {
 		err := trie.Insert(strings.ToUpper(strings.TrimSpace(word)))
 		if err != nil {
@@ -174,7 +174,7 @@ func saveDictToFile(filePath, content string) error {
 // testDictionary imports a dictionary file and verifies all original words are present
 func testDictionary(dict string, originalWords []string) error {
 	// Import the dictionary
-	testTrie, err := dictionary.Import(dict)
+	testTrie, err := language.Import(dict)
 	if err != nil {
 		return fmt.Errorf("failed to import dictionary: %w", err)
 	}

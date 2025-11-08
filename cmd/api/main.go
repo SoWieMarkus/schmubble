@@ -8,7 +8,10 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/authentication"
 	authRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/repository"
+	"github.com/SoWieMarkus/schmubble/internal/server/domains/avatar"
+	avatarRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/avatar/repository"
 	botRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/repository"
+	languageRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/language/repository"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble"
 	schmubbleRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble/repository"
 	"github.com/SoWieMarkus/schmubble/internal/server/middleware"
@@ -18,7 +21,6 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/shared/events"
 	"github.com/SoWieMarkus/schmubble/internal/shared/security"
 	"github.com/SoWieMarkus/schmubble/internal/websocket"
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
 	"github.com/labstack/echo/v4"
 	echoMiddleware "github.com/labstack/echo/v4/middleware"
 )
@@ -47,8 +49,9 @@ func main() {
 	// Initiailize repositories
 	authRepository := authRepository.NewPostgresRepository(postgres)
 	gamesRepository := schmubbleRepository.NewPostgresRepository(postgres)
-	languageRepository := dictionary.NewInMemoryLanguageRepository()
+	languageRepository := languageRepository.NewEmbedRepository()
 	botsRepository := botRepository.NewPostgresRepository(postgres)
+	avatars := avatarRepository.NewEmbedRepository()
 
 	// Initialize services
 	authService := authentication.NewService(
@@ -81,8 +84,8 @@ func main() {
 	authHandler := authentication.NewHandler(authService)
 	authHandler.RegisterRoutes(api)
 
-	/*avatarHandler := avatar.NewHandler(avatars)
-	avatarHandler.RegisterRoutes(api)*/
+	avatarHandler := avatar.NewHandler(avatars)
+	avatarHandler.RegisterRoutes(api)
 
 	gameHandler := schmubble.NewHandler(gameService)
 	gameHandler.RegisterRoutes(api)

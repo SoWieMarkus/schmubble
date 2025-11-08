@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 func TestTile_NewTile(t *testing.T) {
@@ -120,7 +120,7 @@ func Test_DecodeTile_Invalid(t *testing.T) {
 }
 
 func Test_GetPossibleJokerTiles(t *testing.T) {
-	language := dictionary.Language{
+	language := language.Language{
 		Alphabet: []rune{'A', 'B', 'C', 'D', 'E', 'Ö', 'Ü', 'Ä'},
 	}
 

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/SoWieMarkus/schmubble/pkg/dictionary"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 func EncodeTiles(tiles []Tile) string {
@@ -102,7 +102,7 @@ func (t *Tile) Decode(encoded string) error {
 	return nil
 }
 
-func GetPossibleJokerTiles(language *dictionary.Language) []Tile {
+func GetPossibleJokerTiles(language *language.Language) []Tile {
 	tiles := []Tile{}
 	for _, letter := range language.Alphabet {
 		jokerTile := Joker()

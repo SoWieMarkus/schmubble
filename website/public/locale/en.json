@@ -1,4 +1,13 @@
 {
+    "authentication": {
+        "error": {
+            "password_weak_length": "Password must be at least 8 characters long.",
+            "password_weak_upper": "Password must contain at least one uppercase letter.",
+            "password_weak_lower": "Password must contain at least one lowercase letter.",
+            "password_weak_number": "Password must contain at least one number.",
+            "password_weak_special": "Password must contain at least one special character."
+        }
+    },
     "pages": {
         "profile": {
             "error": {

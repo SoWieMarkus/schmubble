@@ -52,7 +52,7 @@ export class LoginPage {
 		}
 
 		this.isLoggingIn.set(true);
-		this.backend.user
+		this.backend.authentication
 			.login(username, password)
 			.then(({ token }) => {
 				this.authentication.setToken(token);

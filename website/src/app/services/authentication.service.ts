@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { GamesService } from "./games.service";
+import { z } from "zod";
 
 @Injectable({
 	providedIn: "root",
@@ -8,6 +9,22 @@ import { GamesService } from "./games.service";
 export class AuthenticationService {
 	private readonly router = inject(Router);
 	private readonly gamesService = inject(GamesService);
+
+	private readonly passwordSchema = z
+		.string()
+		.min(8, "authentication.error.password_weak_length")
+		.regex(/[A-Z]/, "authentication.error.password_weak_upper")
+		.regex(/[a-z]/, "authentication.error.password_weak_lower")
+		.regex(/[0-9]/, "authentication.error.password_weak_number")
+		.regex(/[\W_]/, "authentication.error.password_weak_special");
+
+	public validatePassword(password: string): string | null {
+		const result = this.passwordSchema.safeParse(password);
+		if (!result.success) {
+			return result.error.errors[0].message;
+		}
+		return null;
+	}
 
 	public readonly isFetchingData = signal(false);
 	public readonly userID = signal<number | null>(null);

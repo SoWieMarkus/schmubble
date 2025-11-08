@@ -45,7 +45,7 @@ export class ProfilePage implements OnInit {
 					return;
 				}
 				this.userID.set(userID);
-				this.backend.user.profile(userID)
+				/*this.backend.user.profile(userID)
 					.then((data) => {
 						this.title.setTitle(`Schmubble: ${data.displayName}`);
 						this.profile.set(data);
@@ -57,7 +57,7 @@ export class ProfilePage implements OnInit {
 						const message = this.translate.instant("pages.profile.error.not_found");
 						this.snackbar.open(message, "", { duration: 3000 });
 						this.router.navigate(["/"]);
-					});
+					});*/
 			},
 			error: (error) => {
 				console.error("Error fetching route parameters:", error);

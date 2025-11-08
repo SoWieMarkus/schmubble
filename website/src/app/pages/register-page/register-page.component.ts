@@ -53,6 +53,13 @@ export class RegisterPage {
 			return;
 		}
 
+		const passwordError = this.authenticationService.validatePassword(password);
+		if (passwordError) {
+			const message = this.translate.instant(passwordError);
+			this.snackbar.open(message, undefined, { duration: 3000 });
+			return;
+		}
+
 		if (passwordConfirm !== password) {
 			const message = this.translate.instant("pages.register.error.password_mismatch");
 			this.snackbar.open(message, undefined, { duration: 3000 });
@@ -60,7 +67,7 @@ export class RegisterPage {
 		}
 
 		this.isLoggingIn.set(true);
-		this.backend.user
+		this.backend.authentication
 			.register(username, password)
 			.then(({ token }) => {
 				this.authenticationService.setToken(token);

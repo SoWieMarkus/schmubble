@@ -50,11 +50,10 @@ export class BackendService {
 		return this.handleResponse(this.http.delete<T>(`${BACKEND_URL}/${url}`), responseModel);
 	}
 
-	public get user() {
+	public get authentication() {
 		return {
-			profile: (userID: number) => this.get(`user/profile/${userID}`, UserProfileWithStatisticsSchema),
-			register: (username: string, password: string) => this.post("user/register", { username, password }, TokenSchema),
-			login: (username: string, password: string) => this.post("user/login", { username, password }, TokenSchema),
+			register: (username: string, password: string) => this.post("authentication/register", { username, password }, TokenSchema),
+			login: (username: string, password: string) => this.post("authentication/login", { username, password }, TokenSchema),
 		};
 	}
 

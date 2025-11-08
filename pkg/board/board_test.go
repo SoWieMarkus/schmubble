@@ -686,3 +686,25 @@ func TestBoard_GetState(t *testing.T) {
 		t.Errorf("Expected state %v, got %v", tiles, state)
 	}
 }
+
+func TestBoard_Encode(t *testing.T) {
+	board, err := FromString(testBoard)
+	if err != nil {
+		t.Fatalf("Failed to create board from string: %v", err)
+	}
+
+	encoding := board.Encode()
+	if encoding != testBoard {
+		t.Errorf("Encode() = %v; want %v", encoding, testBoard)
+	}
+
+	board, err = Default()
+	if err != nil {
+		t.Fatalf("Failed to create default board: %v", err)
+	}
+
+	encoding = board.Encode()
+	if encoding != defaultBoard {
+		t.Errorf("Encode() = %v; want %v", encoding, defaultBoard)
+	}
+}

@@ -188,3 +188,21 @@ func (b *Board) GetState() []TilePlacement {
 	}
 	return placements
 }
+
+func (b *Board) Encode() string {
+	var sb strings.Builder
+	for rowIdx := 0; rowIdx < b.Height(); rowIdx++ {
+		for colIdx := 0; colIdx < b.Width(); colIdx++ {
+			cell := b.GetCell(Coordinate{Row: rowIdx, Column: colIdx})
+			if cell == nil {
+				sb.WriteRune(BorderCellCode)
+				continue
+			}
+			sb.WriteRune(CodeFromEffect(cell.Effect))
+		}
+		if rowIdx < b.Height()-1 {
+			sb.WriteRune('\n')
+		}
+	}
+	return sb.String()
+}

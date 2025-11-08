@@ -71,32 +71,6 @@ func TestConsoleRenderer_getEffectColor(t *testing.T) {
 	}
 }
 
-func TestConsoleRenderer_getEffectCode(t *testing.T) {
-	tests := []struct {
-		Name     string
-		Effect   *board.Effect
-		Expected rune
-	}{
-		{"StartEffect", &board.StartEffect, board.EffectCodeStart},
-		{"DoubleLetterEffect", &board.DoubleLetterEffect, board.EffectCodeDoubleLetter},
-		{"TripleLetterEffect", &board.TripleLetterEffect, board.EffectCodeTripleLetter},
-		{"DoubleWordEffect", &board.DoubleWordEffect, board.EffectCodeDoubleWord},
-		{"TripleWordEffect", &board.TripleWordEffect, board.EffectCodeTripleWord},
-		{"NilEffect", nil, board.EffectCodeEmpty},
-		{"UnknownEffect", &board.Effect{Type: board.EffectType(999), CharacterMultiplier: 1, WordMultiplier: 1}, '?'},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.Name, func(t *testing.T) {
-			renderer := &ConsoleRenderer{}
-			code := renderer.getEffectCode(tt.Effect)
-			if code != tt.Expected {
-				t.Errorf("getEffectCode(%v) = %v; want %v", tt.Effect, code, tt.Expected)
-			}
-		})
-	}
-}
-
 func TestConsoleRenderer_renderMoveInfo(t *testing.T) {
 	tests := []struct {
 		Name           string

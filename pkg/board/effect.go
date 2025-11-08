@@ -67,3 +67,23 @@ func EffectFromCode(code rune) (*Effect, error) {
 		return nil, fmt.Errorf("unknown effect code: %v", code)
 	}
 }
+
+func CodeFromEffect(effect *Effect) rune {
+	if effect == nil {
+		return EffectCodeEmpty
+	}
+	switch effect.Type {
+	case EffectTypeStart:
+		return EffectCodeStart
+	case EffectTypeDoubleLetter:
+		return EffectCodeDoubleLetter
+	case EffectTypeTripleLetter:
+		return EffectCodeTripleLetter
+	case EffectTypeDoubleWord:
+		return EffectCodeDoubleWord
+	case EffectTypeTripleWord:
+		return EffectCodeTripleWord
+	default:
+		return '?'
+	}
+}

@@ -94,7 +94,7 @@ func (r *ConsoleRenderer) buildDisplayMatrix() ([][]displayCell, error) {
 			}
 			// Empty cell with effect
 			display[row][col] = displayCell{
-				displayChar:     r.getEffectCode(cell.Effect),
+				displayChar:     board.CodeFromEffect(cell.Effect),
 				backgroundColor: r.getEffectColor(cell.Effect),
 				letterColor:     "",
 			}
@@ -140,28 +140,6 @@ func (r *ConsoleRenderer) getEffectColor(effect *board.Effect) string {
 		return theme.TripleWordEffect
 	default:
 		return theme.UnknownEffect
-	}
-}
-
-// Helper to map effect to display character
-func (r *ConsoleRenderer) getEffectCode(effect *board.Effect) rune {
-	if effect == nil {
-		return board.EffectCodeEmpty
-	}
-
-	switch effect.Type {
-	case board.EffectTypeDoubleLetter:
-		return board.EffectCodeDoubleLetter
-	case board.EffectTypeTripleLetter:
-		return board.EffectCodeTripleLetter
-	case board.EffectTypeDoubleWord:
-		return board.EffectCodeDoubleWord
-	case board.EffectTypeTripleWord:
-		return board.EffectCodeTripleWord
-	case board.EffectTypeStart:
-		return board.EffectCodeStart
-	default:
-		return '?'
 	}
 }
 

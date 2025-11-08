@@ -2,7 +2,6 @@ package avatars
 
 import (
 	"embed"
-	_ "embed"
 	"fmt"
 	"log/slog"
 	"path/filepath"

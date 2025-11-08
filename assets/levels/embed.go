@@ -2,7 +2,6 @@ package levels
 
 import (
 	"embed"
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"path/filepath"

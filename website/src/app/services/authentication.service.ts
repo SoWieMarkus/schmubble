@@ -2,13 +2,14 @@ import { Injectable, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { GamesService } from "./games.service";
 import { z } from "zod";
+import { WebsocketService } from "./websocket.service";
 
 @Injectable({
 	providedIn: "root",
 })
 export class AuthenticationService {
-	private readonly router = inject(Router);
 	private readonly gamesService = inject(GamesService);
+	private readonly websocketService = inject(WebsocketService);
 
 	private readonly passwordSchema = z
 		.string()
@@ -56,6 +57,8 @@ export class AuthenticationService {
 		const userID = this.getUserIDFromToken();
 		this.userID.set(userID);
 
+		this.websocketService.connect(token);
+
 		this.isFetchingData.set(true);
 		await Promise.all([
 			this.gamesService.initialize()
@@ -67,6 +70,7 @@ export class AuthenticationService {
 		localStorage.removeItem("token");
 		this.userID.set(null);
 		this.gamesService.reset();
+		this.websocketService.disconnect();
 	}
 
 	public isTokenExpired(): boolean {

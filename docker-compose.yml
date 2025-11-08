@@ -40,7 +40,9 @@ services:
       - .env
 
   website:
-    build: deployments/website/Dockerfile
+    build:
+      context: .
+      dockerfile: deploy/website/Dockerfile
     ports:
       - "3000:3000"
     depends_on:

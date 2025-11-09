@@ -18,7 +18,7 @@ func Test_NewBotSeeder(t *testing.T) {
 	}
 	seeder := NewBotSeeder(bots)
 	if seeder == nil {
-		t.Error("Expected non-nil seeder")
+		t.Fatalf("Expected non-nil seeder")
 	}
 	if !reflect.DeepEqual(seeder.bots, bots) {
 		t.Errorf("Expected bots %v, got %v", bots, seeder.bots)

@@ -39,10 +39,8 @@ func TestPostgresBotRepository_GetBotByID(t *testing.T) {
 		{
 			name: "bot exists",
 			exisitingBots: []any{
-				// Will automatically assign ID 1
-				&models.Bot{Name: "botone"},
-				// Will automatically assign ID 2
-				&models.Bot{Name: "bottwo"},
+				&models.Bot{ID: 1, Name: "botone"},
+				&models.Bot{ID: 2, Name: "bottwo"},
 			},
 			botID:       1,
 			expectedBot: &models.Bot{ID: 1, Name: "botone"},
@@ -50,10 +48,8 @@ func TestPostgresBotRepository_GetBotByID(t *testing.T) {
 		{
 			name: "bot does not exist",
 			exisitingBots: []any{
-				// Will automatically assign ID 1
-				&models.Bot{Name: "botone"},
-				// Will automatically assign ID 2
-				&models.Bot{Name: "bottwo"},
+				&models.Bot{ID: 1, Name: "botone"},
+				&models.Bot{ID: 2, Name: "bottwo"},
 			},
 			botID:       999,
 			expectedBot: nil,

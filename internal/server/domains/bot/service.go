@@ -26,7 +26,7 @@ func (s *Service) GetBotByID(id int64) (*BotDTO, error) {
 	return &BotDTO{
 		ID:           bot.ID,
 		Name:         bot.Name,
-		AverageScore: bot.AverageScore,
+		AverageScore: bot.TargetScore,
 		Avatar:       bot.Avatar,
 	}, nil
 }

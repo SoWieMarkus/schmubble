@@ -1,4 +1,4 @@
-name: Lint
+name: Go Checks
 
 on:
   push:
@@ -7,8 +7,8 @@ on:
     branches: ['*']
 
 jobs:
-  lint-go-modules:
-    name: Lint go modules
+  lint-modules:
+    name: Lint Go Modules
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -22,17 +22,3 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           version: latest
-
-  lint-website:
-    name: Lint website
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./website
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-      - name: Install dependencies
-        run: npm install
-      - name: Run Biome CI check
-        run: npx @biomejs/biome ci

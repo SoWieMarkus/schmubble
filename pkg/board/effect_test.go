@@ -125,3 +125,28 @@ func TestEffect_EffectFromCode(t *testing.T) {
 		})
 	}
 }
+
+func Test_CodeFromEffect(t *testing.T) {
+	tests := []struct {
+		Name     string
+		Effect   *Effect
+		Expected rune
+	}{
+		{"StartEffect", &StartEffect, EffectCodeStart},
+		{"DoubleLetterEffect", &DoubleLetterEffect, EffectCodeDoubleLetter},
+		{"TripleLetterEffect", &TripleLetterEffect, EffectCodeTripleLetter},
+		{"DoubleWordEffect", &DoubleWordEffect, EffectCodeDoubleWord},
+		{"TripleWordEffect", &TripleWordEffect, EffectCodeTripleWord},
+		{"NilEffect", nil, EffectCodeEmpty},
+		{"UnknownEffect", &Effect{Type: EffectType(999), CharacterMultiplier: 1, WordMultiplier: 1}, '?'},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			code := CodeFromEffect(tt.Effect)
+			if code != tt.Expected {
+				t.Errorf("CodeFromEffect(%v) = %q; want %q", tt.Effect, code, tt.Expected)
+			}
+		})
+	}
+}

@@ -29,11 +29,6 @@ export class ProfilePage implements OnInit {
 	protected readonly authentication = inject(AuthenticationService);
 
 	protected readonly profile = signal<Profile | null>(null);
-	protected readonly profileAvatar = computed(() => {
-		const profile = this.profile();
-		const avatar = profile ? profile.avatar : "default";
-		return this.backend.avatar.get(avatar);
-	});
 
 	public ngOnInit(): void {
 		this.route.params.subscribe({

@@ -91,4 +91,16 @@ func TestPostgresRepository_GetProfilesByUsername(t *testing.T) {
 	if !reflect.DeepEqual(profiles, expectedProfiles) {
 		t.Errorf("expected profiles %+v, got %+v", expectedProfiles, profiles)
 	}
+
+	profiles, err = repo.GetProfilesByName("xxx")
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if profiles == nil {
+		t.Fatalf("expected empty slice, got nil")
+	}
+	if len(profiles) != 0 {
+		t.Errorf("expected no profiles, got %+v", profiles)
+	}
+
 }

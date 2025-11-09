@@ -65,11 +65,12 @@ func (s *AdminSeeder) Seed(ctx context.Context, db *db.Database) error {
 	}
 
 	profile := &profileModels.Profile{
-		UserID:    adminUser.ID,
-		Avatar:    "default",
-		Elo:       500,
-		Online:    false,
-		CreatedAt: time.Now(),
+		UserID:      adminUser.ID,
+		DisplayName: s.config.AdminUsername,
+		Avatar:      "default",
+		Elo:         500,
+		Online:      false,
+		CreatedAt:   time.Now(),
 	}
 
 	if err := transaction.Insert(profile); err != nil {

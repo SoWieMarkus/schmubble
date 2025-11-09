@@ -1,9 +1,9 @@
 package profile
 
 import (
+	"log/slog"
 	"net/http"
 
-	profilemodels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
 	profilerepository "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 )
@@ -20,7 +20,7 @@ func NewService(profiles profilerepository.Repository) *Service {
 
 var ErrProfileNotFound = errors.NewError(http.StatusNotFound, "service.profile.not_found", "Profile not found")
 
-func (s *Service) GetProfile(userID int64) (*profilemodels.Profile, error) {
+func (s *Service) GetProfile(userID int64) (*ProfileDTO, error) {
 	profile, err := s.profiles.GetProfile(userID)
 	if err != nil {
 		return nil, err
@@ -28,13 +28,18 @@ func (s *Service) GetProfile(userID int64) (*profilemodels.Profile, error) {
 	if profile == nil {
 		return nil, &ErrProfileNotFound
 	}
-	return profile, nil
+	return NewProfileDTO(*profile), nil
 }
 
-func (s *Service) GetProfilesByName(displayName string) ([]profilemodels.Profile, error) {
+func (s *Service) GetProfilesByName(displayName string) ([]ProfileDTO, error) {
 	profiles, err := s.profiles.GetProfilesByName(displayName)
+	slog.Info("profiles", "len", len(profiles), "displayName", displayName)
 	if err != nil {
 		return nil, err
 	}
-	return profiles, nil
+	dtos := make([]ProfileDTO, len(profiles))
+	for i, profile := range profiles {
+		dtos[i] = *NewProfileDTO(profile)
+	}
+	return dtos, nil
 }

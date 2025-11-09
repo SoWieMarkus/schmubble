@@ -25,10 +25,10 @@ func NewProfileDTO(profile profilemodels.Profile) *ProfileDTO {
 
 type ProfileWithStatisticsDTO struct {
 	ProfileDTO
-	Statistics schmubblemodels.Statistics `json:"statistics"`
+	Statistics *schmubblemodels.Statistics `json:"statistics"`
 }
 
-func NewProfileWithStatisticsDTO(profile profilemodels.Profile, statistics schmubblemodels.Statistics) *ProfileWithStatisticsDTO {
+func NewProfileWithStatisticsDTO(profile profilemodels.Profile, statistics *schmubblemodels.Statistics) *ProfileWithStatisticsDTO {
 	return &ProfileWithStatisticsDTO{
 		ProfileDTO: *NewProfileDTO(profile),
 		Statistics: statistics,

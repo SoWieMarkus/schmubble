@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	profilerepository "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/repository"
-	schmubblemodels "github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble/models"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 )
 
@@ -29,7 +28,7 @@ func (s *Service) GetProfile(userID int64) (*ProfileWithStatisticsDTO, error) {
 	if profile == nil {
 		return nil, &ErrProfileNotFound
 	}
-	return NewProfileWithStatisticsDTO(*profile, schmubblemodels.Statistics{}), nil
+	return NewProfileWithStatisticsDTO(*profile, nil), nil
 }
 
 func (s *Service) GetProfilesByName(displayName string) ([]ProfileDTO, error) {

@@ -61,6 +61,24 @@
                     "title": "Games"
                 }
             }
+        },
+        "create-game": {
+            "title": "Create Game",
+            "sections": {
+                "invitees": {
+                    "title": "Selected Players",
+                    "none": "No players selected.",
+                    "too_many": "You can invite a maximum of {{max}} players."
+                },
+                "bots": {
+                    "title": "Select Bot"
+                },
+                "players": {
+                    "title": "Select Players",
+                    "search": "Search players..."
+                }
+            },
+            "create_button": "Create Game"
         }
     },
     "server": {

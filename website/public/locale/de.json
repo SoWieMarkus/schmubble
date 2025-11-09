@@ -61,6 +61,24 @@
                     "title": "Spiele"
                 }
             }
+        },
+        "create-game": {
+            "title": "Spiel erstellen",
+            "sections": {
+                "invitees": {
+                    "title": "Ausgewählte Spieler",
+                    "none": "Wähle mindestens einen Spieler aus.",
+                    "too_many": "Du kannst maximal {{max}} Spieler einladen."
+                },
+                "bots": {
+                    "title": "Bot auswählen"
+                },
+                "players": {
+                    "title": "Spieler auswählen",
+                    "search": "Spieler suchen..."
+                }
+            },
+            "create_button": "Spiel erstellen"
         }
     },
     "server": {

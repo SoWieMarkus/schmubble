@@ -1,0 +1,33 @@
+<h1>{{ 'pages.create-game.title' | translate }}</h1>
+
+<h2>{{ 'pages.create-game.sections.invitees.title' | translate }}</h2>
+
+@for (player of invitees(); track player.id + '-' + player.isBot) {
+<div class="selected" (click)="deselectInvitee(player)">{{player.name}}
+    <app-avatar class="avatar" [avatar]="player.avatar" [showOnlineStatus]="player.online !== undefined"
+        [isOnline]="player.online ?? false"></app-avatar>
+</div>
+} @empty {
+<p>{{ 'pages.create-game.sections.invitees.none' | translate }}</p>
+}
+
+
+<h2>{{ 'pages.create-game.sections.bots.title' | translate }}</h2>
+@for (bot of bots(); track bot.id) {
+<div class="bot" (click)="selectBot(bot)">{{bot.name}}
+    <app-avatar class="avatar" [avatar]="bot.avatar" [showOnlineStatus]="false" [isOnline]="false"></app-avatar>
+</div>
+}
+<h2>{{ 'pages.create-game.sections.players.title' | translate }}</h2>
+<input type="text" placeholder="{{ 'pages.create-game.sections.players.search' | translate }}"
+    (input)="filterPlayers($event)" />
+@for (player of players(); track player.userID) {
+<div class="player" (click)="selectPlayer(player)">{{player.displayName}}
+    <app-avatar class="avatar" [avatar]="player.avatar" [showOnlineStatus]="player.online !== undefined"
+        [isOnline]="player.online"></app-avatar>
+</div>
+}
+
+<button mat-raised-button color="primary" (click)="create()">
+    {{ 'pages.create-game.create_button' | translate }}
+</button>

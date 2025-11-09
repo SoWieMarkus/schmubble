@@ -10,21 +10,21 @@ import (
 // They are embedded in the binary and loaded from there.
 type Level struct {
 	// Level number
-	Number int `json:"number"`
+	Number int `db:"number" json:"number"`
 	// Language used in the level
-	Language language.Code `json:"language"`
+	Language language.Code `db:"language" json:"language"`
 	// Board of the level
-	Board string `json:"board"`
+	Board string `db:"board" json:"board"`
 	// Tiles that are placed on the board at the start of the level
-	Tiles string `json:"tiles"`
+	Tiles string `db:"tiles" json:"tiles"`
 	// Initial rack for the player at the start of the level
-	Rack string `json:"rack"`
+	Rack string `db:"rack" json:"rack"`
 	// Scores required to achieve different star ratings
-	BronzeScore int `json:"bronze_score"`
-	SilverScore int `json:"silver_score"`
-	GoldScore   int `json:"gold_score"`
+	BronzeScore int `db:"bronze_score" json:"bronze_score"`
+	SilverScore int `db:"silver_score" json:"silver_score"`
+	GoldScore   int `db:"gold_score" json:"gold_score"`
 	// Best score that can be achieved in this level
-	ChampionScore int `json:"champion_score"`
+	ChampionScore int `db:"champion_score" json:"champion_score"`
 }
 
 func (l Level) GetRack() tiles.Rack {

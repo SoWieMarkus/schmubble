@@ -8,7 +8,7 @@ on:
 
 jobs:
   check-website:
-    name: Check Website
+    name: Lint and Test Website
     runs-on: ubuntu-latest
     defaults:
       run:

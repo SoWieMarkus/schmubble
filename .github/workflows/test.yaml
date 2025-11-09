@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   test-go:
+    name: Test Go Modules with Coverage
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

@@ -6,8 +6,8 @@ import (
 )
 
 type ProfileDTO struct {
-	UserID      int64  `json:"user_id"`
-	DisplayName string `json:"display_name"`
+	UserID      int64  `json:"userId"`
+	DisplayName string `json:"displayName"`
 	Avatar      string `json:"avatar"`
 	Elo         int    `json:"elo"`
 	Online      bool   `json:"online"`

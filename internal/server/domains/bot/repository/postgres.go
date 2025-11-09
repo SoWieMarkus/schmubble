@@ -64,3 +64,13 @@ func (r *PostgresRepository) GetBotsByIDs(ids []int64) ([]models.Bot, error) {
 
 	return bots, nil
 }
+
+func (r *PostgresRepository) GetAllBots() ([]models.Bot, error) {
+	var bots []models.Bot
+	tableName := models.Bot{}.TableName()
+	_, err := r.db.Select(&bots, "SELECT * FROM "+tableName+" ORDER BY id ASC")
+	if err != nil {
+		return nil, err
+	}
+	return bots, nil
+}

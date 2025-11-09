@@ -1,6 +1,7 @@
 package bot
 
 import (
+	"github.com/SoWieMarkus/schmubble/internal/server/domains/bot/models"
 	botRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 )
@@ -15,18 +16,23 @@ func NewService(bots botRepository.Repository) *Service {
 	}
 }
 
-var ErrBotNotFound = errors.NewError(404, "service.bot.not_found", "bot not found")
+var ErrBotNotFound = errors.NewError(404, "service.bot.not_found", "Bot not found")
 
-func (s *Service) GetBotByID(id int64) (*BotDTO, error) {
+func (s *Service) GetBotByID(id int64) (*models.Bot, error) {
 	bot, err := s.bots.GetBotByID(id)
 	if err != nil {
+		return nil, err
+	}
+	if bot == nil {
 		return nil, &ErrBotNotFound
 	}
+	return bot, nil
+}
 
-	return &BotDTO{
-		ID:           bot.ID,
-		Name:         bot.Name,
-		AverageScore: bot.TargetScore,
-		Avatar:       bot.Avatar,
-	}, nil
+func (s *Service) GetAllBots() ([]models.Bot, error) {
+	bots, err := s.bots.GetAllBots()
+	if err != nil {
+		return nil, err
+	}
+	return bots, nil
 }

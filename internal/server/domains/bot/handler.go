@@ -20,6 +20,7 @@ func NewHandler(service *Service) *Handler {
 func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group := router.Group("/bot")
 	group.GET("/:id", h.getBotByID)
+	group.GET("", h.getAllBots)
 }
 
 func (h *Handler) getBotByID(c echo.Context) error {
@@ -32,4 +33,12 @@ func (h *Handler) getBotByID(c echo.Context) error {
 		return err
 	}
 	return c.JSON(http.StatusOK, bot)
+}
+
+func (h *Handler) getAllBots(c echo.Context) error {
+	bots, err := h.service.GetAllBots()
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, bots)
 }

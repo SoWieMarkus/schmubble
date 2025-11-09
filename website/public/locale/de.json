@@ -65,7 +65,12 @@
     },
     "server": {
         "error": {
-            "placeholder": "Ein Fehler ist aufgetreten"
+            "unexpected": "Ein unerwarteter Fehler ist aufgetreten"
+        }
+    },
+    "service": {
+        "bot": {
+            "not_found": "Bot nicht gefunden."
         }
     }
 }

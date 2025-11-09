@@ -5,8 +5,16 @@ import z from "zod";
 import { environment } from "../../environments/environment";
 import { TokenSchema } from "../models/authentication";
 import { GameWithCreatorSchema } from "../models/schmubble";
+import { BotSchema } from "../models/bot";
+import { StringFormatParams } from "zod/v4/core";
 
 const BACKEND_URL = environment.backend;
+
+const BackendErrorSchema = z.object({
+	error: z.string(),
+	code: z.string(),
+	status: z.number().int(),
+});
 
 @Injectable({
 	providedIn: "root",
@@ -30,8 +38,13 @@ export class BackendService {
 					resolve(data);
 				},
 				error: (error) => {
-					console.error("Error in backend service:", error);
-					reject(new Error(error.error?.error ?? "An error occurred while processing the request."));
+					console.error(error.error)
+					const { success, data } = BackendErrorSchema.safeParse(error.error);
+					if (success) {
+						reject(new Error(data.code));
+						return;
+					}
+					reject(new Error("server.error.unexpected"));
 				},
 			});
 		});
@@ -67,6 +80,13 @@ export class BackendService {
 			answerInvitation: (gameID: number, accept: boolean) => this.post("schmubble/invitations/answer", { gameID, accept }),
 			invitations: () => this.get("schmubble/invitations", GameWithCreatorSchema.array()),
 			runningGamesOfUser: () => this.get("schmubble/running", GameWithCreatorSchema.array()),
+		}
+	}
+
+	public get bot() {
+		return {
+			get: (botID: number) => this.get(`bot/${botID}`, BotSchema),
+			list: () => this.get("bot", BotSchema.array()),
 		}
 	}
 }

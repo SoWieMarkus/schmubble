@@ -10,6 +10,7 @@ import (
 	authRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/repository"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/avatar"
 	avatarRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/avatar/repository"
+	"github.com/SoWieMarkus/schmubble/internal/server/domains/bot"
 	botRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/repository"
 	languageRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/language/repository"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble"
@@ -64,6 +65,7 @@ func main() {
 		authRepository,
 	)
 	avatarService := avatar.NewService(avatarsRepository)
+	botService := bot.NewService(botsRepository)
 	skinService := skin.NewService(skinsRepository)
 	gameService := schmubble.NewService(
 		eventBus,
@@ -91,6 +93,9 @@ func main() {
 
 	avatarHandler := avatar.NewHandler(avatarService)
 	avatarHandler.RegisterRoutes(api)
+
+	botHandler := bot.NewHandler(botService)
+	botHandler.RegisterRoutes(api)
 
 	skinHandler := skin.NewHandler(skinService)
 	skinHandler.RegisterRoutes(api)

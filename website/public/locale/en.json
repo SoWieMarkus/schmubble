@@ -65,7 +65,12 @@
     },
     "server": {
         "error": {
-            "placeholder": "An unknown error occured"
+            "unexpected": "An unexpected error occurred"
+        }
+    },
+    "service": {
+        "bot": {
+            "not_found": "Bot not found."
         }
     }
 }

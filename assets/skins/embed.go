@@ -32,7 +32,7 @@ func init() {
 
 // Get a skin by name
 func GetSkin(name string) ([]byte, error) {
-	filename := fmt.Sprintf("%s.jpg", name)
+	filename := fmt.Sprintf("images/%s%s", name, skinImageFormat)
 	data, err := levelsFS.ReadFile(filename)
 	if err != nil {
 		return nil, err

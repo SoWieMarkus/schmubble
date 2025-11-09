@@ -32,7 +32,7 @@ func init() {
 
 // Get avatar by name
 func GetAvatar(name string) ([]byte, error) {
-	filename := fmt.Sprintf("%s.jpg", name)
+	filename := fmt.Sprintf("images/%s%s", name, avatarImageFormat)
 	data, err := levelsFS.ReadFile(filename)
 	if err != nil {
 		return nil, err

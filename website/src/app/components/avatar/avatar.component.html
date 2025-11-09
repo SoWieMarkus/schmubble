@@ -1,0 +1,7 @@
+<div class="container">
+    <img (click)="redirect()" [ngClass]="{ clickable: redirectPath() !== null}" [src]="avatarUrl()" alt="Profile"
+        class="player-profile-image">
+    @if (showOnlineStatus()) {
+    <div class="online-status" [ngClass]="{ online: isOnline() }"></div>
+    }
+</div>

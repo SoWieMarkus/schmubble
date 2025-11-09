@@ -1,0 +1,29 @@
+.player-profile-image {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
+.clickable {
+    cursor: pointer;
+}
+
+.container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.online-status {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #bc0000;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+}
+
+.online {
+    background-color: #4caf50;
+}

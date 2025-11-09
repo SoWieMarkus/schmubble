@@ -6,10 +6,11 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthenticationService } from '../../services/authentication.service';
 import { Bot } from '../../models/bot';
+import { AvatarComponent } from "../../components/avatar/avatar.component";
 
 @Component({
   selector: 'app-bot-page',
-  imports: [],
+  imports: [AvatarComponent],
   templateUrl: './bot-page.component.html',
   styleUrl: './bot-page.component.scss',
 })
@@ -26,11 +27,6 @@ export class BotPage {
   protected readonly authentication = inject(AuthenticationService);
 
   protected readonly bot = signal<Bot | null>(null);
-  protected readonly botAvatar = computed(() => {
-    const bot = this.bot();
-    const avatar = bot ? bot.avatar : "default";
-    return this.backend.avatar.get(avatar);
-  });
 
   public ngOnInit(): void {
     this.route.params.subscribe({

@@ -20,7 +20,7 @@ func NewHandler(service *Service) *Handler {
 func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group := router.Group("/profile")
 	group.GET("/:userID", h.getProfile)
-	group.GET("/search", h.getProfilesByUsername)
+	group.GET("", h.getProfilesByUsername)
 }
 
 func (h *Handler) getProfile(c echo.Context) error {

@@ -4,9 +4,8 @@ import type { Observable } from "rxjs";
 import z from "zod";
 import { environment } from "../../environments/environment";
 import { TokenSchema } from "../models/authentication";
-import { GameWithCreatorSchema } from "../models/schmubble";
 import { BotSchema } from "../models/bot";
-import { StringFormatParams } from "zod/v4/core";
+import { ProfileSchema, ProfileWithStatisticsSchema } from "../models/profile";
 
 const BACKEND_URL = environment.backend;
 
@@ -32,7 +31,8 @@ export class BackendService {
 					}
 					const { success, data, error } = responseModel.safeParse(response);
 					if (!success) {
-						reject(new Error(z.prettifyError(error)));
+						console.error(z.prettifyError(error));
+						reject(new Error("server.error.unexpected"));
 						return;
 					}
 					resolve(data);
@@ -75,18 +75,17 @@ export class BackendService {
 		};
 	}
 
-	public get game() {
-		return {
-			answerInvitation: (gameID: number, accept: boolean) => this.post("schmubble/invitations/answer", { gameID, accept }),
-			invitations: () => this.get("schmubble/invitations", GameWithCreatorSchema.array()),
-			runningGamesOfUser: () => this.get("schmubble/running", GameWithCreatorSchema.array()),
-		}
-	}
-
 	public get bot() {
 		return {
 			get: (botID: number) => this.get(`bot/${botID}`, BotSchema),
 			list: () => this.get("bot", BotSchema.array()),
+		}
+	}
+
+	public get profile() {
+		return {
+			get: (userID: number) => this.get(`profile/${userID}`, ProfileWithStatisticsSchema),
+			list: (displayName: string) => this.get(`profile?name=${encodeURIComponent(displayName)}`, ProfileSchema.array()),
 		}
 	}
 }

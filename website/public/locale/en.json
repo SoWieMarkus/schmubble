@@ -71,6 +71,9 @@
     "service": {
         "bot": {
             "not_found": "Bot not found."
+        },
+        "profile": {
+            "not_found": "Profile not found."
         }
     }
 }

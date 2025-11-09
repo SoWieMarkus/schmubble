@@ -8,10 +8,11 @@ import { TranslateService } from "@ngx-translate/core";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { DatePipe } from "@angular/common";
 import { AuthenticationService } from "../../services/authentication.service";
+import { AvatarComponent } from "../../components/avatar/avatar.component";
 
 @Component({
 	selector: "app-profile-page",
-	imports: [MatProgressSpinner, DatePipe],
+	imports: [MatProgressSpinner, DatePipe, AvatarComponent],
 	templateUrl: "./profile-page.component.html",
 	styleUrl: "./profile-page.component.scss",
 })
@@ -45,19 +46,20 @@ export class ProfilePage implements OnInit {
 					return;
 				}
 				this.userID.set(userID);
-				/*this.backend.user.profile(userID)
+				console.log(userID);
+				this.backend.profile.get(userID)
 					.then((data) => {
 						this.title.setTitle(`Schmubble: ${data.displayName}`);
 						this.profile.set(data);
 						console.log(data);
 					})
 					.catch((error) => {
-						console.error("Failed to load profile details:", error);
 						this.profile.set(null);
-						const message = this.translate.instant("pages.profile.error.not_found");
-						this.snackbar.open(message, "", { duration: 3000 });
+						this.translate.get(error.message).subscribe((message) => {
+							this.snackbar.open(message, "", { duration: 3000 });
+						});
 						this.router.navigate(["/"]);
-					});*/
+					});
 			},
 			error: (error) => {
 				console.error("Error fetching route parameters:", error);

@@ -1,20 +1,5 @@
 <h1>{{ 'pages.dashboard.title' | translate }}</h1>
 
-@if (games.invitations().length > 0) {
-<section>
-    <h2>{{ 'pages.dashboard.sections.game_invitations.title' | translate }}</h2>
-    @for (invitation of games.invitations(); track invitation.id) {
-    <div>
-        <img [src]="backend.avatar.get(invitation.creator.avatar)">
-        <p>{{ invitation.creator.displayName }}</p>
-        <p>{{ invitation.language }}</p>
-        <button mat-icon-button (click)="games.answer(invitation.id, true)"><mat-icon>check</mat-icon></button>
-        <button mat-icon-button (click)="games.answer(invitation.id, false)"><mat-icon>close</mat-icon></button>
-    </div>
-    }
-</section>
-}
-
 <section>
     <h2>{{ 'pages.dashboard.sections.games.title' | translate }}</h2>
 </section>

@@ -1,23 +1,5 @@
 import z from "zod";
-import { UserProfileSchema } from "./user";
 
-
-export const SchmubbleGameSchema = z.object({
-    id: z.number(),
-    started: z.boolean(),
-    active: z.boolean(),
-    currentTurnIndex: z.number(),
-    language: z.string(),
-    createdAt: z.coerce.date(),
-    creatorID: z.number(),
-})
-
-export const GameWithCreatorSchema = SchmubbleGameSchema.extend({
-    creator: UserProfileSchema
-})
-
-export type Game = z.infer<typeof SchmubbleGameSchema>;
-export type GameWithCreator = z.infer<typeof GameWithCreatorSchema>;
 
 export const SchmubbleUserStatisticsSchema = z.object({
     userID: z.number(),

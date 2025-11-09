@@ -1,16 +1,19 @@
 package profile
 
 import (
+	"time"
+
 	profilemodels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
 	schmubblemodels "github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble/models"
 )
 
 type ProfileDTO struct {
-	UserID      int64  `json:"userId"`
-	DisplayName string `json:"displayName"`
-	Avatar      string `json:"avatar"`
-	Elo         int    `json:"elo"`
-	Online      bool   `json:"online"`
+	UserID      int64     `json:"userID"`
+	DisplayName string    `json:"displayName"`
+	Avatar      string    `json:"avatar"`
+	Elo         int       `json:"elo"`
+	Online      bool      `json:"online"`
+	CreatedAt   time.Time `json:"createdAt"`
 }
 
 func NewProfileDTO(profile profilemodels.Profile) *ProfileDTO {
@@ -20,6 +23,7 @@ func NewProfileDTO(profile profilemodels.Profile) *ProfileDTO {
 		Avatar:      profile.Avatar,
 		Elo:         profile.Elo,
 		Online:      profile.Online,
+		CreatedAt:   profile.CreatedAt,
 	}
 }
 

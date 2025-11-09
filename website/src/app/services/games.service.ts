@@ -1,5 +1,4 @@
 import { inject, Injectable, signal } from "@angular/core";
-import { GameWithCreator } from "../models/schmubble";
 import { BackendService } from "./backend.service";
 
 @Injectable({
@@ -9,13 +8,13 @@ export class GamesService {
 
     private readonly backend = inject(BackendService);
 
-    public readonly invitations = signal<GameWithCreator[]>([]);
-    public readonly runningGames = signal<GameWithCreator[]>([]);
+    //public readonly invitations = signal<GameWithCreator[]>([]);
+    //public readonly runningGames = signal<GameWithCreator[]>([]);
 
     protected readonly pending: Map<number, boolean> = new Map();
 
     public async answer(gameID: number, accept: boolean) {
-        const isPending = this.pending.get(gameID);
+        /*const isPending = this.pending.get(gameID);
         if (isPending) {
             return;
         }
@@ -29,7 +28,7 @@ export class GamesService {
             this.invitations.set(cache);
         } finally {
             this.pending.delete(gameID);
-        }
+        }*/
     }
 
     public async initialize() {
@@ -40,19 +39,19 @@ export class GamesService {
     }
 
     public async updateInvitations() {
-        const invitations = await this.backend.game.invitations();
-        this.invitations.set(invitations);
+        /*const invitations = await this.backend.game.invitations();
+        this.invitations.set(invitations);*/
     }
 
     public async updateActiveGames() {
-        const activeGames = await this.backend.game.runningGamesOfUser();
-        console.log(activeGames)
+        /*const activeGames = await this.backend.game.runningGamesOfUser();
+        console.log(activeGames)*/
         // this.runningGames.set(activeGames);
     }
 
     public reset() {
-        this.invitations.set([]);
-        this.runningGames.set([]);
+        //this.invitations.set([]);
+        //this.runningGames.set([]);
     }
 
 }

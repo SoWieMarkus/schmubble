@@ -6,6 +6,7 @@ import { AvatarComponent } from "../../components/avatar/avatar.component";
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Profile } from '../../models/profile';
 import { AuthenticationService } from '../../services/authentication.service';
+import { MatButtonModule } from '@angular/material/button';
 
 interface SelectedPlayer {
   id: number;
@@ -25,7 +26,7 @@ const MAX_ALLOWED_PLAYERS = 3;
 
 @Component({
   selector: 'app-create-game-page',
-  imports: [TranslatePipe, AvatarComponent],
+  imports: [TranslatePipe, AvatarComponent, MatButtonModule],
   templateUrl: './create-game-page.component.html',
   styleUrl: './create-game-page.component.scss',
 })

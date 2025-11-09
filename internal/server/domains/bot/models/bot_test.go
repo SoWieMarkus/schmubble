@@ -17,17 +17,17 @@ func TestBot_UniqueConstraint(t *testing.T) {
 		{
 			name: "Unique constraint satisfied - new bot",
 			existingBots: []any{
-				&Bot{Name: "BotOne"},
+				&Bot{ID: 1, Name: "BotOne"},
 			},
-			newBot:    Bot{Name: "BotTwo"},
+			newBot:    Bot{ID: 2, Name: "BotTwo"},
 			wantError: false,
 		},
 		{
 			name: "Unique constraint violated - same bot ID",
 			existingBots: []any{
-				&Bot{Name: "BotOne"},
+				&Bot{ID: 1, Name: "BotOne"},
 			},
-			newBot:    Bot{Name: "BotOne"},
+			newBot:    Bot{ID: 1, Name: "BotOne"},
 			wantError: true,
 		},
 	}

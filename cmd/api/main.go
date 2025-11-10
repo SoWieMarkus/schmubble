@@ -14,5 +14,7 @@ func main() {
 	if err != nil {
 		panic(fmt.Sprintf("failed to create API: %v", err))
 	}
-	api.Start()
+	if err := api.Start(); err != nil {
+		panic(fmt.Sprintf("failed to start API: %v", err))
+	}
 }

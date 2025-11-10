@@ -3,7 +3,6 @@ package schmubble
 import (
 	"fmt"
 	"net/http"
-	"sync"
 
 	"github.com/SoWieMarkus/schmubble/internal/server/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
@@ -11,12 +10,12 @@ import (
 )
 
 type Service struct {
-	events          events.Events
-	games           repository.Schmubble
-	authentication  repository.Authentication
-	bots            repository.Bot
-	languages       repository.Language
-	processingMoves sync.Map
+	events         events.Events
+	games          repository.Schmubble
+	authentication repository.Authentication
+	bots           repository.Bot
+	languages      repository.Language
+	//processingMoves sync.Map
 }
 
 func NewService(

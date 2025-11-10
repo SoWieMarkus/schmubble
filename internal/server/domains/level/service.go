@@ -63,7 +63,7 @@ func (s *Service) GetAllLevelsWithResult(userID int64, lang language.Code) ([]Le
 
 	dtos := make([]LevelOverviewDTO, 0, len(levels))
 	for _, level := range levels {
-		result, _ := resultsMap[level.Number]
+		result := resultsMap[level.Number]
 		dto := NewLevelOverviewDTO(level, result)
 		dtos = append(dtos, dto)
 	}

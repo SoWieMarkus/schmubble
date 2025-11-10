@@ -1,25 +1,22 @@
 package level
 
 import (
-	languageRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/language/repository"
-	"github.com/SoWieMarkus/schmubble/internal/server/domains/level/models"
-	levelRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/level/repository"
-	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/engine"
+	"net/http"
+
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/repository"
+	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 type Service struct {
-	levelResults levelRepository.ResultRepository
-	levels       levelRepository.AssetRepository
-
-	languages languageRepository.Repository
+	levels    repository.Level
+	languages repository.Language
 }
 
 func NewService(
-	levelResults levelRepository.ResultRepository,
-	levels levelRepository.AssetRepository,
-	languages languageRepository.Repository,
+	levels repository.Level,
+	languages repository.Language,
 ) *Service {
 	return &Service{
 		levels:    levels,
@@ -27,7 +24,54 @@ func NewService(
 	}
 }
 
-func (s *Service) Solve(userID int64, levelNumber int, lang language.Code, placements []board.TilePlacement) error {
+var ErrLevelNotFound = errors.NewError(http.StatusNotFound, "service.level.not_found", "level not found")
+
+// TODO: Test me
+func (s *Service) GetLevel(userID int64, levelNumber int, lang language.Code) (*LevelDTO, error) {
+	level, err := s.levels.GetLevel(levelNumber, lang)
+	if err != nil {
+		return nil, err
+	}
+	if level == nil {
+		return nil, &ErrLevelNotFound
+	}
+
+	result, err := s.levels.GetResult(userID, levelNumber, lang)
+	if err != nil {
+		return nil, err
+	}
+
+	dto := NewLevelDTO(*level, result)
+	return &dto, nil
+}
+
+// TODO: Test me
+func (s *Service) GetAllLevelsWithResult(userID int64, lang language.Code) ([]LevelOverviewDTO, error) {
+	levels, err := s.levels.GetAllLevels(lang)
+	if err != nil {
+		return nil, err
+	}
+
+	resultsMap := make(map[int]*models.LevelResult)
+	results, err := s.levels.GetAllResultsByUserID(userID, lang)
+	if err != nil {
+		return nil, err
+	}
+	for _, result := range results {
+		resultsMap[result.LevelNumber] = &result
+	}
+
+	dtos := make([]LevelOverviewDTO, 0, len(levels))
+	for _, level := range levels {
+		result, _ := resultsMap[level.Number]
+		dto := NewLevelOverviewDTO(level, result)
+		dtos = append(dtos, dto)
+	}
+
+	return dtos, nil
+}
+
+/*func (s *Service) Solve(userID int64, levelNumber int, lang language.Code, placements []board.TilePlacement) error {
 	language, err := s.languages.GetLanguage(lang)
 	if err != nil {
 		return err
@@ -37,7 +81,7 @@ func (s *Service) Solve(userID int64, levelNumber int, lang language.Code, place
 	if err != nil {
 		return err
 	}
-	result, err := s.levelResults.GetResult(userID, levelNumber, lang)
+	result, err := s.levels.GetResult(userID, levelNumber, lang)
 	if err != nil {
 		return err
 	}
@@ -65,15 +109,15 @@ func (s *Service) Solve(userID int64, levelNumber int, lang language.Code, place
 		return nil
 	}
 
-	updatedResult := &models.Result{
+	updatedResult := &models.LevelResult{
 		UserID:      userID,
 		LevelNumber: levelNumber,
 		Language:    lang,
 		Score:       processingResult.Score,
 		Solution:    board.EncodeTilePlacements(placements),
 	}
-	if err := s.levelResults.UpsertResult(updatedResult); err != nil {
+	if err := s.levels.UpsertResult(updatedResult); err != nil {
 		return err
 	}
 	return nil
-}
+}*/

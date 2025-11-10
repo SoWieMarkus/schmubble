@@ -6,20 +6,20 @@ import (
 	"path/filepath"
 	"strings"
 
-	botmodel "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
 )
 
 //go:embed data/*.bot
 var botsFS embed.FS
 
 // Get all bots
-func GetAllBots() ([]botmodel.Bot, error) {
+func GetAllBots() ([]models.Bot, error) {
 	entries, err := botsFS.ReadDir("data")
 	if err != nil {
 		return nil, err
 	}
 
-	var allBots []botmodel.Bot
+	var allBots []models.Bot
 
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".bot") {
@@ -32,7 +32,7 @@ func GetAllBots() ([]botmodel.Bot, error) {
 			return nil, err
 		}
 
-		var bot botmodel.Bot
+		var bot models.Bot
 		if err := json.Unmarshal(data, &bot); err != nil {
 			return nil, err
 		}

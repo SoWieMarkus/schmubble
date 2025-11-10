@@ -4,15 +4,15 @@ import (
 	"log/slog"
 	"net/http"
 
-	profilerepository "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/repository"
+	"github.com/SoWieMarkus/schmubble/internal/server/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 )
 
 type Service struct {
-	profiles profilerepository.Repository
+	profiles repository.Profile
 }
 
-func NewService(profiles profilerepository.Repository) *Service {
+func NewService(profiles repository.Profile) *Service {
 	return &Service{
 		profiles: profiles,
 	}
@@ -28,7 +28,7 @@ func (s *Service) GetProfile(userID int64) (*ProfileWithStatisticsDTO, error) {
 	if profile == nil {
 		return nil, &ErrProfileNotFound
 	}
-	return NewProfileWithStatisticsDTO(*profile, nil), nil
+	return NewProfileWithStatisticsDTO(*profile, nil, nil), nil
 }
 
 func (s *Service) GetProfilesByName(displayName string) ([]ProfileDTO, error) {

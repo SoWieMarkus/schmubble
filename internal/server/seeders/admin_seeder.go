@@ -2,12 +2,10 @@ package seeders
 
 import (
 	"context"
-	"database/sql"
 	"log/slog"
-	"time"
 
-	authModels "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/models"
-	profileModels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/config"
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
 	"github.com/SoWieMarkus/schmubble/internal/shared/security"
@@ -26,14 +24,15 @@ func NewAdminSeeder(config *config.AdminConfig) *AdminSeeder {
 }
 
 func (s *AdminSeeder) Seed(ctx context.Context, db *db.Database) error {
-	var count int64
+	authentication := repository.NewAuthenticationRepository(db)
 
-	err := db.SelectOne(&count, "SELECT COUNT(*) FROM "+authModels.User{}.TableName()+" WHERE username = $1", s.config.AdminUsername)
+	admin, err := authentication.GetUserByUsername(s.config.AdminUsername)
 	if err != nil {
 		return err
 	}
-
-	if count > 0 {
+	// Admin user already exists
+	if admin != nil {
+		slog.Info("Admin user already exists")
 		return nil
 	}
 
@@ -42,40 +41,24 @@ func (s *AdminSeeder) Seed(ctx context.Context, db *db.Database) error {
 		return err
 	}
 
-	transaction, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err := transaction.Rollback(); err != nil && err != sql.ErrTxDone {
-			slog.Error("failed to rollback transaction", "error", err)
-		}
-	}()
-
 	// Create admin user
-	adminUser := &authModels.User{
-		Username:  s.config.AdminUsername,
-		Password:  *hashedPassword,
-		UserRole:  authModels.UserRoleAdmin,
-		CreatedAt: time.Now(),
+	adminUser := &models.User{
+		Username: s.config.AdminUsername,
+		Password: *hashedPassword,
+		UserRole: models.UserRoleAdmin,
 	}
 
-	if err := transaction.Insert(adminUser); err != nil {
-		return err
-	}
-
-	profile := &profileModels.Profile{
-		UserID:      adminUser.ID,
+	profile := &models.Profile{
 		DisplayName: s.config.AdminUsername,
 		Avatar:      "default",
 		Elo:         500,
 		Online:      false,
-		CreatedAt:   time.Now(),
 	}
 
-	if err := transaction.Insert(profile); err != nil {
+	if err := authentication.CreateUser(adminUser, profile); err != nil {
 		return err
 	}
 
-	return transaction.Commit()
+	slog.Info("Admin user created", "username", s.config.AdminUsername)
+	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/SoWieMarkus/schmubble/internal/server/domains"
 	"github.com/labstack/echo/v4"
 )
 
@@ -12,7 +13,7 @@ type Handler struct {
 	service *Service
 }
 
-func NewHandler(service *Service) *Handler {
+func NewHandler(service *Service) domains.Handler {
 	return &Handler{
 		service: service,
 	}
@@ -28,11 +29,7 @@ func (h *Handler) RegisterRoutes(router *echo.Group) {
 func (h *Handler) Login(c echo.Context) error {
 	b, _ := io.ReadAll(c.Request().Body)
 
-	type LoginRequestBody struct {
-		Username string `json:"username" validate:"required,min=2,max=32"`
-		Password string `json:"password" validate:"required,max=256"`
-	}
-	var body LoginRequestBody
+	var body loginRequestBody
 	if err := json.Unmarshal(b, &body); err != nil {
 		return echo.ErrBadRequest
 	}
@@ -45,11 +42,7 @@ func (h *Handler) Login(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-
-	response := map[string]string{
-		"token": *token,
-	}
-
+	response := tokenResponse{Token: *token}
 	return c.JSON(http.StatusOK, response)
 }
 
@@ -57,12 +50,7 @@ func (h *Handler) Login(c echo.Context) error {
 func (h *Handler) Register(c echo.Context) error {
 	b, _ := io.ReadAll(c.Request().Body)
 
-	type RegisterRequestBody struct {
-		Username string `json:"username" validate:"required,min=2,max=32"`
-		Password string `json:"password" validate:"required,min=8,max=256,password"`
-	}
-
-	var body RegisterRequestBody
+	var body registerRequestBody
 	if err := json.Unmarshal(b, &body); err != nil {
 		return echo.ErrBadRequest
 	}
@@ -76,9 +64,6 @@ func (h *Handler) Register(c echo.Context) error {
 		return err
 	}
 
-	response := map[string]string{
-		"token": *token,
-	}
-
+	response := tokenResponse{Token: *token}
 	return c.JSON(http.StatusOK, response)
 }

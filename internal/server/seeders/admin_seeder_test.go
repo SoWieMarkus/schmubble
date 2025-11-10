@@ -5,8 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	authModels "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/models"
-	profileModels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
 	"github.com/SoWieMarkus/schmubble/internal/shared/config"
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
@@ -47,8 +46,8 @@ func TestAdminSeeder_Seed(t *testing.T) {
 	defer dbEnv.Close()
 
 	if err := db.CreateTable(
-		db.AddTable(authModels.User{}),
-		db.AddTable(profileModels.Profile{}),
+		db.AddTable(models.User{}),
+		db.AddTable(models.Profile{}),
 	); err != nil {
 		t.Fatalf("Failed to create tables: %v", err)
 	}
@@ -68,20 +67,20 @@ func TestAdminSeeder_Seed(t *testing.T) {
 	}
 
 	// Verify that the admin user was created
-	var user authModels.User
-	err = db.SelectOne(&user, "SELECT * FROM "+authModels.User{}.TableName()+" WHERE username = $1", adminConfig.AdminUsername)
+	var user models.User
+	err = db.SelectOne(&user, "SELECT * FROM "+models.User{}.TableName()+" WHERE username = $1", adminConfig.AdminUsername)
 	if err != nil {
 		t.Fatalf("Failed to query database: %v", err)
 	}
-	expextedUser := authModels.User{
+	expectedUser := models.User{
 		ID:        user.ID,
 		Username:  adminConfig.AdminUsername,
 		Password:  "hashed_" + adminConfig.AdminPassword,
-		UserRole:  authModels.UserRoleAdmin,
+		UserRole:  models.UserRoleAdmin,
 		CreatedAt: user.CreatedAt,
 	}
-	if !reflect.DeepEqual(user, expextedUser) {
-		t.Errorf("Expected user %+v but got %+v", expextedUser, user)
+	if !reflect.DeepEqual(user, expectedUser) {
+		t.Errorf("Expected user %+v but got %+v", expectedUser, user)
 	}
 
 	if seeder.Seed(context.Background(), &db) != nil {

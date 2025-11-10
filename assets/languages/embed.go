@@ -2,7 +2,7 @@
 package languages
 
 import (
-	_ "embed"
+	"embed"
 	"errors"
 
 	"github.com/SoWieMarkus/schmubble/pkg/language"
@@ -15,6 +15,9 @@ var englishDictionary string
 
 //go:embed dictionaries/de.dict
 var germanDictionary string
+
+//go:embed flags/*.jpg
+var flagsFS embed.FS
 
 var languages = map[language.Code]*language.Language{}
 
@@ -102,4 +105,13 @@ func GetAvailableLanguageCodes() []language.Code {
 		codes = append(codes, code)
 	}
 	return codes
+}
+
+func GetFlag(code language.Code) ([]byte, error) {
+	flagPath := "flags/" + string(code) + ".jpg"
+	data, err := flagsFS.ReadFile(flagPath)
+	if err != nil {
+		return nil, ErrLanguageNotFound
+	}
+	return data, nil
 }

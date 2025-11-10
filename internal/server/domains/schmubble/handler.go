@@ -1,13 +1,6 @@
 package schmubble
 
 import (
-	"encoding/json"
-	"io"
-	"net/http"
-
-	"github.com/SoWieMarkus/schmubble/internal/server/middleware"
-	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 	"github.com/labstack/echo/v4"
 )
 
@@ -22,17 +15,17 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) RegisterRoutes(router *echo.Group) {
-	group := router.Group("/schmubble")
+	/*group := router.Group("/schmubble")
 	group.POST("/create", h.CreateGame)
 
 	moves := group.Group("/move")
 	moves.POST("/place", h.PlaceTiles)
 	moves.POST("/exchange", h.Exchange)
 	moves.POST("/forfeit", h.Forfeit)
-	moves.POST("/pass", h.Pass)
+	moves.POST("/pass", h.Pass)*/
 }
 
-func (h *Handler) CreateGame(c echo.Context) error {
+/*func (h *Handler) CreateGame(c echo.Context) error {
 	userID, err := middleware.GetAuthenticatedUser(c)
 	if err != nil {
 		return echo.ErrUnauthorized
@@ -161,4 +154,4 @@ func (s *Handler) Forfeit(c echo.Context) error {
 	}
 
 	return c.NoContent(http.StatusOK)
-}
+}*/

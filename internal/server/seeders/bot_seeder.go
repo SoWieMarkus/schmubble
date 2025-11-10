@@ -5,22 +5,22 @@ import (
 	"database/sql"
 	"log/slog"
 
-	botmodel "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
 )
 
 type BotSeeder struct {
-	bots []botmodel.Bot
+	bots []models.Bot
 }
 
-func NewBotSeeder(bots []botmodel.Bot) *BotSeeder {
+func NewBotSeeder(bots []models.Bot) *BotSeeder {
 	return &BotSeeder{
 		bots: bots,
 	}
 }
 
 func (s *BotSeeder) Seed(ctx context.Context, db *db.Database) error {
-	tableName := botmodel.Bot{}.TableName()
+	tableName := models.Bot{}.TableName()
 	transaction, err := db.Begin()
 	if err != nil {
 		return err

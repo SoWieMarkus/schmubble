@@ -6,6 +6,7 @@ import { environment } from "../../environments/environment";
 import { TokenSchema } from "../models/authentication";
 import { BotSchema } from "../models/bot";
 import { ProfileSchema, ProfileWithStatisticsSchema } from "../models/profile";
+import { LevelOverviewSchema, LevelSchema } from "../models/level";
 
 const BACKEND_URL = environment.backend;
 
@@ -86,6 +87,13 @@ export class BackendService {
 		return {
 			get: (userID: number) => this.get(`profile/${userID}`, ProfileWithStatisticsSchema),
 			list: (displayName: string) => this.get(`profile?name=${encodeURIComponent(displayName)}`, ProfileSchema.array()),
+		}
+	}
+
+	public get level() {
+		return {
+			list: (language: string) => this.get(`level/${language}`, LevelOverviewSchema.array()),
+			get: (language: string, levelNumber: number) => this.get(`level/${language}/${levelNumber}`, LevelSchema),
 		}
 	}
 }

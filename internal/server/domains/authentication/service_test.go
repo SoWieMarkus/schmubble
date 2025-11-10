@@ -4,9 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/models"
-	"github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/repository"
-	profileModels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
 )
@@ -35,7 +34,7 @@ func TestUserService_NewUserService(t *testing.T) {
 	defer dbEnv.Close()
 
 	events := &testlib.MockEventBus{}
-	authRepository := repository.NewPostgresRepository(&db)
+	authRepository := repository.NewAuthenticationRepository(&db)
 	passwordHasher := &mockPasswordHasher{}
 	tokenGenerator := &testlib.MockTokenGenerator{}
 
@@ -61,7 +60,7 @@ func TestUserService_Register(t *testing.T) {
 		password            string
 		seedings            []any
 		expectedUser        *models.User
-		expectedUserProfile *profileModels.Profile
+		expectedUserProfile *models.Profile
 		expectedError       error
 	}{
 		{
@@ -74,7 +73,7 @@ func TestUserService_Register(t *testing.T) {
 				Password: "hashedsecurepassword",
 				UserRole: models.UserRoleUser,
 			},
-			expectedUserProfile: &profileModels.Profile{
+			expectedUserProfile: &models.Profile{
 				UserID:      1,
 				DisplayName: "newuser",
 				Avatar:      "default",
@@ -115,7 +114,7 @@ func TestUserService_Register(t *testing.T) {
 
 			events := testlib.NewMockEventBus()
 
-			authRepository := repository.NewPostgresRepository(&db)
+			authRepository := repository.NewAuthenticationRepository(&db)
 			service := NewService(passwordHasher, generator, events, authRepository)
 
 			if tt.seedings != nil {
@@ -153,8 +152,8 @@ func TestUserService_Register(t *testing.T) {
 				t.Fatalf("Failed to select created user: %v", err)
 			}
 
-			var profile profileModels.Profile
-			err = db.SelectOne(&profile, "SELECT * FROM "+profileModels.Profile{}.TableName()+" WHERE user_id = ?", user.ID)
+			var profile models.Profile
+			err = db.SelectOne(&profile, "SELECT * FROM "+models.Profile{}.TableName()+" WHERE user_id = ?", user.ID)
 			if err != nil {
 				t.Fatalf("Failed to select created user profile: %v", err)
 			}
@@ -232,7 +231,7 @@ func TestUserService_Login(t *testing.T) {
 
 			events := testlib.NewMockEventBus()
 
-			authRepository := repository.NewPostgresRepository(&db)
+			authRepository := repository.NewAuthenticationRepository(&db)
 			service := NewService(
 				passwordHasher,
 				generator,

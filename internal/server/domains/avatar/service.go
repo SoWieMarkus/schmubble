@@ -1,21 +1,21 @@
 package avatar
 
-import "github.com/SoWieMarkus/schmubble/internal/server/domains/avatar/repository"
+import "github.com/SoWieMarkus/schmubble/internal/server/repository"
 
 type Service struct {
-	repo repository.Repository
+	avatars repository.Avatar
 }
 
-func NewService(repo repository.Repository) *Service {
+func NewService(avatars repository.Avatar) *Service {
 	return &Service{
-		repo: repo,
+		avatars: avatars,
 	}
 }
 
 func (s *Service) GetAvatar(name string) ([]byte, error) {
-	return s.repo.GetAvatar(name)
+	return s.avatars.GetAvatar(name)
 }
 
 func (s *Service) GetAvailableAvatars() []string {
-	return s.repo.GetAvailableAvatars()
+	return s.avatars.GetAvailableAvatars()
 }

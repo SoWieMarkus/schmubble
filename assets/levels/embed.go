@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/SoWieMarkus/schmubble/internal/server/domains/level/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
 )
 
 //go:embed data/*.json

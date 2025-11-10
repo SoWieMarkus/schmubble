@@ -4,9 +4,7 @@ import (
 	"context"
 
 	"github.com/SoWieMarkus/schmubble/assets/bots"
-	authModels "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/models"
-	botModels "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/models"
-	profileModels "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
 	"github.com/SoWieMarkus/schmubble/internal/server/seeders"
 	"github.com/SoWieMarkus/schmubble/internal/shared/config"
 	"github.com/SoWieMarkus/schmubble/internal/shared/db"
@@ -25,9 +23,9 @@ func main() {
 	defer postgres.Close()
 
 	if err := postgres.CreateTable(
-		postgres.AddTable(authModels.User{}),
-		postgres.AddTable(profileModels.Profile{}),
-		postgres.AddTable(botModels.Bot{}),
+		postgres.AddTable(models.User{}),
+		postgres.AddTable(models.Profile{}),
+		postgres.AddTable(models.Bot{}),
 	); err != nil {
 		panic(err)
 	}

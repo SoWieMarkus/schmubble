@@ -1,21 +1,23 @@
 package skin
 
-import skinRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/skin/repository"
+import (
+	"github.com/SoWieMarkus/schmubble/internal/server/repository"
+)
 
 type Service struct {
-	repo skinRepository.Repository
+	skins repository.Skin
 }
 
-func NewService(repo skinRepository.Repository) *Service {
+func NewService(skins repository.Skin) *Service {
 	return &Service{
-		repo: repo,
+		skins: skins,
 	}
 }
 
 func (s *Service) GetSkin(name string) ([]byte, error) {
-	return s.repo.GetSkin(name)
+	return s.skins.GetSkin(name)
 }
 
 func (s *Service) GetAvailableSkins() []string {
-	return s.repo.GetAvailableSkins()
+	return s.skins.GetAvailableSkins()
 }

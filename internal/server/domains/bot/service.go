@@ -1,16 +1,16 @@
 package bot
 
 import (
-	"github.com/SoWieMarkus/schmubble/internal/server/domains/bot/models"
-	botRepository "github.com/SoWieMarkus/schmubble/internal/server/domains/bot/repository"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 )
 
 type Service struct {
-	bots botRepository.Repository
+	bots repository.Bot
 }
 
-func NewService(bots botRepository.Repository) *Service {
+func NewService(bots repository.Bot) *Service {
 	return &Service{
 		bots: bots,
 	}

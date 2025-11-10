@@ -3,10 +3,8 @@ package authentication
 import (
 	"fmt"
 
-	authEvents "github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/events"
-	"github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/models"
-	"github.com/SoWieMarkus/schmubble/internal/server/domains/authentication/repository"
-	profile "github.com/SoWieMarkus/schmubble/internal/server/domains/profile/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/models"
+	"github.com/SoWieMarkus/schmubble/internal/server/repository"
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 	"github.com/SoWieMarkus/schmubble/internal/shared/events"
 	"github.com/SoWieMarkus/schmubble/internal/shared/security"
@@ -16,14 +14,14 @@ type Service struct {
 	passwordHasher security.PasswordHasher
 	tokenGenerator security.TokenGenerator
 	events         events.Events
-	authentication repository.Repository
+	authentication repository.Authentication
 }
 
 func NewService(
 	passwordHasher security.PasswordHasher,
 	tokenGenerator security.TokenGenerator,
 	events events.Events,
-	authentication repository.Repository,
+	authentication repository.Authentication,
 ) *Service {
 	return &Service{
 		passwordHasher: passwordHasher,
@@ -87,7 +85,7 @@ func (s *Service) Register(username, password string) (*string, error) {
 		Password: *hashedPassword,
 		UserRole: models.UserRoleUser,
 	}
-	profile := &profile.Profile{
+	profile := &models.Profile{
 		DisplayName: username,
 		Avatar:      "default",
 		Elo:         500,
@@ -100,7 +98,7 @@ func (s *Service) Register(username, password string) (*string, error) {
 	}
 
 	// Publish user creation for mail service
-	userCreatedEvent := authEvents.UserCreated{UserID: user.ID}
+	userCreatedEvent := EventUserCreated{UserID: user.ID}
 	s.events.Publish(userCreatedEvent)
 
 	token, err := s.tokenGenerator.Generate(user.ID)

@@ -35,7 +35,7 @@ func (h *Handler) GetAllLevels(c echo.Context) error {
 		return echo.ErrUnauthorized
 	}
 
-	levels, err := h.service.levels.GetAllResultsByUserID(userID, language.Code(languageCode))
+	levels, err := h.service.GetAllLevelsWithResult(userID, language.Code(languageCode))
 	if err != nil {
 		return err
 	}

@@ -144,3 +144,47 @@ func Test_GetPossibleJokerTiles(t *testing.T) {
 		t.Errorf("Expected tiles %v, got %v", expected, tiles)
 	}
 }
+
+func TestTile_MarshalJSON_UnmarshalJSON(t *testing.T) {
+	tests := []struct {
+		name     string
+		Tile     Tile
+		expected string
+	}{
+		{
+			name:     "Regular tile",
+			Tile:     Tile{Letter: 'A', Score: 1, IsJoker: false},
+			expected: `{"letter":"A","score":1,"isJoker":false}`,
+		},
+		{
+			name:     "Joker tile",
+			Tile:     Tile{Letter: JokerTileLetter, Score: 0, IsJoker: true},
+			expected: `{"letter":"*","score":0,"isJoker":true}`,
+		},
+		{
+			name:     "Ä tile",
+			Tile:     Tile{Letter: 'Ä', Score: 10, IsJoker: true},
+			expected: `{"letter":"Ä","score":10,"isJoker":true}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := tt.Tile.MarshalJSON()
+			if err != nil {
+				t.Fatalf("MarshalJSON() returned error: %v", err)
+			}
+			if string(data) != tt.expected {
+				t.Errorf("MarshalJSON() = %s; want %s", data, tt.expected)
+			}
+			// Test UnmarshalJSON
+			var tile Tile
+			if err := tile.UnmarshalJSON(data); err != nil {
+				t.Fatalf("UnmarshalJSON() returned error: %v", err)
+			}
+			if !reflect.DeepEqual(tile, tt.Tile) {
+				t.Errorf("UnmarshalJSON() = %v; want %v", tile, tt.Tile)
+			}
+		})
+	}
+}

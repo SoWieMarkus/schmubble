@@ -1,6 +1,5 @@
-import { Coordinate } from "./coordinate";
 import { Board } from "./board";
-
+import { Placement } from "./placement";
 
 
 describe("Board", () => {
@@ -103,59 +102,20 @@ describe("Board", () => {
         expect(() => board.get(5, 5)).toThrowError("The cell at row 5 and column 5 does not exist");
     });
 
-    it("should get the correct row", () => {
-        /*
-            .....
-            #####
-            .....
-            #####
-            .....
-        */
-        const board = new Board(5, 5, (row, column) => {
-            if (row === 2) {
-                return { coordinate: { row, column }, effect: null, tile: null };
-            }
-            return null
-        });
-        expect(board.getRow(2)).toEqual([
-            { coordinate: { row: 2, column: 0 }, effect: null, tile: null },
-            { coordinate: { row: 2, column: 1 }, effect: null, tile: null },
-            { coordinate: { row: 2, column: 2 }, effect: null, tile: null },
-            { coordinate: { row: 2, column: 3 }, effect: null, tile: null },
-            { coordinate: { row: 2, column: 4 }, effect: null, tile: null },
-        ]);
-    });
+    it("should set tiles correctly", () => {
+        const board = new Board(5, 5, (row, column) => ({ coordinate: { row, column }, effect: null, tile: null }));
+        const tileA = { isJoker: false, score: 1, letter: "A" };
+        const tileB = { isJoker: false, score: 3, letter: "B" };
+        const placements: Placement[] = [
+            { coordinate: { row: 0, column: 0 }, tile: tileA },
+            { coordinate: { row: 1, column: 1 }, tile: tileB }
+        ];
 
-    it("should throw an error if trying to get a row that does not exist", () => {
-        const board = new Board(5, 5, () => null);
-        expect(() => board.getRow(6)).toThrowError("There is no row with index 6");
-    });
+        board.setTile(...placements);
 
-    it("should get the correct column", () => {
-        /*
-            #.#.#
-            #.#.#
-            #.#.#
-            #.#.#
-            #.#.#
-        */
-        const board = new Board(5, 5, (row, column) => {
-            if (column === 2) {
-                return { coordinate: { row, column }, effect: null, tile: null };;
-            }
-            return null
-        });
-        expect(board.getColumn(2)).toEqual([
-            { coordinate: { row: 0, column: 2 }, effect: null, tile: null },
-            { coordinate: { row: 1, column: 2 }, effect: null, tile: null },
-            { coordinate: { row: 2, column: 2 }, effect: null, tile: null },
-            { coordinate: { row: 3, column: 2 }, effect: null, tile: null },
-            { coordinate: { row: 4, column: 2 }, effect: null, tile: null },
-        ]);
-    });
+        expect(board.get(0, 0)?.tile).toBe(tileA);
+        expect(board.get(1, 1)?.tile).toBe(tileB);
 
-    it("should throw an error if trying to get a column that does not exist", () => {
-        const board = new Board(5, 5, () => null);
-        expect(() => board.getColumn(6)).toThrowError("There is no column with index 6");
+        expect(() => board.setTile({ coordinate: { row: -1, column: -1 }, tile: tileA })).toThrowError("The cell at row -1 and column -1 does not exist");
     });
 });

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/SoWieMarkus/schmubble/assets/bots"
+	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/internal/server/models"
 	"github.com/SoWieMarkus/schmubble/internal/server/seeders"
 	"github.com/SoWieMarkus/schmubble/internal/shared/config"
@@ -26,6 +27,7 @@ func main() {
 		postgres.AddTable(models.User{}),
 		postgres.AddTable(models.Profile{}),
 		postgres.AddTable(models.Bot{}),
+		postgres.AddTable(models.Level{}),
 	); err != nil {
 		panic(err)
 	}
@@ -35,9 +37,15 @@ func main() {
 		panic("Failed to get all bots: " + err.Error())
 	}
 
+	levelData, err := levels.GetAllLevels()
+	if err != nil {
+		panic("Failed to get all levels: " + err.Error())
+	}
+
 	seederManager := db.NewSeederManager(
 		seeders.NewAdminSeeder(conf.Admin),
 		seeders.NewBotSeeder(botData),
+		seeders.NewLevelSeeder(levelData),
 	)
 
 	if err := seederManager.Run(ctx, postgres); err != nil {

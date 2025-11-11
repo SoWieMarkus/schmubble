@@ -1,6 +1,7 @@
 package tiles
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -42,7 +43,7 @@ type Tile struct {
 	// The score value of the tile.
 	Score int `json:"score" validate:"min=0,required"`
 	// Indicates if the tile is a joker tile.
-	IsJoker bool `json:"is_joker" validate:"required"`
+	IsJoker bool `json:"isJoker" validate:"required"`
 }
 
 // Create a new Tile
@@ -99,6 +100,42 @@ func (t *Tile) Decode(encoded string) error {
 	t.Letter = letter
 	t.Score = score
 	t.IsJoker = isJoker
+	return nil
+}
+
+func (t Tile) MarshalJSON() ([]byte, error) {
+	type Alias Tile
+	return json.Marshal(&struct {
+		Letter  string `json:"letter"`
+		Score   int    `json:"score"`
+		IsJoker bool   `json:"isJoker"`
+	}{
+		Letter:  string(t.Letter),
+		Score:   t.Score,
+		IsJoker: t.IsJoker,
+	})
+}
+
+func (t *Tile) UnmarshalJSON(data []byte) error {
+	aux := &struct {
+		Letter  string `json:"letter"`
+		Score   int    `json:"score"`
+		IsJoker bool   `json:"isJoker"`
+	}{}
+
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+
+	runes := []rune(aux.Letter)
+	if len(runes) != 1 {
+		return fmt.Errorf("invalid letter: must be single character, got %q", aux.Letter)
+	}
+
+	t.Letter = runes[0]
+	t.Score = aux.Score
+	t.IsJoker = aux.IsJoker
+
 	return nil
 }
 

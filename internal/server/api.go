@@ -8,6 +8,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/authentication"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/avatar"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/bot"
+	"github.com/SoWieMarkus/schmubble/internal/server/domains/level"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/profile"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/schmubble"
 	"github.com/SoWieMarkus/schmubble/internal/server/domains/skin"
@@ -58,6 +59,7 @@ func NewAPI(ctx context.Context) (*API, error) {
 	avatarsRepository := repository.NewAvatarRepository()
 	skinsRepository := repository.NewSkinRepository()
 	profileRepository := repository.NewProfileRepository(postgres)
+	levelsRepository := repository.NewLevelRepository(postgres)
 
 	// Initialize services
 	authService := authentication.NewService(bcryptHasher, jwtGenerator, eventBus, authRepository)
@@ -65,6 +67,7 @@ func NewAPI(ctx context.Context) (*API, error) {
 	botService := bot.NewService(botsRepository)
 	profileService := profile.NewService(profileRepository)
 	skinService := skin.NewService(skinsRepository)
+	levelService := level.NewService(levelsRepository, languageRepository)
 	gameService := schmubble.NewService(eventBus, gamesRepository, authRepository, botsRepository, languageRepository)
 
 	// Initialize Echo
@@ -87,6 +90,7 @@ func NewAPI(ctx context.Context) (*API, error) {
 		profile.NewHandler(profileService),
 		skin.NewHandler(skinService),
 		schmubble.NewHandler(gameService),
+		level.NewHandler(levelService),
 	}
 
 	// Register routes

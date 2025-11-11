@@ -43,7 +43,7 @@ type LevelDTO struct {
 	GoldScore     int                   `json:"goldScore"`
 	ChampionScore int                   `json:"championScore"`
 	BestScore     *int                  `json:"bestScore"`
-	BestSolution  []board.TilePlacement `json:"solution"`
+	BestSolution  []board.TilePlacement `json:"bestSolution"`
 }
 
 // TODO: Test me

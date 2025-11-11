@@ -1,6 +1,7 @@
 import { Cell } from "./cell";
 import { Coordinate } from "./coordinate";
 import { EffectMapping } from "./effects";
+import { Placement } from "./placement";
 
 export const SCRABBLE_BOARD_MIN_SIZE = 5;
 export const SCRABBLE_BOARD_MAX_SIZE = 30;
@@ -104,18 +105,15 @@ export class Board {
         }
     }
 
-    public getRow(index: number) {
-        if (index < 0 || index >= this.amountRows) {
-            throw new Error(`There is no row with index ${index}`);
+    // TODO: Test me
+    public setTile(...placement: Placement[]) {
+        for (const p of placement) {
+            const cell = this.getByCoordinates(p.coordinate);
+            if (cell === null) {
+                throw new Error(`Cannot place tile at row ${p.coordinate.row} and column ${p.coordinate.column} because there is no cell`);
+            }
+            cell.tile = p.tile;
         }
-        return this.cells[index];
-    }
-
-    public getColumn(index: number) {
-        if (index < 0 || index >= this.amountColumns) {
-            throw new Error(`There is no column with index ${index}`);
-        }
-        return this.cells.map((row) => row[index]);
     }
 }
 

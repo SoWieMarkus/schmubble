@@ -21,11 +21,11 @@ type Level struct {
 	// Initial rack for the player at the start of the level
 	Rack string `db:"rack" json:"rack"`
 	// Scores required to achieve different star ratings
-	BronzeScore int `db:"bronze_score" json:"bronze_score"`
-	SilverScore int `db:"silver_score" json:"silver_score"`
-	GoldScore   int `db:"gold_score" json:"gold_score"`
+	BronzeScore int `db:"bronze_score" json:"bronzeScore"`
+	SilverScore int `db:"silver_score" json:"silverScore"`
+	GoldScore   int `db:"gold_score" json:"goldScore"`
 	// Best score that can be achieved in this level
-	ChampionScore int `db:"champion_score" json:"champion_score"`
+	ChampionScore int `db:"champion_score" json:"championScore"`
 }
 
 func (Level) TableName() string {

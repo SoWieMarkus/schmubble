@@ -104,7 +104,6 @@ func (t *Tile) Decode(encoded string) error {
 }
 
 func (t Tile) MarshalJSON() ([]byte, error) {
-	type Alias Tile
 	return json.Marshal(&struct {
 		Letter  string `json:"letter"`
 		Score   int    `json:"score"`

@@ -149,7 +149,11 @@ func saveLevel(level models.Level, dir string) {
 	if err != nil {
 		panic(fmt.Sprintf("failed to create file: %v", err))
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			panic(fmt.Sprintf("failed to close file: %v", err))
+		}
+	}()
 
 	if _, err := file.Write(data); err != nil {
 		panic(fmt.Sprintf("failed to write to file: %v", err))

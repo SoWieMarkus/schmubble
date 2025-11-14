@@ -96,4 +96,10 @@ export class BackendService {
 			get: (language: string, levelNumber: number) => this.get(`level/${language}/${levelNumber}`, LevelSchema),
 		}
 	}
+
+	public get language() {
+		return {
+			getFlag: (languageCode: string) => `${BACKEND_URL}/language/flag/${languageCode}`,
+		}
+	}
 }

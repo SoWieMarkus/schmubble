@@ -16,7 +16,7 @@ import { MatCard, MatCardHeader, MatCardContent } from "@angular/material/card";
 })
 export class CampaignPage {
 
-  private readonly backend = inject(BackendService);
+  protected readonly backend = inject(BackendService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly snackbar = inject(MatSnackBar);

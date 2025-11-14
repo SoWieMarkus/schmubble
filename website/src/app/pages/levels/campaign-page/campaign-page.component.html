@@ -1,9 +1,9 @@
 <h1>{{ 'pages.campaign.title' | translate }}</h1>
-
+<img [src]="backend.language.getFlag(language()!)" />
 @if (loading()) {
 <p>Loading...</p>
 } @else {
-<div class="container">
+<div class=" container">
     @for (level of levels(); track level.number) {
     <mat-card class="level-card" [routerLink]="['level', level.number]">
         <mat-card-header>

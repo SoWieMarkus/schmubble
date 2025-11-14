@@ -1,14 +1,14 @@
 import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { BackendService } from "../../services/backend.service";
+import { BackendService } from "../../../services/backend.service";
 import { ActivatedRoute, Router } from "@angular/router";
-import { Profile } from "../../models/profile";
+import { Profile } from "../../../models/profile";
 import { Title } from "@angular/platform-browser";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { TranslateService } from "@ngx-translate/core";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { DatePipe } from "@angular/common";
-import { AuthenticationService } from "../../services/authentication.service";
-import { AvatarComponent } from "../../components/avatar/avatar.component";
+import { AuthenticationService } from "../../../services/authentication.service";
+import { AvatarComponent } from "../../../components/avatar/avatar.component";
 
 @Component({
 	selector: "app-profile-page",

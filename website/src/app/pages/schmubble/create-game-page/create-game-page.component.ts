@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
-import { BackendService } from '../../services/backend.service';
-import { Bot } from '../../models/bot';
+import { BackendService } from '../../../services/backend.service';
+import { Bot } from '../../../models/bot';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AvatarComponent } from "../../components/avatar/avatar.component";
+import { AvatarComponent } from "../../../components/avatar/avatar.component";
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Profile } from '../../models/profile';
-import { AuthenticationService } from '../../services/authentication.service';
+import { Profile } from '../../../models/profile';
+import { AuthenticationService } from '../../../services/authentication.service';
 import { MatButtonModule } from '@angular/material/button';
 
 interface SelectedPlayer {

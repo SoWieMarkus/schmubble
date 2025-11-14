@@ -6,9 +6,9 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon"
-import { BackendService } from "../../services/backend.service";
+import { BackendService } from "../../../services/backend.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
-import { AuthenticationService } from "../../services/authentication.service";
+import { AuthenticationService } from "../../../services/authentication.service";
 
 @Component({
 	selector: "app-register-page",

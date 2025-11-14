@@ -1,0 +1,55 @@
+.level-card {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+}
+
+.stars-container {
+    display: flex;
+    gap: 4px;
+}
+
+.rainbow-stars {
+    mat-icon:nth-child(1) {
+        background: linear-gradient(45deg, #ff0000, #ff7f00);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: rainbow-glow 2s ease-in-out infinite alternate;
+    }
+
+    mat-icon:nth-child(2) {
+        background: linear-gradient(45deg, #00ff00, #0080ff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: rainbow-glow 2s ease-in-out infinite alternate;
+    }
+
+    mat-icon:nth-child(3) {
+        background: linear-gradient(45deg, #8000ff, #ff00ff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: rainbow-glow 2s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes rainbow-glow {
+    0% {
+        filter: brightness(1) drop-shadow(0 0 0px currentColor);
+    }
+
+    100% {
+        filter: brightness(1.1) drop-shadow(0 0 5px currentColor);
+    }
+}
+
+.container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}

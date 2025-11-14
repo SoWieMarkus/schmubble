@@ -79,6 +79,13 @@
                 }
             },
             "create_button": "Create Game"
+        },
+        "campaign": {
+            "title": "Campaign",
+            "no_levels": "No levels found in this campaign.",
+            "error": {
+                "not_found": "Campaign not found."
+            }
         }
     },
     "server": {

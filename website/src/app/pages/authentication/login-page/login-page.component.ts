@@ -1,9 +1,9 @@
 import { Component, inject, model, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { BackendService } from "../../services/backend.service";
+import { BackendService } from "../../../services/backend.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
-import { AuthenticationService } from "../../services/authentication.service";
+import { AuthenticationService } from "../../../services/authentication.service";
 import { FormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";

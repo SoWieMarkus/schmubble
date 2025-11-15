@@ -8,6 +8,17 @@
             "password_weak_special": "Passwort muss mindestens ein Sonderzeichen enthalten."
         }
     },
+    "board": {
+        "cell": {
+            "effect": {
+                "double_character": "2B",
+                "triple_character": "3B",
+                "double_word": "2W",
+                "triple_word": "3W",
+                "start": "✦"
+            }
+        }
+    },
     "pages": {
         "profile": {
             "error": {
@@ -99,6 +110,9 @@
         },
         "profile": {
             "not_found": "Profil nicht gefunden."
+        },
+        "level": {
+            "not_found": "Level nicht gefunden."
         }
     }
 }

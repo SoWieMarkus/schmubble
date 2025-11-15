@@ -3,7 +3,6 @@ import { BackendService } from '../../../services/backend.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AuthenticationService } from '../../../services/authentication.service';
 import { LevelOverview } from '../../../models/level';
 import { MatIcon } from "@angular/material/icon";
 import { MatCard, MatCardHeader, MatCardContent } from "@angular/material/card";
@@ -22,8 +21,6 @@ export class CampaignPage {
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   protected readonly language = signal<string | null>(null);
-
-  protected readonly authentication = inject(AuthenticationService);
   protected readonly levels = signal<LevelOverview[]>([]);
   protected readonly loading = signal<boolean>(true);
 

@@ -1,0 +1,5 @@
+<div class="board" [style.gridTemplateRows]="amountRows()" [style.gridTemplateColumns]="amountColumns()">
+    @for (cell of board(); track $index) {
+    <app-board-cell [cell]="cell"></app-board-cell>
+    }
+</div>

@@ -8,6 +8,17 @@
             "password_weak_special": "Password must contain at least one special character."
         }
     },
+    "board": {
+        "cell": {
+            "effect": {
+                "double_character": "2L",
+                "triple_character": "3L",
+                "double_word": "2W",
+                "triple_word": "3W",
+                "start": "✦"
+            }
+        }
+    },
     "pages": {
         "profile": {
             "error": {
@@ -82,10 +93,7 @@
         },
         "campaign": {
             "title": "Campaign",
-            "no_levels": "No levels found in this campaign.",
-            "error": {
-                "not_found": "Campaign not found."
-            }
+            "no_levels": "No levels found in this campaign."
         }
     },
     "server": {
@@ -99,6 +107,9 @@
         },
         "profile": {
             "not_found": "Profile not found."
+        },
+        "level": {
+            "not_found": "Level not found."
         }
     }
 }

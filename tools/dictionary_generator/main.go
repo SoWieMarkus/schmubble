@@ -28,7 +28,7 @@ func main() {
 
 	currentDirectory := filepath.Dir(currentFile)
 	inputDirectory := filepath.Join(currentDirectory, "..", "..", "assets", "words")
-	outputDirectory := filepath.Join(currentDirectory, "..", "..", "pkg", "dictionary", "dictionaries")
+	outputDirectory := filepath.Join(currentDirectory, "..", "..", "assets", "languages", "dictionaries")
 
 	slog.Info("Started generating dictionaries", "input", inputDirectory, "output", outputDirectory)
 	slog.Info("Scanning input directory for .words files")

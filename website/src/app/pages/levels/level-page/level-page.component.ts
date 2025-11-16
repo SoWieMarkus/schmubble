@@ -5,12 +5,15 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
 import { Level, LevelOverview } from '../../../models/level';
 import { Board } from '../../../../board/board';
-import { BoardCellComponent } from '../../../components/board-cell/board-cell.component';
 import { BoardComponent } from '../../../components/board/board.component';
+import { Rack } from '../../../../board/rack';
+import { RackComponent } from '../../../components/rack/rack.component';
+import { MatButtonModule } from "@angular/material/button";
+import { MatIcon } from "@angular/material/icon";
 
 @Component({
   selector: 'app-level-page',
-  imports: [BoardComponent],
+  imports: [BoardComponent, RackComponent, MatButtonModule, MatIcon],
   templateUrl: './level-page.component.html',
   styleUrl: './level-page.component.scss',
 })
@@ -29,6 +32,7 @@ export class LevelPage {
   protected readonly loading = signal<boolean>(true);
 
   protected readonly board = signal<Board | null>(null);
+  protected readonly rack = signal<Rack | null>(null);
 
   public ngOnInit(): void {
     this.route.params.subscribe({
@@ -43,18 +47,13 @@ export class LevelPage {
         }
         this.language.set(language);
         const levelNumber = Number(params["levelID"]);
-        console.log(levelNumber);
         if (isNaN(levelNumber)) {
           this.router.navigate(["/"]);
           return;
         }
         this.levelNumber.set(levelNumber);
-        console.log(levelNumber);
         this.backend.level.get(language, levelNumber)
-          .then((data) => {
-            this.level.set(data);
-            this.board.set(Board.fromString(data.board));
-          })
+          .then(level => this.load(level))
           .catch((error) => {
             this.level.set(null);
             this.translate.get(error.message).subscribe((message) => {
@@ -73,4 +72,27 @@ export class LevelPage {
     });
   }
 
+  protected load(level: Level): void {
+    const board = Board.fromString(level.board);
+    board.setTile(true, ...level.state);
+    this.board.set(board);
+
+    const rack = new Rack(level.rack);
+    this.rack.set(rack);
+
+    this.level.set(level);
+  }
+
+  protected returnTiles(): void {
+    const board = this.board();
+    const rack = this.rack();
+    if (board === null || rack === null) {
+      return;
+    }
+    const tiles = board.returnTiles();
+    console.log(tiles);
+    for (const tile of tiles) {
+      rack.push(tile);
+    }
+  }
 }

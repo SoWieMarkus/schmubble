@@ -43,7 +43,6 @@ export class BotPage {
           .then((data) => {
             this.title.setTitle(`Schmubble: ${data.name}`);
             this.bot.set(data);
-            console.log(data);
           })
           .catch((error) => {
             this.bot.set(null);

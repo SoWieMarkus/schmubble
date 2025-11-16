@@ -36,7 +36,6 @@ export class CampaignPage {
           return;
         }
         this.language.set(language);
-        console.log(language);
         this.backend.level.list(language)
           .then((data) => {
             this.levels.set(data);

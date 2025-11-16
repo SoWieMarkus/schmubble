@@ -1,0 +1,49 @@
+.tile {
+    width: 100%;
+    height: 100%;
+    background: #E3CFAA;
+    position: absolute;
+    font-weight: bold;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    color: black;
+    box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.5);
+    background-size: contain !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+.score {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    font-size: 0.6rem;
+    color: black;
+}
+
+.joker {
+    color: #9b9bff
+}
+
+.corner-top-left {
+    border-top-left-radius: var(--tile-radius);
+}
+
+.corner-top-right {
+    border-top-right-radius: var(--tile-radius);
+}
+
+.corner-bottom-left {
+    border-bottom-left-radius: var(--tile-radius);
+}
+
+.corner-bottom-right {
+    border-bottom-right-radius: var(--tile-radius);
+}

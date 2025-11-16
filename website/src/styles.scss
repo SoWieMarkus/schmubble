@@ -2,11 +2,19 @@
 
 :root {
     --accent-background: #f1f1f1;
+    --effect-start: #ffeb3b;
+    --effect-double-word: #c3914a;
+    --effect-triple-word: #af4c4c;
+    --effect-double-character: #03a9f4;
+    --effect-triple-character: #6e21f3;
+    --effect-empty: #e0e0e0;
+    --tile-radius: 4px;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
         --accent-background: #1f1f1f;
+        --effect-empty: #454545;
     }
 }
 

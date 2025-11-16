@@ -6,6 +6,7 @@ interface Cell {
     coordinate: Coordinate;
     effect: Effect | null;
     tile: Tile | null;
+    locked: boolean;
 }
 
 export type { Cell };

@@ -2,6 +2,7 @@ import { Cell } from "./cell";
 import { Coordinate } from "./coordinate";
 import { EffectMapping } from "./effects";
 import { Placement } from "./placement";
+import { Tile } from "./tile";
 
 export const SCRABBLE_BOARD_MIN_SIZE = 5;
 export const SCRABBLE_BOARD_MAX_SIZE = 30;
@@ -68,6 +69,7 @@ export class Board {
                 coordinate: { row, column },
                 effect: effect,
                 tile: null,
+                locked: false,
             }
         });
 
@@ -106,14 +108,65 @@ export class Board {
     }
 
     // TODO: Test me
-    public setTile(...placement: Placement[]) {
+    public setTile(lock: boolean, ...placement: Placement[]) {
         for (const p of placement) {
             const cell = this.getByCoordinates(p.coordinate);
             if (cell === null) {
                 throw new Error(`Cannot place tile at row ${p.coordinate.row} and column ${p.coordinate.column} because there is no cell`);
             }
-            cell.tile = p.tile;
+            if (cell.locked) {
+                continue;
+            }
+
+            // Need to build a new cell here so that the angular change detection is triggered.
+            this.cells[p.coordinate.row][p.coordinate.column] = {
+                effect: cell.effect,
+                coordinate: p.coordinate,
+                tile: p.tile,
+                locked: lock,
+            }
         }
+    }
+
+    // TODO: Test me
+    public removeTile(...coordinates: Coordinate[]) {
+        for (const coord of coordinates) {
+            const cell = this.getByCoordinates(coord);
+            if (cell === null) {
+                throw new Error(`Cannot remove tile at row ${coord.row} and column ${coord.column} because there is no cell`);
+            }
+            if (cell.locked) {
+                continue;
+            }
+            // Need to build a new cell here so that the angular change detection is triggered.
+            this.cells[coord.row][coord.column] = {
+                effect: cell.effect,
+                coordinate: coord,
+                tile: null,
+                locked: false,
+            }
+        }
+    }
+
+    // TODO: Test me
+    public getTile(coordinate: Coordinate) {
+        const cell = this.getByCoordinates(coordinate);
+        if (cell === null) {
+            throw new Error(`Cannot get tile at row ${coordinate.row} and column ${coordinate.column} because there is no cell`);
+        }
+        return cell.tile;
+    }
+
+    public returnTiles(): Tile[] {
+        const tiles: Tile[] = [];
+        this.foreach((row, column, cell) => {
+            if (cell === null || cell.tile === null || cell.locked) {
+                return;
+            }
+            tiles.push(cell.tile);
+            this.removeTile({ row, column });
+        });
+        return tiles;
     }
 }
 

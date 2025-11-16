@@ -52,11 +52,11 @@ describe("Board", () => {
          */
         const board = new Board(5, 5, (row, column) => {
             if (row % 2 === 1) {
-                return { coordinate: { row, column }, effect: null, tile: null };
+                return { coordinate: { row, column }, effect: null, tile: null, locked: true };
             }
             return null;
         });
-        expect(board.get(1, 2)).toEqual({ coordinate: { row: 1, column: 2 }, effect: null, tile: null });
+        expect(board.get(1, 2)).toEqual({ coordinate: { row: 1, column: 2 }, effect: null, tile: null, locked: true });
         expect(board.get(2, 2)).toEqual(null);
     });
 
@@ -70,7 +70,7 @@ describe("Board", () => {
         */
         const board = new Board(5, 5, (row, column) => {
             if (row % 2 === 1) {
-                return { coordinate: { row, column }, effect: null, tile: null };
+                return { coordinate: { row, column }, effect: null, tile: null, locked: true };
             }
             return null;
         });
@@ -82,17 +82,17 @@ describe("Board", () => {
 
         expect(values).toEqual([
             null, null, null, null, null,
-            { coordinate: { row: 1, column: 0 }, effect: null, tile: null },
-            { coordinate: { row: 1, column: 1 }, effect: null, tile: null },
-            { coordinate: { row: 1, column: 2 }, effect: null, tile: null },
-            { coordinate: { row: 1, column: 3 }, effect: null, tile: null },
-            { coordinate: { row: 1, column: 4 }, effect: null, tile: null },
+            { coordinate: { row: 1, column: 0 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 1, column: 1 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 1, column: 2 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 1, column: 3 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 1, column: 4 }, effect: null, tile: null, locked: true },
             null, null, null, null, null,
-            { coordinate: { row: 3, column: 0 }, effect: null, tile: null },
-            { coordinate: { row: 3, column: 1 }, effect: null, tile: null },
-            { coordinate: { row: 3, column: 2 }, effect: null, tile: null },
-            { coordinate: { row: 3, column: 3 }, effect: null, tile: null },
-            { coordinate: { row: 3, column: 4 }, effect: null, tile: null },
+            { coordinate: { row: 3, column: 0 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 3, column: 1 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 3, column: 2 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 3, column: 3 }, effect: null, tile: null, locked: true },
+            { coordinate: { row: 3, column: 4 }, effect: null, tile: null, locked: true },
             null, null, null, null, null,
         ]);
     });
@@ -103,7 +103,7 @@ describe("Board", () => {
     });
 
     it("should set tiles correctly", () => {
-        const board = new Board(5, 5, (row, column) => ({ coordinate: { row, column }, effect: null, tile: null }));
+        const board = new Board(5, 5, (row, column) => ({ coordinate: { row, column }, effect: null, tile: null, locked: true }));
         const tileA = { isJoker: false, score: 1, letter: "A" };
         const tileB = { isJoker: false, score: 3, letter: "B" };
         const placements: Placement[] = [
@@ -111,11 +111,11 @@ describe("Board", () => {
             { coordinate: { row: 1, column: 1 }, tile: tileB }
         ];
 
-        board.setTile(...placements);
+        board.setTile(true, ...placements);
 
         expect(board.get(0, 0)?.tile).toBe(tileA);
         expect(board.get(1, 1)?.tile).toBe(tileB);
 
-        expect(() => board.setTile({ coordinate: { row: -1, column: -1 }, tile: tileA })).toThrowError("The cell at row -1 and column -1 does not exist");
+        expect(() => board.setTile(true, { coordinate: { row: -1, column: -1 }, tile: tileA })).toThrowError("The cell at row -1 and column -1 does not exist");
     });
 });

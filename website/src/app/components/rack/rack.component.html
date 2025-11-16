@@ -1,1 +1,7 @@
-<p>rack works!</p>
+<div class="rack" (dragenter)="onDragEnter($event)" (dragover)="onDragOver($event)" (drop)="onDrop($event)">
+    @for(tile of rack(); track $index) {
+    @if (tile !== null) {
+    <app-tile class="tile" [draggable]="true" (dragstart)="onDragStart($event, $index)" [tile]="tile"></app-tile>
+    }
+    }
+</div>

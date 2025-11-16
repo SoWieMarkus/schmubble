@@ -1,3 +1,7 @@
-<div class="cell" [ngClass]="cellClass()">
-    {{effectText() | translate}}
+<div class="cell">
+    @if (tile() !== null) {
+    <app-tile [draggable]="!cell()?.locked" (dragstart)="onDragStart($event)" [tile]="tile()!"></app-tile>
+    }
+    <!-- Background shows the effect-->
+    <div class="effect" [ngClass]="cellClass()"> {{effectText() | translate}}</div>
 </div>

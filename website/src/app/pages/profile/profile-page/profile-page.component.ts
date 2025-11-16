@@ -41,12 +41,10 @@ export class ProfilePage implements OnInit {
 					return;
 				}
 				this.userID.set(userID);
-				console.log(userID);
 				this.backend.profile.get(userID)
 					.then((data) => {
 						this.title.setTitle(`Schmubble: ${data.displayName}`);
 						this.profile.set(data);
-						console.log(data);
 					})
 					.catch((error) => {
 						this.profile.set(null);

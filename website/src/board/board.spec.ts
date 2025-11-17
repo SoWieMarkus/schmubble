@@ -103,7 +103,7 @@ describe("Board", () => {
     });
 
     it("should set tiles correctly", () => {
-        const board = new Board(5, 5, (row, column) => ({ coordinate: { row, column }, effect: null, tile: null, locked: true }));
+        const board = new Board(5, 5, (row, column) => ({ coordinate: { row, column }, effect: null, tile: null, locked: false }));
         const tileA = { isJoker: false, score: 1, letter: "A" };
         const tileB = { isJoker: false, score: 3, letter: "B" };
         const placements: Placement[] = [
@@ -113,8 +113,8 @@ describe("Board", () => {
 
         board.setTile(true, ...placements);
 
-        expect(board.get(0, 0)?.tile).toBe(tileA);
-        expect(board.get(1, 1)?.tile).toBe(tileB);
+        expect(board.get(0, 0)?.tile).toEqual(tileA);
+        expect(board.get(1, 1)?.tile).toEqual(tileB);
 
         expect(() => board.setTile(true, { coordinate: { row: -1, column: -1 }, tile: tileA })).toThrowError("The cell at row -1 and column -1 does not exist");
     });

@@ -1,5 +1,5 @@
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
-import { type ApplicationConfig, provideZoneChangeDetection } from "@angular/core";
+import { type ApplicationConfig, provideZoneChangeDetection, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter } from "@angular/router";
 import { routes } from "./app.routes";
 import { authenticationInterceptor } from "./http/authentication.interceptor";
@@ -9,7 +9,7 @@ import { provideTranslateHttpLoader } from "@ngx-translate/http-loader";
 
 export const appConfig: ApplicationConfig = {
 	providers: [
-		provideZoneChangeDetection({ eventCoalescing: true }),
+		provideZonelessChangeDetection(),
 		provideRouter(routes),
 		provideHttpClient(withInterceptors([authenticationInterceptor, unauthorizedInterceptor])),
 		provideTranslateService({

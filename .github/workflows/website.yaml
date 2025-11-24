@@ -22,3 +22,5 @@ jobs:
         run: npx @biomejs/biome ci
       - name: Run unit tests
         run: npm run test -- --watch=false --browsers=ChromeHeadless --code-coverage
+      - name: Build website
+        run: npm run build

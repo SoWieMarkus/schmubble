@@ -6,7 +6,7 @@ require (
 	github.com/go-gorp/gorp/v3 v3.1.0
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/lib/pq v1.11.2
-	github.com/mattn/go-sqlite3 v1.14.33
+	github.com/mattn/go-sqlite3 v1.14.34
 )
 
 require golang.org/x/crypto v0.48.0

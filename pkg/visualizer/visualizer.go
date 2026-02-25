@@ -146,10 +146,10 @@ func (r *ConsoleRenderer) getEffectColor(effect *board.Effect) string {
 // Render information about the move (tile placements)
 func (cr *ConsoleRenderer) renderMoveInfo() string {
 	var result strings.Builder
-	result.WriteString(fmt.Sprintf("\nMove: %d tiles placed\n", len(cr.tilePlacements)))
+	fmt.Fprintf(&result, "\nMove: %d tiles placed\n", len(cr.tilePlacements))
 	for i, placement := range cr.tilePlacements {
-		result.WriteString(fmt.Sprintf("  %d: %c at (%d,%d)\n",
-			i+1, placement.Tile.Letter, placement.Coordinate.Row, placement.Coordinate.Column))
+		fmt.Fprintf(&result, "  %d: %c at (%d,%d)\n",
+			i+1, placement.Tile.Letter, placement.Coordinate.Row, placement.Coordinate.Column)
 	}
 	return result.String()
 }

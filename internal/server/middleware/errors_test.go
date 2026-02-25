@@ -8,7 +8,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func TestErrorsMiddleware(t *testing.T) {

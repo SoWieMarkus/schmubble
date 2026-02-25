@@ -21,8 +21,8 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/shared/events"
 	"github.com/SoWieMarkus/schmubble/internal/shared/security"
 	"github.com/SoWieMarkus/schmubble/internal/websocket"
-	"github.com/labstack/echo/v4"
-	echoMiddleware "github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	echoMiddleware "github.com/labstack/echo/v5/middleware"
 )
 
 type API struct {

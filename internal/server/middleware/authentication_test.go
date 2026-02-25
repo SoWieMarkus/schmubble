@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func Test_GetAuthenticatedUser(t *testing.T) {

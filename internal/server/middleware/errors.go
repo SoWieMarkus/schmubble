@@ -6,7 +6,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // Handle custom errors and return standardized JSON responses

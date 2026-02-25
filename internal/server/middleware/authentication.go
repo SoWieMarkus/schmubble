@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/SoWieMarkus/schmubble/internal/shared/security"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // Retrieves the user_id from the context and validates it.

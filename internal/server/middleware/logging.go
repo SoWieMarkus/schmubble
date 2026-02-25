@@ -9,7 +9,7 @@ import (
 )
 
 func Logging(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Start timer
 		start := time.Now()
 
@@ -24,8 +24,8 @@ func Logging(next echo.HandlerFunc) echo.HandlerFunc {
 			user = strconv.FormatInt(userID, 10)
 		}
 
-		// Get the status of the response
-		status := c.Response().Status
+		// Determine the status code from the result
+		status := 200 // Default to OK
 		if httpErr, ok := err.(*echo.HTTPError); ok {
 			status = httpErr.Code
 		} else if err != nil {

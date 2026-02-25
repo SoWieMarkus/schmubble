@@ -20,7 +20,7 @@ func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group.GET("", h.getAvailableSkins)
 }
 
-func (h *Handler) getSkin(c echo.Context) error {
+func (h *Handler) getSkin(c *echo.Context) error {
 	skinName := c.Param("name")
 	skin, err := h.service.GetSkin(skinName)
 	if err != nil {
@@ -29,7 +29,7 @@ func (h *Handler) getSkin(c echo.Context) error {
 	return c.Blob(http.StatusOK, "image/png", skin)
 }
 
-func (h *Handler) getAvailableSkins(c echo.Context) error {
+func (h *Handler) getAvailableSkins(c *echo.Context) error {
 	skinNames := h.service.GetAvailableSkins()
 	return c.JSON(http.StatusOK, skinNames)
 }

@@ -49,7 +49,7 @@ func Test_Logging(t *testing.T) {
 	e := echo.New()
 
 	// Define a test handler
-	testHandler := func(c echo.Context) error {
+	testHandler := func(c *echo.Context) error {
 		// Simulate setting a user_id in the context
 		c.Set("user_id", int64(42))
 		return c.String(http.StatusOK, "OK")

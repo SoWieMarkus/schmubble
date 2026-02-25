@@ -1,13 +1,13 @@
 package middleware
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/internal/shared/errors"
-	"github.com/SoWieMarkus/schmubble/internal/testlib"
 	"github.com/labstack/echo/v5"
 )
 
@@ -16,24 +16,26 @@ func TestErrorsMiddleware(t *testing.T) {
 
 	// Define a test handler that triggers different types of errors
 	testHandler := func(errToReturn error) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			return errToReturn
 		}
 	}
 
 	tests := []struct {
-		name          string
-		handlerError  error
-		expectedError error
+		name           string
+		handlerError   error
+		expectedStatus int
+		expectedBody   map[string]any
 	}{
 		{
-			name:         "Handle echo.HTTPError",
-			handlerError: echo.NewHTTPError(http.StatusBadRequest, "bad request"),
-			expectedError: echo.NewHTTPError(http.StatusBadRequest, map[string]any{
-				"status": http.StatusBadRequest,
+			name:           "Handle echo.HTTPError",
+			handlerError:   echo.NewHTTPError(http.StatusBadRequest, "bad request"),
+			expectedStatus: http.StatusBadRequest,
+			expectedBody: map[string]any{
+				"status": float64(http.StatusBadRequest),
 				"code":   "400",
 				"error":  "bad request",
-			}),
+			},
 		},
 		{
 			name: "Handle custom errors.Error",
@@ -42,20 +44,22 @@ func TestErrorsMiddleware(t *testing.T) {
 				Code:    "unauthorized",
 				Message: "authentication required",
 			},
-			expectedError: echo.NewHTTPError(http.StatusUnauthorized, map[string]any{
-				"status": http.StatusUnauthorized,
+			expectedStatus: http.StatusUnauthorized,
+			expectedBody: map[string]any{
+				"status": float64(http.StatusUnauthorized),
 				"code":   "unauthorized",
 				"error":  "authentication required",
-			}),
+			},
 		},
 		{
-			name:         "Handle unknown error",
-			handlerError: fmt.Errorf("some unexpected error"),
-			expectedError: echo.NewHTTPError(http.StatusInternalServerError, map[string]any{
-				"status": http.StatusInternalServerError,
+			name:           "Handle unknown error",
+			handlerError:   fmt.Errorf("some unexpected error"),
+			expectedStatus: http.StatusInternalServerError,
+			expectedBody: map[string]any{
+				"status": float64(http.StatusInternalServerError),
 				"code":   "internal_server_error",
 				"error":  "An internal server error occurred",
-			}),
+			},
 		},
 	}
 
@@ -71,8 +75,29 @@ func TestErrorsMiddleware(t *testing.T) {
 
 			// Call the handler
 			err := handler(c)
-			if !testlib.CompareErrors(err, tt.expectedError) {
-				t.Fatalf("Expected error %v, got %v", tt.expectedError, err)
+			if err != nil {
+				t.Fatalf("Expected no error, got %v", err)
+			}
+
+			// Check the status code
+			if rec.Code != tt.expectedStatus {
+				t.Fatalf("Expected status %d, got %d", tt.expectedStatus, rec.Code)
+			}
+
+			// Check the response body
+			var responseBody map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &responseBody); err != nil {
+				t.Fatalf("Failed to unmarshal response body: %v", err)
+			}
+
+			for key, expectedValue := range tt.expectedBody {
+				actualValue, ok := responseBody[key]
+				if !ok {
+					t.Fatalf("Expected key %s not found in response", key)
+				}
+				if actualValue != expectedValue {
+					t.Fatalf("Expected %s=%v, got %v", key, expectedValue, actualValue)
+				}
 			}
 		})
 	}

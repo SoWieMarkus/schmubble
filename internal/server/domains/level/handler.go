@@ -24,7 +24,7 @@ func (h *Handler) RegisterRoutes(router *echo.Group) {
 }
 
 // TODO: Test me
-func (h *Handler) GetAllLevels(c echo.Context) error {
+func (h *Handler) GetAllLevels(c *echo.Context) error {
 	languageCode := c.Param("language")
 	if languageCode == "" {
 		return echo.ErrBadRequest
@@ -42,7 +42,7 @@ func (h *Handler) GetAllLevels(c echo.Context) error {
 	return c.JSON(http.StatusOK, levels)
 }
 
-func (h *Handler) GetLevel(c echo.Context) error {
+func (h *Handler) GetLevel(c *echo.Context) error {
 	languageCode := c.Param("language")
 	if languageCode == "" {
 		return echo.ErrBadRequest

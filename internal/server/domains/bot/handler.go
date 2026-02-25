@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type Handler struct {
@@ -23,7 +23,7 @@ func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group.GET("", h.getAllBots)
 }
 
-func (h *Handler) getBotByID(c echo.Context) error {
+func (h *Handler) getBotByID(c *echo.Context) error {
 	botID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || botID == 0 {
 		return echo.ErrBadRequest
@@ -35,7 +35,7 @@ func (h *Handler) getBotByID(c echo.Context) error {
 	return c.JSON(http.StatusOK, bot)
 }
 
-func (h *Handler) getAllBots(c echo.Context) error {
+func (h *Handler) getAllBots(c *echo.Context) error {
 	bots, err := h.service.GetAllBots()
 	if err != nil {
 		return err

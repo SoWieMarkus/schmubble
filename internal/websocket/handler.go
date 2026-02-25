@@ -7,7 +7,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/shared/security"
 	"github.com/gorilla/websocket"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 const (
@@ -38,7 +38,7 @@ func NewWebSocketHandler(manager *ConnectionManager, generator security.TokenGen
 	}
 }
 
-func (h *WebSocketHandler) HandleConnection(c echo.Context) error {
+func (h *WebSocketHandler) HandleConnection(c *echo.Context) error {
 	// Upgrade the HTTP connection to a WebSocket connection
 	socket, err := socketUpgrader.Upgrade(c.Response(), c.Request(), nil)
 	if err != nil {

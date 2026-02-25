@@ -4,7 +4,7 @@ import (
 	_ "embed"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type Handler struct {
@@ -23,7 +23,7 @@ func (h *Handler) RegisterRoutes(router *echo.Group) {
 	group.GET("", h.getAvailableAvatars)
 }
 
-func (h *Handler) getAvatar(c echo.Context) error {
+func (h *Handler) getAvatar(c *echo.Context) error {
 	avatarName := c.Param("name")
 	avatar, err := h.service.GetAvatar(avatarName)
 	if err != nil {
@@ -35,7 +35,7 @@ func (h *Handler) getAvatar(c echo.Context) error {
 	return c.Blob(http.StatusOK, "image/jpeg", avatar)
 }
 
-func (h *Handler) getAvailableAvatars(c echo.Context) error {
+func (h *Handler) getAvailableAvatars(c *echo.Context) error {
 	avatarNames := h.service.GetAvailableAvatars()
 	return c.JSON(http.StatusOK, avatarNames)
 }

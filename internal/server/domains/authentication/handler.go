@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/SoWieMarkus/schmubble/internal/server/domains"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 type Handler struct {
@@ -26,7 +26,7 @@ func (h *Handler) RegisterRoutes(router *echo.Group) {
 }
 
 // Handles user login endpoint
-func (h *Handler) Login(c echo.Context) error {
+func (h *Handler) Login(c *echo.Context) error {
 	b, _ := io.ReadAll(c.Request().Body)
 
 	var body loginRequestBody
@@ -47,7 +47,7 @@ func (h *Handler) Login(c echo.Context) error {
 }
 
 // Handles user registration endpoint
-func (h *Handler) Register(c echo.Context) error {
+func (h *Handler) Register(c *echo.Context) error {
 	b, _ := io.ReadAll(c.Request().Body)
 
 	var body registerRequestBody

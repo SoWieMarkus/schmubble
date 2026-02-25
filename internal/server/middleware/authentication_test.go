@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/internal/testlib"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func Test_GetAuthenticatedUser(t *testing.T) {
@@ -100,7 +100,7 @@ func Test_RequiresAuthentication(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 
-			handler := middleware(func(c echo.Context) error {
+			handler := middleware(func(c *echo.Context) error {
 				return nil
 			})
 

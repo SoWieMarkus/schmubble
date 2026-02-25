@@ -5,12 +5,12 @@ import (
 	"strings"
 
 	"github.com/SoWieMarkus/schmubble/internal/shared/security"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // Retrieves the user_id from the context and validates it.
 // Returns the user_id or an error if the user is not authenticated.
-func GetAuthenticatedUser(c echo.Context) (int64, error) {
+func GetAuthenticatedUser(c *echo.Context) (int64, error) {
 	userID, ok := c.Get("user_id").(int64)
 	if !ok || userID == 0 {
 		return 0, echo.NewHTTPError(http.StatusUnauthorized, "authentication required")
@@ -21,7 +21,7 @@ func GetAuthenticatedUser(c echo.Context) (int64, error) {
 // Middleware function that requires authentication
 func RequiresAuthentication(generator security.TokenGenerator) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			// Check if Authorization header is present
 			authHeader := c.Request().Header.Get("Authorization")
 			if authHeader == "" {

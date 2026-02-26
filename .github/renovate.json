@@ -2,7 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    "customManagers:biomeVersions"
+    "customManagers:biomeVersions",
+    "group:allNonMajor"
   ],
   "commitMessageAction": "Renovate: Update",
   "assignees": [
@@ -18,18 +19,12 @@
   ],
   "packageRules": [
     {
-      "groupName": "Go dependencies",
-      "matchManagers": ["gomod"],
+      "description": "Handle major updates separately",
+      "matchUpdateTypes": ["major"],
       "schedule": [
-        "before 8am on Friday"
-      ]
-    },
-    {
-      "groupName": "TypeScript dependencies",
-      "matchManagers": ["npm"],
-      "schedule": [
-        "before 8am on Friday"
-      ]
+        "before 8am on the first day of the month"
+      ],
+      "automerge": false
     }
   ]
 }

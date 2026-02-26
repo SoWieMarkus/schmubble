@@ -12,5 +12,24 @@
   "automerge": true,
   "automergeType": "pr",
   "automergeStrategy": "squash",
-  "platformAutomerge": true
+  "platformAutomerge": true,
+  "schedule": [
+    "before 8am on Friday"
+  ],
+  "packageRules": [
+    {
+      "groupName": "Go dependencies",
+      "matchManagers": ["gomod"],
+      "schedule": [
+        "before 8am on Friday"
+      ]
+    },
+    {
+      "groupName": "TypeScript dependencies",
+      "matchManagers": ["npm"],
+      "schedule": [
+        "before 8am on Friday"
+      ]
+    }
+  ]
 }

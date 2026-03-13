@@ -9,7 +9,7 @@ require (
 	github.com/mattn/go-sqlite3 v1.14.34
 )
 
-require golang.org/x/crypto v0.48.0
+require golang.org/x/crypto v0.49.0
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
@@ -26,7 +26,7 @@ require (
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	golang.org/x/sys v0.41.0 // indirect
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/sys v0.42.0 // indirect
+	golang.org/x/text v0.35.0 // indirect
 	golang.org/x/time v0.14.0 // indirect
 )

@@ -1,15 +1,15 @@
 module github.com/SoWieMarkus/schmubble
 
-go 1.26.1
+go 1.26.2
 
 require (
 	github.com/go-gorp/gorp/v3 v3.1.0
 	github.com/kelseyhightower/envconfig v1.4.0
-	github.com/lib/pq v1.12.2
-	github.com/mattn/go-sqlite3 v1.14.39
+	github.com/lib/pq v1.12.3
+	github.com/mattn/go-sqlite3 v1.14.42
 )
 
-require golang.org/x/crypto v0.49.0
+require golang.org/x/crypto v0.50.0
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
@@ -26,7 +26,7 @@ require (
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	golang.org/x/sys v0.42.0 // indirect
-	golang.org/x/text v0.35.0 // indirect
+	golang.org/x/sys v0.43.0 // indirect
+	golang.org/x/text v0.36.0 // indirect
 	golang.org/x/time v0.14.0 // indirect
 )

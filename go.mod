@@ -1,6 +1,6 @@
 module github.com/SoWieMarkus/schmubble
 
-go 1.26.2
+go 1.26.3
 
 require (
 	github.com/go-gorp/gorp/v3 v3.1.0
@@ -13,7 +13,7 @@ require golang.org/x/crypto v0.50.0
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
-	github.com/labstack/echo/v5 v5.1.0
+	github.com/labstack/echo/v5 v5.1.1
 )
 
 require (

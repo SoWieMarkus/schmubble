@@ -1,6 +1,6 @@
 module github.com/SoWieMarkus/schmubble
 
-go 1.26.3
+go 1.26.4
 
 require (
 	github.com/go-gorp/gorp/v3 v3.1.0
@@ -20,7 +20,7 @@ require (
 	github.com/gabriel-vasile/mimetype v1.4.13 // indirect
 	github.com/go-playground/locales v0.14.1 // indirect
 	github.com/go-playground/universal-translator v0.18.1 // indirect
-	github.com/go-playground/validator/v10 v10.30.2
+	github.com/go-playground/validator/v10 v10.30.3
 	github.com/leodido/go-urn v1.4.0 // indirect
 )
 

@@ -6,10 +6,10 @@ require (
 	github.com/go-gorp/gorp/v3 v3.1.0
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/lib/pq v1.12.3
-	github.com/mattn/go-sqlite3 v1.14.44
+	github.com/mattn/go-sqlite3 v1.14.45
 )
 
-require golang.org/x/crypto v0.52.0
+require golang.org/x/crypto v0.53.0
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
@@ -26,7 +26,7 @@ require (
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	golang.org/x/sys v0.45.0 // indirect
-	golang.org/x/text v0.37.0 // indirect
+	golang.org/x/sys v0.46.0 // indirect
+	golang.org/x/text v0.38.0 // indirect
 	golang.org/x/time v0.14.0 // indirect
 )

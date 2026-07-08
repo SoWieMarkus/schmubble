@@ -5,6 +5,7 @@
     "customManagers:biomeVersions",
     "group:allNonMajor"
   ],
+  "commitMessagePrefix": "",
   "commitMessageAction": "Renovate: Update",
   "assignees": [
     "SoWieMarkus"

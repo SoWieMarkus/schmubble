@@ -5,7 +5,7 @@
     "customManagers:biomeVersions",
     "group:allNonMajor"
   ],
-  "commitMessagePrefix": "",
+  "semanticCommits": "disabled",
   "commitMessageAction": "Renovate: Update",
   "assignees": [
     "SoWieMarkus"

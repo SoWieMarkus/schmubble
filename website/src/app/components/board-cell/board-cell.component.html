@@ -1,4 +1,4 @@
-<div class="cell">
+<div class="cell" [ngClass]="{highlight: !cell()?.locked && tile() !== null}">
     @if (tile() !== null) {
     <app-tile [draggable]="!cell()?.locked" (dragstart)="onDragStart($event)" [tile]="tile()!"></app-tile>
     }

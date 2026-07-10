@@ -1,6 +1,11 @@
-<div class="board" [style.gridTemplateRows]="amountRows()" [style.gridTemplateColumns]="amountColumns()">
-    @for (cell of board(); track $index) {
-    <app-board-cell (drop)="onDrop($event, cell)" (dragover)="onDragOver($event)" (dragenter)="onDragEnter($event)"
-        [cell]="cell"></app-board-cell>
-    }
+<div class="container" #container (wheel)="onWheel($event)" (mousedown)="onMouseDown($event)"
+    (touchstart)="onTouchStart($event)" (touchmove)="onTouchMove($event)" (touchend)="onTouchEnd()"
+    (mousemove)="onMouseMove($event)" (mouseup)="onMouseUp()" (mouseleave)="onMouseLeave()" [style.cursor]="cursor()">
+    <div class="board" [style.gridTemplateRows]="amountRows()" [style.gridTemplateColumns]="amountColumns()"
+        [style.transform]="transform()">
+        @for (cell of board(); track $index) {
+        <app-board-cell (drop)="onDrop($event, cell)" (dragover)="onDragOver($event)" (dragenter)="onDragEnter($event)"
+            [cell]="cell"></app-board-cell>
+        }
+    </div>
 </div>

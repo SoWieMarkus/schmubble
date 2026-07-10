@@ -168,5 +168,34 @@ export class Board {
         });
         return tiles;
     }
+
+    public getPlacedTiles() {
+        const placements = [];
+        for (const cell of this) {
+            if (cell === null || cell.tile === null || cell.locked) continue;
+            const coordinate = cell.coordinate;
+            const tile = cell.tile;
+            placements.push({ coordinate, tile });
+        }
+        return placements;
+    }
+
+    public validate() {
+        const placedTiles = this.getPlacedTiles();
+        if (placedTiles.length === 0) return false;
+
+        for (const placement of placedTiles) {
+
+        }
+
+        // Check consecutive (there can be other tiles in between)
+        // Check adjacent
+        // Check start
+        // Check same row / column
+        // Check score
+        // Highlight tiles
+        // Validate words locally?
+        return true
+    }
 }
 

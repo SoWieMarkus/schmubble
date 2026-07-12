@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/internal/testlib"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
+	"github.com/SoWieMarkus/schmubble/pkg/testlib"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 	"github.com/SoWieMarkus/schmubble/pkg/visualizer"
 )

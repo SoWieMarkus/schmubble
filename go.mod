@@ -2,12 +2,7 @@ module github.com/SoWieMarkus/schmubble
 
 go 1.26.5
 
-require (
-	github.com/go-gorp/gorp/v3 v3.1.0
-	github.com/kelseyhightower/envconfig v1.4.0
-	github.com/lib/pq v1.12.3
-	github.com/mattn/go-sqlite3 v1.14.47
-)
+require github.com/kelseyhightower/envconfig v1.4.0
 
 require golang.org/x/crypto v0.54.0
 
@@ -18,7 +13,6 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.10.0
-	github.com/labstack/echo/v5 v5.2.1
 	github.com/prometheus/client_golang v1.23.2
 	github.com/testcontainers/testcontainers-go v0.43.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.43.0
@@ -128,10 +122,8 @@ require (
 )
 
 require (
-	github.com/gorilla/websocket v1.5.3
 	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/text v0.40.0 // indirect
-	golang.org/x/time v0.14.0
 )
 
 tool github.com/sqlc-dev/sqlc/cmd/sqlc

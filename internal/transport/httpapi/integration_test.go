@@ -87,7 +87,6 @@ func setupEnv(t *testing.T) *testEnv {
 		MaxConns: 5,
 	}
 	cfg.HTTP.AllowedOrigins = []string{"http://localhost:4200"}
-	cfg.RateLimit = config.RateLimitConfig{AuthRPS: 100, AuthBurst: 100, MoveRPS: 100, MoveBurst: 100}
 
 	pool, err := database.Connect(ctx, cfg.Database)
 	if err != nil {

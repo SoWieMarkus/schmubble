@@ -9,10 +9,9 @@ import (
 
 // Config holds all configuration for the application, loaded from the environment.
 type Config struct {
-	HTTP      HTTPConfig
-	Database  DatabaseConfig
-	Auth      AuthConfig
-	RateLimit RateLimitConfig
+	HTTP     HTTPConfig
+	Database DatabaseConfig
+	Auth     AuthConfig
 }
 
 type HTTPConfig struct {
@@ -56,16 +55,6 @@ type AuthConfig struct {
 	AccessTokenTTL time.Duration `envconfig:"ACCESS_TOKEN_TTL" default:"15m"`
 	// RefreshTokenTTL is how long a refresh token is valid.
 	RefreshTokenTTL time.Duration `envconfig:"REFRESH_TOKEN_TTL" default:"720h"`
-}
-
-// RateLimitConfig tunes the token-bucket rate limiters.
-type RateLimitConfig struct {
-	// AuthRPS / AuthBurst limit unauthenticated auth endpoints per client IP.
-	AuthRPS   float64 `envconfig:"RATE_LIMIT_AUTH_RPS" default:"1"`
-	AuthBurst int     `envconfig:"RATE_LIMIT_AUTH_BURST" default:"5"`
-	// MoveRPS / MoveBurst limit move submissions per authenticated user.
-	MoveRPS   float64 `envconfig:"RATE_LIMIT_MOVE_RPS" default:"5"`
-	MoveBurst int     `envconfig:"RATE_LIMIT_MOVE_BURST" default:"10"`
 }
 
 // Load reads configuration from the environment.

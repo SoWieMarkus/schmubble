@@ -41,7 +41,6 @@ func NewRouter(deps Deps) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(chimw.RequestID)
-	r.Use(chimw.RealIP)
 	r.Use(chimw.Recoverer)
 	r.Use(appmw.RequestLogger(deps.Logger))
 	if deps.Metrics != nil {
@@ -68,19 +67,13 @@ func NewRouter(deps Deps) http.Handler {
 		r.Get("/ws", deps.WS.ServeHTTP)
 	}
 
-	// Public auth endpoints. Rate-limited per client IP to blunt brute-force
-	// and credential-stuffing attempts.
+	// Public auth endpoints.
 	authHandler := handler.NewAuthHandler(deps.Users)
-	r.Group(func(ar chi.Router) {
-		ar.Use(appmw.RateLimit(appmw.KeyByIP, deps.Config.RateLimit.AuthRPS, deps.Config.RateLimit.AuthBurst))
-		ar.Mount("/auth", authHandler.Routes())
-	})
+	r.Mount("/auth", authHandler.Routes())
 
 	// Protected endpoints require a valid access token.
 	profileHandler := handler.NewProfileHandler(deps.Users)
-	// Move submissions are additionally rate-limited per authenticated user.
-	moveLimiter := appmw.RateLimit(appmw.KeyByUser, deps.Config.RateLimit.MoveRPS, deps.Config.RateLimit.MoveBurst)
-	gameHandler := handler.NewGameHandler(deps.Games, moveLimiter)
+	gameHandler := handler.NewGameHandler(deps.Games)
 	r.Group(func(pr chi.Router) {
 		pr.Use(appmw.Authenticator(deps.Tokens))
 		pr.Mount("/profile", profileHandler.Routes())

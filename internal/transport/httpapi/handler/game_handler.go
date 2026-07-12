@@ -17,12 +17,11 @@ import (
 // GameHandler exposes the game lifecycle and move endpoints. All routes are
 // mounted behind the Authenticator middleware.
 type GameHandler struct {
-	games       *game.Service
-	moveLimiter func(http.Handler) http.Handler
+	games *game.Service
 }
 
-func NewGameHandler(games *game.Service, moveLimiter func(http.Handler) http.Handler) *GameHandler {
-	return &GameHandler{games: games, moveLimiter: moveLimiter}
+func NewGameHandler(games *game.Service) *GameHandler {
+	return &GameHandler{games: games}
 }
 
 // Routes returns the game sub-router (mounted at /games). The caller is
@@ -36,9 +35,7 @@ func (h *GameHandler) Routes() http.Handler {
 		gr.Post("/join", h.join)
 		gr.Post("/bots", h.addBot)
 		gr.Post("/ready", h.ready)
-		// Move submissions carry the per-user rate limiter so that reads and
-		// other lifecycle calls are not throttled by the move budget.
-		gr.With(h.moveLimiter).Post("/moves", h.applyMove)
+		gr.Post("/moves", h.applyMove)
 		gr.Post("/validate", h.validate)
 	})
 	return r

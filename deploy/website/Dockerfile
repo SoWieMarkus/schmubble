@@ -1,4 +1,4 @@
-FROM node:24.19.0-alpine AS build
+FROM node:24.20.0-alpine AS build
 WORKDIR /schmubble
 RUN npm cache clean --force
 COPY website/ .

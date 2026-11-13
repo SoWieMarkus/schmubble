@@ -1,0 +1,130 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { Suspense, lazy, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  Navigate,
+  Outlet,
+  RouterProvider,
+  createBrowserRouter,
+  useLocation,
+  useNavigate,
+} from 'react-router'
+
+import { onUnauthorized } from './api/client'
+import { keys, useMe } from './api/hooks'
+import { useRealtime } from './api/realtime'
+import { Layout } from './components/Layout'
+import { Button, EmptyState, FullPageSpinner } from './components/ui'
+import { setLocale } from './i18n'
+import { Login, Register } from './pages/Auth'
+import Dashboard from './pages/Dashboard'
+import Landing from './pages/Landing'
+
+// Pages besides the dashboard load on demand.
+const Friends = lazy(() => import('./pages/Friends'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Settings = lazy(() => import('./pages/Settings'))
+const GamePage = lazy(() => import('./pages/GamePage'))
+
+/** Opens the live event stream for the logged in user. */
+function Realtime() {
+  useRealtime()
+  return null
+}
+
+/**
+ * Gate for every page behind the login. The session is an HttpOnly cookie,
+ * so "logged in" simply means GET /account works.
+ */
+function RequireAuth() {
+  const { t } = useTranslation()
+  const me = useMe()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const locale = me.data?.locale
+
+  // Any 401 later on (expired or revoked session) sends the user to login.
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        qc.clear()
+        qc.setQueryData(keys.me, null)
+        void navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, {
+          replace: true,
+        })
+      }),
+    [qc, navigate, location.pathname, location.search],
+  )
+
+  // The account remembers the UI language across devices.
+  useEffect(() => {
+    if (locale) setLocale(locale)
+  }, [locale])
+
+  if (me.isPending) return <FullPageSpinner />
+  if (me.isError) {
+    return (
+      <EmptyState
+        title={t('common.serverDown')}
+        action={<Button onClick={() => void me.refetch()}>{t('common.retry')}</Button>}
+      >
+        {t('common.serverDownHint')}
+      </EmptyState>
+    )
+  }
+  if (!me.data) {
+    return (
+      <Navigate
+        to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+      />
+    )
+  }
+  return (
+    <>
+      <Realtime />
+      <Suspense fallback={<FullPageSpinner />}>
+        <Outlet />
+      </Suspense>
+    </>
+  )
+}
+
+function NotFound() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <EmptyState
+      title={t('common.notFound')}
+      action={<Button onClick={() => void navigate('/')}>{t('common.toStart')}</Button>}
+    />
+  )
+}
+
+const router = createBrowserRouter([
+  { index: true, element: <Landing /> },
+  { path: '/login', element: <Login /> },
+  { path: '/register', element: <Register /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      // The game page fills the screen with its own header.
+      { path: 'games/:id', element: <GamePage /> },
+      {
+        element: <Layout />,
+        children: [
+          { path: 'play', element: <Dashboard /> },
+          { path: 'friends', element: <Friends /> },
+          { path: 'u/:username', element: <Profile /> },
+          { path: 'settings', element: <Settings /> },
+          { path: '*', element: <NotFound /> },
+        ],
+      },
+    ],
+  },
+])
+
+export default function App() {
+  return <RouterProvider router={router} />
+}

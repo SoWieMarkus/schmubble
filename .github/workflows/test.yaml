@@ -152,20 +152,3 @@ jobs:
             } catch (error) {
               console.log('No coverage report found:', error.message);
             }
-
-  integration-test:
-    name: Integration Tests (Testcontainers)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: 'go.mod'
-
-      - name: Run integration tests
-        # ubuntu-latest ships a Docker daemon, so Testcontainers can start the
-        # ephemeral Postgres container used by these tests.
-        run: go test -tags=integration -count=1 ./...

@@ -1,0 +1,481 @@
+package game
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/SoWieMarkus/schmubble/internal/domain"
+	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
+	"github.com/SoWieMarkus/schmubble/internal/platform/store"
+	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
+	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/tiles"
+)
+
+// everyoneIsFriends lets tests invite anybody.
+type everyoneIsFriends struct{}
+
+func (everyoneIsFriends) AreFriends(context.Context, int64, int64) (bool, error) { return true, nil }
+
+type nobodyIsFriends struct{}
+
+func (nobodyIsFriends) AreFriends(context.Context, int64, int64) (bool, error) { return false, nil }
+
+type recorder struct {
+	mu        sync.Mutex
+	events    []Event
+	recipient map[string][]int64
+	scheduled []int64
+}
+
+func (r *recorder) GameEvent(ids []int64, e Event) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.events = append(r.events, e)
+	if r.recipient == nil {
+		r.recipient = map[string][]int64{}
+	}
+	r.recipient[e.Kind] = ids
+}
+
+func (r *recorder) Schedule(id int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.scheduled = append(r.scheduled, id)
+}
+
+func (r *recorder) kinds() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	kinds := make([]string, len(r.events))
+	for i, e := range r.events {
+		kinds[i] = e.Kind
+	}
+	return kinds
+}
+
+type fixture struct {
+	t   *testing.T
+	ctx context.Context
+	st  *store.Store
+	svc *Service
+	rec *recorder
+}
+
+func newFixture(t *testing.T, friends FriendChecker) *fixture {
+	t.Helper()
+	st := storetest.New(t)
+	svc := NewService(st, friends, metrics.New("test", nil))
+	rec := &recorder{}
+	svc.SetNotifier(rec)
+	svc.SetBotScheduler(rec)
+	svc.seed = func() int64 { return 42 }
+	svc.now = func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }
+	return &fixture{t: t, ctx: context.Background(), st: st, svc: svc, rec: rec}
+}
+
+func (f *fixture) user(name string) int64 {
+	return storetest.User(f.t, f.st, name).ID
+}
+
+// setRack replaces the rack of a player and tops the bag up with the tiles
+// taken from it, so tests can play known words.
+func (f *fixture) setRack(gameID, userID int64, rack tiles.Rack) {
+	f.t.Helper()
+	rows, err := f.st.ListGamePlayers(f.ctx, gameID)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	for _, row := range rows {
+		if row.UserID == nil || *row.UserID != userID {
+			continue
+		}
+		row.Rack = rack.Encode()
+		if err := f.st.UpdateGamePlayer(f.ctx, store.UpdateGamePlayerParams{
+			ID: row.ID, InviteStatus: row.InviteStatus, Active: row.Active, TurnOrder: row.TurnOrder,
+			Rack: row.Rack, Score: row.Score, FinalAdjustment: row.FinalAdjustment, Won: row.Won,
+		}); err != nil {
+			f.t.Fatal(err)
+		}
+		return
+	}
+	f.t.Fatalf("user %d is not in game %d", userID, gameID)
+}
+
+func (f *fixture) view(userID, gameID int64) GameResponse {
+	f.t.Helper()
+	v, err := f.svc.View(f.ctx, userID, gameID)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return v.Response()
+}
+
+func word(letters string) tiles.Rack {
+	scores := map[rune]int{'H': 2, 'A': 1, 'U': 1, 'S': 1, 'E': 1, 'N': 1, 'Q': 10, 'X': 8}
+	rack := tiles.Rack{}
+	for _, r := range letters {
+		if r == '*' {
+			rack = append(rack, tiles.Joker())
+			continue
+		}
+		rack = append(rack, tiles.NewTile(r, scores[r]))
+	}
+	return rack
+}
+
+func row(r int, startColumn int, letters string) []PlacementInput {
+	placements := []PlacementInput{}
+	for i, l := range letters {
+		placements = append(placements, PlacementInput{Row: r, Column: startColumn + i, Letter: string(l)})
+	}
+	return placements
+}
+
+func TestCreateValidation(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, nobodyIsFriends{})
+	me, other := f.user("markus"), f.user("anna")
+
+	cases := []struct {
+		name      string
+		lang      string
+		opponents []Opponent
+		want      error
+	}{
+		{"unknown language", "xx", []Opponent{{Bot: BotEasy}}, domain.ErrLanguageNotFound},
+		{"no opponent", "de", nil, domain.ErrNotEnoughPlayers},
+		{"too many", "de", []Opponent{{Bot: BotEasy}, {Bot: BotEasy}, {Bot: BotEasy}, {Bot: BotEasy}}, domain.ErrTooManyPlayers},
+		{"not a friend", "de", []Opponent{{UserID: other}}, domain.ErrInviteNotFriend},
+		{"myself", "de", []Opponent{{UserID: me}}, domain.ErrDuplicatePlayer},
+	}
+	for _, c := range cases {
+		if _, err := f.svc.Create(f.ctx, me, c.lang, c.opponents); !errors.Is(err, c.want) {
+			t.Errorf("%s: expected %v, got %v", c.name, c.want, err)
+		}
+	}
+	var domainErr *domain.Error
+	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "genius"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_bot_level" {
+		t.Errorf("unknown bot level: got %v", err)
+	}
+}
+
+func TestGameWithBotsStartsRightAway(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, nobodyIsFriends{})
+	me := f.user("markus")
+
+	id, err := f.svc.Create(f.ctx, me, "en", []Opponent{{Bot: BotHard}, {Bot: BotEasy}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := f.view(me, id)
+	if g.State != string(schmubble.GameStateInProgress) || len(g.Players) != 3 {
+		t.Fatalf("expected a running game with three players, got %s with %d", g.State, len(g.Players))
+	}
+	if len(g.Rack) != schmubble.RackSize || g.BagCount != 100-3*schmubble.RackSize {
+		t.Fatalf("expected a full rack and 79 tiles in the bag, got %d and %d", len(g.Rack), g.BagCount)
+	}
+	if g.CurrentPlayerID == nil || *g.CurrentPlayerID != g.MyPlayerID {
+		t.Fatalf("the creator moves first")
+	}
+	if g.Board.Width != 15 || len(g.Board.Layout) != 15 || g.Board.Layout[7][7] != 'S' {
+		t.Fatalf("expected the default board, got %+v", g.Board)
+	}
+	for _, p := range g.Players[1:] {
+		if p.Bot == "" || p.User != nil || p.RackCount != schmubble.RackSize {
+			t.Fatalf("unexpected bot player %+v", p)
+		}
+	}
+}
+
+func TestInvitations(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, ben := f.user("markus"), f.user("anna"), f.user("ben")
+
+	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: BotMedium}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.rec.recipient[EventInvited]; len(got) != 2 {
+		t.Fatalf("anna and ben must be invited, got %v", got)
+	}
+	if g := f.view(anna, id); g.State != string(schmubble.GameStateWaitingForPlayers) || len(g.Rack) != 0 {
+		t.Fatalf("game must wait for answers, got %s", g.State)
+	}
+	if err := f.svc.Decline(f.ctx, me, id); !errors.Is(err, domain.ErrInviteNotPending) {
+		t.Fatalf("creator has no pending invitation, got %v", err)
+	}
+	if _, err := f.svc.Preview(f.ctx, anna, id, row(7, 7, "AB")); !errors.Is(err, domain.ErrGameNotInProgress) {
+		t.Fatalf("preview before start: %v", err)
+	}
+
+	if err := f.svc.Accept(f.ctx, anna, id); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Accept(f.ctx, anna, id); !errors.Is(err, domain.ErrInviteNotPending) {
+		t.Fatalf("second answer: %v", err)
+	}
+	if err := f.svc.Decline(f.ctx, ben, id); err != nil {
+		t.Fatal(err)
+	}
+
+	g := f.view(me, id)
+	if g.State != string(schmubble.GameStateInProgress) {
+		t.Fatalf("game must start once everybody answered, got %s", g.State)
+	}
+	if g.Players[2].Active || g.Players[2].RackCount != 0 || g.BagCount != 102-3*7 {
+		t.Fatalf("ben declined and gets no tiles: %+v, bag %d", g.Players[2], g.BagCount)
+	}
+	if kinds := f.rec.kinds(); kinds[len(kinds)-1] != EventStarted {
+		t.Fatalf("expected a started event last, got %v", kinds)
+	}
+	if err := f.svc.Cancel(f.ctx, me, id); !errors.Is(err, domain.ErrGameNotWaiting) {
+		t.Fatalf("cancel after start: %v", err)
+	}
+	if _, err := f.svc.View(f.ctx, f.user("stranger"), id); !errors.Is(err, domain.ErrNotAPlayer) {
+		t.Fatalf("strangers must not see the game: %v", err)
+	}
+}
+
+func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna := f.user("markus"), f.user("anna")
+
+	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Decline(f.ctx, anna, id); err != nil {
+		t.Fatal(err)
+	}
+	if g := f.view(me, id); g.State != string(schmubble.GameStateAbandoned) || g.FinishedAt == nil {
+		t.Fatalf("expected an abandoned game, got %s", g.State)
+	}
+
+	id, err = f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Cancel(f.ctx, anna, id); !errors.Is(err, domain.ErrOnlyCreatorCanCancel) {
+		t.Fatalf("only the creator may cancel: %v", err)
+	}
+	if err := f.svc.Cancel(f.ctx, me, id); err != nil {
+		t.Fatal(err)
+	}
+	if g := f.view(anna, id); g.State != string(schmubble.GameStateAbandoned) {
+		t.Fatalf("expected a cancelled game, got %s", g.State)
+	}
+}
+
+// startDuel creates a running game of markus against anna, markus moves first.
+func startDuel(f *fixture) (me, anna, id int64) {
+	f.t.Helper()
+	me, anna = f.user("markus"), f.user("anna")
+	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	if err := f.svc.Accept(f.ctx, anna, id); err != nil {
+		f.t.Fatal(err)
+	}
+	return me, anna, id
+}
+
+func TestPreviewCodes(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, _, id := startDuel(f)
+	f.setRack(id, me, word("HAUSNE*"))
+
+	cases := []struct {
+		name  string
+		input []PlacementInput
+		code  string
+	}{
+		{"nothing", nil, CodeNoTiles},
+		{"letter not on rack", row(7, 7, "QX"), CodeTileNotInRack},
+		{"unknown letter", []PlacementInput{{Row: 7, Column: 7, Letter: "ß"}}, CodeUnknownLetter},
+		{"outside", []PlacementInput{{Row: 7, Column: 15, Letter: "H"}}, CodeOutsideBoard},
+		{"same cell", []PlacementInput{{Row: 7, Column: 7, Letter: "H"}, {Row: 7, Column: 7, Letter: "A"}}, CodeDuplicateCell},
+		{"diagonal", []PlacementInput{{Row: 7, Column: 7, Letter: "H"}, {Row: 8, Column: 8, Letter: "A"}}, CodeNotInLine},
+		{"gap", []PlacementInput{{Row: 7, Column: 7, Letter: "H"}, {Row: 7, Column: 9, Letter: "A"}}, CodeNotContiguous},
+		{"away from start", row(0, 0, "HAUS"), CodeNotConnected},
+		{"single tile", []PlacementInput{{Row: 7, Column: 7, Letter: "H"}}, CodeWordTooShort},
+		{"no word", row(7, 7, "SUAH"), CodeInvalidWord},
+	}
+	for _, c := range cases {
+		p, err := f.svc.Preview(f.ctx, me, id, c.input)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if p.Valid || p.Error == nil || p.Error.Code != c.code {
+			t.Errorf("%s: expected %s, got %+v", c.name, c.code, p.Error)
+		}
+	}
+	if p, _ := f.svc.Preview(f.ctx, me, id, row(7, 7, "SUAH")); p.Error.Word != "SUAH" {
+		t.Errorf("invalid word must be named, got %q", p.Error.Word)
+	}
+
+	// HAUS on the start cell (double word): (2+1+1+1)*2.
+	p, err := f.svc.Preview(f.ctx, me, id, row(7, 7, "haus"))
+	if err != nil || !p.Valid || p.Score != 10 || len(p.Words) != 1 || p.Words[0].Word != "HAUS" {
+		t.Fatalf("expected HAUS for 10 points, got %+v %v", p, err)
+	}
+	// The joker scores nothing: H(2) + joker as A + U + S = 4, doubled.
+	joker := row(7, 7, "HAUS")
+	joker[1].IsJoker = true
+	if p, err := f.svc.Preview(f.ctx, me, id, joker); err != nil || !p.Valid || p.Score != 8 {
+		t.Fatalf("expected 8 points with joker, got %+v %v", p, err)
+	}
+}
+
+func TestPlayMoves(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, id := startDuel(f)
+	f.setRack(id, me, word("HAUSNE*"))
+
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: schmubble.MoveTypePass}); !errors.Is(err, domain.ErrNotYourTurn) {
+		t.Fatalf("anna is not on turn: %v", err)
+	}
+	var invalid *domain.InvalidMove
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePlace, Placements: row(0, 0, "HAUS")}); !errors.As(err, &invalid) || invalid.Code != CodeNotConnected {
+		t.Fatalf("expected not connected, got %v", err)
+	}
+
+	before := f.view(me, id)
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePlace, Placements: row(7, 7, "HAUS")}); err != nil {
+		t.Fatal(err)
+	}
+	g := f.view(me, id)
+	if g.Version != before.Version+1 || g.Players[0].Score != 10 || len(g.Rack) != 7 || g.BagCount != before.BagCount-4 {
+		t.Fatalf("unexpected state after HAUS: score %d rack %d bag %d", g.Players[0].Score, len(g.Rack), g.BagCount)
+	}
+	if len(g.Board.Tiles) != 4 || g.LastMove == nil || g.LastMove.Score != 10 || g.LastMove.Words[0].Word != "HAUS" {
+		t.Fatalf("unexpected board or last move: %+v %+v", g.Board.Tiles, g.LastMove)
+	}
+	if g.CurrentPlayerID == nil || *g.CurrentPlayerID != g.Players[1].ID {
+		t.Fatalf("anna must be on turn now")
+	}
+	if kinds := f.rec.kinds(); kinds[len(kinds)-1] != EventMove {
+		t.Fatalf("expected a move event, got %v", kinds)
+	}
+
+	// Anna swaps two tiles. Others only learn how many.
+	annaRack := f.view(anna, id).Rack
+	swap := []TileInput{{Letter: annaRack[0].Letter, IsJoker: annaRack[0].IsJoker}, {Letter: annaRack[1].Letter, IsJoker: annaRack[1].IsJoker}}
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: schmubble.MoveTypeExchange, Exchange: swap}); err != nil {
+		t.Fatal(err)
+	}
+	g = f.view(me, id)
+	if g.LastMove.Type != "exchange" || g.LastMove.ExchangedCount != 2 || g.Players[1].RackCount != 7 {
+		t.Fatalf("unexpected exchange %+v", g.LastMove)
+	}
+
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypeExchange, Exchange: []TileInput{{Letter: "Q"}}}); !errors.Is(err, domain.ErrTileNotInRack) {
+		t.Fatalf("swapping a tile I do not have: %v", err)
+	}
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePass}); err != nil {
+		t.Fatal(err)
+	}
+
+	v, err := f.svc.View(f.ctx, me, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if moves := v.Moves(); len(moves) != 3 || moves[0].Type != "place" || moves[2].Type != "pass" {
+		t.Fatalf("unexpected history %+v", moves)
+	}
+}
+
+func TestForfeitOutOfTurnEndsGame(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, id := startDuel(f)
+	f.setRack(id, me, word("HAUSNE*"))
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePlace, Placements: row(7, 7, "HAUS")}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Anna is on turn, but markus gives up.
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypeForfeit}); err != nil {
+		t.Fatal(err)
+	}
+	g := f.view(anna, id)
+	if g.State != string(schmubble.GameStateCompleted) || !g.Players[1].Won || g.Players[0].Won || g.Players[0].Active {
+		t.Fatalf("anna must win after markus forfeits: %+v", g.Players)
+	}
+	if g.Players[0].FinalAdjustment != 0 {
+		t.Fatalf("no rack settlement after a forfeit, got %d", g.Players[0].FinalAdjustment)
+	}
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: schmubble.MoveTypePass}); !errors.Is(err, domain.ErrGameNotInProgress) {
+		t.Fatalf("finished game: %v", err)
+	}
+	if kinds := f.rec.kinds(); kinds[len(kinds)-1] != EventFinished {
+		t.Fatalf("expected a finished event, got %v", kinds)
+	}
+}
+
+func TestConsecutivePassesEndGameWithSettlement(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, id := startDuel(f)
+	for range 2 {
+		for _, u := range []int64{me, anna} {
+			if err := f.svc.Play(f.ctx, u, id, MoveInput{Type: schmubble.MoveTypePass}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	g := f.view(me, id)
+	if g.State != string(schmubble.GameStateCompleted) {
+		t.Fatalf("four passes end a duel, got %s", g.State)
+	}
+	for _, p := range g.Players {
+		if p.FinalAdjustment >= 0 || p.Score != p.FinalAdjustment {
+			t.Fatalf("everybody loses the value of their rack: %+v", p)
+		}
+	}
+}
+
+func TestLeaveAll(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, running := startDuel(f)
+	waitingOwn, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	invitedTo, err := f.svc.Create(f.ctx, anna, "de", []Opponent{{UserID: me}, {Bot: BotEasy}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := f.svc.LeaveAll(f.ctx, me); err != nil {
+		t.Fatal(err)
+	}
+	if g := f.view(anna, running); g.State != string(schmubble.GameStateCompleted) || !g.Players[1].Won {
+		t.Fatalf("running game must be forfeited: %s", g.State)
+	}
+	if g := f.view(anna, waitingOwn); g.State != string(schmubble.GameStateAbandoned) {
+		t.Fatalf("own waiting game must be cancelled: %s", g.State)
+	}
+	if g := f.view(anna, invitedTo); g.State != string(schmubble.GameStateInProgress) || g.Players[1].InviteStatus != inviteDeclined {
+		t.Fatalf("invitation must be declined and the game start with the bot: %s %+v", g.State, g.Players[1])
+	}
+
+	list, err := f.svc.List(f.ctx, anna, FilterFinished)
+	if err != nil || len(list) != 2 {
+		t.Fatalf("anna has two finished games, got %d %v", len(list), err)
+	}
+	list, err = f.svc.List(f.ctx, me, FilterActive)
+	if err != nil || len(list) != 0 {
+		t.Fatalf("markus has no active games left, got %d %v", len(list), err)
+	}
+}

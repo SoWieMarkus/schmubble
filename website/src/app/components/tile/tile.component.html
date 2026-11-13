@@ -1,7 +1,0 @@
-<div class="tile"
-    [ngClass]="{'joker': tile().isJoker, 'corner-bottom-left': hasCornerBottomLeft(), 'corner-bottom-right': hasCornerBottomRight(), 'corner-top-left': hasCornerTopLeft(), 'corner-top-right': hasCornerTopRight()}">
-    {{ tile().letter}}
-    @if (showScore()) {
-    <div class="score" [ngClass]="{'joker': tile().isJoker}">{{tile().score}}</div>
-    }
-</div>

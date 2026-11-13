@@ -1,0 +1,152 @@
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+
+import { useGameAction } from '@/api/hooks'
+import type { GameSummary, Player } from '@/api/types'
+import { cn } from '@/lib/cn'
+import { relativeTime } from '@/lib/format'
+import { groupOf, outcomeOf, playerName, seatedPlayers } from '@/lib/games'
+import { showError } from '@/lib/toast'
+import { flagUrl } from '@/lib/urls'
+
+import { BotAvatar, UserAvatar } from './Avatar'
+import { Badge, Button } from './ui'
+
+export function PlayerAvatar({
+  player,
+  size = 'md',
+}: {
+  player: Player
+  size?: 'sm' | 'md' | 'lg'
+}) {
+  if (player.bot) return <BotAvatar level={player.bot} size={size} />
+  return <UserAvatar user={player.user} size={size} />
+}
+
+function Status({ game }: { game: GameSummary }) {
+  const { t } = useTranslation()
+  const group = groupOf(game)
+  const current = game.players.find((p) => p.id === game.currentPlayerId)
+  const creator = game.players.find((p) => p.id === game.creatorPlayerId)
+  switch (group) {
+    case 'yourTurn':
+      return <Badge tone="primary">{t('dashboard.yourTurn')}</Badge>
+    case 'theirTurn':
+      return (
+        <span className="text-sm text-fg-muted">
+          {t('dashboard.turnOf', { name: current ? playerName(current, t) : '?' })}
+        </span>
+      )
+    case 'waiting':
+      return (
+        <span className="text-sm text-fg-muted">
+          {t('dashboard.waitingFor', {
+            count: game.players.filter((p) => p.inviteStatus === 'pending').length,
+          })}
+        </span>
+      )
+    case 'invitation':
+      return (
+        <span className="text-sm text-fg-muted">
+          {t('dashboard.invitedBy', { name: creator ? playerName(creator, t) : '?' })}
+        </span>
+      )
+    case 'finished': {
+      const outcome = outcomeOf(game)
+      if (!outcome) return null
+      return (
+        <Badge tone={outcome === 'won' ? 'primary' : 'neutral'}>{t(`dashboard.${outcome}`)}</Badge>
+      )
+    }
+  }
+  return null
+}
+
+function InvitationActions({ game }: { game: GameSummary }) {
+  const { t } = useTranslation()
+  const accept = useGameAction('accept')
+  const decline = useGameAction('decline')
+  return (
+    <div className="flex gap-2">
+      <Button
+        size="sm"
+        variant="secondary"
+        loading={decline.isPending}
+        onClick={() => decline.mutate(game.id, { onError: showError })}
+      >
+        {t('dashboard.decline')}
+      </Button>
+      <Button
+        size="sm"
+        loading={accept.isPending}
+        onClick={() => accept.mutate(game.id, { onError: showError })}
+      >
+        {t('dashboard.accept')}
+      </Button>
+    </div>
+  )
+}
+
+/** One game in the dashboard lists. */
+export function GameCard({ game }: { game: GameSummary }) {
+  const { t } = useTranslation()
+  const group = groupOf(game)
+  const players = seatedPlayers(game)
+  const opponents = players.filter((p) => p.id !== game.myPlayerId)
+  const me = players.find((p) => p.id === game.myPlayerId)
+  const showScores = game.state === 'in_progress' || game.state === 'completed'
+  const best = Math.max(0, ...opponents.map((p) => p.score))
+
+  return (
+    <div
+      className={cn(
+        'relative flex flex-col gap-3 rounded-lg border bg-surface p-4 transition-colors sm:flex-row sm:items-center',
+        group === 'yourTurn' ? 'border-primary/40' : 'border-line',
+        'hover:border-line-strong',
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex -space-x-3">
+          {opponents.slice(0, 3).map((p) => (
+            <PlayerAvatar key={p.id} player={p} />
+          ))}
+        </div>
+        <div className="min-w-0">
+          <Link
+            to={`/games/${game.id}`}
+            className="block truncate font-medium after:absolute after:inset-0 after:content-['']"
+          >
+            <span className="text-fg-subtle">{t('dashboard.vs')} </span>
+            {opponents.map((p) => playerName(p, t)).join(', ')}
+          </Link>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Status game={game} />
+            <span className="text-xs text-fg-subtle">
+              · {t('dashboard.updated', { time: relativeTime(game.updatedAt) })}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 sm:justify-end">
+        <img
+          src={flagUrl(game.language)}
+          alt={game.language}
+          className="h-3.5 w-5 rounded-[2px] object-cover"
+        />
+        {showScores && me && (
+          <div className="font-serif text-lg font-semibold tabular">
+            <span className={cn(me.score >= best ? 'text-primary' : 'text-fg')}>{me.score}</span>
+            <span className="mx-1 text-fg-subtle">:</span>
+            <span className="text-fg-muted">{best}</span>
+          </div>
+        )}
+        {group === 'invitation' && (
+          <div className="relative z-10">
+            <InvitationActions game={game} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -1,18 +1,16 @@
 version: "2"
 sql:
-  - engine: "postgresql"
-    schema: "internal/storage/migrate/sql"
-    queries: "internal/storage/queries"
+  - engine: sqlite
+    schema: internal/platform/store/migrations
+    queries: internal/platform/store/queries
     gen:
       go:
-        package: "sqlc"
-        out: "internal/storage/sqlc"
-        sql_package: "pgx/v5"
-        emit_json_tags: false
-        emit_pointers_for_null_types: true
+        package: store
+        out: internal/platform/store
+        output_files_suffix: .gen
+        output_db_file_name: db.gen.go
+        output_models_file_name: models.gen.go
+        output_querier_file_name: querier.gen.go
         emit_interface: true
-        overrides:
-          - db_type: "timestamptz"
-            go_type: "time.Time"
-          - db_type: "uuid"
-            go_type: "github.com/google/uuid.UUID"
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true

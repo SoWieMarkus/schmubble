@@ -1,0 +1,272 @@
+@import 'tailwindcss';
+
+/*
+ * Warm and calm: paper surfaces, wooden tiles and one teal accent. Light and
+ * dark themes switch by system setting, or by data-theme on <html> when the
+ * user picks one.
+ */
+:root {
+  --bg: #f5f0e6;
+  --surface: #fffcf5;
+  --surface-2: #efe8da;
+  --surface-3: #e5dbc8;
+  --line: #e3d9c6;
+  --line-strong: #cbbda4;
+  --fg: #2b2620;
+  --fg-muted: #6b6155;
+  --fg-subtle: #978b7b;
+  --primary: #2f6f62;
+  --primary-hover: #245a4f;
+  --on-primary: #ffffff;
+  --primary-soft: #d8e9e3;
+  --on-primary-soft: #12382f;
+  --danger: #b3402e;
+  --danger-soft: #f6ddd6;
+  --online: #3f9a5a;
+  --scrim: rgb(30 24 16 / 0.45);
+  --shadow-overlay: 0 1px 2px rgb(40 30 15 / 0.06), 0 14px 34px -10px rgb(40 30 15 / 0.22);
+
+  /* Tiles and board. */
+  --tile: #f3e3c3;
+  --tile-top: #f8ecd3;
+  --tile-edge: #cfb07a;
+  --tile-ink: #3a2d1f;
+  --tile-back: #2f6f62;
+  --tile-back-edge: #1f4c43;
+  --board: #e6dac3;
+  --cell: #f7f1e4;
+  --cell-dl: #d3e5ec;
+  --cell-tl: #86b4cb;
+  --cell-dw: #f1d3c8;
+  --cell-tw: #d98a70;
+  --cell-ink: #5b5043;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #1b1814;
+    --surface: #23201b;
+    --surface-2: #2b2721;
+    --surface-3: #36312a;
+    --line: #3a342c;
+    --line-strong: #51493e;
+    --fg: #eee6d8;
+    --fg-muted: #b5aa98;
+    --fg-subtle: #85796a;
+    --primary: #7cc4b2;
+    --primary-hover: #97d3c4;
+    --on-primary: #0d2a23;
+    --primary-soft: #23443c;
+    --on-primary-soft: #cfece4;
+    --danger: #f0a493;
+    --danger-soft: #4d241c;
+    --online: #6fcf8a;
+    --scrim: rgb(0 0 0 / 0.6);
+    --shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+    --tile: #e8d3a8;
+    --tile-top: #f0dfba;
+    --tile-edge: #a9895a;
+    --tile-ink: #2c2218;
+    --tile-back: #3f8b7a;
+    --tile-back-edge: #275a4f;
+    --board: #3d352b;
+    --cell: #2f2a23;
+    --cell-dl: #2f4650;
+    --cell-tl: #3f6b80;
+    --cell-dw: #593b31;
+    --cell-tw: #8a4a37;
+    --cell-ink: #c9bca8;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #1b1814;
+  --surface: #23201b;
+  --surface-2: #2b2721;
+  --surface-3: #36312a;
+  --line: #3a342c;
+  --line-strong: #51493e;
+  --fg: #eee6d8;
+  --fg-muted: #b5aa98;
+  --fg-subtle: #85796a;
+  --primary: #7cc4b2;
+  --primary-hover: #97d3c4;
+  --on-primary: #0d2a23;
+  --primary-soft: #23443c;
+  --on-primary-soft: #cfece4;
+  --danger: #f0a493;
+  --danger-soft: #4d241c;
+  --online: #6fcf8a;
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --tile: #e8d3a8;
+  --tile-top: #f0dfba;
+  --tile-edge: #a9895a;
+  --tile-ink: #2c2218;
+  --tile-back: #3f8b7a;
+  --tile-back-edge: #275a4f;
+  --board: #3d352b;
+  --cell: #2f2a23;
+  --cell-dl: #2f4650;
+  --cell-tl: #3f6b80;
+  --cell-dw: #593b31;
+  --cell-tw: #8a4a37;
+  --cell-ink: #c9bca8;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-soft: var(--on-primary-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-online: var(--online);
+  --color-scrim: var(--scrim);
+  --color-tile: var(--tile);
+  --color-tile-top: var(--tile-top);
+  --color-tile-edge: var(--tile-edge);
+  --color-tile-ink: var(--tile-ink);
+  --color-tile-back: var(--tile-back);
+  --color-tile-back-edge: var(--tile-back-edge);
+  --color-board: var(--board);
+  --color-cell: var(--cell);
+  --color-cell-dl: var(--cell-dl);
+  --color-cell-tl: var(--cell-tl);
+  --color-cell-dw: var(--cell-dw);
+  --color-cell-tw: var(--cell-tw);
+  --color-cell-ink: var(--cell-ink);
+  --shadow-overlay: var(--shadow-overlay);
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100dvh;
+  }
+
+  /* Inputs at 16px keep iOS from zooming in on focus. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  @media (min-width: 768px) {
+    input,
+    textarea,
+    select {
+      font-size: 15px;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--on-primary-soft);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* A slow, gentle bob for decorative tiles. */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(-6px) rotate(var(--tilt, 0deg));
+  }
+}
+
+@utility animate-float {
+  animation: float 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A tile landing on the board. */
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@utility animate-pop {
+  animation: pop 0.28s var(--ease-out-quick) both;
+}
+
+/* Fresh tiles of the last move glow for a moment. */
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  40% {
+    box-shadow: 0 0 0 0.12em var(--primary);
+  }
+}
+
+@utility animate-glow {
+  animation: glow 1.6s ease-in-out 2;
+}

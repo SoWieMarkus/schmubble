@@ -1,0 +1,214 @@
+import { type ReactNode, type RefObject, memo } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import type { BoardTile, Tile as TileData } from '@/api/types'
+import { Tile } from '@/components/Tile'
+import { cn } from '@/lib/cn'
+
+import {
+  CELL,
+  GAP,
+  type Layout,
+  PAD,
+  type Premium,
+  boardSize,
+  cellKey,
+  cellOrigin,
+} from './geometry'
+import type { View } from './usePanZoom'
+import { type DragSource, type DragState, isDragged } from './useTileDrag'
+
+const premiumStyle: Record<Premium, string> = {
+  none: 'bg-cell',
+  start: 'bg-cell-dw',
+  dl: 'bg-cell-dl',
+  tl: 'bg-cell-tl text-white/90',
+  dw: 'bg-cell-dw',
+  tw: 'bg-cell-tw text-white/90',
+  hole: 'bg-transparent',
+}
+
+/** The empty grid. It only changes with the layout, so it is memoized. */
+const Grid = memo(function Grid({ layout }: { layout: Layout }) {
+  const { t } = useTranslation()
+  return (
+    <div
+      className="absolute inset-0 grid"
+      style={{
+        gridTemplateColumns: `repeat(${layout.cols}, ${CELL}px)`,
+        gridAutoRows: `${CELL}px`,
+        gap: GAP,
+        padding: PAD,
+      }}
+    >
+      {layout.premium.flatMap((row, r) =>
+        row.map((p, c) => (
+          <div
+            key={cellKey(r, c)}
+            className={cn(
+              'flex items-center justify-center rounded-[5px] text-center text-[10px] leading-none font-semibold text-cell-ink select-none',
+              premiumStyle[p],
+              p === 'start' && 'text-[20px]',
+            )}
+          >
+            {p !== 'none' && p !== 'hole' && t(`game.premium.${p}`)}
+          </div>
+        )),
+      )}
+    </div>
+  )
+})
+
+export interface DraftTile {
+  key: string
+  row: number
+  col: number
+  rack: number
+  tile: TileData
+  /** Letter chosen for a joker, null while open. */
+  letter: string | null
+}
+
+interface Props {
+  container: RefObject<HTMLDivElement | null>
+  layout: Layout
+  view: View
+  animating: boolean
+  handlers: Record<string, (e: React.PointerEvent<HTMLDivElement>) => void>
+  tiles: BoardTile[]
+  /** Turn number of the last move, its tiles are highlighted. */
+  lastTurn: number | null
+  draft: DraftTile[]
+  drag: DragState | null
+  bind: (
+    source: DragSource,
+    tile: TileData,
+  ) => Record<string, (e: React.PointerEvent<HTMLElement>) => void>
+  /** Floating score of the draft, shown next to its last tile. */
+  badge: ReactNode
+  badgeAt: { row: number; col: number } | null
+  /** Rack tile chosen by a tap: empty cells invite to place it. */
+  placing: boolean
+}
+
+function Positioned({
+  row,
+  col,
+  children,
+  className,
+}: {
+  row: number
+  col: number
+  children: ReactNode
+  className?: string
+}) {
+  const o = cellOrigin(row, col)
+  return (
+    <div
+      // Flex, not inline: an inline tile would sit on the text baseline of the
+      // 44px line and drop below the cell.
+      className={cn('absolute flex', className)}
+      style={{ left: o.x, top: o.y, width: CELL, height: CELL, fontSize: CELL }}
+    >
+      {children}
+    </div>
+  )
+}
+
+export function Board({
+  container,
+  layout,
+  view,
+  animating,
+  handlers,
+  tiles,
+  lastTurn,
+  draft,
+  drag,
+  bind,
+  badge,
+  badgeAt,
+  placing,
+}: Props) {
+  const size = boardSize(layout)
+  const target = drag?.target?.kind === 'cell' ? drag.target.key : null
+  const targetPos = target ? target.split(':').map(Number) : null
+
+  return (
+    <div
+      ref={container}
+      className={cn(
+        'relative h-full w-full touch-none overflow-hidden select-none',
+        placing && 'cursor-crosshair',
+      )}
+      {...handlers}
+    >
+      <div
+        className={cn(
+          'absolute top-0 left-0 origin-top-left rounded-xl bg-board shadow-overlay',
+          animating && 'transition-transform duration-[260ms] ease-out',
+        )}
+        style={{
+          width: size.width,
+          height: size.height,
+          transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`,
+        }}
+      >
+        <Grid layout={layout} />
+
+        {tiles.map((t) => (
+          <Positioned key={cellKey(t.row, t.column)} row={t.row} col={t.column}>
+            <Tile
+              letter={t.letter}
+              score={t.isJoker ? undefined : t.score}
+              isJoker={t.isJoker}
+              className={cn(
+                t.turnNumber === lastTurn && 'animate-glow ring-[0.05em] ring-primary/70',
+              )}
+            />
+          </Positioned>
+        ))}
+
+        {targetPos && (
+          <Positioned row={targetPos[0] ?? 0} col={targetPos[1] ?? 0}>
+            <div className="size-full rounded-[6px] bg-primary/25 ring-2 ring-primary" />
+          </Positioned>
+        )}
+
+        {draft.map((d) => {
+          const source: DragSource = { kind: 'board', key: d.key }
+          return (
+            <Positioned key={d.key} row={d.row} col={d.col} className="z-10">
+              <div
+                {...bind(source, d.tile)}
+                data-draggable
+                className={cn(
+                  'flex size-full cursor-grab touch-none',
+                  isDragged(drag, source) && 'opacity-30',
+                )}
+              >
+                <Tile
+                  letter={d.tile.isJoker ? (d.letter ?? '?') : d.tile.letter}
+                  score={d.tile.isJoker ? undefined : d.tile.score}
+                  isJoker={d.tile.isJoker}
+                  className="animate-pop ring-[0.06em] ring-primary"
+                />
+              </div>
+            </Positioned>
+          )
+        })}
+
+        {badgeAt && badge && (
+          <Positioned row={badgeAt.row} col={badgeAt.col} className="pointer-events-none z-20">
+            <div
+              className="absolute -top-[0.32em] -right-[0.32em] origin-bottom-left"
+              style={{ fontSize: 13 / Math.max(view.scale, 0.5) }}
+            >
+              {badge}
+            </div>
+          </Positioned>
+        )}
+      </div>
+    </div>
+  )
+}

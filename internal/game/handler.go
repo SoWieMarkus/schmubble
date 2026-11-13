@@ -88,7 +88,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, r, domain.Invalid("invalid_opponent", "every opponent needs either a userId or a bot"))
 			return
 		}
-		opponents[i] = Opponent{UserID: o.UserID, Bot: o.Bot}
+		opponents[i] = Opponent(o)
 	}
 	id, err := h.service.Create(r.Context(), auth.CurrentUser(r).UserID, body.Language, opponents)
 	if err != nil {

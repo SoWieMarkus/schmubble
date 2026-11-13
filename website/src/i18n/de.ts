@@ -146,7 +146,12 @@ const de: Translation = {
     },
     noBestMove: 'Noch keine Züge',
     tile: 'Deine Steine',
-    tileHint: 'Dreh den Stein mit dem Finger. Bald kannst du hier Skins für die Rückseite wählen.',
+    tileOf: 'Steine von {{name}}',
+    tileHint:
+      'Dreh den Stein mit dem Finger. Wähl einen Skin für die Rückseite, alle in deinen Spielen sehen ihn.',
+    skins: 'Skins',
+    skinLocked: 'Noch nicht freigeschaltet',
+    skinDefault: 'Klassisch',
     edit: 'Profil bearbeiten',
     relation: {
       friends: 'Befreundet',
@@ -289,6 +294,8 @@ const de: Translation = {
     friend_request_not_found: 'Diese Anfrage gibt es nicht mehr.',
     friendship_not_found: 'Mit diesem Spieler bist du nicht befreundet.',
     unknown_avatar: 'Diesen Avatar gibt es nicht.',
+    unknown_skin: 'Diesen Skin gibt es nicht.',
+    skin_locked: 'Diesen Skin hast du noch nicht freigeschaltet.',
     game_not_found: 'Dieses Spiel gibt es nicht.',
     not_a_player: 'Du spielst in diesem Spiel nicht mit.',
     too_many_players: 'Ein Spiel hat höchstens vier Spieler.',

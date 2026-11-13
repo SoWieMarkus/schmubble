@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { cn } from '@/lib/cn'
+import { DEFAULT_SKIN, skinUrl } from '@/lib/urls'
 
 /**
  * A wooden letter tile. Sizes are driven by the font size of the parent
@@ -49,17 +50,25 @@ export function Tile({
 
 /**
  * The back of a tile, how other players' racks are shown. skin selects the
- * design; only "default" exists so far, skins will plug in here.
+ * design: the default draws the theme colour, every other skin an image.
  */
-export function TileBack({ skin = 'default', className }: { skin?: string; className?: string }) {
+export function TileBack({
+  skin = DEFAULT_SKIN,
+  className,
+}: {
+  skin?: string
+  className?: string
+}) {
+  const image = skin !== DEFAULT_SKIN
   return (
     <span
       data-skin={skin}
       className={cn(
         'relative inline-flex size-[1em] shrink-0 overflow-hidden rounded-[0.14em]',
-        'bg-tile-back shadow-[0_0.06em_0_var(--tile-back-edge)]',
+        'bg-tile-back bg-cover bg-center shadow-[0_0.06em_0_var(--tile-back-edge)]',
         className,
       )}
+      style={image ? { backgroundImage: `url(${skinUrl(skin)})` } : undefined}
       aria-hidden
     >
       <span className="absolute inset-[0.14em] rounded-[0.08em] border border-white/20" />

@@ -5,9 +5,14 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 )
 
 const skinImageFormat = ".png"
+
+// DefaultSkin is the built-in tile back. It has no image, the website draws
+// it in the theme colours.
+const DefaultSkin = "default"
 
 //go:embed images/*.png
 var levelsFS embed.FS
@@ -40,7 +45,12 @@ func GetSkin(name string) ([]byte, error) {
 	return data, nil
 }
 
-// Get all available skin names
+// Exists reports whether name is the default skin or an embedded one.
+func Exists(name string) bool {
+	return name == DefaultSkin || slices.Contains(availableSkins, name)
+}
+
+// Get all available skin names, without the default skin
 func GetAvailableSkins() []string {
 	return availableSkins
 }

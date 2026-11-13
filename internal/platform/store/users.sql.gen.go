@@ -14,7 +14,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (username, display_name, password_hash, locale)
 VALUES (?1, ?2, ?3, ?4)
-RETURNING id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at
+RETURNING id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at, skin
 `
 
 type CreateUserParams struct {
@@ -42,6 +42,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LastSeenAt,
+		&i.Skin,
 	)
 	return i, err
 }
@@ -56,7 +57,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id int64) error {
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at FROM users WHERE id = ?
+SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at, skin FROM users WHERE id = ?
 `
 
 func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
@@ -72,12 +73,13 @@ func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LastSeenAt,
+		&i.Skin,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at FROM users WHERE username = ?
+SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at, skin FROM users WHERE username = ?
 `
 
 func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
@@ -93,12 +95,13 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LastSeenAt,
+		&i.Skin,
 	)
 	return i, err
 }
 
 const listUsersByIDs = `-- name: ListUsersByIDs :many
-SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at FROM users WHERE id IN (/*SLICE:ids*/?)
+SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at, skin FROM users WHERE id IN (/*SLICE:ids*/?)
 `
 
 func (q *Queries) ListUsersByIDs(ctx context.Context, ids []int64) ([]User, error) {
@@ -130,6 +133,7 @@ func (q *Queries) ListUsersByIDs(ctx context.Context, ids []int64) ([]User, erro
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.LastSeenAt,
+			&i.Skin,
 		); err != nil {
 			return nil, err
 		}
@@ -145,7 +149,7 @@ func (q *Queries) ListUsersByIDs(ctx context.Context, ids []int64) ([]User, erro
 }
 
 const searchUsers = `-- name: SearchUsers :many
-SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at FROM users
+SELECT id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at, skin FROM users
 WHERE id <> ?1
   AND (username LIKE ?2 OR display_name LIKE ?2)
 ORDER BY username COLLATE NOCASE
@@ -178,6 +182,7 @@ func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]Use
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.LastSeenAt,
+			&i.Skin,
 		); err != nil {
 			return nil, err
 		}
@@ -230,7 +235,7 @@ SET display_name = ?1,
     locale       = ?3,
     updated_at   = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
 WHERE id = ?4
-RETURNING id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at
+RETURNING id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at, skin
 `
 
 type UpdateUserProfileParams struct {
@@ -258,6 +263,38 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LastSeenAt,
+		&i.Skin,
+	)
+	return i, err
+}
+
+const updateUserSkin = `-- name: UpdateUserSkin :one
+UPDATE users
+SET skin       = ?1,
+    updated_at = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
+WHERE id = ?2
+RETURNING id, username, display_name, password_hash, avatar, locale, created_at, updated_at, last_seen_at, skin
+`
+
+type UpdateUserSkinParams struct {
+	Skin string
+	ID   int64
+}
+
+func (q *Queries) UpdateUserSkin(ctx context.Context, arg UpdateUserSkinParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, updateUserSkin, arg.Skin, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.Avatar,
+		&i.Locale,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LastSeenAt,
+		&i.Skin,
 	)
 	return i, err
 }

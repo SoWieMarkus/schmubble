@@ -213,6 +213,85 @@ const docTemplate = `{
                 }
             }
         },
+        "/account/skin": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Select skin",
+                "parameters": [
+                    {
+                        "description": "skin",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/skin.SelectSkinBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.MeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/account/skins": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Skins",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/skin.SkinResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/auth/config": {
             "get": {
                 "produces": [
@@ -1094,6 +1173,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/skins/{name}": {
+            "get": {
+                "produces": [
+                    "image/png"
+                ],
+                "tags": [
+                    "meta"
+                ],
+                "summary": "Skin image",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "skin name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/users": {
             "get": {
                 "produces": [
@@ -1249,6 +1359,7 @@ const docTemplate = `{
                 "displayName",
                 "id",
                 "locale",
+                "skin",
                 "username"
             ],
             "properties": {
@@ -1274,6 +1385,10 @@ const docTemplate = `{
                         "de"
                     ],
                     "example": "de"
+                },
+                "skin": {
+                    "type": "string",
+                    "example": "default"
                 },
                 "username": {
                     "type": "string",
@@ -2228,6 +2343,37 @@ const docTemplate = `{
                 }
             }
         },
+        "skin.SelectSkinBody": {
+            "type": "object",
+            "required": [
+                "skin"
+            ],
+            "properties": {
+                "skin": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "example": "wood"
+                }
+            }
+        },
+        "skin.SkinResponse": {
+            "type": "object",
+            "required": [
+                "name",
+                "unlocked"
+            ],
+            "properties": {
+                "name": {
+                    "description": "\"default\" or the name of a skin image, see GET /skins/{name}.",
+                    "type": "string",
+                    "example": "wood"
+                },
+                "unlocked": {
+                    "description": "Whether the logged in user may select the skin.",
+                    "type": "boolean"
+                }
+            }
+        },
         "user.ProfileResponse": {
             "type": "object",
             "required": [
@@ -2236,6 +2382,7 @@ const docTemplate = `{
                 "displayName",
                 "id",
                 "relation",
+                "skin",
                 "stats",
                 "username"
             ],
@@ -2269,6 +2416,11 @@ const docTemplate = `{
                             "$ref": "#/definitions/user.Relation"
                         }
                     ]
+                },
+                "skin": {
+                    "description": "Design on the back of the user's tiles, see GET /account/skins.",
+                    "type": "string",
+                    "example": "default"
                 },
                 "stats": {
                     "$ref": "#/definitions/user.StatsResponse"
@@ -2346,6 +2498,7 @@ const docTemplate = `{
                 "avatar",
                 "displayName",
                 "id",
+                "skin",
                 "username"
             ],
             "properties": {
@@ -2360,6 +2513,11 @@ const docTemplate = `{
                 "id": {
                     "type": "integer",
                     "example": 2
+                },
+                "skin": {
+                    "description": "Design on the back of the user's tiles, see GET /account/skins.",
+                    "type": "string",
+                    "example": "default"
                 },
                 "username": {
                     "type": "string",

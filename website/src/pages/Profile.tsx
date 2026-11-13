@@ -1,35 +1,117 @@
-import { Pencil } from 'lucide-react'
+import type { TFunction } from 'i18next'
+import { Lock, Pencil } from 'lucide-react'
 import { type ReactNode, Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
-import { useProfile } from '@/api/hooks'
+import { useProfile, useSelectSkin, useSkins } from '@/api/hooks'
 import { UserAvatar } from '@/components/Avatar'
 import { RelationAction } from '@/components/RelationAction'
-import { TileWord } from '@/components/Tile'
+import { TileBack, TileWord } from '@/components/Tile'
 import { EmptyState, FullPageSpinner } from '@/components/ui'
 import { errorMessage } from '@/i18n'
+import { cn } from '@/lib/cn'
 import { longDate } from '@/lib/format'
+import { DEFAULT_SKIN } from '@/lib/urls'
 import { canAnimate3D } from '@/lib/webgl'
 
 const TileShowcase = lazy(() => import('@/three/TileShowcase'))
 
-/** The player's own tile in 3D, the future place to preview skins. */
-function TileCard({ letter }: { letter: string }) {
+/** Readable name of a skin file, e.g. green-leoprint -> Green leoprint. */
+function skinLabel(name: string, t: TFunction): string {
+  if (name === DEFAULT_SKIN) return t('profile.skinDefault')
+  const words = name.replace(/[-_]+/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** Grid of all skins; clicking an unlocked one selects it right away. */
+function SkinPicker({ value, onChange }: { value: string; onChange: (skin: string) => void }) {
+  const { t } = useTranslation()
+  const skins = useSkins()
+  const select = useSelectSkin()
+
+  const pick = (name: string) => {
+    if (name === value) return
+    const previous = value
+    onChange(name)
+    select.mutate(name, {
+      onError: (err) => {
+        onChange(previous)
+        toast.error(errorMessage(err))
+      },
+    })
+  }
+
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-medium">{t('profile.skins')}</h3>
+      <ul className="flex flex-wrap gap-2">
+        {(skins.data ?? []).map((s) => {
+          const label = skinLabel(s.name, t)
+          return (
+            <li key={s.name}>
+              <button
+                type="button"
+                onClick={() => pick(s.name)}
+                disabled={!s.unlocked}
+                aria-pressed={value === s.name}
+                aria-label={s.unlocked ? label : `${label} (${t('profile.skinLocked')})`}
+                title={s.unlocked ? label : `${label} · ${t('profile.skinLocked')}`}
+                className={cn(
+                  'relative flex cursor-pointer rounded-md p-0.5 ring-2 ring-offset-2 ring-offset-surface transition',
+                  value === s.name ? 'ring-primary-ink' : 'ring-transparent hover:ring-line-strong',
+                  !s.unlocked && 'cursor-not-allowed opacity-50 grayscale hover:ring-transparent',
+                )}
+              >
+                <TileBack skin={s.name} className="text-[40px]" />
+                {!s.unlocked && (
+                  <Lock className="absolute inset-0 m-auto size-4 text-white drop-shadow" />
+                )}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** A player's tile in 3D with its skin; on the own profile the skin picker. */
+function TileCard({
+  letter,
+  skin,
+  self,
+  name,
+}: {
+  letter: string
+  skin: string
+  self: boolean
+  name: string
+}) {
   const { t } = useTranslation()
   const [three] = useState(canAnimate3D)
-  if (!three) return null
+  const [selected, setSelected] = useState(skin)
+  const shown = self ? selected : skin
+  if (!three && !self) return null
   return (
-    <div className="mt-6 flex flex-col items-center gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row">
-      <div className="size-40 shrink-0">
-        <Suspense fallback={null}>
-          <TileShowcase letter={letter} score={1} />
-        </Suspense>
-      </div>
-      <div className="text-center sm:text-left">
-        <h2 className="font-display text-xl font-semibold">{t('profile.tile')}</h2>
-        <p className="mt-1 text-sm text-fg-muted">{t('profile.tileHint')}</p>
+    <div className="mt-6 flex flex-col items-center gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-start">
+      {three && (
+        <div className="size-40 shrink-0">
+          <Suspense fallback={null}>
+            <TileShowcase letter={letter} score={1} skin={shown} />
+          </Suspense>
+        </div>
+      )}
+      <div className="flex min-w-0 flex-col gap-4 text-center sm:text-left">
+        <div>
+          <h2 className="font-display text-xl font-semibold">
+            {self ? t('profile.tile') : t('profile.tileOf', { name })}
+          </h2>
+          {self && <p className="mt-1 text-sm text-fg-muted">{t('profile.tileHint')}</p>}
+        </div>
+        {self && <SkinPicker value={selected} onChange={setSelected} />}
       </div>
     </div>
   )
@@ -115,7 +197,13 @@ export default function Profile() {
           }
         />
       </div>
-      {p.relation === 'self' && <TileCard letter={(p.displayName[0] ?? 'S').toUpperCase()} />}
+      <TileCard
+        key={p.username}
+        letter={(p.displayName[0] ?? 'S').toUpperCase()}
+        skin={p.skin}
+        self={p.relation === 'self'}
+        name={p.displayName}
+      />
     </>
   )
 }

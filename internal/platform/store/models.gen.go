@@ -82,4 +82,5 @@ type User struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	LastSeenAt   time.Time
+	Skin         string
 }

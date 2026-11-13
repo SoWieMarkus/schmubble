@@ -19,6 +19,7 @@ import type {
   Preview,
   Profile,
   Session,
+  Skin,
 } from './types'
 
 export const keys = {
@@ -27,6 +28,7 @@ export const keys = {
   sessions: ['sessions'] as const,
   languages: ['languages'] as const,
   avatars: ['avatars'] as const,
+  skins: ['skins'] as const,
   bots: ['bots'] as const,
   friends: ['friends'] as const,
   users: ['users'] as const,
@@ -121,6 +123,27 @@ export function useUpdateProfile() {
     onSuccess: (me) => {
       qc.setQueryData(keys.me, me)
       void qc.invalidateQueries({ queryKey: keys.users })
+    },
+  })
+}
+
+/** All tile skins and whether the logged in user has unlocked them. */
+export function useSkins() {
+  return useQuery({
+    queryKey: keys.skins,
+    queryFn: () => api<List<Skin>>('/account/skins'),
+    select: (d) => d.items,
+  })
+}
+
+export function useSelectSkin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (skin: string) => api<Me>('/account/skin', { method: 'PUT', body: { skin } }),
+    onSuccess: (me) => {
+      qc.setQueryData(keys.me, me)
+      void qc.invalidateQueries({ queryKey: keys.users })
+      void qc.invalidateQueries({ queryKey: keys.games })
     },
   })
 }

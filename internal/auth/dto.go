@@ -35,6 +35,7 @@ type MeResponse struct {
 	Username    string    `json:"username"    example:"markus"`
 	DisplayName string    `json:"displayName" example:"Markus"`
 	Avatar      string    `json:"avatar"      example:"default"`
+	Skin        string    `json:"skin"        example:"default"`
 	Locale      string    `json:"locale"      example:"de" enums:"en,de"`
 	CreatedAt   time.Time `json:"createdAt"`
 }
@@ -57,6 +58,7 @@ func ToMeResponse(id Identity) MeResponse {
 		Username:    id.Username,
 		DisplayName: id.DisplayName,
 		Avatar:      id.Avatar,
+		Skin:        id.Skin,
 		Locale:      id.Locale,
 		CreatedAt:   id.CreatedAt,
 	}

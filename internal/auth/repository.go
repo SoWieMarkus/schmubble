@@ -16,6 +16,7 @@ type User struct {
 	Username     string
 	DisplayName  string
 	Avatar       string
+	Skin         string
 	Locale       string
 	PasswordHash string
 	CreatedAt    time.Time
@@ -216,6 +217,7 @@ func toUser(u store.User) User {
 		Username:     u.Username,
 		DisplayName:  u.DisplayName,
 		Avatar:       u.Avatar,
+		Skin:         u.Skin,
 		Locale:       u.Locale,
 		PasswordHash: u.PasswordHash,
 		CreatedAt:    u.CreatedAt,

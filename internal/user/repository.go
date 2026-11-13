@@ -122,6 +122,7 @@ func FromStore(u store.User) User {
 		Username:    u.Username,
 		DisplayName: u.DisplayName,
 		Avatar:      u.Avatar,
+		Skin:        u.Skin,
 		Locale:      u.Locale,
 		CreatedAt:   u.CreatedAt,
 	}

@@ -9,6 +9,8 @@ type SummaryResponse struct {
 	Username    string `json:"username"    example:"anna"`
 	DisplayName string `json:"displayName" example:"Anna"`
 	Avatar      string `json:"avatar"      example:"chester"`
+	// Design on the back of the user's tiles, see GET /account/skins.
+	Skin string `json:"skin" example:"default"`
 }
 
 type ProfileResponse struct {
@@ -36,7 +38,7 @@ type UpdateProfileBody struct {
 
 // ToSummary builds the compact response of a user.
 func ToSummary(u User) SummaryResponse {
-	return SummaryResponse{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, Avatar: u.Avatar}
+	return SummaryResponse{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, Avatar: u.Avatar, Skin: u.Skin}
 }
 
 func toProfileResponse(p Profile) ProfileResponse {

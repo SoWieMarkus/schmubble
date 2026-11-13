@@ -288,6 +288,103 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/account/skin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Select skin */
+    put: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      /** @description skin */
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['skin.SelectSkinBody']
+        }
+      }
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['auth.MeResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/account/skins': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Skins */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.ListDoc'] & {
+              items?: components['schemas']['skin.SkinResponse'][]
+            }
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/auth/config': {
     parameters: {
       query?: never
@@ -1450,6 +1547,52 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/skins/{name}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Skin image */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /** @description skin name */
+          name: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'image/png': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/users': {
     parameters: {
       query?: never
@@ -1617,6 +1760,8 @@ export interface components {
        * @enum {string}
        */
       locale: 'en' | 'de'
+      /** @example default */
+      skin: string
       /** @example markus */
       username: string
     }
@@ -1962,6 +2107,19 @@ export interface components {
         [key: string]: number
       }
     }
+    'skin.SelectSkinBody': {
+      /** @example wood */
+      skin: string
+    }
+    'skin.SkinResponse': {
+      /**
+       * @description "default" or the name of a skin image, see GET /skins/{name}.
+       * @example wood
+       */
+      name: string
+      /** @description Whether the logged in user may select the skin. */
+      unlocked: boolean
+    }
     'user.ProfileResponse': {
       /** @example chester */
       avatar: string
@@ -1975,6 +2133,11 @@ export interface components {
        * @enum {unknown}
        */
       relation: 'self' | 'none' | 'friends' | 'incoming' | 'outgoing'
+      /**
+       * @description Design on the back of the user's tiles, see GET /account/skins.
+       * @example default
+       */
+      skin: string
       stats: components['schemas']['user.StatsResponse']
       /** @example anna */
       username: string
@@ -2003,6 +2166,11 @@ export interface components {
       displayName: string
       /** @example 2 */
       id: number
+      /**
+       * @description Design on the back of the user's tiles, see GET /account/skins.
+       * @example default
+       */
+      skin: string
       /** @example anna */
       username: string
     }

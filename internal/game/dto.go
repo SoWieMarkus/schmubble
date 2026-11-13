@@ -1,0 +1,333 @@
+package game
+
+import (
+	"time"
+
+	"github.com/SoWieMarkus/schmubble/internal/user"
+	"github.com/SoWieMarkus/schmubble/pkg/board"
+	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/tiles"
+)
+
+// View is a game as seen by one of its players.
+type View struct {
+	st *state
+	// The viewing player, nil if the viewer does not take part.
+	me *player
+}
+
+// Requests.
+
+type OpponentBody struct {
+	// A friend to invite. Leave empty for a bot.
+	UserID int64 `json:"userId,omitempty" binding:"optional" example:"2"`
+	// Strength of a bot. Leave empty for a friend.
+	Bot string `json:"bot,omitempty" binding:"optional" validate:"omitempty,oneof=easy medium hard" enums:"easy,medium,hard"`
+}
+
+type CreateGameBody struct {
+	Language  string         `json:"language"  validate:"required,max=8"       example:"de"`
+	Opponents []OpponentBody `json:"opponents" validate:"required,min=1,max=3,dive"`
+}
+
+type PlacementBody struct {
+	Row    int `json:"row"    validate:"min=0,max=29" example:"7"`
+	Column int `json:"column" validate:"min=0,max=29" example:"7"`
+	// For a joker the letter it stands for.
+	Letter  string `json:"letter"  validate:"required,max=4" example:"A"`
+	IsJoker bool   `json:"isJoker" example:"false"`
+}
+
+type TileBody struct {
+	// Ignored for jokers.
+	Letter  string `json:"letter"  validate:"max=4" example:"Q"`
+	IsJoker bool   `json:"isJoker" example:"false"`
+}
+
+type PreviewBody struct {
+	Placements []PlacementBody `json:"placements" validate:"required,max=7,dive"`
+}
+
+type MoveBody struct {
+	Type string `json:"type" validate:"required,oneof=place exchange pass forfeit" enums:"place,exchange,pass,forfeit"`
+	// Tiles to place, for type place.
+	Placements []PlacementBody `json:"placements,omitempty" binding:"optional" validate:"max=7,dive"`
+	// Tiles to swap, for type exchange.
+	Tiles []TileBody `json:"tiles,omitempty" binding:"optional" validate:"max=7,dive"`
+}
+
+// Responses.
+
+type CreateGameResponse struct {
+	ID int64 `json:"id" example:"1"`
+}
+
+type TileResponse struct {
+	Letter  string `json:"letter"  example:"A"`
+	Score   int    `json:"score"   example:"1"`
+	IsJoker bool   `json:"isJoker" example:"false"`
+}
+
+type BoardTileResponse struct {
+	Row    int `json:"row"    example:"7"`
+	Column int `json:"column" example:"7"`
+	TileResponse
+	// Move that placed the tile.
+	TurnNumber int `json:"turnNumber" example:"0"`
+}
+
+type BoardResponse struct {
+	Width  int `json:"width"  example:"15"`
+	Height int `json:"height" example:"15"`
+	// One string per row, one character per cell: '#' no cell, '.' plain,
+	// 'S' start, '1' double letter, '2' triple letter, '3' double word,
+	// '4' triple word.
+	Layout []string            `json:"layout"`
+	Tiles  []BoardTileResponse `json:"tiles"`
+}
+
+type PlayerResponse struct {
+	ID   int64 `json:"id"   example:"11"`
+	Seat int   `json:"seat" example:"0"`
+	// The account of a human player. Missing for bots and deleted accounts.
+	User *user.SummaryResponse `json:"user,omitempty" binding:"optional"`
+	// The level of a bot. Missing for humans.
+	Bot             BotLevel `json:"bot,omitempty" binding:"optional" enums:"easy,medium,hard"`
+	InviteStatus    string   `json:"inviteStatus" enums:"pending,accepted,declined"`
+	Active          bool     `json:"active"`
+	Score           int      `json:"score" example:"42"`
+	FinalAdjustment int      `json:"finalAdjustment" example:"-3"`
+	RackCount       int      `json:"rackCount" example:"7"`
+	Won             bool     `json:"won"`
+}
+
+type MoveResponse struct {
+	TurnNumber int       `json:"turnNumber" example:"3"`
+	PlayerID   int64     `json:"playerId"   example:"11"`
+	Type       string    `json:"type"       enums:"place,exchange,pass,forfeit"`
+	Score      int       `json:"score"      example:"18"`
+	Words      []Word    `json:"words"`
+	CreatedAt  time.Time `json:"createdAt"`
+	// Tiles placed, for type place.
+	Placements []BoardTileResponse `json:"placements"`
+	// Number of tiles swapped, for type exchange. Which tiles stays secret.
+	ExchangedCount int `json:"exchangedCount" example:"0"`
+}
+
+type GameResponse struct {
+	ID       int64  `json:"id"       example:"1"`
+	Language string `json:"language" example:"de"`
+	State    string `json:"state"    enums:"waiting_for_players,in_progress,abandoned,completed"`
+	// Changes with every update. Compare it with websocket events.
+	Version       int64            `json:"version" example:"4"`
+	CreatedAt     time.Time        `json:"createdAt"`
+	UpdatedAt     time.Time        `json:"updatedAt"`
+	StartedAt     *time.Time       `json:"startedAt,omitempty"     binding:"optional"`
+	TurnStartedAt *time.Time       `json:"turnStartedAt,omitempty" binding:"optional"`
+	FinishedAt    *time.Time       `json:"finishedAt,omitempty"    binding:"optional"`
+	Players       []PlayerResponse `json:"players"`
+	// Player on turn while the game is in progress.
+	CurrentPlayerID *int64 `json:"currentPlayerId,omitempty" binding:"optional"`
+	MyPlayerID      int64  `json:"myPlayerId" example:"11"`
+	// Player id of the creator.
+	CreatorPlayerID *int64         `json:"creatorPlayerId,omitempty" binding:"optional"`
+	Board           BoardResponse  `json:"board"`
+	Rack            []TileResponse `json:"rack"`
+	BagCount        int            `json:"bagCount" example:"64"`
+	LastMove        *MoveResponse  `json:"lastMove,omitempty" binding:"optional"`
+}
+
+type GameSummaryResponse struct {
+	ID              int64            `json:"id"       example:"1"`
+	Language        string           `json:"language" example:"de"`
+	State           string           `json:"state"    enums:"waiting_for_players,in_progress,abandoned,completed"`
+	Version         int64            `json:"version"  example:"4"`
+	CreatedAt       time.Time        `json:"createdAt"`
+	UpdatedAt       time.Time        `json:"updatedAt"`
+	Players         []PlayerResponse `json:"players"`
+	CurrentPlayerID *int64           `json:"currentPlayerId,omitempty" binding:"optional"`
+	CreatorPlayerID *int64           `json:"creatorPlayerId,omitempty" binding:"optional"`
+	MyPlayerID      int64            `json:"myPlayerId" example:"11"`
+}
+
+type MoveErrorResponse struct {
+	Code string `json:"code" example:"invalid_word"`
+	// The word that does not exist, for code invalid_word.
+	Word string `json:"word,omitempty" binding:"optional" example:"XYZ"`
+}
+
+type PreviewResponse struct {
+	Valid bool   `json:"valid"`
+	Score int    `json:"score" example:"23"`
+	Words []Word `json:"words"`
+	// Why the placement is not allowed, when valid is false.
+	Error *MoveErrorResponse `json:"error,omitempty" binding:"optional"`
+}
+
+// Conversions.
+
+func toTileResponse(t tiles.Tile) TileResponse {
+	return TileResponse{Letter: string(t.Letter), Score: t.Score, IsJoker: t.IsJoker}
+}
+
+func toPlayerResponse(p *player) PlayerResponse {
+	r := PlayerResponse{
+		ID:              p.row.ID,
+		Seat:            int(p.row.Seat),
+		Bot:             p.botLevel(),
+		InviteStatus:    p.row.InviteStatus,
+		Active:          p.active(),
+		Score:           int(p.row.Score),
+		FinalAdjustment: int(p.row.FinalAdjustment),
+		RackCount:       len(p.rack),
+		Won:             p.row.Won == 1,
+	}
+	if p.user != nil {
+		s := user.ToSummary(*p.user)
+		r.User = &s
+	}
+	return r
+}
+
+func toMoveResponse(m *move) MoveResponse {
+	r := MoveResponse{
+		TurnNumber: int(m.row.TurnNumber),
+		PlayerID:   m.row.GamePlayerID,
+		Type:       m.row.Type,
+		Score:      int(m.row.Score),
+		Words:      m.words,
+		CreatedAt:  m.row.CreatedAt,
+		Placements: []BoardTileResponse{},
+	}
+	if r.Words == nil {
+		r.Words = []Word{}
+	}
+	switch schmubble.MoveType(m.row.Type) {
+	case schmubble.MoveTypePlace:
+		placements, _ := board.DecodeTilePlacements(m.row.Payload)
+		for _, p := range placements {
+			r.Placements = append(r.Placements, BoardTileResponse{
+				Row: p.Coordinate.Row, Column: p.Coordinate.Column,
+				TileResponse: toTileResponse(p.Tile), TurnNumber: r.TurnNumber,
+			})
+		}
+	case schmubble.MoveTypeExchange:
+		exchanged, _ := tiles.DecodeTiles(m.row.Payload)
+		r.ExchangedCount = len(exchanged)
+	}
+	return r
+}
+
+func (v *View) players() []PlayerResponse {
+	players := make([]PlayerResponse, len(v.st.players))
+	for i, p := range v.st.players {
+		players[i] = toPlayerResponse(p)
+	}
+	return players
+}
+
+func (v *View) currentPlayerID() *int64 {
+	if cur := v.st.current(); cur != nil {
+		return &cur.row.ID
+	}
+	return nil
+}
+
+func (v *View) creatorPlayerID() *int64 {
+	if v.st.game.CreatedBy == nil {
+		return nil
+	}
+	if p := v.st.playerByUser(*v.st.game.CreatedBy); p != nil {
+		return &p.row.ID
+	}
+	return nil
+}
+
+func (v *View) myPlayerID() int64 {
+	if v.me == nil {
+		return 0
+	}
+	return v.me.row.ID
+}
+
+// Summary is the compact form for game lists.
+func (v *View) Summary() GameSummaryResponse {
+	g := v.st.game
+	return GameSummaryResponse{
+		ID:              g.ID,
+		Language:        g.Language,
+		State:           g.State,
+		Version:         g.Version,
+		CreatedAt:       g.CreatedAt,
+		UpdatedAt:       g.UpdatedAt,
+		Players:         v.players(),
+		CurrentPlayerID: v.currentPlayerID(),
+		CreatorPlayerID: v.creatorPlayerID(),
+		MyPlayerID:      v.myPlayerID(),
+	}
+}
+
+// Response is the full state for the game page.
+func (v *View) Response() GameResponse {
+	g := v.st.game
+	layout := v.st.layout()
+	r := GameResponse{
+		ID:              g.ID,
+		Language:        g.Language,
+		State:           g.State,
+		Version:         g.Version,
+		CreatedAt:       g.CreatedAt,
+		UpdatedAt:       g.UpdatedAt,
+		StartedAt:       g.StartedAt,
+		TurnStartedAt:   g.TurnStartedAt,
+		FinishedAt:      g.FinishedAt,
+		Players:         v.players(),
+		CurrentPlayerID: v.currentPlayerID(),
+		CreatorPlayerID: v.creatorPlayerID(),
+		MyPlayerID:      v.myPlayerID(),
+		Board: BoardResponse{
+			Width:  layout.Width(),
+			Height: layout.Height(),
+			Layout: splitLines(layout.Encode()),
+			Tiles:  []BoardTileResponse{},
+		},
+		Rack:     []TileResponse{},
+		BagCount: len(v.st.bag),
+	}
+	for _, m := range v.st.moves {
+		if m.row.Type == string(schmubble.MoveTypePlace) {
+			r.Board.Tiles = append(r.Board.Tiles, toMoveResponse(m).Placements...)
+		}
+	}
+	if v.me != nil {
+		for _, t := range v.me.rack {
+			r.Rack = append(r.Rack, toTileResponse(t))
+		}
+	}
+	if n := len(v.st.moves); n > 0 {
+		last := toMoveResponse(v.st.moves[n-1])
+		r.LastMove = &last
+	}
+	return r
+}
+
+// Moves returns the history of the game, oldest first.
+func (v *View) Moves() []MoveResponse {
+	moves := make([]MoveResponse, len(v.st.moves))
+	for i, m := range v.st.moves {
+		moves[i] = toMoveResponse(m)
+	}
+	return moves
+}
+
+func splitLines(s string) []string {
+	lines := []string{}
+	start := 0
+	for i := range len(s) {
+		if s[i] == '\n' {
+			lines = append(lines, s[start:i])
+			start = i + 1
+		}
+	}
+	return append(lines, s[start:])
+}

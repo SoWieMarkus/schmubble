@@ -71,7 +71,7 @@ func (c *client) do(method, path, body string, out any) int {
 	if err != nil {
 		c.t.Fatal(err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if out != nil {
 		if err := json.NewDecoder(res.Body).Decode(out); err != nil {
 			c.t.Fatalf("%s %s: decode: %v", method, path, err)
@@ -163,7 +163,7 @@ func TestCrossOriginRequestsAreRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403, got %d", res.StatusCode)
 	}
@@ -192,7 +192,7 @@ func TestPublicMetaRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res.Body.Close()
+	_ = res.Body.Close()
 	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/jpeg" {
 		t.Fatalf("avatar: %d %s", res.StatusCode, res.Header.Get("Content-Type"))
 	}

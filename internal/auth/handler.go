@@ -122,12 +122,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	issued, err := h.service.Register(r.Context(), Registration{
-		Username:    body.Username,
-		Password:    body.Password,
-		DisplayName: body.DisplayName,
-		Locale:      body.Locale,
-	}, clientInfo(r))
+	issued, err := h.service.Register(r.Context(), Registration(body), clientInfo(r))
 	if err != nil {
 		httpx.Error(w, r, err)
 		return

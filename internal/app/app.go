@@ -47,7 +47,11 @@ func Run(version string) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			slog.Error("close database", "error", err)
+		}
+	}()
 	if err := store.Migrate(ctx, db); err != nil {
 		return err
 	}

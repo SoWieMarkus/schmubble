@@ -80,11 +80,7 @@ func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := auth.CurrentUser(r)
-	u, err := h.service.UpdateProfile(r.Context(), id.UserID, ProfileChange{
-		DisplayName: body.DisplayName,
-		Avatar:      body.Avatar,
-		Locale:      body.Locale,
-	})
+	u, err := h.service.UpdateProfile(r.Context(), id.UserID, ProfileChange(body))
 	if err != nil {
 		httpx.Error(w, r, err)
 		return

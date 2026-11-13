@@ -163,7 +163,7 @@ func (h *Handler) play(w http.ResponseWriter, r *http.Request) {
 	}
 	input := MoveInput{Type: schmubble.MoveType(body.Type), Placements: toPlacementInputs(body.Placements)}
 	for _, t := range body.Tiles {
-		input.Exchange = append(input.Exchange, TileInput{Letter: t.Letter, IsJoker: t.IsJoker})
+		input.Exchange = append(input.Exchange, TileInput(t))
 	}
 	if err := h.service.Play(r.Context(), auth.CurrentUser(r).UserID, gameID, input); err != nil {
 		httpx.Error(w, r, err)
@@ -280,7 +280,7 @@ func (h *Handler) respondWithGame(w http.ResponseWriter, r *http.Request, status
 func toPlacementInputs(body []PlacementBody) []PlacementInput {
 	inputs := make([]PlacementInput, len(body))
 	for i, p := range body {
-		inputs[i] = PlacementInput{Row: p.Row, Column: p.Column, Letter: p.Letter, IsJoker: p.IsJoker}
+		inputs[i] = PlacementInput(p)
 	}
 	return inputs
 }

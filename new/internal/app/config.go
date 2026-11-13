@@ -38,6 +38,13 @@ type Config struct {
 	// TrustProxyHeaders uses X-Forwarded-For / X-Real-IP as client IP. Only
 	// enable it behind a reverse proxy that sets these headers.
 	TrustProxyHeaders bool `env:"TRUST_PROXY_HEADERS" envDefault:"false"`
+
+	// BotWorkers is the number of bot turns computed at the same time.
+	BotWorkers int `env:"BOT_WORKERS" envDefault:"2"`
+	// Bots wait a random time between these bounds before they move, so
+	// they do not answer instantly.
+	BotMinDelay time.Duration `env:"BOT_MIN_DELAY" envDefault:"1500ms"`
+	BotMaxDelay time.Duration `env:"BOT_MAX_DELAY" envDefault:"4s"`
 }
 
 // loadConfig parses the environment and validates the result.
@@ -58,6 +65,12 @@ func (c Config) validate() error {
 	}
 	if c.LoginRateLimit < 0 {
 		return errors.New("LOGIN_RATE_LIMIT must not be negative")
+	}
+	if c.BotWorkers < 1 {
+		return errors.New("BOT_WORKERS must be at least 1")
+	}
+	if c.BotMinDelay < 0 || c.BotMaxDelay < c.BotMinDelay {
+		return errors.New("BOT_MIN_DELAY must not be negative and not above BOT_MAX_DELAY")
 	}
 	if c.LogFormat != "json" && c.LogFormat != "text" {
 		return errors.New("LOG_FORMAT must be json or text")

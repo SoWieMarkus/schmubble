@@ -192,6 +192,443 @@ definitions:
     required:
     - relation
     type: object
+  game.BoardResponse:
+    properties:
+      height:
+        example: 15
+        type: integer
+      layout:
+        description: |-
+          One string per row, one character per cell: '#' no cell, '.' plain,
+          'S' start, '1' double letter, '2' triple letter, '3' double word,
+          '4' triple word.
+        items:
+          type: string
+        type: array
+      tiles:
+        items:
+          $ref: '#/definitions/game.BoardTileResponse'
+        type: array
+      width:
+        example: 15
+        type: integer
+    required:
+    - height
+    - layout
+    - tiles
+    - width
+    type: object
+  game.BoardTileResponse:
+    properties:
+      column:
+        example: 7
+        type: integer
+      isJoker:
+        example: false
+        type: boolean
+      letter:
+        example: A
+        type: string
+      row:
+        example: 7
+        type: integer
+      score:
+        example: 1
+        type: integer
+      turnNumber:
+        description: Move that placed the tile.
+        example: 0
+        type: integer
+    required:
+    - column
+    - isJoker
+    - letter
+    - row
+    - score
+    - turnNumber
+    type: object
+  game.BotLevel:
+    enum:
+    - easy
+    - medium
+    - hard
+    type: string
+    x-enum-varnames:
+    - BotEasy
+    - BotMedium
+    - BotHard
+  game.CreateGameBody:
+    properties:
+      language:
+        example: de
+        maxLength: 8
+        type: string
+      opponents:
+        items:
+          $ref: '#/definitions/game.OpponentBody'
+        maxItems: 3
+        minItems: 1
+        type: array
+    required:
+    - language
+    - opponents
+    type: object
+  game.CreateGameResponse:
+    properties:
+      id:
+        example: 1
+        type: integer
+    required:
+    - id
+    type: object
+  game.GameResponse:
+    properties:
+      bagCount:
+        example: 64
+        type: integer
+      board:
+        $ref: '#/definitions/game.BoardResponse'
+      createdAt:
+        type: string
+      creatorPlayerId:
+        description: Player id of the creator.
+        type: integer
+      currentPlayerId:
+        description: Player on turn while the game is in progress.
+        type: integer
+      finishedAt:
+        type: string
+      id:
+        example: 1
+        type: integer
+      language:
+        example: de
+        type: string
+      lastMove:
+        $ref: '#/definitions/game.MoveResponse'
+      myPlayerId:
+        example: 11
+        type: integer
+      players:
+        items:
+          $ref: '#/definitions/game.PlayerResponse'
+        type: array
+      rack:
+        items:
+          $ref: '#/definitions/game.TileResponse'
+        type: array
+      startedAt:
+        type: string
+      state:
+        enum:
+        - waiting_for_players
+        - in_progress
+        - abandoned
+        - completed
+        type: string
+      turnStartedAt:
+        type: string
+      updatedAt:
+        type: string
+      version:
+        description: Changes with every update. Compare it with websocket events.
+        example: 4
+        type: integer
+    required:
+    - bagCount
+    - board
+    - createdAt
+    - id
+    - language
+    - myPlayerId
+    - players
+    - rack
+    - state
+    - updatedAt
+    - version
+    type: object
+  game.GameSummaryResponse:
+    properties:
+      createdAt:
+        type: string
+      creatorPlayerId:
+        type: integer
+      currentPlayerId:
+        type: integer
+      id:
+        example: 1
+        type: integer
+      language:
+        example: de
+        type: string
+      myPlayerId:
+        example: 11
+        type: integer
+      players:
+        items:
+          $ref: '#/definitions/game.PlayerResponse'
+        type: array
+      state:
+        enum:
+        - waiting_for_players
+        - in_progress
+        - abandoned
+        - completed
+        type: string
+      updatedAt:
+        type: string
+      version:
+        example: 4
+        type: integer
+    required:
+    - createdAt
+    - id
+    - language
+    - myPlayerId
+    - players
+    - state
+    - updatedAt
+    - version
+    type: object
+  game.MoveBody:
+    properties:
+      placements:
+        description: Tiles to place, for type place.
+        items:
+          $ref: '#/definitions/game.PlacementBody'
+        maxItems: 7
+        type: array
+      tiles:
+        description: Tiles to swap, for type exchange.
+        items:
+          $ref: '#/definitions/game.TileBody'
+        maxItems: 7
+        type: array
+      type:
+        enum:
+        - place
+        - exchange
+        - pass
+        - forfeit
+        type: string
+    required:
+    - type
+    type: object
+  game.MoveErrorResponse:
+    properties:
+      code:
+        example: invalid_word
+        type: string
+      word:
+        description: The word that does not exist, for code invalid_word.
+        example: XYZ
+        type: string
+    required:
+    - code
+    type: object
+  game.MoveResponse:
+    properties:
+      createdAt:
+        type: string
+      exchangedCount:
+        description: Number of tiles swapped, for type exchange. Which tiles stays
+          secret.
+        example: 0
+        type: integer
+      placements:
+        description: Tiles placed, for type place.
+        items:
+          $ref: '#/definitions/game.BoardTileResponse'
+        type: array
+      playerId:
+        example: 11
+        type: integer
+      score:
+        example: 18
+        type: integer
+      turnNumber:
+        example: 3
+        type: integer
+      type:
+        enum:
+        - place
+        - exchange
+        - pass
+        - forfeit
+        type: string
+      words:
+        items:
+          $ref: '#/definitions/game.Word'
+        type: array
+    required:
+    - createdAt
+    - exchangedCount
+    - placements
+    - playerId
+    - score
+    - turnNumber
+    - type
+    - words
+    type: object
+  game.OpponentBody:
+    properties:
+      bot:
+        description: Strength of a bot. Leave empty for a friend.
+        enum:
+        - easy
+        - medium
+        - hard
+        type: string
+      userId:
+        description: A friend to invite. Leave empty for a bot.
+        example: 2
+        type: integer
+    type: object
+  game.PlacementBody:
+    properties:
+      column:
+        example: 7
+        maximum: 29
+        minimum: 0
+        type: integer
+      isJoker:
+        example: false
+        type: boolean
+      letter:
+        description: For a joker the letter it stands for.
+        example: A
+        maxLength: 4
+        type: string
+      row:
+        example: 7
+        maximum: 29
+        minimum: 0
+        type: integer
+    required:
+    - column
+    - isJoker
+    - letter
+    - row
+    type: object
+  game.PlayerResponse:
+    properties:
+      active:
+        type: boolean
+      bot:
+        allOf:
+        - $ref: '#/definitions/game.BotLevel'
+        description: The level of a bot. Missing for humans.
+        enum:
+        - easy
+        - medium
+        - hard
+      finalAdjustment:
+        example: -3
+        type: integer
+      id:
+        example: 11
+        type: integer
+      inviteStatus:
+        enum:
+        - pending
+        - accepted
+        - declined
+        type: string
+      rackCount:
+        example: 7
+        type: integer
+      score:
+        example: 42
+        type: integer
+      seat:
+        example: 0
+        type: integer
+      user:
+        allOf:
+        - $ref: '#/definitions/user.SummaryResponse'
+        description: The account of a human player. Missing for bots and deleted accounts.
+      won:
+        type: boolean
+    required:
+    - active
+    - finalAdjustment
+    - id
+    - inviteStatus
+    - rackCount
+    - score
+    - seat
+    - won
+    type: object
+  game.PreviewBody:
+    properties:
+      placements:
+        items:
+          $ref: '#/definitions/game.PlacementBody'
+        maxItems: 7
+        type: array
+    required:
+    - placements
+    type: object
+  game.PreviewResponse:
+    properties:
+      error:
+        allOf:
+        - $ref: '#/definitions/game.MoveErrorResponse'
+        description: Why the placement is not allowed, when valid is false.
+      score:
+        example: 23
+        type: integer
+      valid:
+        type: boolean
+      words:
+        items:
+          $ref: '#/definitions/game.Word'
+        type: array
+    required:
+    - score
+    - valid
+    - words
+    type: object
+  game.TileBody:
+    properties:
+      isJoker:
+        example: false
+        type: boolean
+      letter:
+        description: Ignored for jokers.
+        example: Q
+        maxLength: 4
+        type: string
+    required:
+    - isJoker
+    - letter
+    type: object
+  game.TileResponse:
+    properties:
+      isJoker:
+        example: false
+        type: boolean
+      letter:
+        example: A
+        type: string
+      score:
+        example: 1
+        type: integer
+    required:
+    - isJoker
+    - letter
+    - score
+    type: object
+  game.Word:
+    properties:
+      score:
+        type: integer
+      word:
+        type: string
+    required:
+    - score
+    - word
+    type: object
   httpx.FieldError:
     properties:
       field:
@@ -312,6 +749,8 @@ definitions:
         - friends
         - incoming
         - outgoing
+      stats:
+        $ref: '#/definitions/user.StatsResponse'
       username:
         example: anna
         type: string
@@ -321,6 +760,7 @@ definitions:
     - displayName
     - id
     - relation
+    - stats
     - username
     type: object
   user.Relation:
@@ -346,6 +786,31 @@ definitions:
     - RelationFriends
     - RelationIncoming
     - RelationOutgoing
+  user.StatsResponse:
+    properties:
+      bestGameScore:
+        example: 412
+        type: integer
+      bestMoveScore:
+        example: 86
+        type: integer
+      bestMoveWord:
+        description: Main word of the best move, empty before the first move.
+        example: QUIZ
+        type: string
+      gamesFinished:
+        example: 12
+        type: integer
+      gamesWon:
+        example: 7
+        type: integer
+    required:
+    - bestGameScore
+    - bestMoveScore
+    - bestMoveWord
+    - gamesFinished
+    - gamesWon
+    type: object
   user.SummaryResponse:
     properties:
       avatar:
@@ -730,6 +1195,273 @@ paths:
       summary: Accept a friend request
       tags:
       - friends
+  /games:
+    get:
+      parameters:
+      - description: active (default) or finished
+        enum:
+        - active
+        - finished
+        in: query
+        name: filter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/game.GameSummaryResponse'
+                  type: array
+              type: object
+      summary: My games
+      tags:
+      - games
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: language and opponents
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.CreateGameBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/game.CreateGameResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Create a game
+      tags:
+      - games
+  /games/{gameID}:
+    get:
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.GameResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Game state
+      tags:
+      - games
+  /games/{gameID}/accept:
+    post:
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.GameResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Accept an invitation
+      tags:
+      - games
+  /games/{gameID}/cancel:
+    post:
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.GameResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Cancel a game
+      tags:
+      - games
+  /games/{gameID}/decline:
+    post:
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.GameResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Decline an invitation
+      tags:
+      - games
+  /games/{gameID}/moves:
+    get:
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/game.MoveResponse'
+                  type: array
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Move history
+      tags:
+      - games
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      - description: move
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.MoveBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.GameResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "422":
+          description: invalid placement, the code tells why
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Make a move
+      tags:
+      - games
+  /games/{gameID}/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      - description: tiles to place
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.PreviewBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.PreviewResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Preview a placement
+      tags:
+      - games
   /languages:
     get:
       produces:
@@ -816,6 +1548,22 @@ paths:
       summary: User profile
       tags:
       - users
+  /ws:
+    get:
+      description: |-
+        Websocket that pushes JSON messages {"type": ..., "data": ...}.
+        Types: presence {userId, online}, friend.request {user}, friend.accepted {user},
+        game.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.
+      responses:
+        "101":
+          description: Switching Protocols
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Live events
+      tags:
+      - realtime
 swagger: "2.0"
 tags:
 - description: Login, registration and logout
@@ -826,5 +1574,9 @@ tags:
   name: users
 - description: Friends and friend requests
   name: friends
+- description: Games, invitations, moves and previews
+  name: games
+- description: Live events over a websocket
+  name: realtime
 - description: Languages and avatars
   name: meta

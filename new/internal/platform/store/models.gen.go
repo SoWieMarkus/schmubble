@@ -17,6 +17,49 @@ type Friendship struct {
 	RespondedAt *time.Time
 }
 
+type Game struct {
+	ID               int64
+	Language         string
+	Board            string
+	Bag              string
+	State            string
+	CurrentTurnOrder int64
+	CreatedBy        *int64
+	Version          int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	StartedAt        *time.Time
+	TurnStartedAt    *time.Time
+	FinishedAt       *time.Time
+}
+
+type GamePlayer struct {
+	ID              int64
+	GameID          int64
+	Seat            int64
+	UserID          *int64
+	BotLevel        *string
+	InviteStatus    string
+	Active          int64
+	TurnOrder       int64
+	Rack            string
+	Score           int64
+	FinalAdjustment int64
+	Won             int64
+}
+
+type Move struct {
+	ID           int64
+	GameID       int64
+	GamePlayerID int64
+	TurnNumber   int64
+	Type         string
+	Payload      string
+	Score        int64
+	Words        string
+	CreatedAt    time.Time
+}
+
 type Session struct {
 	ID         int64
 	TokenHash  []byte

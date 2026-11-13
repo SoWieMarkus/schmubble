@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/cookiejar"
@@ -28,8 +29,19 @@ func newTestServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		_ = c.bots.Run(ctx)
+		close(done)
+	}()
 	srv := httptest.NewServer(c.router)
-	t.Cleanup(srv.Close)
+	t.Cleanup(func() {
+		c.hub.CloseAll()
+		srv.Close()
+		cancel()
+		<-done
+	})
 	return srv
 }
 

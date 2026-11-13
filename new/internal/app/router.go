@@ -16,9 +16,11 @@ import (
 	_ "github.com/SoWieMarkus/schmubble/new/api/openapi"
 	"github.com/SoWieMarkus/schmubble/new/internal/auth"
 	"github.com/SoWieMarkus/schmubble/new/internal/friend"
+	"github.com/SoWieMarkus/schmubble/new/internal/game"
 	"github.com/SoWieMarkus/schmubble/new/internal/meta"
 	"github.com/SoWieMarkus/schmubble/new/internal/platform/httpx"
 	"github.com/SoWieMarkus/schmubble/new/internal/platform/metrics"
+	"github.com/SoWieMarkus/schmubble/new/internal/realtime"
 	"github.com/SoWieMarkus/schmubble/new/internal/user"
 )
 
@@ -28,10 +30,12 @@ type pinger interface {
 
 // handlers are the HTTP handlers of all feature packages.
 type handlers struct {
-	auth   *auth.Handler
-	user   *user.Handler
-	friend *friend.Handler
-	meta   *meta.Handler
+	auth     *auth.Handler
+	user     *user.Handler
+	friend   *friend.Handler
+	game     *game.Handler
+	meta     *meta.Handler
+	realtime *realtime.Handler
 }
 
 type routerConfig struct {
@@ -80,8 +84,10 @@ func newRouter(cfg routerConfig, db pinger, m *metrics.Metrics, h handlers) (htt
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(csrf)
-		// Plain request/response routes get a timeout. The websocket added
-		// later lives outside this group.
+		// The websocket stays open for hours, it must not get a timeout.
+		r.With(h.auth.RequireUser).Get("/ws", h.realtime.ServeHTTP)
+
+		// Plain request/response routes get a timeout.
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.Timeout(15 * time.Second))
 			h.auth.Mount(r)
@@ -92,6 +98,7 @@ func newRouter(cfg routerConfig, db pinger, m *metrics.Metrics, h handlers) (htt
 				h.auth.MountProtected(r)
 				h.user.Mount(r)
 				h.friend.Mount(r)
+				h.game.Mount(r)
 			})
 		})
 	})

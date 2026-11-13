@@ -40,6 +40,17 @@ type User struct {
 type Profile struct {
 	User
 	Relation Relation
+	Stats    Stats
+}
+
+// Stats summarizes the finished games of a user.
+type Stats struct {
+	GamesFinished int
+	GamesWon      int
+	BestGameScore int
+	// Highest scoring move and its main word.
+	BestMoveScore int
+	BestMoveWord  string
 }
 
 // ProfileChange replaces the editable profile fields.
@@ -67,7 +78,16 @@ func (s *Service) Profile(ctx context.Context, viewerID int64, username string) 
 	if err != nil {
 		return Profile{}, err
 	}
-	return Profile{User: u, Relation: relation}, nil
+	stats, err := s.repo.Stats(ctx, u.ID)
+	if err != nil {
+		return Profile{}, err
+	}
+	return Profile{User: u, Relation: relation, Stats: stats}, nil
+}
+
+// TouchLastSeen records that a user was just connected.
+func (s *Service) TouchLastSeen(ctx context.Context, userID int64) error {
+	return s.repo.TouchLastSeen(ctx, userID, time.Now().UTC())
 }
 
 // Search finds users whose username or display name starts with query.

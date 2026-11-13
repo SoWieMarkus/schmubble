@@ -37,3 +37,6 @@ UPDATE users SET last_seen_at = @now WHERE id = @id;
 
 -- name: DeleteUser :exec
 DELETE FROM users WHERE id = ?;
+
+-- name: ListUsersByIDs :many
+SELECT * FROM users WHERE id IN (sqlc.slice(ids));

@@ -1,6 +1,5 @@
 // Package metrics exposes Prometheus metrics for HTTP traffic, the database
-// pool and business events like logins and friend requests. Game, bot and
-// websocket metrics are added by the packages that produce them.
+// pool, websockets and business events like logins, games, moves and bots.
 package metrics
 
 import (
@@ -27,6 +26,13 @@ type Metrics struct {
 
 	logins         *prometheus.CounterVec
 	friendRequests *prometheus.CounterVec
+
+	gamesCreated  prometheus.Counter
+	gamesFinished *prometheus.CounterVec
+	moves         *prometheus.CounterVec
+	botThinking   *prometheus.HistogramVec
+	wsConnections prometheus.Gauge
+	wsEvents      *prometheus.CounterVec
 }
 
 // New registers all collectors on a fresh registry. db may be nil, which is
@@ -56,6 +62,31 @@ func New(version string, db *sql.DB) *Metrics {
 			Namespace: namespace, Name: "friend_requests_total",
 			Help: "Friend request events by action (sent, accepted, removed).",
 		}, []string{"action"}),
+		gamesCreated: prometheus.NewCounter(prometheus.CounterOpts{
+			Namespace: namespace, Subsystem: "games", Name: "created_total",
+			Help: "Games created.",
+		}),
+		gamesFinished: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Subsystem: "games", Name: "finished_total",
+			Help: "Games that ended, by final state (completed, abandoned).",
+		}, []string{"state"}),
+		moves: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Subsystem: "games", Name: "moves_total",
+			Help: "Moves played, by type (place, exchange, pass, forfeit).",
+		}, []string{"type"}),
+		botThinking: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Namespace: namespace, Subsystem: "bots", Name: "thinking_seconds",
+			Help:    "Time a bot needs to choose its move, by level.",
+			Buckets: []float64{0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30},
+		}, []string{"level"}),
+		wsConnections: prometheus.NewGauge(prometheus.GaugeOpts{
+			Namespace: namespace, Subsystem: "websocket", Name: "connections",
+			Help: "Open websocket connections.",
+		}),
+		wsEvents: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Subsystem: "websocket", Name: "events_total",
+			Help: "Events pushed to clients, by type and outcome (sent, dropped).",
+		}, []string{"type", "outcome"}),
 	}
 
 	reg.MustRegister(
@@ -68,16 +99,13 @@ func New(version string, db *sql.DB) *Metrics {
 		}, func() float64 { return 1 }),
 		m.httpRequests, m.httpDuration, m.httpInFlight,
 		m.logins, m.friendRequests,
+		m.gamesCreated, m.gamesFinished, m.moves, m.botThinking,
+		m.wsConnections, m.wsEvents,
 	)
 	if db != nil {
 		reg.MustRegister(collectors.NewDBStatsCollector(db, namespace))
 	}
 	return m
-}
-
-// Registry lets feature packages register their own collectors.
-func (m *Metrics) Registry() prometheus.Registerer {
-	return m.registry
 }
 
 // Handler serves the metrics in the Prometheus exposition format.
@@ -111,4 +139,28 @@ func (m *Metrics) Login(outcome string) {
 
 func (m *Metrics) FriendRequest(action string) {
 	m.friendRequests.WithLabelValues(action).Inc()
+}
+
+func (m *Metrics) GameCreated() {
+	m.gamesCreated.Inc()
+}
+
+func (m *Metrics) GameFinished(state string) {
+	m.gamesFinished.WithLabelValues(state).Inc()
+}
+
+func (m *Metrics) Move(moveType string) {
+	m.moves.WithLabelValues(moveType).Inc()
+}
+
+func (m *Metrics) BotThinking(level string, d time.Duration) {
+	m.botThinking.WithLabelValues(level).Observe(d.Seconds())
+}
+
+func (m *Metrics) WebsocketConnected(delta int) {
+	m.wsConnections.Add(float64(delta))
+}
+
+func (m *Metrics) WebsocketEvent(eventType, outcome string) {
+	m.wsEvents.WithLabelValues(eventType, outcome).Inc()
 }

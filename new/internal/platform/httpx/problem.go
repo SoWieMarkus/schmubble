@@ -66,6 +66,12 @@ func Error(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 
+	var invalidMove *domain.InvalidMove
+	if errors.As(err, &invalidMove) {
+		WriteProblem(w, r, http.StatusUnprocessableEntity, invalidMove.Code, invalidMove.Error(), nil)
+		return
+	}
+
 	var domainErr *domain.Error
 	if errors.As(err, &domainErr) {
 		status, ok := statusByKind[domainErr.Kind]

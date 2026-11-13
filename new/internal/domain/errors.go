@@ -69,3 +69,38 @@ var (
 var (
 	ErrLanguageNotFound = &Error{Kind: KindNotFound, Code: "language_not_found", Message: "this language is not supported"}
 )
+
+// Games.
+var (
+	ErrGameNotFound         = &Error{Kind: KindNotFound, Code: "game_not_found", Message: "game does not exist"}
+	ErrNotAPlayer           = &Error{Kind: KindForbidden, Code: "not_a_player", Message: "you do not take part in this game"}
+	ErrTooManyPlayers       = &Error{Kind: KindInvalid, Code: "too_many_players", Message: "a game has at most four players"}
+	ErrNotEnoughPlayers     = &Error{Kind: KindInvalid, Code: "not_enough_players", Message: "a game needs at least one opponent"}
+	ErrDuplicatePlayer      = &Error{Kind: KindInvalid, Code: "duplicate_player", Message: "a player can only be invited once"}
+	ErrInviteNotFriend      = &Error{Kind: KindForbidden, Code: "invite_not_friend", Message: "you can only invite friends"}
+	ErrInviteNotPending     = &Error{Kind: KindConflict, Code: "invite_not_pending", Message: "you already answered this invitation"}
+	ErrCreatorCannotDecline = &Error{Kind: KindConflict, Code: "creator_cannot_decline", Message: "the creator cannot decline, cancel the game instead"}
+	ErrOnlyCreatorCanCancel = &Error{Kind: KindForbidden, Code: "only_creator_can_cancel", Message: "only the creator can cancel a game"}
+	ErrGameNotWaiting       = &Error{Kind: KindConflict, Code: "game_not_waiting", Message: "the game has already started"}
+	ErrGameNotInProgress    = &Error{Kind: KindConflict, Code: "game_not_in_progress", Message: "the game is not running"}
+	ErrNotYourTurn          = &Error{Kind: KindConflict, Code: "not_your_turn", Message: "it is not your turn"}
+	ErrPlayerInactive       = &Error{Kind: KindConflict, Code: "player_inactive", Message: "you are no longer playing in this game"}
+	ErrGameChanged          = &Error{Kind: KindConflict, Code: "game_changed", Message: "the game changed meanwhile, reload it"}
+	ErrExchangeNotPossible  = &Error{Kind: KindUnprocessable, Code: "exchange_not_possible", Message: "not enough tiles left in the bag to exchange"}
+	ErrTileNotInRack        = &Error{Kind: KindUnprocessable, Code: "tile_not_in_rack", Message: "a tile is not on your rack"}
+	ErrNoTilesToExchange    = &Error{Kind: KindInvalid, Code: "no_tiles", Message: "choose at least one tile"}
+)
+
+// InvalidMove is returned when a placement breaks the rules. Code is one of
+// the placement codes of the game package, Word is set for invalid_word.
+type InvalidMove struct {
+	Code string
+	Word string
+}
+
+func (e *InvalidMove) Error() string {
+	if e.Word != "" {
+		return "invalid move: " + e.Code + " (" + e.Word + ")"
+	}
+	return "invalid move: " + e.Code
+}

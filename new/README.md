@@ -13,6 +13,9 @@ new/
     ├── auth/             accounts, argon2id passwords, server side sessions, RequireUser
     ├── user/             public profiles, user search, profile changes
     ├── friend/           friend requests and friendships
+    ├── game/             games, invitations, moves, previews; adapters to the pkg/schmubble rules
+    ├── bot/              bot worker: picks moves with pkg/solver at three levels
+    ├── realtime/         websocket hub: presence, friend and game events
     ├── meta/             languages (letters, scores, flags) and avatars
     ├── domain/           business errors with stable codes, mapped to HTTP status codes
     └── platform/
@@ -39,3 +42,12 @@ Configuration comes from environment variables, see `.env.example`.
 - Auth is an HttpOnly session cookie from `POST /auth/login` or `POST /auth/register`.
 - State changing requests must come from `PUBLIC_URL` (cross origin protection).
 - Errors are RFC 9457 problem details. The `code` field is stable, and the website translates it.
+- `GET /ws` is a websocket of JSON events `{type, data}`: `presence`, `friend.request`, `friend.accepted` and `game.invited|updated|started|move|finished|abandoned`. Events only say what changed, the client refetches over HTTP.
+
+## Games
+
+- A game has 2 to 4 seats: the creator, invited friends and bots (`easy`, `medium`, `hard`). It starts once every invitation is answered. With fewer than two players left it is abandoned.
+- The rules run in `pkg/schmubble`. The game package stores state in the pkg encodings: board layout, bag and racks, and moves as payload strings. Tiles on the board are replayed from the place moves.
+- `POST /games/{id}/preview` checks and scores a placement without playing it. Invalid placements answer `200` with `valid: false` and a code such as `not_connected` or `invalid_word`.
+- Forfeiting works at any time, every other move only on your turn.
+- Bots think outside of transactions and play with an optimistic version check. Games waiting for a bot are resumed when the server starts.

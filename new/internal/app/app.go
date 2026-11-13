@@ -17,10 +17,13 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/SoWieMarkus/schmubble/new/internal/auth"
+	"github.com/SoWieMarkus/schmubble/new/internal/bot"
 	"github.com/SoWieMarkus/schmubble/new/internal/friend"
+	"github.com/SoWieMarkus/schmubble/new/internal/game"
 	"github.com/SoWieMarkus/schmubble/new/internal/meta"
 	"github.com/SoWieMarkus/schmubble/new/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/new/internal/platform/store"
+	"github.com/SoWieMarkus/schmubble/new/internal/realtime"
 	"github.com/SoWieMarkus/schmubble/new/internal/user"
 )
 
@@ -78,6 +81,11 @@ func Run(version string) error {
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return serve(apiServer, "api", version) })
 	g.Go(func() error { return serve(metricsServer, "metrics", version) })
+	g.Go(func() error { return c.bots.Run(ctx) })
+	// Bots that were on turn when the server stopped continue now.
+	if err := c.games.ResumeBots(ctx); err != nil {
+		slog.ErrorContext(ctx, "resume bots", "error", err)
+	}
 	g.Go(func() error {
 		return every(ctx, time.Hour, "purge sessions", func(ctx context.Context) error {
 			n, err := c.auth.PurgeExpiredSessions(ctx)
@@ -92,6 +100,8 @@ func Run(version string) error {
 		slog.Info("shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 		defer cancel()
+		// Websockets are hijacked connections that Shutdown does not close.
+		c.hub.CloseAll()
 		return errors.Join(apiServer.Shutdown(shutdownCtx), metricsServer.Shutdown(shutdownCtx))
 	})
 	return g.Wait()
@@ -136,6 +146,9 @@ func setupLogger(cfg Config) {
 type components struct {
 	router http.Handler
 	auth   *auth.Service
+	games  *game.Service
+	bots   *bot.Worker
+	hub    *realtime.Hub
 }
 
 // build wires repositories, services and handlers. Tests call it with a
@@ -145,7 +158,20 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		RegistrationEnabled: cfg.RegistrationEnabled,
 		SessionTTL:          cfg.SessionTTL,
 	})
+	userService := user.NewService(user.NewRepository(st))
 	friendService := friend.NewService(friend.NewRepository(st), m)
+	gameService := game.NewService(st, friendService, m)
+	botWorker := bot.NewWorker(gameService, m, bot.Options{
+		Workers:  cfg.BotWorkers,
+		MinDelay: cfg.BotMinDelay,
+		MaxDelay: cfg.BotMaxDelay,
+	})
+	hub := realtime.NewHub(friendService, userService, m)
+
+	friendService.SetRealtime(hub, hub)
+	gameService.SetNotifier(hub)
+	gameService.SetBotScheduler(botWorker)
+	authService.SetBeforeDelete(gameService.LeaveAll)
 
 	router, err := newRouter(routerConfig{
 		version:           version,
@@ -156,12 +182,14 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 			SecureCookies:  cfg.SecureCookies(),
 			LoginRateLimit: cfg.LoginRateLimit,
 		}),
-		user:   user.NewHandler(user.NewService(user.NewRepository(st))),
-		friend: friend.NewHandler(friendService),
-		meta:   meta.NewHandler(),
+		user:     user.NewHandler(userService),
+		friend:   friend.NewHandler(friendService),
+		game:     game.NewHandler(gameService),
+		meta:     meta.NewHandler(),
+		realtime: realtime.NewHandler(hub, cfg.PublicURL.Host),
 	})
 	if err != nil {
 		return components{}, err
 	}
-	return components{router: router, auth: authService}, nil
+	return components{router: router, auth: authService, games: gameService, bots: botWorker, hub: hub}, nil
 }

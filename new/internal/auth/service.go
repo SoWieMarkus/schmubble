@@ -70,10 +70,18 @@ type Service struct {
 	metrics *metrics.Metrics
 	cfg     Config
 	now     func() time.Time
+	// beforeDelete runs before an account is deleted, see SetBeforeDelete.
+	beforeDelete func(ctx context.Context, userID int64) error
 }
 
 func NewService(repo Repository, m *metrics.Metrics, cfg Config) *Service {
 	return &Service{repo: repo, metrics: m, cfg: cfg, now: func() time.Time { return time.Now().UTC() }}
+}
+
+// SetBeforeDelete registers cleanup that must run before an account is
+// deleted, like leaving running games.
+func (s *Service) SetBeforeDelete(fn func(ctx context.Context, userID int64) error) {
+	s.beforeDelete = fn
 }
 
 // RegistrationEnabled reports whether new accounts can be created.
@@ -210,6 +218,11 @@ func (s *Service) RevokeSession(ctx context.Context, userID, sessionID int64) er
 func (s *Service) DeleteAccount(ctx context.Context, userID int64, password string) error {
 	if err := s.checkPassword(ctx, userID, password); err != nil {
 		return err
+	}
+	if s.beforeDelete != nil {
+		if err := s.beforeDelete(ctx, userID); err != nil {
+			return err
+		}
 	}
 	return s.repo.DeleteUser(ctx, userID)
 }

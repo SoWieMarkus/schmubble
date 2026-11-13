@@ -2,7 +2,9 @@ package user
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/SoWieMarkus/schmubble/new/internal/domain"
 	"github.com/SoWieMarkus/schmubble/new/internal/platform/store"
@@ -19,6 +21,8 @@ type Repository interface {
 	Search(ctx context.Context, excludeID int64, pattern string, limit int64) ([]User, error)
 	UpdateProfile(ctx context.Context, userID int64, change ProfileChange) (User, error)
 	Friendship(ctx context.Context, a, b int64) (Friendship, bool, error)
+	Stats(ctx context.Context, userID int64) (Stats, error)
+	TouchLastSeen(ctx context.Context, userID int64, now time.Time) error
 }
 
 type SQLRepository struct {
@@ -78,6 +82,36 @@ func (r *SQLRepository) Friendship(ctx context.Context, a, b int64) (Friendship,
 		return Friendship{}, false, fmt.Errorf("get friendship: %w", err)
 	}
 	return Friendship{Status: f.Status, RequestedBy: f.RequestedBy}, true, nil
+}
+
+func (r *SQLRepository) Stats(ctx context.Context, userID int64) (Stats, error) {
+	row, err := r.st.GetUserGameStats(ctx, &userID)
+	if err != nil {
+		return Stats{}, fmt.Errorf("get game stats: %w", err)
+	}
+	stats := Stats{GamesFinished: int(row.GamesFinished), GamesWon: int(row.GamesWon), BestGameScore: int(row.BestGameScore)}
+	best, err := r.st.GetUserBestMove(ctx, &userID)
+	if store.IsNotFound(err) {
+		return stats, nil
+	}
+	if err != nil {
+		return Stats{}, fmt.Errorf("get best move: %w", err)
+	}
+	stats.BestMoveScore = int(best.Score)
+	var words []struct {
+		Word string `json:"word"`
+	}
+	if err := json.Unmarshal([]byte(best.Words), &words); err == nil && len(words) > 0 {
+		stats.BestMoveWord = words[0].Word
+	}
+	return stats, nil
+}
+
+func (r *SQLRepository) TouchLastSeen(ctx context.Context, userID int64, now time.Time) error {
+	if err := r.st.TouchUserLastSeen(ctx, store.TouchUserLastSeenParams{ID: userID, Now: now}); err != nil {
+		return fmt.Errorf("touch last seen: %w", err)
+	}
+	return nil
 }
 
 // FromStore converts a database row. Other packages that join users use it

@@ -14,6 +14,10 @@
 //	@tag.description	Public profiles and user search
 //	@tag.name			friends
 //	@tag.description	Friends and friend requests
+//	@tag.name			games
+//	@tag.description	Games, invitations, moves and previews
+//	@tag.name			realtime
+//	@tag.description	Live events over a websocket
 //	@tag.name			meta
 //	@tag.description	Languages and avatars
 package main

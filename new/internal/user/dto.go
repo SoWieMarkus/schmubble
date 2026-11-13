@@ -15,7 +15,17 @@ type ProfileResponse struct {
 	SummaryResponse
 	CreatedAt time.Time `json:"createdAt"`
 	// How the logged in user relates to this user.
-	Relation Relation `json:"relation" enums:"self,none,friends,incoming,outgoing"`
+	Relation Relation      `json:"relation" enums:"self,none,friends,incoming,outgoing"`
+	Stats    StatsResponse `json:"stats"`
+}
+
+type StatsResponse struct {
+	GamesFinished int `json:"gamesFinished" example:"12"`
+	GamesWon      int `json:"gamesWon"      example:"7"`
+	BestGameScore int `json:"bestGameScore" example:"412"`
+	BestMoveScore int `json:"bestMoveScore" example:"86"`
+	// Main word of the best move, empty before the first move.
+	BestMoveWord string `json:"bestMoveWord" example:"QUIZ"`
 }
 
 type UpdateProfileBody struct {
@@ -30,5 +40,16 @@ func ToSummary(u User) SummaryResponse {
 }
 
 func toProfileResponse(p Profile) ProfileResponse {
-	return ProfileResponse{SummaryResponse: ToSummary(p.User), CreatedAt: p.CreatedAt, Relation: p.Relation}
+	return ProfileResponse{
+		SummaryResponse: ToSummary(p.User),
+		CreatedAt:       p.CreatedAt,
+		Relation:        p.Relation,
+		Stats: StatsResponse{
+			GamesFinished: p.Stats.GamesFinished,
+			GamesWon:      p.Stats.GamesWon,
+			BestGameScore: p.Stats.BestGameScore,
+			BestMoveScore: p.Stats.BestMoveScore,
+			BestMoveWord:  p.Stats.BestMoveWord,
+		},
+	}
 }

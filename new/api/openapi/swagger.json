@@ -537,6 +537,424 @@
                 }
             }
         },
+        "/games": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "My games",
+                "parameters": [
+                    {
+                        "enum": [
+                            "active",
+                            "finished"
+                        ],
+                        "type": "string",
+                        "description": "active (default) or finished",
+                        "name": "filter",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/game.GameSummaryResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Create a game",
+                "parameters": [
+                    {
+                        "description": "language and opponents",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.CreateGameBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/game.CreateGameResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/games/{gameID}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Game state",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.GameResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/games/{gameID}/accept": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Accept an invitation",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.GameResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/games/{gameID}/cancel": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Cancel a game",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.GameResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/games/{gameID}/decline": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Decline an invitation",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.GameResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/games/{gameID}/moves": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Move history",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/game.MoveResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Make a move",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "move",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.MoveBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.GameResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "invalid placement, the code tells why",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/games/{gameID}/preview": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Preview a placement",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "tiles to place",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/languages": {
             "get": {
                 "produces": [
@@ -672,6 +1090,26 @@
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/ws": {
+            "get": {
+                "description": "Websocket that pushes JSON messages {\"type\": ..., \"data\": ...}.\nTypes: presence {userId, online}, friend.request {user}, friend.accepted {user},\ngame.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.",
+                "tags": [
+                    "realtime"
+                ],
+                "summary": "Live events",
+                "responses": {
+                    "101": {
+                        "description": "Switching Protocols"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/httpx.Problem"
                         }
@@ -948,6 +1386,601 @@
                 }
             }
         },
+        "game.BoardResponse": {
+            "type": "object",
+            "required": [
+                "height",
+                "layout",
+                "tiles",
+                "width"
+            ],
+            "properties": {
+                "height": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "layout": {
+                    "description": "One string per row, one character per cell: '#' no cell, '.' plain,\n'S' start, '1' double letter, '2' triple letter, '3' double word,\n'4' triple word.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tiles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.BoardTileResponse"
+                    }
+                },
+                "width": {
+                    "type": "integer",
+                    "example": 15
+                }
+            }
+        },
+        "game.BoardTileResponse": {
+            "type": "object",
+            "required": [
+                "column",
+                "isJoker",
+                "letter",
+                "row",
+                "score",
+                "turnNumber"
+            ],
+            "properties": {
+                "column": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "isJoker": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "letter": {
+                    "type": "string",
+                    "example": "A"
+                },
+                "row": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "turnNumber": {
+                    "description": "Move that placed the tile.",
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "game.BotLevel": {
+            "type": "string",
+            "enum": [
+                "easy",
+                "medium",
+                "hard"
+            ],
+            "x-enum-varnames": [
+                "BotEasy",
+                "BotMedium",
+                "BotHard"
+            ]
+        },
+        "game.CreateGameBody": {
+            "type": "object",
+            "required": [
+                "language",
+                "opponents"
+            ],
+            "properties": {
+                "language": {
+                    "type": "string",
+                    "maxLength": 8,
+                    "example": "de"
+                },
+                "opponents": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/game.OpponentBody"
+                    }
+                }
+            }
+        },
+        "game.CreateGameResponse": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "game.GameResponse": {
+            "type": "object",
+            "required": [
+                "bagCount",
+                "board",
+                "createdAt",
+                "id",
+                "language",
+                "myPlayerId",
+                "players",
+                "rack",
+                "state",
+                "updatedAt",
+                "version"
+            ],
+            "properties": {
+                "bagCount": {
+                    "type": "integer",
+                    "example": 64
+                },
+                "board": {
+                    "$ref": "#/definitions/game.BoardResponse"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "creatorPlayerId": {
+                    "description": "Player id of the creator.",
+                    "type": "integer"
+                },
+                "currentPlayerId": {
+                    "description": "Player on turn while the game is in progress.",
+                    "type": "integer"
+                },
+                "finishedAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "language": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "lastMove": {
+                    "$ref": "#/definitions/game.MoveResponse"
+                },
+                "myPlayerId": {
+                    "type": "integer",
+                    "example": 11
+                },
+                "players": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.PlayerResponse"
+                    }
+                },
+                "rack": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.TileResponse"
+                    }
+                },
+                "startedAt": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string",
+                    "enum": [
+                        "waiting_for_players",
+                        "in_progress",
+                        "abandoned",
+                        "completed"
+                    ]
+                },
+                "turnStartedAt": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "version": {
+                    "description": "Changes with every update. Compare it with websocket events.",
+                    "type": "integer",
+                    "example": 4
+                }
+            }
+        },
+        "game.GameSummaryResponse": {
+            "type": "object",
+            "required": [
+                "createdAt",
+                "id",
+                "language",
+                "myPlayerId",
+                "players",
+                "state",
+                "updatedAt",
+                "version"
+            ],
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "creatorPlayerId": {
+                    "type": "integer"
+                },
+                "currentPlayerId": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "language": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "myPlayerId": {
+                    "type": "integer",
+                    "example": 11
+                },
+                "players": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.PlayerResponse"
+                    }
+                },
+                "state": {
+                    "type": "string",
+                    "enum": [
+                        "waiting_for_players",
+                        "in_progress",
+                        "abandoned",
+                        "completed"
+                    ]
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "integer",
+                    "example": 4
+                }
+            }
+        },
+        "game.MoveBody": {
+            "type": "object",
+            "required": [
+                "type"
+            ],
+            "properties": {
+                "placements": {
+                    "description": "Tiles to place, for type place.",
+                    "type": "array",
+                    "maxItems": 7,
+                    "items": {
+                        "$ref": "#/definitions/game.PlacementBody"
+                    }
+                },
+                "tiles": {
+                    "description": "Tiles to swap, for type exchange.",
+                    "type": "array",
+                    "maxItems": 7,
+                    "items": {
+                        "$ref": "#/definitions/game.TileBody"
+                    }
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "place",
+                        "exchange",
+                        "pass",
+                        "forfeit"
+                    ]
+                }
+            }
+        },
+        "game.MoveErrorResponse": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "invalid_word"
+                },
+                "word": {
+                    "description": "The word that does not exist, for code invalid_word.",
+                    "type": "string",
+                    "example": "XYZ"
+                }
+            }
+        },
+        "game.MoveResponse": {
+            "type": "object",
+            "required": [
+                "createdAt",
+                "exchangedCount",
+                "placements",
+                "playerId",
+                "score",
+                "turnNumber",
+                "type",
+                "words"
+            ],
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "exchangedCount": {
+                    "description": "Number of tiles swapped, for type exchange. Which tiles stays secret.",
+                    "type": "integer",
+                    "example": 0
+                },
+                "placements": {
+                    "description": "Tiles placed, for type place.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.BoardTileResponse"
+                    }
+                },
+                "playerId": {
+                    "type": "integer",
+                    "example": 11
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 18
+                },
+                "turnNumber": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "place",
+                        "exchange",
+                        "pass",
+                        "forfeit"
+                    ]
+                },
+                "words": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.Word"
+                    }
+                }
+            }
+        },
+        "game.OpponentBody": {
+            "type": "object",
+            "properties": {
+                "bot": {
+                    "description": "Strength of a bot. Leave empty for a friend.",
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
+                },
+                "userId": {
+                    "description": "A friend to invite. Leave empty for a bot.",
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
+        "game.PlacementBody": {
+            "type": "object",
+            "required": [
+                "column",
+                "isJoker",
+                "letter",
+                "row"
+            ],
+            "properties": {
+                "column": {
+                    "type": "integer",
+                    "maximum": 29,
+                    "minimum": 0,
+                    "example": 7
+                },
+                "isJoker": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "letter": {
+                    "description": "For a joker the letter it stands for.",
+                    "type": "string",
+                    "maxLength": 4,
+                    "example": "A"
+                },
+                "row": {
+                    "type": "integer",
+                    "maximum": 29,
+                    "minimum": 0,
+                    "example": 7
+                }
+            }
+        },
+        "game.PlayerResponse": {
+            "type": "object",
+            "required": [
+                "active",
+                "finalAdjustment",
+                "id",
+                "inviteStatus",
+                "rackCount",
+                "score",
+                "seat",
+                "won"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "bot": {
+                    "description": "The level of a bot. Missing for humans.",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/game.BotLevel"
+                        }
+                    ]
+                },
+                "finalAdjustment": {
+                    "type": "integer",
+                    "example": -3
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 11
+                },
+                "inviteStatus": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "accepted",
+                        "declined"
+                    ]
+                },
+                "rackCount": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "seat": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "user": {
+                    "description": "The account of a human player. Missing for bots and deleted accounts.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/user.SummaryResponse"
+                        }
+                    ]
+                },
+                "won": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "game.PreviewBody": {
+            "type": "object",
+            "required": [
+                "placements"
+            ],
+            "properties": {
+                "placements": {
+                    "type": "array",
+                    "maxItems": 7,
+                    "items": {
+                        "$ref": "#/definitions/game.PlacementBody"
+                    }
+                }
+            }
+        },
+        "game.PreviewResponse": {
+            "type": "object",
+            "required": [
+                "score",
+                "valid",
+                "words"
+            ],
+            "properties": {
+                "error": {
+                    "description": "Why the placement is not allowed, when valid is false.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/game.MoveErrorResponse"
+                        }
+                    ]
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 23
+                },
+                "valid": {
+                    "type": "boolean"
+                },
+                "words": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.Word"
+                    }
+                }
+            }
+        },
+        "game.TileBody": {
+            "type": "object",
+            "required": [
+                "isJoker",
+                "letter"
+            ],
+            "properties": {
+                "isJoker": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "letter": {
+                    "description": "Ignored for jokers.",
+                    "type": "string",
+                    "maxLength": 4,
+                    "example": "Q"
+                }
+            }
+        },
+        "game.TileResponse": {
+            "type": "object",
+            "required": [
+                "isJoker",
+                "letter",
+                "score"
+            ],
+            "properties": {
+                "isJoker": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "letter": {
+                    "type": "string",
+                    "example": "A"
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "game.Word": {
+            "type": "object",
+            "required": [
+                "score",
+                "word"
+            ],
+            "properties": {
+                "score": {
+                    "type": "integer"
+                },
+                "word": {
+                    "type": "string"
+                }
+            }
+        },
         "httpx.FieldError": {
             "type": "object",
             "required": [
@@ -1090,6 +2123,7 @@
                 "displayName",
                 "id",
                 "relation",
+                "stats",
                 "username"
             ],
             "properties": {
@@ -1122,6 +2156,9 @@
                             "$ref": "#/definitions/user.Relation"
                         }
                     ]
+                },
+                "stats": {
+                    "$ref": "#/definitions/user.StatsResponse"
                 },
                 "username": {
                     "type": "string",
@@ -1156,6 +2193,39 @@
                 "RelationIncoming",
                 "RelationOutgoing"
             ]
+        },
+        "user.StatsResponse": {
+            "type": "object",
+            "required": [
+                "bestGameScore",
+                "bestMoveScore",
+                "bestMoveWord",
+                "gamesFinished",
+                "gamesWon"
+            ],
+            "properties": {
+                "bestGameScore": {
+                    "type": "integer",
+                    "example": 412
+                },
+                "bestMoveScore": {
+                    "type": "integer",
+                    "example": 86
+                },
+                "bestMoveWord": {
+                    "description": "Main word of the best move, empty before the first move.",
+                    "type": "string",
+                    "example": "QUIZ"
+                },
+                "gamesFinished": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "gamesWon": {
+                    "type": "integer",
+                    "example": 7
+                }
+            }
         },
         "user.SummaryResponse": {
             "type": "object",
@@ -1229,6 +2299,14 @@
         {
             "description": "Friends and friend requests",
             "name": "friends"
+        },
+        {
+            "description": "Games, invitations, moves and previews",
+            "name": "games"
+        },
+        {
+            "description": "Live events over a websocket",
+            "name": "realtime"
         },
         {
             "description": "Languages and avatars",

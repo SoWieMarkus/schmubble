@@ -10,6 +10,10 @@ export const BINGO_3D_SECONDS = 4.6
 const GAP = 1.12
 const STAGGER = 0.09
 const FLY = 0.85
+/** The landed row shows the player's skin until the tiles flip over. */
+const FLIP_AT = 1.75
+const FLIP = 0.45
+const FLIP_STAGGER = 0.08
 const BURST_AT = 3.6
 
 export interface BingoTile {
@@ -37,9 +41,10 @@ const easeOutBack = (x: number) => {
   return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
 }
 const easeOutCubic = (x: number) => 1 - (1 - x) ** 3
+const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2)
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
-function Tiles({ tiles }: { tiles: BingoTile[] }) {
+function Tiles({ tiles, skin }: { tiles: BingoTile[]; skin?: string }) {
   const { viewport } = useThree()
   const refs = useRef<(Group | null)[]>([])
   const n = tiles.length
@@ -79,18 +84,23 @@ function Tiles({ tiles }: { tiles: BingoTile[] }) {
       g.visible = true
 
       if (t < BURST_AT) {
-        // Fly in face down, flip over while landing, then sway gently. The
-        // sway fades in after landing so it starts without a jolt.
+        // Fly in and land with the back, the player's skin, to the viewer.
+        // Then the row flips over tile by tile with a little hop and sways
+        // gently; the sway fades in so it starts without a jolt.
         const p = clamp01(local / FLY)
         const e = easeOutBack(p)
-        const sway = clamp01((local - FLY) / 0.6)
-        const wave = Math.sin((local - FLY) * 3.5 - i * 0.6) * 0.06 * scale * sway
-        g.position.set(m.fx + (tx - m.fx) * e, m.fy + (rowY - m.fy) * e + wave, m.fz * (1 - e))
-        g.rotation.set(
-          m.spin * (1 - easeOutCubic(p)),
-          Math.PI * (1 - easeOutCubic(clamp01((local - 0.2) / (FLY - 0.2)))),
-          wave * 0.5,
+        const flipStart = FLIP_AT + i * FLIP_STAGGER
+        const f = clamp01((t - flipStart) / FLIP)
+        const flip = easeInOutCubic(f)
+        const hop = Math.sin(f * Math.PI) * 0.9 * scale
+        const sway = clamp01((t - flipStart - FLIP) / 0.6)
+        const wave = Math.sin((t - flipStart) * 3.5 - i * 0.6) * 0.06 * scale * sway
+        g.position.set(
+          m.fx + (tx - m.fx) * e,
+          m.fy + (rowY - m.fy) * e + wave,
+          m.fz * (1 - e) + hop,
         )
+        g.rotation.set(m.spin * (1 - easeOutCubic(p)), Math.PI * (1 - flip), wave * 0.5)
         g.scale.setScalar(scale)
         return
       }
@@ -113,6 +123,7 @@ function Tiles({ tiles }: { tiles: BingoTile[] }) {
           }}
           letter={tile.letter}
           score={tile.score}
+          skin={skin}
           visible={false}
         />
       ))}
@@ -121,14 +132,18 @@ function Tiles({ tiles }: { tiles: BingoTile[] }) {
 }
 
 /**
- * The tiles of a bingo tumble in, flip over and burst apart. children (the
- * bingo badge) show once the scene is ready, so both start together.
+ * The tiles of a bingo tumble in showing the player's skin, flip over one
+ * by one and burst apart. children (the bingo badge) show once the scene is
+ * ready, so both start together.
  */
 export default function BingoBurst({
   tiles,
+  skin,
   children,
 }: {
   tiles: BingoTile[]
+  /** Skin of the player who played the bingo. */
+  skin?: string
   children?: ReactNode
 }) {
   const [ready, setReady] = useState(false)
@@ -153,7 +168,7 @@ export default function BingoBurst({
         >
           <ambientLight intensity={1} />
           <directionalLight position={[3, 5, 6]} intensity={2.2} />
-          <Tiles tiles={tiles} />
+          <Tiles tiles={tiles} skin={skin} />
         </Canvas>
       </div>
       {children}

@@ -32,7 +32,7 @@ export function Tile({
     >
       <span
         className={cn(
-          'font-serif leading-none font-semibold',
+          'font-tile leading-none font-semibold',
           isJoker ? 'text-[0.52em] opacity-70 italic' : 'text-[0.58em]',
         )}
       >

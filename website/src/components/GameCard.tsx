@@ -135,8 +135,8 @@ export function GameCard({ game }: { game: GameSummary }) {
           className="h-3.5 w-5 rounded-[2px] object-cover"
         />
         {showScores && me && (
-          <div className="font-serif text-lg font-semibold tabular">
-            <span className={cn(me.score >= best ? 'text-primary' : 'text-fg')}>{me.score}</span>
+          <div className="font-display text-lg font-semibold tabular">
+            <span className={cn(me.score >= best ? 'text-primary-ink' : 'text-fg')}>{me.score}</span>
             <span className="mx-1 text-fg-subtle">:</span>
             <span className="text-fg-muted">{best}</span>
           </div>

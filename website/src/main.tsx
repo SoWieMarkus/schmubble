@@ -1,4 +1,5 @@
 import '@fontsource-variable/fraunces'
+import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/inter'
 import './index.css'
 import './i18n'

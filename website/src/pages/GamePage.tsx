@@ -396,7 +396,7 @@ function Play({ game }: { game: Game }) {
 
   const controls = finished ? (
     <div className="flex flex-col items-center gap-3 border-t border-line bg-surface px-4 pt-4 pb-4 safe-bottom">
-      <div className="font-serif text-2xl font-semibold">{resultText}</div>
+      <div className="font-display text-2xl font-semibold">{resultText}</div>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setHistoryOpen(true)}>
           {t('game.history')}

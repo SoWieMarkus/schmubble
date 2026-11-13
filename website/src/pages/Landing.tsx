@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 
 import { useMe } from '@/api/hooks'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { Logo } from '@/components/Logo'
 import { Tile, TileWord } from '@/components/Tile'
 import { cn } from '@/lib/cn'
 import { canAnimate3D } from '@/lib/webgl'
@@ -96,7 +95,7 @@ function Feature({
       <div className="mb-3 inline-flex size-10 items-center justify-center rounded-lg bg-primary-soft text-on-primary-soft">
         {icon}
       </div>
-      <h3 className="mb-1 font-serif text-lg font-semibold">{title}</h3>
+      <h3 className="mb-1 font-display text-lg font-semibold">{title}</h3>
       <p className="text-fg-muted">{children}</p>
     </div>
   )
@@ -125,8 +124,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 safe-top">
-        <Logo />
+      <header className="mx-auto flex h-16 max-w-5xl items-center justify-end px-4 safe-top">
         <div className="flex items-center gap-3">
           <LanguageSwitch />
           {!loggedIn && (
@@ -144,7 +142,7 @@ export default function Landing() {
         <section className="grid items-center gap-12 py-10 sm:py-16 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <Hero />
-            <h1 className="font-serif text-4xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
+            <h1 className="font-display text-4xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
               {t('landing.title')}
             </h1>
             <p className="mt-5 max-w-lg text-lg text-fg-muted">{t('landing.lead')}</p>

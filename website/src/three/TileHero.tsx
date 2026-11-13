@@ -40,7 +40,6 @@ function Word({ word, scores }: { word: string; scores: Record<string, number> }
       })),
     [word],
   )
-  const group = useRef<Group>(null)
   const tiles = useRef<(Group | null)[]>([])
   // Every tile drops from above with its own delay and spin, then settles.
   const bodies = useRef<Body[]>(
@@ -53,7 +52,7 @@ function Word({ word, scores }: { word: string; scores: Record<string, number> }
     })),
   )
 
-  useFrame(({ clock, pointer }, delta) => {
+  useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 1 / 30)
     const t = clock.getElapsedTime()
     bodies.current.forEach((b, i) => {
@@ -73,15 +72,10 @@ function Word({ word, scores }: { word: string; scores: Record<string, number> }
       tile.rotation.z = b.spin * 0.6 + Math.sin(t * 0.9 + i) * 0.03
       tile.rotation.x = b.spin * 0.4
     })
-    const g = group.current
-    if (g) {
-      g.rotation.y += (pointer.x * 0.35 - g.rotation.y) * Math.min(1, dt * 3)
-      g.rotation.x += (-pointer.y * 0.25 - g.rotation.x) * Math.min(1, dt * 3)
-    }
   })
 
   return (
-    <group ref={group}>
+    <group>
       {letters.map(({ letter: l, id }, i) => (
         <Tile3D
           key={id}
@@ -123,6 +117,8 @@ export default function TileHero({
       dpr={[1, 2]}
       camera={{ position: [0, 0, 14], fov: FOV }}
       gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
+      // Purely decorative: it never reacts to the mouse.
+      style={{ pointerEvents: 'none' }}
       aria-hidden
     >
       <FitCamera width={word.length * SPACING} />

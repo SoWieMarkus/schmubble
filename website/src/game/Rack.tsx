@@ -66,7 +66,7 @@ export function Rack({ rackRef, rack, order, selected, drag, bind }: Props) {
                 letter={tile.isJoker ? '' : tile.letter}
                 score={tile.score}
                 isJoker={tile.isJoker}
-                className={cn(selected === i && 'ring-[0.05em] ring-primary')}
+                className={cn(selected === i && 'ring-[0.05em] ring-primary-ink')}
               />
             </span>
           </Fragment>

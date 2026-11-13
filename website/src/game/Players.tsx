@@ -20,7 +20,7 @@ export function PlayerStrip({ game }: { game: Game }) {
             key={p.id}
             className={cn(
               'flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors',
-              onTurn ? 'border-primary bg-primary-soft/60' : 'border-transparent',
+              onTurn ? 'border-primary-ink bg-primary-soft/60' : 'border-transparent',
               !p.active && 'opacity-45',
             )}
           >
@@ -33,7 +33,7 @@ export function PlayerStrip({ game }: { game: Game }) {
                     ? t(`bots.level.${p.bot}`)
                     : playerName(p, t)}
               </div>
-              <div className="font-serif text-xl leading-none font-semibold tabular sm:text-lg">
+              <div className="font-display text-xl leading-none font-semibold tabular sm:text-lg">
                 {p.score}
               </div>
             </div>
@@ -75,7 +75,7 @@ export function PlayerList({ game }: { game: Game }) {
               </div>
             </div>
             <div className="text-right">
-              <div className="font-serif text-2xl leading-none font-semibold tabular">
+              <div className="font-display text-2xl leading-none font-semibold tabular">
                 {p.score}
               </div>
               {p.finalAdjustment !== 0 && (
@@ -125,7 +125,7 @@ export function History({ moves, players }: { moves: Move[]; players: Player[] }
               <div className="text-xs text-fg-subtle">{relativeTime(m.createdAt)}</div>
             </div>
             {m.type === 'place' && (
-              <span className="font-serif text-lg font-semibold tabular">+{m.score}</span>
+              <span className="font-display text-lg font-semibold tabular">+{m.score}</span>
             )}
           </li>
         )

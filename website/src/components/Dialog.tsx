@@ -41,7 +41,7 @@ export function ResponsiveDialog({
           <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-2xl bg-surface outline-none">
             <div className="mx-auto mt-3 mb-1 h-1.5 w-10 shrink-0 rounded-full bg-line-strong" />
             <div className="px-5 pt-2 pb-3">
-              <Drawer.Title className="font-serif text-xl font-semibold">{title}</Drawer.Title>
+              <Drawer.Title className="font-display text-xl font-semibold">{title}</Drawer.Title>
               {description ? (
                 <Drawer.Description className="mt-1 text-sm text-fg-muted">
                   {description}
@@ -69,7 +69,7 @@ export function ResponsiveDialog({
         <RadixDialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-surface shadow-overlay outline-none">
           <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-3">
             <div>
-              <RadixDialog.Title className="font-serif text-2xl font-semibold">
+              <RadixDialog.Title className="font-display text-2xl font-semibold">
                 {title}
               </RadixDialog.Title>
               {description ? (

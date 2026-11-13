@@ -75,7 +75,7 @@ function MobileTab({
       className={({ isActive }) =>
         cn(
           'relative flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium transition-colors',
-          isActive ? 'text-primary' : 'text-fg-muted',
+          isActive ? 'text-primary-ink' : 'text-fg-muted',
         )
       }
     >

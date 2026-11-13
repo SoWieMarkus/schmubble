@@ -104,7 +104,7 @@ export function NewGameDialog({
                 className={cn(
                   'flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border text-sm font-medium transition-colors',
                   language === l.code
-                    ? 'border-primary bg-primary-soft text-on-primary-soft'
+                    ? 'border-primary-ink bg-primary-soft text-on-primary-soft'
                     : 'border-line hover:bg-surface-2',
                 )}
               >
@@ -200,7 +200,7 @@ export function NewGameDialog({
                         <span className="block font-medium">{f.user.displayName}</span>
                         <span className="block text-xs text-fg-muted">@{f.user.username}</span>
                       </span>
-                      {chosen && <Check className="size-5 text-primary" />}
+                      {chosen && <Check className="size-5 text-primary-ink" />}
                     </button>
                   </li>
                 )

@@ -87,7 +87,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       <input
         ref={ref}
         className={cn(
-          'h-11 w-full rounded-md border border-line bg-surface px-3 text-fg transition-colors placeholder:text-fg-subtle focus:border-primary focus:outline-none aria-invalid:border-danger',
+          'h-11 w-full rounded-md border border-line bg-surface px-3 text-fg transition-colors placeholder:text-fg-subtle focus:border-primary-ink focus:outline-none aria-invalid:border-danger',
           className,
         )}
         {...rest}
@@ -169,7 +169,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
       {icon}
-      <h2 className="font-serif text-xl font-semibold text-fg">{title}</h2>
+      <h2 className="font-display text-xl font-semibold text-fg">{title}</h2>
       {children && <p className="max-w-sm text-fg-muted">{children}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -217,7 +217,7 @@ export function SectionTitle({ children, count }: { children: ReactNode; count?:
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-6 flex items-center justify-between gap-4">
-      <h1 className="font-serif text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+      <h1 className="font-display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
         {children}
       </h1>
       {action}

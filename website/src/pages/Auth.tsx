@@ -33,7 +33,7 @@ function AuthFrame({
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-8 pb-16 sm:items-center sm:pt-0">
         <div className="w-full max-w-sm">
-          <h1 className="mb-6 font-serif text-3xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="mb-6 font-display text-3xl font-semibold tracking-tight">{title}</h1>
           {children}
           <p className="mt-6 text-center text-sm text-fg-muted">{footer}</p>
         </div>
@@ -77,7 +77,7 @@ export function Login() {
       footer={
         <>
           {t('auth.noAccount')}{' '}
-          <Link to="/register" className="font-medium text-primary hover:underline">
+          <Link to="/register" className="font-medium text-primary-ink hover:underline">
             {t('auth.toRegister')}
           </Link>
         </>
@@ -138,7 +138,7 @@ export function Register() {
       footer={
         <>
           {t('auth.haveAccount')}{' '}
-          <Link to="/login" className="font-medium text-primary hover:underline">
+          <Link to="/login" className="font-medium text-primary-ink hover:underline">
             {t('auth.toLogin')}
           </Link>
         </>

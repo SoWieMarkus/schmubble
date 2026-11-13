@@ -28,7 +28,7 @@ function TileCard({ letter }: { letter: string }) {
         </Suspense>
       </div>
       <div className="text-center sm:text-left">
-        <h2 className="font-serif text-xl font-semibold">{t('profile.tile')}</h2>
+        <h2 className="font-display text-xl font-semibold">{t('profile.tile')}</h2>
         <p className="mt-1 text-sm text-fg-muted">{t('profile.tileHint')}</p>
       </div>
     </div>
@@ -39,7 +39,7 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
       <div className="text-sm text-fg-muted">{label}</div>
-      <div className="mt-1 font-serif text-3xl font-semibold tabular">{value}</div>
+      <div className="mt-1 font-display text-3xl font-semibold tabular">{value}</div>
       {sub && <div className="mt-2">{sub}</div>}
     </div>
   )
@@ -65,7 +65,7 @@ export default function Profile() {
       <div className="mb-8 flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
         <UserAvatar user={p} size="lg" className="size-24" />
         <div className="flex-1">
-          <h1 className="font-serif text-3xl font-semibold tracking-tight">{p.displayName}</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">{p.displayName}</h1>
           <p className="text-fg-muted">@{p.username}</p>
           <p className="mt-1 text-sm text-fg-subtle">
             {t('profile.member', { date: longDate(p.createdAt) })}

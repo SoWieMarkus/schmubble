@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
 /*
- * Warm and calm: paper surfaces, wooden tiles and one teal accent. Light and
- * dark themes switch by system setting, or by data-theme on <html> when the
- * user picks one.
+ * Warm and calm: paper surfaces, wooden tiles and one green accent. Dark mode
+ * keeps the same green and moves the surfaces into deep green. Themes switch
+ * by system setting, or by data-theme on <html> when the user picks one.
  */
 :root {
   --bg: #f5f0e6;
@@ -18,6 +18,7 @@
   --primary: #2f6f62;
   --primary-hover: #245a4f;
   --on-primary: #ffffff;
+  --primary-ink: #2f6f62;
   --primary-soft: #d8e9e3;
   --on-primary-soft: #12382f;
   --danger: #b3402e;
@@ -45,75 +46,77 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #1b1814;
-    --surface: #23201b;
-    --surface-2: #2b2721;
-    --surface-3: #36312a;
-    --line: #3a342c;
-    --line-strong: #51493e;
-    --fg: #eee6d8;
-    --fg-muted: #b5aa98;
-    --fg-subtle: #85796a;
-    --primary: #7cc4b2;
-    --primary-hover: #97d3c4;
-    --on-primary: #0d2a23;
-    --primary-soft: #23443c;
-    --on-primary-soft: #cfece4;
+    --bg: #0f1c18;
+    --surface: #142520;
+    --surface-2: #1a2e28;
+    --surface-3: #213830;
+    --line: #233a33;
+    --line-strong: #345148;
+    --fg: #efe8da;
+    --fg-muted: #b0bcb3;
+    --fg-subtle: #7d9188;
+    --primary: #2f6f62;
+    --primary-hover: #377f70;
+    --on-primary: #ffffff;
+    --primary-ink: #86cbb9;
+    --primary-soft: #1d4038;
+    --on-primary-soft: #d3eee6;
     --danger: #f0a493;
-    --danger-soft: #4d241c;
+    --danger-soft: #4a2620;
     --online: #6fcf8a;
-    --scrim: rgb(0 0 0 / 0.6);
+    --scrim: rgb(2 10 8 / 0.65);
     --shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -8px rgb(0 0 0 / 0.6);
-    --tile: #e8d3a8;
-    --tile-top: #f0dfba;
+    --tile: #ecd8ae;
+    --tile-top: #f4e5c3;
     --tile-edge: #a9895a;
     --tile-ink: #2c2218;
-    --tile-back: #3f8b7a;
-    --tile-back-edge: #275a4f;
-    --board: #3d352b;
-    --cell: #2f2a23;
-    --cell-dl: #2f4650;
-    --cell-tl: #3f6b80;
-    --cell-dw: #593b31;
-    --cell-tw: #8a4a37;
-    --cell-ink: #c9bca8;
+    --tile-back: #2f6f62;
+    --tile-back-edge: #1a443b;
+    --board: #1d3a32;
+    --cell: #17302a;
+    --cell-dl: #24505a;
+    --cell-tl: #3a7086;
+    --cell-dw: #5a3b33;
+    --cell-tw: #8e4d39;
+    --cell-ink: #c4d0c7;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #1b1814;
-  --surface: #23201b;
-  --surface-2: #2b2721;
-  --surface-3: #36312a;
-  --line: #3a342c;
-  --line-strong: #51493e;
-  --fg: #eee6d8;
-  --fg-muted: #b5aa98;
-  --fg-subtle: #85796a;
-  --primary: #7cc4b2;
-  --primary-hover: #97d3c4;
-  --on-primary: #0d2a23;
-  --primary-soft: #23443c;
-  --on-primary-soft: #cfece4;
+  --bg: #0f1c18;
+  --surface: #142520;
+  --surface-2: #1a2e28;
+  --surface-3: #213830;
+  --line: #233a33;
+  --line-strong: #345148;
+  --fg: #efe8da;
+  --fg-muted: #b0bcb3;
+  --fg-subtle: #7d9188;
+  --primary: #2f6f62;
+  --primary-hover: #377f70;
+  --on-primary: #ffffff;
+  --primary-ink: #86cbb9;
+  --primary-soft: #1d4038;
+  --on-primary-soft: #d3eee6;
   --danger: #f0a493;
-  --danger-soft: #4d241c;
+  --danger-soft: #4a2620;
   --online: #6fcf8a;
-  --scrim: rgb(0 0 0 / 0.6);
+  --scrim: rgb(2 10 8 / 0.65);
   --shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -8px rgb(0 0 0 / 0.6);
-  --tile: #e8d3a8;
-  --tile-top: #f0dfba;
+  --tile: #ecd8ae;
+  --tile-top: #f4e5c3;
   --tile-edge: #a9895a;
   --tile-ink: #2c2218;
-  --tile-back: #3f8b7a;
-  --tile-back-edge: #275a4f;
-  --board: #3d352b;
-  --cell: #2f2a23;
-  --cell-dl: #2f4650;
-  --cell-tl: #3f6b80;
-  --cell-dw: #593b31;
-  --cell-tw: #8a4a37;
-  --cell-ink: #c9bca8;
+  --tile-back: #2f6f62;
+  --tile-back-edge: #1a443b;
+  --board: #1d3a32;
+  --cell: #17302a;
+  --cell-dl: #24505a;
+  --cell-tl: #3a7086;
+  --cell-dw: #5a3b33;
+  --cell-tw: #8e4d39;
+  --cell-ink: #c4d0c7;
   color-scheme: dark;
 }
 
@@ -130,6 +133,7 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
+  --color-primary-ink: var(--primary-ink);
   --color-primary-soft: var(--primary-soft);
   --color-on-primary-soft: var(--on-primary-soft);
   --color-danger: var(--danger);
@@ -152,7 +156,9 @@
   --shadow-overlay: var(--shadow-overlay);
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --font-display:
+    'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-tile: 'Fraunces Variable', ui-serif, Georgia, serif;
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -190,7 +196,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--primary-ink);
     outline-offset: 2px;
   }
 
@@ -263,7 +269,7 @@
     box-shadow: 0 0 0 0 transparent;
   }
   40% {
-    box-shadow: 0 0 0 0.12em var(--primary);
+    box-shadow: 0 0 0 0.12em var(--primary-ink);
   }
 }
 

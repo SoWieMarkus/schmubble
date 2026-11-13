@@ -26,7 +26,7 @@ import { type Theme, getTheme, setTheme } from '@/lib/theme'
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card className="mb-4">
-      <h2 className="mb-4 font-serif text-xl font-semibold">{title}</h2>
+      <h2 className="mb-4 font-display text-xl font-semibold">{title}</h2>
       {children}
     </Card>
   )
@@ -110,7 +110,7 @@ function ProfileSection() {
                 aria-label={name}
                 className={cn(
                   'size-16 cursor-pointer overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-surface transition',
-                  avatar === name ? 'ring-primary' : 'ring-transparent hover:ring-line-strong',
+                  avatar === name ? 'ring-primary-ink' : 'ring-transparent hover:ring-line-strong',
                 )}
               >
                 <img src={avatarUrl(name)} alt="" className="size-full object-cover" />

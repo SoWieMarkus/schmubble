@@ -163,7 +163,7 @@ export function Board({
               score={t.isJoker ? undefined : t.score}
               isJoker={t.isJoker}
               className={cn(
-                t.turnNumber === lastTurn && 'animate-glow ring-[0.05em] ring-primary/70',
+                t.turnNumber === lastTurn && 'animate-glow ring-[0.05em] ring-primary-ink/70',
               )}
             />
           </Positioned>
@@ -171,7 +171,7 @@ export function Board({
 
         {targetPos && (
           <Positioned row={targetPos[0] ?? 0} col={targetPos[1] ?? 0}>
-            <div className="size-full rounded-[6px] bg-primary/25 ring-2 ring-primary" />
+            <div className="size-full rounded-[6px] bg-primary/25 ring-2 ring-primary-ink" />
           </Positioned>
         )}
 
@@ -191,7 +191,7 @@ export function Board({
                   letter={d.tile.isJoker ? (d.letter ?? '?') : d.tile.letter}
                   score={d.tile.isJoker ? undefined : d.tile.score}
                   isJoker={d.tile.isJoker}
-                  className="animate-pop ring-[0.06em] ring-primary"
+                  className="animate-pop ring-[0.06em] ring-primary-ink"
                 />
               </div>
             </Positioned>

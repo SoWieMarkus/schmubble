@@ -108,7 +108,7 @@ export function ExchangeDialog({
             onClick={() => toggle(i)}
             className={cn(
               'cursor-pointer rounded-[0.16em] transition-transform',
-              chosen.includes(i) ? '-translate-y-2 ring-4 ring-primary' : 'opacity-90',
+              chosen.includes(i) ? '-translate-y-2 ring-4 ring-primary-ink' : 'opacity-90',
             )}
           >
             <Tile

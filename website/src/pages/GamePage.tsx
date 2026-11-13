@@ -30,6 +30,7 @@ import type { Game, MoveBody, Placement, Preview, Tile as TileData } from '@/api
 import { ResponsiveDialog } from '@/components/Dialog'
 import { Tile, TileBack } from '@/components/Tile'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
+import { BingoBurst } from '@/game/Bingo'
 import { Board, type DraftTile } from '@/game/Board'
 import {
   CELL,
@@ -503,6 +504,7 @@ function Play({ game }: { game: Game }) {
 
   return (
     <>
+      <BingoBurst game={game} />
       {iWon && (
         <Celebration gameId={game.id} words={game.lastMove?.words.map((w) => w.word) ?? []} />
       )}

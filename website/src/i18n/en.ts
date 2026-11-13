@@ -214,6 +214,8 @@ const en = {
     tapHint: 'Tap a cell to place the tile',
     waitingFor: '{{name}} is on turn',
     scored: '+{{count}} points',
+    bingo: 'Bingo!',
+    bingoBy: '{{name}} played all seven tiles',
     jokerTitle: 'Choose a letter',
     jokerHint: 'The blank tile stands for this letter and scores no points.',
     zoomIn: 'Zoom in',

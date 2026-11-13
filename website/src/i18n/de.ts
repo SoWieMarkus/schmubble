@@ -217,6 +217,8 @@ const de: Translation = {
     tapHint: 'Tippe auf ein Feld, um den Stein zu legen',
     waitingFor: '{{name}} ist am Zug',
     scored: '+{{count}} Punkte',
+    bingo: 'Bingo!',
+    bingoBy: '{{name}} hat alle sieben Steine gelegt',
     jokerTitle: 'Buchstaben wählen',
     jokerHint: 'Der Joker steht für diesen Buchstaben und zählt keine Punkte.',
     zoomIn: 'Hineinzoomen',

@@ -1,0 +1,159 @@
+// Package meta serves static game data the website needs: the supported
+// languages with their letters and scores, and the embedded avatar images.
+package meta
+
+import (
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/SoWieMarkus/schmubble/assets/avatars"
+	"github.com/SoWieMarkus/schmubble/assets/languages"
+	"github.com/SoWieMarkus/schmubble/new/internal/domain"
+	"github.com/SoWieMarkus/schmubble/new/internal/platform/httpx"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
+)
+
+// Embedded images never change for a given build, let browsers keep them.
+const imageCacheControl = "public, max-age=86400"
+
+type LanguageResponse struct {
+	Code string `json:"code" example:"de"`
+	// Letters a joker can stand for, in display order.
+	Alphabet []string `json:"alphabet" example:"A,B,C"`
+	// Points per letter.
+	LetterScores map[string]int `json:"letterScores"`
+	// How many tiles of each letter are in a fresh bag.
+	LetterDistribution map[string]int `json:"letterDistribution"`
+	Jokers             int            `json:"jokers" example:"2"`
+}
+
+type AvatarResponse struct {
+	Name string `json:"name" example:"chester"`
+}
+
+var errAvatarNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "avatar_not_found", Message: "this avatar does not exist"}
+
+type Handler struct{}
+
+func NewHandler() *Handler {
+	return &Handler{}
+}
+
+// Mount registers the public routes.
+func (h *Handler) Mount(r chi.Router) {
+	r.Get("/languages", h.languages)
+	r.Get("/languages/{code}/flag", h.flag)
+	r.Get("/avatars", h.avatars)
+	r.Get("/avatars/{name}", h.avatar)
+}
+
+// languages lists the languages games can be played in.
+//
+//	@Summary	Languages
+//	@Tags		meta
+//	@Produce	json
+//	@Success	200	{object}	httpx.ListDoc{items=[]LanguageResponse}
+//	@Router		/languages [get]
+func (h *Handler) languages(w http.ResponseWriter, _ *http.Request) {
+	all := languages.GetAllLanguages()
+	slices.SortFunc(all, func(a, b *language.Language) int { return strings.Compare(string(a.Code), string(b.Code)) })
+	items := make([]LanguageResponse, len(all))
+	for i, l := range all {
+		items[i] = ToLanguageResponse(l)
+	}
+	httpx.JSON(w, http.StatusOK, httpx.List[LanguageResponse]{Items: items})
+}
+
+// flag returns the flag image of a language.
+//
+//	@Summary	Language flag
+//	@Tags		meta
+//	@Produce	jpeg
+//	@Param		code	path	string	true	"language code"
+//	@Success	200
+//	@Failure	404	{object}	httpx.Problem
+//	@Router		/languages/{code}/flag [get]
+func (h *Handler) flag(w http.ResponseWriter, r *http.Request) {
+	data, err := languages.GetFlag(language.Code(chi.URLParam(r, "code")))
+	if errors.Is(err, languages.ErrLanguageNotFound) {
+		httpx.Error(w, r, domain.ErrLanguageNotFound)
+		return
+	}
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	writeImage(w, "image/jpeg", data)
+}
+
+// avatars lists the avatars a user can choose from.
+//
+//	@Summary	Avatars
+//	@Tags		meta
+//	@Produce	json
+//	@Success	200	{object}	httpx.ListDoc{items=[]AvatarResponse}
+//	@Router		/avatars [get]
+func (h *Handler) avatars(w http.ResponseWriter, _ *http.Request) {
+	names := avatars.GetAvailableAvatars()
+	items := make([]AvatarResponse, len(names))
+	for i, n := range names {
+		items[i] = AvatarResponse{Name: n}
+	}
+	httpx.JSON(w, http.StatusOK, httpx.List[AvatarResponse]{Items: items})
+}
+
+// avatar returns an avatar image.
+//
+//	@Summary	Avatar image
+//	@Tags		meta
+//	@Produce	jpeg
+//	@Param		name	path	string	true	"avatar name"
+//	@Success	200
+//	@Failure	404	{object}	httpx.Problem
+//	@Router		/avatars/{name} [get]
+func (h *Handler) avatar(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "name")
+	if !slices.Contains(avatars.GetAvailableAvatars(), name) {
+		httpx.Error(w, r, errAvatarNotFound)
+		return
+	}
+	data, err := avatars.GetAvatar(name)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	writeImage(w, "image/jpeg", data)
+}
+
+// ToLanguageResponse is exported for the game package, which embeds the
+// language of a game in its state.
+func ToLanguageResponse(l *language.Language) LanguageResponse {
+	resp := LanguageResponse{
+		Code:               string(l.Code),
+		Alphabet:           make([]string, len(l.Alphabet)),
+		LetterScores:       make(map[string]int, len(l.LetterScores)),
+		LetterDistribution: make(map[string]int, len(l.LetterDistribution)),
+		Jokers:             l.Joker,
+	}
+	for i, r := range l.Alphabet {
+		resp.Alphabet[i] = string(r)
+	}
+	for r, s := range l.LetterScores {
+		resp.LetterScores[string(r)] = s
+	}
+	for r, n := range l.LetterDistribution {
+		resp.LetterDistribution[string(r)] = n
+	}
+	return resp
+}
+
+func writeImage(w http.ResponseWriter, contentType string, data []byte) {
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", imageCacheControl)
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
+}

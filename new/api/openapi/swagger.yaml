@@ -1,0 +1,830 @@
+basePath: /api/v1
+definitions:
+  auth.ChangePasswordBody:
+    properties:
+      currentPassword:
+        maxLength: 128
+        type: string
+      newPassword:
+        maxLength: 128
+        minLength: 8
+        type: string
+    required:
+    - currentPassword
+    - newPassword
+    type: object
+  auth.ConfigResponse:
+    properties:
+      registrationEnabled:
+        type: boolean
+    required:
+    - registrationEnabled
+    type: object
+  auth.CredentialsBody:
+    properties:
+      password:
+        example: correct horse battery staple
+        maxLength: 128
+        type: string
+      username:
+        example: markus
+        maxLength: 24
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  auth.MeResponse:
+    properties:
+      avatar:
+        example: default
+        type: string
+      createdAt:
+        type: string
+      displayName:
+        example: Markus
+        type: string
+      id:
+        example: 1
+        type: integer
+      locale:
+        enum:
+        - en
+        - de
+        example: de
+        type: string
+      username:
+        example: markus
+        type: string
+    required:
+    - avatar
+    - createdAt
+    - displayName
+    - id
+    - locale
+    - username
+    type: object
+  auth.PasswordBody:
+    properties:
+      password:
+        maxLength: 128
+        type: string
+    required:
+    - password
+    type: object
+  auth.RegisterBody:
+    properties:
+      displayName:
+        description: Shown to other players. Defaults to the username.
+        example: Markus
+        maxLength: 32
+        type: string
+      locale:
+        description: UI language. Defaults to en.
+        enum:
+        - en
+        - de
+        example: de
+        type: string
+      password:
+        example: correct horse battery staple
+        maxLength: 128
+        minLength: 8
+        type: string
+      username:
+        description: Letters, digits, dots, dashes and underscores.
+        example: markus
+        maxLength: 24
+        minLength: 3
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  auth.SessionResponse:
+    properties:
+      createdAt:
+        type: string
+      current:
+        description: Current marks the session of this request.
+        type: boolean
+      id:
+        type: integer
+      ip:
+        type: string
+      lastSeenAt:
+        type: string
+      userAgent:
+        type: string
+    required:
+    - createdAt
+    - current
+    - id
+    - ip
+    - lastSeenAt
+    - userAgent
+    type: object
+  friend.FriendResponse:
+    properties:
+      online:
+        type: boolean
+      since:
+        description: When the request was accepted.
+        type: string
+      user:
+        $ref: '#/definitions/user.SummaryResponse'
+    required:
+    - online
+    - since
+    - user
+    type: object
+  friend.OverviewResponse:
+    properties:
+      friends:
+        items:
+          $ref: '#/definitions/friend.FriendResponse'
+        type: array
+      incoming:
+        description: Requests other users sent to me.
+        items:
+          $ref: '#/definitions/friend.RequestResponse'
+        type: array
+      outgoing:
+        description: Requests I sent that are not answered yet.
+        items:
+          $ref: '#/definitions/friend.RequestResponse'
+        type: array
+    required:
+    - friends
+    - incoming
+    - outgoing
+    type: object
+  friend.RequestResponse:
+    properties:
+      createdAt:
+        type: string
+      user:
+        $ref: '#/definitions/user.SummaryResponse'
+    required:
+    - createdAt
+    - user
+    type: object
+  friend.SendRequestBody:
+    properties:
+      username:
+        example: anna
+        maxLength: 24
+        type: string
+    required:
+    - username
+    type: object
+  friend.SendRequestResponse:
+    properties:
+      relation:
+        allOf:
+        - $ref: '#/definitions/user.Relation'
+        description: |-
+          "outgoing" for a new request, "friends" when it accepted a request
+          of the other user.
+        enum:
+        - outgoing
+        - friends
+    required:
+    - relation
+    type: object
+  httpx.FieldError:
+    properties:
+      field:
+        example: title
+        type: string
+      message:
+        example: is required
+        type: string
+    required:
+    - field
+    - message
+    type: object
+  httpx.ListDoc:
+    properties:
+      items:
+        items: {}
+        type: array
+    required:
+    - items
+    type: object
+  httpx.Problem:
+    properties:
+      code:
+        example: username_taken
+        type: string
+      detail:
+        example: this username is already taken
+        type: string
+      errors:
+        items:
+          $ref: '#/definitions/httpx.FieldError'
+        type: array
+      instance:
+        example: /api/v1/auth/register
+        type: string
+      requestId:
+        description: RequestID correlates the response with server logs.
+        type: string
+      status:
+        example: 409
+        type: integer
+      title:
+        example: Conflict
+        type: string
+      type:
+        example: about:blank
+        type: string
+    required:
+    - code
+    - detail
+    - instance
+    - status
+    - title
+    - type
+    type: object
+  meta.AvatarResponse:
+    properties:
+      name:
+        example: chester
+        type: string
+    required:
+    - name
+    type: object
+  meta.LanguageResponse:
+    properties:
+      alphabet:
+        description: Letters a joker can stand for, in display order.
+        example:
+        - A
+        - B
+        - C
+        items:
+          type: string
+        type: array
+      code:
+        example: de
+        type: string
+      jokers:
+        example: 2
+        type: integer
+      letterDistribution:
+        additionalProperties:
+          type: integer
+        description: How many tiles of each letter are in a fresh bag.
+        type: object
+      letterScores:
+        additionalProperties:
+          type: integer
+        description: Points per letter.
+        type: object
+    required:
+    - alphabet
+    - code
+    - jokers
+    - letterDistribution
+    - letterScores
+    type: object
+  user.ProfileResponse:
+    properties:
+      avatar:
+        example: chester
+        type: string
+      createdAt:
+        type: string
+      displayName:
+        example: Anna
+        type: string
+      id:
+        example: 2
+        type: integer
+      relation:
+        allOf:
+        - $ref: '#/definitions/user.Relation'
+        description: How the logged in user relates to this user.
+        enum:
+        - self
+        - none
+        - friends
+        - incoming
+        - outgoing
+      username:
+        example: anna
+        type: string
+    required:
+    - avatar
+    - createdAt
+    - displayName
+    - id
+    - relation
+    - username
+    type: object
+  user.Relation:
+    enum:
+    - self
+    - none
+    - friends
+    - incoming
+    - outgoing
+    type: string
+    x-enum-comments:
+      RelationIncoming: they sent the viewer a request
+      RelationOutgoing: the viewer sent them a request
+    x-enum-descriptions:
+    - ""
+    - ""
+    - ""
+    - they sent the viewer a request
+    - the viewer sent them a request
+    x-enum-varnames:
+    - RelationSelf
+    - RelationNone
+    - RelationFriends
+    - RelationIncoming
+    - RelationOutgoing
+  user.SummaryResponse:
+    properties:
+      avatar:
+        example: chester
+        type: string
+      displayName:
+        example: Anna
+        type: string
+      id:
+        example: 2
+        type: integer
+      username:
+        example: anna
+        type: string
+    required:
+    - avatar
+    - displayName
+    - id
+    - username
+    type: object
+  user.UpdateProfileBody:
+    properties:
+      avatar:
+        example: chester
+        maxLength: 64
+        type: string
+      displayName:
+        example: Markus
+        maxLength: 32
+        type: string
+      locale:
+        enum:
+        - en
+        - de
+        example: de
+        type: string
+    required:
+    - avatar
+    - displayName
+    - locale
+    type: object
+info:
+  contact: {}
+  description: |-
+    Asynchronous word game with friends and bots.
+    Authentication uses an HttpOnly session cookie issued by POST /auth/login. State changing requests from other origins are rejected.
+    Errors are returned as RFC 9457 problem details with a stable machine readable code.
+  title: schmubble API
+  version: "1.0"
+paths:
+  /account:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.MeResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Current user
+      tags:
+      - account
+  /account/delete:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: current password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.PasswordBody'
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Delete account
+      tags:
+      - account
+  /account/password:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: passwords
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.ChangePasswordBody'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Change password
+      tags:
+      - account
+  /account/profile:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: profile
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateProfileBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.MeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Update profile
+      tags:
+      - account
+  /account/sessions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/auth.SessionResponse'
+                  type: array
+              type: object
+      summary: Active sessions
+      tags:
+      - account
+  /account/sessions/{sessionID}:
+    delete:
+      parameters:
+      - description: session id
+        in: path
+        name: sessionID
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Revoke a session
+      tags:
+      - account
+  /auth/config:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.ConfigResponse'
+      summary: Auth configuration
+      tags:
+      - auth
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.CredentialsBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.MeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Log in
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      responses:
+        "204":
+          description: No Content
+      summary: Log out
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: new account
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RegisterBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/auth.MeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Register
+      tags:
+      - auth
+  /avatars:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/meta.AvatarResponse'
+                  type: array
+              type: object
+      summary: Avatars
+      tags:
+      - meta
+  /avatars/{name}:
+    get:
+      parameters:
+      - description: avatar name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - image/jpeg
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Avatar image
+      tags:
+      - meta
+  /friends:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/friend.OverviewResponse'
+      summary: Friends and requests
+      tags:
+      - friends
+  /friends/{userID}:
+    delete:
+      parameters:
+      - description: other user
+        in: path
+        name: userID
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Remove a friend or request
+      tags:
+      - friends
+  /friends/requests:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: user to befriend
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/friend.SendRequestBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/friend.SendRequestResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Send a friend request
+      tags:
+      - friends
+  /friends/requests/{userID}/accept:
+    post:
+      parameters:
+      - description: user who sent the request
+        in: path
+        name: userID
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Accept a friend request
+      tags:
+      - friends
+  /languages:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/meta.LanguageResponse'
+                  type: array
+              type: object
+      summary: Languages
+      tags:
+      - meta
+  /languages/{code}/flag:
+    get:
+      parameters:
+      - description: language code
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - image/jpeg
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Language flag
+      tags:
+      - meta
+  /users:
+    get:
+      parameters:
+      - description: start of username or display name
+        in: query
+        name: q
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/user.ProfileResponse'
+                  type: array
+              type: object
+      summary: Search users
+      tags:
+      - users
+  /users/{username}:
+    get:
+      parameters:
+      - description: username
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.ProfileResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: User profile
+      tags:
+      - users
+swagger: "2.0"
+tags:
+- description: Login, registration and logout
+  name: auth
+- description: The logged in user, profile, password and sessions
+  name: account
+- description: Public profiles and user search
+  name: users
+- description: Friends and friend requests
+  name: friends
+- description: Languages and avatars
+  name: meta

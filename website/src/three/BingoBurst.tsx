@@ -6,11 +6,11 @@ import { Tile3D } from './Tile3D'
 import { loadTileFonts } from './textures'
 
 /** Seconds of the whole show; Bingo.tsx unmounts after DURATION. */
-export const BINGO_3D_SECONDS = 3.2
+export const BINGO_3D_SECONDS = 4.6
 const GAP = 1.12
 const STAGGER = 0.09
 const FLY = 0.85
-const BURST_AT = 2.35
+const BURST_AT = 3.6
 
 export interface BingoTile {
   id: string
@@ -32,7 +32,8 @@ interface Motion {
 }
 
 const easeOutBack = (x: number) => {
-  const c = 1.6
+  // A small overshoot: the tiles travel far, so even this settles visibly.
+  const c = 0.5
   return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
 }
 const easeOutCubic = (x: number) => 1 - (1 - x) ** 3
@@ -78,17 +79,19 @@ function Tiles({ tiles }: { tiles: BingoTile[] }) {
       g.visible = true
 
       if (t < BURST_AT) {
-        // Fly in face down, flip over while landing, then ride a wave.
+        // Fly in face down, flip over while landing, then sway gently. The
+        // sway fades in after landing so it starts without a jolt.
         const p = clamp01(local / FLY)
         const e = easeOutBack(p)
-        const wave = p >= 1 ? Math.sin((local - FLY) * 7 - i * 0.7) * 0.18 * scale : 0
+        const sway = clamp01((local - FLY) / 0.6)
+        const wave = Math.sin((local - FLY) * 3.5 - i * 0.6) * 0.06 * scale * sway
         g.position.set(m.fx + (tx - m.fx) * e, m.fy + (rowY - m.fy) * e + wave, m.fz * (1 - e))
         g.rotation.set(
           m.spin * (1 - easeOutCubic(p)),
           Math.PI * (1 - easeOutCubic(clamp01((local - 0.2) / (FLY - 0.2)))),
-          wave * 0.6,
+          wave * 0.5,
         )
-        g.scale.setScalar(scale * (p >= 1 ? 1 + Math.max(0, wave) * 0.4 : 1))
+        g.scale.setScalar(scale)
         return
       }
 

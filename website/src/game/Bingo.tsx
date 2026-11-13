@@ -12,8 +12,8 @@ const BingoBurst3D = lazy(() => import('@/three/BingoBurst'))
 const BINGO_TILES = 7
 const BINGO_BONUS = 50
 /** How long each variant stays. 3D matches BINGO_3D_SECONDS in three/BingoBurst. */
-const DURATION_3D = 3200
-const DURATION_CSS = 2600
+const DURATION_3D = 4600
+const DURATION_CSS = 3800
 const SPARKS = 14
 
 function isBingo(move: Move | undefined): move is Move {
@@ -72,6 +72,12 @@ export function BingoBurst({ game }: { game: Game }) {
         key={move.turnNumber}
         ms={in3D ? DURATION_3D : DURATION_CSS}
         onDone={() => setShow(null)}
+      />
+      {/* Blurs and dims the board so the bingo stands out. */}
+      <div
+        className="pointer-events-none fixed inset-0 z-40 animate-bingo-backdrop bg-bg/45 backdrop-blur-[6px]"
+        style={{ animationDuration: `${in3D ? DURATION_3D : DURATION_CSS}ms` }}
+        aria-hidden
       />
       {in3D ? (
         <Suspense fallback={null}>

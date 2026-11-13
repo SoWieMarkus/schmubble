@@ -2005,6 +2005,7 @@ const docTemplate = `{
                 "rackCount",
                 "score",
                 "seat",
+                "skin",
                 "won"
             ],
             "properties": {
@@ -2061,6 +2062,11 @@ const docTemplate = `{
                 "seat": {
                     "type": "integer",
                     "example": 0
+                },
+                "skin": {
+                    "description": "Skin on the back of the player's tiles: the user's choice or the skin\nof the bot persona. \"default\" for older bots and deleted accounts.",
+                    "type": "string",
+                    "example": "default"
                 },
                 "user": {
                     "description": "The account of a human player. Missing for bots and deleted accounts.",
@@ -2271,7 +2277,8 @@ const docTemplate = `{
                 "id",
                 "level",
                 "name",
-                "seasonal"
+                "seasonal",
+                "skin"
             ],
             "properties": {
                 "id": {
@@ -2294,6 +2301,11 @@ const docTemplate = `{
                 "seasonal": {
                     "description": "True for bots that can only be invited part of the year.",
                     "type": "boolean"
+                },
+                "skin": {
+                    "description": "Skin on the back of the bot's tiles, see GET /skins/{name}.",
+                    "type": "string",
+                    "example": "bluebubbles"
                 }
             }
         },

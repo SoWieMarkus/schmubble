@@ -555,6 +555,12 @@ definitions:
       seat:
         example: 0
         type: integer
+      skin:
+        description: |-
+          Skin on the back of the player's tiles: the user's choice or the skin
+          of the bot persona. "default" for older bots and deleted accounts.
+        example: default
+        type: string
       user:
         allOf:
         - $ref: '#/definitions/user.SummaryResponse'
@@ -569,6 +575,7 @@ definitions:
     - rackCount
     - score
     - seat
+    - skin
     - won
     type: object
   game.PreviewBody:
@@ -722,11 +729,16 @@ definitions:
       seasonal:
         description: True for bots that can only be invited part of the year.
         type: boolean
+      skin:
+        description: Skin on the back of the bot's tiles, see GET /skins/{name}.
+        example: bluebubbles
+        type: string
     required:
     - id
     - level
     - name
     - seasonal
+    - skin
     type: object
   meta.LanguageResponse:
     properties:

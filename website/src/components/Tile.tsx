@@ -71,7 +71,9 @@ export function TileBack({
       style={image ? { backgroundImage: `url(${skinUrl(skin)})` } : undefined}
       aria-hidden
     >
-      <span className="absolute inset-[0.14em] rounded-[0.08em] border border-white/20" />
+      {!image && (
+        <span className="absolute inset-[0.14em] rounded-[0.08em] border border-white/20" />
+      )}
     </span>
   )
 }

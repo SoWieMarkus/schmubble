@@ -38,7 +38,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]SkinResponse, len(list))
 	for i, s := range list {
-		items[i] = SkinResponse{Name: s.Name, Unlocked: s.Unlocked}
+		items[i] = SkinResponse(s)
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[SkinResponse]{Items: items})
 }

@@ -12,6 +12,7 @@ function player(id: number, extra: Partial<Player> = {}): Player {
     finalAdjustment: 0,
     rackCount: 7,
     won: false,
+    skin: 'default',
     ...extra,
   }
 }

@@ -82,6 +82,7 @@ export function BingoBurst({ game }: { game: Game }) {
       {in3D ? (
         <Suspense fallback={null}>
           <BingoBurst3D
+            skin={player?.skin}
             tiles={tiles.map((x) => ({
               id: `${x.row}-${x.column}`,
               letter: x.letter,

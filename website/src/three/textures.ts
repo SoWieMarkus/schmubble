@@ -1,4 +1,10 @@
-import { CanvasTexture, SRGBColorSpace, type Texture, TextureLoader } from 'three'
+import {
+  CanvasTexture,
+  MirroredRepeatWrapping,
+  SRGBColorSpace,
+  type Texture,
+  TextureLoader,
+} from 'three'
 
 import { DEFAULT_SKIN, skinUrl } from '@/lib/urls'
 
@@ -76,6 +82,8 @@ export function backTexture(skin = DEFAULT_SKIN): Texture {
   }
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
+  // The tile edges continue the back beyond its border, mirrored.
+  texture.wrapS = texture.wrapT = MirroredRepeatWrapping
   cache.set(key, texture)
   return texture
 }
@@ -87,6 +95,7 @@ function skinTexture(skin: string): Texture {
   const texture = loader.load(skinUrl(skin))
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 4
+  texture.wrapS = texture.wrapT = MirroredRepeatWrapping
   skinCache.set(skin, texture)
   return texture
 }

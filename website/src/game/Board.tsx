@@ -1,8 +1,18 @@
-import { type ReactNode, type RefObject, memo } from 'react'
+import {
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  lazy,
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { BoardTile, Tile as TileData } from '@/api/types'
-import { Tile } from '@/components/Tile'
+import { FlipTile, Tile } from '@/components/Tile'
 import { cn } from '@/lib/cn'
 
 import {
@@ -15,8 +25,14 @@ import {
   cellKey,
   cellOrigin,
 } from './geometry'
+import type { LandingFlip } from './useLandingFlip'
 import type { View } from './usePanZoom'
 import { type DragSource, type DragState, isDragged } from './useTileDrag'
+
+const PlaceBurst3D = lazy(() => import('@/three/PlaceBurst'))
+
+/** If the 3D tiles never land (lost WebGL context, say), show the move anyway. */
+const BURST_TIMEOUT = 6000
 
 const premiumStyle: Record<Premium, string> = {
   none: 'bg-cell',
@@ -59,6 +75,9 @@ const Grid = memo(function Grid({ layout }: { layout: Layout }) {
   )
 })
 
+/** Seconds between the tiles of one move landing. */
+const FLIP_STAGGER = 0.09
+
 export interface DraftTile {
   key: string
   row: number
@@ -78,6 +97,8 @@ interface Props {
   tiles: BoardTile[]
   /** Turn number of the last move, its tiles are highlighted. */
   lastTurn: number | null
+  /** A move that just came in: its tiles land skin up and flip over. */
+  flip: LandingFlip | null
   draft: DraftTile[]
   drag: DragState | null
   bind: (
@@ -123,6 +144,7 @@ export function Board({
   handlers,
   tiles,
   lastTurn,
+  flip,
   draft,
   drag,
   bind,
@@ -131,6 +153,39 @@ export function Board({
   placing,
 }: Props) {
   const size = boardSize(layout)
+  const flipTiles = useMemo(
+    () =>
+      flip
+        ? tiles
+            .filter((t) => t.turnNumber === flip.turn)
+            .toSorted((a, b) => a.row - b.row || a.column - b.column)
+        : [],
+    [tiles, flip],
+  )
+  const flipOrder = useMemo(
+    () => new Map(flipTiles.map((t, i) => [cellKey(t.row, t.column), i])),
+    [flipTiles],
+  )
+
+  // The 3D overlay follows panning and zooming while it plays.
+  const viewRef = useRef(view)
+  useEffect(() => {
+    viewRef.current = view
+  })
+  // Turn whose 3D tiles have landed, and whose overlay has faded out.
+  const [landed, setLanded] = useState<number | null>(null)
+  const [gone, setGone] = useState<number | null>(null)
+  const in3D = flip?.in3D === true
+  const flying = in3D && landed !== flip.turn
+  const burst = in3D && gone !== flip.turn
+  useEffect(() => {
+    if (!flip?.in3D) return undefined
+    const id = setTimeout(() => {
+      setLanded(flip.turn)
+      setGone(flip.turn)
+    }, BURST_TIMEOUT)
+    return () => clearTimeout(id)
+  }, [flip])
   const target = drag?.target?.kind === 'cell' ? drag.target.key : null
   const targetPos = target ? target.split(':').map(Number) : null
 
@@ -156,18 +211,34 @@ export function Board({
       >
         <Grid layout={layout} />
 
-        {tiles.map((t) => (
-          <Positioned key={cellKey(t.row, t.column)} row={t.row} col={t.column}>
-            <Tile
-              letter={t.letter}
-              score={t.isJoker ? undefined : t.score}
-              isJoker={t.isJoker}
-              className={cn(
-                t.turnNumber === lastTurn && 'animate-glow ring-[0.05em] ring-primary-ink/70',
+        {tiles.map((t) => {
+          const key = cellKey(t.row, t.column)
+          const order = flipOrder.get(key)
+          // Tiles of the incoming move hide while their 3D twins fly in. Once
+          // those landed they show at once, right under the 3D tiles, and the
+          // canvas fades out on top; a crossfade would dip in between.
+          const hidden = order !== undefined && flying
+          const props = {
+            letter: t.letter,
+            score: t.isJoker ? undefined : t.score,
+            isJoker: t.isJoker,
+            className: cn(
+              t.turnNumber === lastTurn &&
+                !hidden &&
+                'animate-glow ring-[0.05em] ring-primary-ink/70',
+              hidden && 'opacity-0',
+            ),
+          }
+          return (
+            <Positioned key={key} row={t.row} col={t.column}>
+              {order === undefined || in3D ? (
+                <Tile {...props} />
+              ) : (
+                <FlipTile {...props} skin={flip?.skin} delay={order * FLIP_STAGGER} />
               )}
-            />
-          </Positioned>
-        ))}
+            </Positioned>
+          )
+        })}
 
         {targetPos && (
           <Positioned row={targetPos[0] ?? 0} col={targetPos[1] ?? 0}>
@@ -209,6 +280,25 @@ export function Board({
           </Positioned>
         )}
       </div>
+
+      {burst && (
+        <Suspense fallback={null}>
+          <PlaceBurst3D
+            key={flip.turn}
+            tiles={flipTiles.map((t) => ({
+              id: cellKey(t.row, t.column),
+              row: t.row,
+              col: t.column,
+              letter: t.letter,
+              score: t.isJoker ? undefined : t.score,
+            }))}
+            skin={flip.skin}
+            view={viewRef}
+            onLanded={() => setLanded(flip.turn)}
+            onDone={() => setGone(flip.turn)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -32,6 +32,7 @@ import { Tile, TileBack } from '@/components/Tile'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
 import { BingoBurst } from '@/game/Bingo'
 import { Board, type DraftTile } from '@/game/Board'
+import { useLandingFlip } from '@/game/useLandingFlip'
 import {
   CELL,
   boardSize,
@@ -365,6 +366,7 @@ function Play({ game }: { game: Game }) {
 
   // ------------------------------------------------------------- render --
   const lastTurn = game.lastMove?.type === 'place' ? game.lastMove.turnNumber : null
+  const flip = useLandingFlip(game)
   const lastDraft = draftTiles.at(-1)
   const hasDraft = draftTiles.length > 0
   const badge =
@@ -519,6 +521,7 @@ function Play({ game }: { game: Game }) {
               handlers={pz.handlers}
               tiles={game.board.tiles}
               lastTurn={lastTurn}
+              flip={flip}
               draft={draftTiles}
               drag={drag}
               bind={bind}

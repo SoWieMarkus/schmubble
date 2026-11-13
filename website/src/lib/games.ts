@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 
-import type { GameSummary, Player } from '@/api/types'
+import type { GameSummary, Move, Player } from '@/api/types'
 
 /** Name of a player as shown in lists: display name, bot name or "?". */
 export function playerName(p: Player, t: TFunction): string {
@@ -36,4 +36,12 @@ export function outcomeOf(g: GameSummary): 'won' | 'lost' | 'draw' | 'abandoned'
 /** Players that take part, without those who declined. */
 export function seatedPlayers(g: GameSummary): Player[] {
   return g.players.filter((p) => p.inviteStatus !== 'declined')
+}
+
+/** Placing every tile of a full rack earns the bingo bonus (pkg/board/word.go). */
+export const BINGO_TILES = 7
+export const BINGO_BONUS = 50
+
+export function isBingo(move: Move | undefined): move is Move {
+  return move?.type === 'place' && move.placements.length === BINGO_TILES
 }

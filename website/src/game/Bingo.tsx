@@ -3,22 +3,15 @@ import { useTranslation } from 'react-i18next'
 
 import type { Game, Move } from '@/api/types'
 import { Tile } from '@/components/Tile'
-import { playerName } from '@/lib/games'
+import { BINGO_BONUS, isBingo, playerName } from '@/lib/games'
 import { canAnimate3D } from '@/lib/webgl'
 
 const BingoBurst3D = lazy(() => import('@/three/BingoBurst'))
 
-/** Placing every tile of a full rack earns the bingo bonus (pkg/board/word.go). */
-const BINGO_TILES = 7
-const BINGO_BONUS = 50
 /** How long each variant stays. 3D matches BINGO_3D_SECONDS in three/BingoBurst. */
 const DURATION_3D = 4600
 const DURATION_CSS = 3800
 const SPARKS = 14
-
-function isBingo(move: Move | undefined): move is Move {
-  return move?.type === 'place' && move.placements.length === BINGO_TILES
-}
 
 interface Show {
   move: Move

@@ -78,6 +78,54 @@ export function TileBack({
   )
 }
 
+/**
+ * A tile that lands on the board with its back, the player's skin, up and
+ * then flips over to show the letter. delay staggers the tiles of one move.
+ */
+export function FlipTile({
+  skin,
+  delay = 0,
+  className,
+  ...front
+}: {
+  letter: string
+  score?: number
+  isJoker?: boolean
+  skin?: string
+  /** Seconds before this tile starts. */
+  delay?: number
+  /** Classes of the letter side, e.g. the glow of the last move. */
+  className?: string
+}) {
+  return (
+    <span
+      className="relative inline-flex size-[1em] shrink-0 animate-place-drop perspective-[3em]"
+      style={{ animationDelay: `${delay}s` }}
+    >
+      <span
+        className="relative inline-flex size-full animate-place-flip transform-3d"
+        style={{ animationDelay: `${delay}s` }}
+      >
+        {/* The faces sit in their own absolute boxes: Tile and TileBack are
+            relative themselves, and cn does not merge positions. */}
+        <span className="absolute inset-0 flex backface-hidden">
+          <TileBack skin={skin} />
+        </span>
+        <span className="absolute inset-0 flex rotate-y-180 backface-hidden">
+          <Tile
+            {...front}
+            className={className}
+            style={{ animationDelay: `${delay + PLACE_FLIP_SECONDS}s` }}
+          />
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** Length of animate-place-flip in index.css. */
+export const PLACE_FLIP_SECONDS = 1.1
+
 /** Splits a word into letters with stable keys. */
 function letters(word: string): { letter: string; id: string }[] {
   return Array.from(word).map((letter, position) => ({ letter, id: `${position}-${letter}` }))

@@ -663,7 +663,10 @@ export default function GamePage() {
         </Link>
         {g && g.state !== 'waiting_for_players' && (
           <>
-            <PlayerStrip game={g} />
+            {/* On large screens the side panel shows the players instead. */}
+            <div className="flex min-w-0 flex-1 lg:hidden">
+              <PlayerStrip game={g} />
+            </div>
             <div
               className="flex shrink-0 items-center gap-1 pr-1 text-sm text-fg-muted tabular lg:hidden"
               title={t('game.bag', { count: g.bagCount })}

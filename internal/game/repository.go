@@ -32,6 +32,7 @@ func (r *repository) inTx(ctx context.Context, fn func(q *store.Queries) error) 
 type newPlayer struct {
 	userID   *int64
 	botLevel *BotLevel
+	botID    *string
 	accepted bool
 }
 
@@ -55,6 +56,7 @@ func (r *repository) create(ctx context.Context, q *store.Queries, lang language
 			Seat:         int64(seat),
 			UserID:       s.userID,
 			BotLevel:     level,
+			BotID:        s.botID,
 			InviteStatus: status,
 			Active:       1,
 		}); err != nil {

@@ -1,5 +1,6 @@
 // Package meta serves static game data the website needs: the supported
-// languages with their letters and scores, and the embedded avatar images.
+// languages with their letters and scores, the embedded avatar images and the
+// roster of bots.
 package meta
 
 import (
@@ -7,10 +8,12 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/SoWieMarkus/schmubble/assets/avatars"
+	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
@@ -35,6 +38,17 @@ type AvatarResponse struct {
 	Name string `json:"name" example:"chester"`
 }
 
+type BotResponse struct {
+	ID   string `json:"id"   example:"pip"`
+	Name string `json:"name" example:"Pip"`
+	// Strength the bot plays at.
+	Level string `json:"level" enums:"easy,medium,hard"`
+	// True for bots that can only be invited part of the year.
+	Seasonal bool `json:"seasonal"`
+}
+
+var errBotNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "bot_not_found", Message: "this bot does not exist"}
+
 var errAvatarNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "avatar_not_found", Message: "this avatar does not exist"}
 
 type Handler struct{}
@@ -49,6 +63,44 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Get("/languages/{code}/flag", h.flag)
 	r.Get("/avatars", h.avatars)
 	r.Get("/avatars/{name}", h.avatar)
+	r.Get("/bots", h.bots)
+	r.Get("/bots/{id}/avatar", h.botAvatar)
+}
+
+// bots lists the bots that can be invited to a game right now. Seasonal
+// bots only show up during their season.
+//
+//	@Summary	Bots
+//	@Tags		meta
+//	@Produce	json
+//	@Success	200	{object}	httpx.ListDoc{items=[]BotResponse}
+//	@Router		/bots [get]
+func (h *Handler) bots(w http.ResponseWriter, _ *http.Request) {
+	available := bots.Available(time.Now())
+	items := make([]BotResponse, len(available))
+	for i, b := range available {
+		items[i] = BotResponse{ID: b.ID, Name: b.Name, Level: b.Level, Seasonal: b.Seasonal()}
+	}
+	httpx.JSON(w, http.StatusOK, httpx.List[BotResponse]{Items: items})
+}
+
+// botAvatar returns the avatar image of a bot, also out of its season so
+// past games keep showing it.
+//
+//	@Summary	Bot avatar
+//	@Tags		meta
+//	@Produce	image/svg+xml,jpeg,png
+//	@Param		id	path	string	true	"bot id"
+//	@Success	200
+//	@Failure	404	{object}	httpx.Problem
+//	@Router		/bots/{id}/avatar [get]
+func (h *Handler) botAvatar(w http.ResponseWriter, r *http.Request) {
+	data, contentType, err := bots.Avatar(chi.URLParam(r, "id"))
+	if err != nil {
+		httpx.Error(w, r, errBotNotFound)
+		return
+	}
+	writeImage(w, contentType, data)
 }
 
 // languages lists the languages games can be played in.
@@ -154,6 +206,8 @@ func ToLanguageResponse(l *language.Language) LanguageResponse {
 func writeImage(w http.ResponseWriter, contentType string, data []byte) {
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Cache-Control", imageCacheControl)
+	// SVGs opened directly must not run scripts.
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
 }

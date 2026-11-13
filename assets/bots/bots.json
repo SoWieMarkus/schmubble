@@ -1,0 +1,19 @@
+[
+  { "id": "pip", "name": "Pip", "avatar": "pip.svg", "level": "easy" },
+  { "id": "greta", "name": "Greta", "avatar": "greta.svg", "level": "medium" },
+  { "id": "quill", "name": "Professor Quill", "avatar": "quill.svg", "level": "hard" },
+  {
+    "id": "jack",
+    "name": "Pumpkin Jack",
+    "avatar": "jack.svg",
+    "level": "medium",
+    "season": { "from": "10-15", "to": "11-02" }
+  },
+  {
+    "id": "nicholas",
+    "name": "Nicholas",
+    "avatar": "nicholas.svg",
+    "level": "hard",
+    "season": { "from": "12-01", "to": "12-26" }
+  }
+]

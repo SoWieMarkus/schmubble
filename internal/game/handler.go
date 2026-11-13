@@ -85,10 +85,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	opponents := make([]Opponent, len(body.Opponents))
 	for i, o := range body.Opponents {
 		if (o.UserID == 0) == (o.Bot == "") {
-			httpx.Error(w, r, domain.Invalid("invalid_opponent", "every opponent needs either a userId or a bot level"))
+			httpx.Error(w, r, domain.Invalid("invalid_opponent", "every opponent needs either a userId or a bot"))
 			return
 		}
-		opponents[i] = Opponent{UserID: o.UserID, Bot: BotLevel(o.Bot)}
+		opponents[i] = Opponent{UserID: o.UserID, Bot: o.Bot}
 	}
 	id, err := h.service.Create(r.Context(), auth.CurrentUser(r).UserID, body.Language, opponents)
 	if err != nil {

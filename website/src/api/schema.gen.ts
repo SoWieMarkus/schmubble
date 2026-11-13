@@ -587,6 +587,92 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/bots': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Bots */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.ListDoc'] & {
+              items?: components['schemas']['meta.BotResponse'][]
+            }
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/bots/{id}/avatar': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Bot avatar */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /** @description bot id */
+          id: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'image/svg+xml': components['schemas']['httpx.Problem']
+            'image/jpeg': components['schemas']['httpx.Problem']
+            'image/png': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/friends': {
     parameters: {
       query?: never
@@ -1721,10 +1807,10 @@ export interface components {
     }
     'game.OpponentBody': {
       /**
-       * @description Strength of a bot. Leave empty for a friend.
-       * @enum {string}
+       * @description Id of a bot from GET /bots. Leave empty for a friend.
+       * @example pip
        */
-      bot?: 'easy' | 'medium' | 'hard'
+      bot?: string
       /**
        * @description A friend to invite. Leave empty for a bot.
        * @example 2
@@ -1751,6 +1837,17 @@ export interface components {
        * @enum {unknown}
        */
       bot?: 'easy' | 'medium' | 'hard'
+      /**
+       * @description The persona of a bot, see GET /bots. Missing for humans and for bots
+       *     of older games.
+       * @example pip
+       */
+      botId?: string
+      /**
+       * @description Display name of the bot persona.
+       * @example Pip
+       */
+      botName?: string
       /** @example -3 */
       finalAdjustment: number
       /** @example 11 */
@@ -1828,6 +1925,19 @@ export interface components {
     'meta.AvatarResponse': {
       /** @example chester */
       name: string
+    }
+    'meta.BotResponse': {
+      /** @example pip */
+      id: string
+      /**
+       * @description Strength the bot plays at.
+       * @enum {string}
+       */
+      level: 'easy' | 'medium' | 'hard'
+      /** @example Pip */
+      name: string
+      /** @description True for bots that can only be invited part of the year. */
+      seasonal: boolean
     }
     'meta.LanguageResponse': {
       /**

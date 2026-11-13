@@ -30,7 +30,7 @@ export function PlayerStrip({ game }: { game: Game }) {
                 {p.id === game.myPlayerId
                   ? t('common.you')
                   : p.bot
-                    ? t(`bots.level.${p.bot}`)
+                    ? (p.botName ?? t(`bots.level.${p.bot}`))
                     : playerName(p, t)}
               </div>
               <div className="font-display text-xl leading-none font-semibold tabular sm:text-lg">

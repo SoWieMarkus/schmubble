@@ -19,7 +19,7 @@ export function PlayerAvatar({
   player: Player
   size?: 'sm' | 'md' | 'lg'
 }) {
-  if (player.bot) return <BotAvatar level={player.bot} size={size} />
+  if (player.bot) return <BotAvatar level={player.bot} botId={player.botId} size={size} />
   return <UserAvatar user={player.user} size={size} />
 }
 
@@ -136,7 +136,9 @@ export function GameCard({ game }: { game: GameSummary }) {
         />
         {showScores && me && (
           <div className="font-display text-lg font-semibold tabular">
-            <span className={cn(me.score >= best ? 'text-primary-ink' : 'text-fg')}>{me.score}</span>
+            <span className={cn(me.score >= best ? 'text-primary-ink' : 'text-fg')}>
+              {me.score}
+            </span>
             <span className="mx-1 text-fg-subtle">:</span>
             <span className="text-fg-muted">{best}</span>
           </div>

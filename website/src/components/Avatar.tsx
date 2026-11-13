@@ -2,7 +2,7 @@ import { Bot } from 'lucide-react'
 
 import type { BotLevel, UserSummary } from '@/api/types'
 import { cn } from '@/lib/cn'
-import { avatarUrl } from '@/lib/urls'
+import { avatarUrl, botAvatarUrl } from '@/lib/urls'
 
 const sizes = {
   sm: 'size-8',
@@ -52,15 +52,31 @@ const botTones: Record<BotLevel, string> = {
   hard: 'bg-fg text-bg',
 }
 
+/** Avatar of a bot: its persona image, or a robot tinted by level for bots
+ * of older games without a persona. */
 export function BotAvatar({
   level,
+  botId,
   size = 'md',
   className,
 }: {
   level: BotLevel
+  botId?: string
   size?: keyof typeof sizes
   className?: string
 }) {
+  if (botId) {
+    return (
+      <span className={cn('relative inline-flex shrink-0', sizes[size], className)}>
+        <img
+          src={botAvatarUrl(botId)}
+          alt=""
+          className="size-full rounded-full bg-surface-2 object-cover ring-2 ring-surface"
+          loading="lazy"
+        />
+      </span>
+    )
+  }
   return (
     <span
       className={cn(

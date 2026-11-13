@@ -418,6 +418,73 @@ const docTemplate = `{
                 }
             }
         },
+        "/bots": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "meta"
+                ],
+                "summary": "Bots",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/meta.BotResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/bots/{id}/avatar": {
+            "get": {
+                "produces": [
+                    "image/svg+xml",
+                    "image/jpeg",
+                    "image/png"
+                ],
+                "tags": [
+                    "meta"
+                ],
+                "summary": "Bot avatar",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "bot id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/friends": {
             "get": {
                 "produces": [
@@ -1768,13 +1835,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "bot": {
-                    "description": "Strength of a bot. Leave empty for a friend.",
+                    "description": "Id of a bot from GET /bots. Leave empty for a friend.",
                     "type": "string",
-                    "enum": [
-                        "easy",
-                        "medium",
-                        "hard"
-                    ]
+                    "maxLength": 64,
+                    "example": "pip"
                 },
                 "userId": {
                     "description": "A friend to invite. Leave empty for a bot.",
@@ -1844,6 +1908,16 @@ const docTemplate = `{
                             "$ref": "#/definitions/game.BotLevel"
                         }
                     ]
+                },
+                "botId": {
+                    "description": "The persona of a bot, see GET /bots. Missing for humans and for bots\nof older games.",
+                    "type": "string",
+                    "example": "pip"
+                },
+                "botName": {
+                    "description": "Display name of the bot persona.",
+                    "type": "string",
+                    "example": "Pip"
                 },
                 "finalAdjustment": {
                     "type": "integer",
@@ -2073,6 +2147,38 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "chester"
+                }
+            }
+        },
+        "meta.BotResponse": {
+            "type": "object",
+            "required": [
+                "id",
+                "level",
+                "name",
+                "seasonal"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "pip"
+                },
+                "level": {
+                    "description": "Strength the bot plays at.",
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "medium",
+                        "hard"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Pip"
+                },
+                "seasonal": {
+                    "description": "True for bots that can only be invited part of the year.",
+                    "type": "boolean"
                 }
             }
         },

@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "website", "run", "dev"],
       "port": 5173
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "runtimeArgs": ["-c", "DATA_DIR=.data LOG_FORMAT=text PUBLIC_URL=http://localhost:5173 go run ./cmd/schmubble"],
+      "port": 8080
     }
   ]
 }

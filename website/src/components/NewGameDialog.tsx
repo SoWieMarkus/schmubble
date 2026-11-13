@@ -1,10 +1,10 @@
-import { Check, Plus, X } from 'lucide-react'
+import { Check, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import { useCreateGame, useFriends, useLanguages } from '@/api/hooks'
-import type { BotLevel, UserSummary } from '@/api/types'
+import { useBots, useCreateGame, useFriends, useLanguages } from '@/api/hooks'
+import type { BotPersona, UserSummary } from '@/api/types'
 import { currentLocale, errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { flagUrl } from '@/lib/urls'
@@ -14,11 +14,8 @@ import { ResponsiveDialog } from './Dialog'
 import { Button } from './ui'
 
 const maxOpponents = 3
-const levels: BotLevel[] = ['easy', 'medium', 'hard']
 
-type Opponent =
-  | { kind: 'friend'; user: UserSummary }
-  | { kind: 'bot'; level: BotLevel; key: number }
+type Opponent = { kind: 'friend'; user: UserSummary } | { kind: 'bot'; bot: BotPersona }
 
 export function NewGameDialog({
   open,
@@ -31,10 +28,10 @@ export function NewGameDialog({
   const navigate = useNavigate()
   const languages = useLanguages()
   const friends = useFriends()
+  const bots = useBots()
   const create = useCreateGame()
   const [language, setLanguage] = useState<string>(currentLocale())
   const [opponents, setOpponents] = useState<Opponent[]>([])
-  const [botKey, setBotKey] = useState(0)
 
   const full = opponents.length >= maxOpponents
   const isChosen = (id: number) => opponents.some((o) => o.kind === 'friend' && o.user.id === id)
@@ -46,10 +43,13 @@ export function NewGameDialog({
       setOpponents((o) => [...o, { kind: 'friend', user }])
     }
   }
-  const addBot = (level: BotLevel) => {
-    if (full) return
-    setOpponents((o) => [...o, { kind: 'bot', level, key: botKey }])
-    setBotKey((k) => k + 1)
+  const isBotChosen = (id: string) => opponents.some((o) => o.kind === 'bot' && o.bot.id === id)
+  const toggleBot = (bot: BotPersona) => {
+    if (isBotChosen(bot.id)) {
+      setOpponents((o) => o.filter((x) => !(x.kind === 'bot' && x.bot.id === bot.id)))
+    } else if (!full) {
+      setOpponents((o) => [...o, { kind: 'bot', bot }])
+    }
   }
   const remove = (index: number) => setOpponents((o) => o.filter((_, i) => i !== index))
 
@@ -58,7 +58,7 @@ export function NewGameDialog({
       {
         language,
         opponents: opponents.map((o) =>
-          o.kind === 'friend' ? { userId: o.user.id } : { bot: o.level },
+          o.kind === 'friend' ? { userId: o.user.id } : { bot: o.bot.id },
         ),
       },
       {
@@ -132,16 +132,16 @@ export function NewGameDialog({
             <ul className="mb-4 flex flex-wrap gap-2">
               {opponents.map((o, i) => (
                 <li
-                  key={o.kind === 'friend' ? `f${o.user.id}` : `b${o.key}`}
+                  key={o.kind === 'friend' ? `f${o.user.id}` : `b${o.bot.id}`}
                   className="flex h-9 items-center gap-2 rounded-full border border-line bg-surface-2 pr-1 pl-1"
                 >
                   {o.kind === 'friend' ? (
                     <UserAvatar user={o.user} size="sm" className="size-7" />
                   ) : (
-                    <BotAvatar level={o.level} size="sm" className="size-7" />
+                    <BotAvatar level={o.bot.level} botId={o.bot.id} size="sm" className="size-7" />
                   )}
                   <span className="text-sm font-medium">
-                    {o.kind === 'friend' ? o.user.displayName : t(`bots.${o.level}`)}
+                    {o.kind === 'friend' ? o.user.displayName : o.bot.name}
                   </span>
                   <button
                     type="button"
@@ -156,23 +156,45 @@ export function NewGameDialog({
             </ul>
           )}
 
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            {levels.map((level) => (
-              <button
-                key={level}
-                type="button"
-                disabled={full}
-                onClick={() => addBot(level)}
-                className="flex h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-line text-sm transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <BotAvatar level={level} size="sm" className="size-7" />
-                <span className="flex items-center gap-1">
-                  <Plus className="size-3.5" />
-                  {t(`bots.level.${level}`)}
-                </span>
-              </button>
-            ))}
-          </div>
+          <h4 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
+            {t('newGame.bots')}
+          </h4>
+          <ul className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {(bots.data ?? []).map((bot) => {
+              const chosen = isBotChosen(bot.id)
+              return (
+                <li key={bot.id}>
+                  <button
+                    type="button"
+                    disabled={!chosen && full}
+                    onClick={() => toggleBot(bot)}
+                    aria-pressed={chosen}
+                    className={cn(
+                      'relative flex w-full cursor-pointer items-center gap-2 rounded-md border px-2 py-2 text-left transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50',
+                      chosen
+                        ? 'border-primary-ink bg-primary-soft hover:bg-primary-soft'
+                        : 'border-line',
+                    )}
+                  >
+                    <BotAvatar level={bot.level} botId={bot.id} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{bot.name}</span>
+                      <span className="flex items-center gap-1 text-xs text-fg-muted">
+                        {t(`bots.level.${bot.level}`)}
+                        {bot.seasonal && (
+                          <Sparkles
+                            className="size-3 text-primary-ink"
+                            aria-label={t('bots.seasonal')}
+                          />
+                        )}
+                      </span>
+                    </span>
+                    {chosen && <Check className="size-4 shrink-0 text-primary-ink" />}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
 
           <h4 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
             {t('newGame.friends')}

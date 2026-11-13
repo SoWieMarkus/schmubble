@@ -3,6 +3,7 @@ package game
 import (
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
@@ -21,8 +22,8 @@ type View struct {
 type OpponentBody struct {
 	// A friend to invite. Leave empty for a bot.
 	UserID int64 `json:"userId,omitempty" binding:"optional" example:"2"`
-	// Strength of a bot. Leave empty for a friend.
-	Bot string `json:"bot,omitempty" binding:"optional" validate:"omitempty,oneof=easy medium hard" enums:"easy,medium,hard"`
+	// Id of a bot from GET /bots. Leave empty for a friend.
+	Bot string `json:"bot,omitempty" binding:"optional" validate:"omitempty,max=64" example:"pip"`
 }
 
 type CreateGameBody struct {
@@ -92,13 +93,18 @@ type PlayerResponse struct {
 	// The account of a human player. Missing for bots and deleted accounts.
 	User *user.SummaryResponse `json:"user,omitempty" binding:"optional"`
 	// The level of a bot. Missing for humans.
-	Bot             BotLevel `json:"bot,omitempty" binding:"optional" enums:"easy,medium,hard"`
-	InviteStatus    string   `json:"inviteStatus" enums:"pending,accepted,declined"`
-	Active          bool     `json:"active"`
-	Score           int      `json:"score" example:"42"`
-	FinalAdjustment int      `json:"finalAdjustment" example:"-3"`
-	RackCount       int      `json:"rackCount" example:"7"`
-	Won             bool     `json:"won"`
+	Bot BotLevel `json:"bot,omitempty" binding:"optional" enums:"easy,medium,hard"`
+	// The persona of a bot, see GET /bots. Missing for humans and for bots
+	// of older games.
+	BotID string `json:"botId,omitempty" binding:"optional" example:"pip"`
+	// Display name of the bot persona.
+	BotName         string `json:"botName,omitempty" binding:"optional" example:"Pip"`
+	InviteStatus    string `json:"inviteStatus" enums:"pending,accepted,declined"`
+	Active          bool   `json:"active"`
+	Score           int    `json:"score" example:"42"`
+	FinalAdjustment int    `json:"finalAdjustment" example:"-3"`
+	RackCount       int    `json:"rackCount" example:"7"`
+	Won             bool   `json:"won"`
 }
 
 type MoveResponse struct {
@@ -185,6 +191,11 @@ func toPlayerResponse(p *player) PlayerResponse {
 	if p.user != nil {
 		s := user.ToSummary(*p.user)
 		r.User = &s
+	}
+	if p.row.BotID != nil {
+		if b, ok := bots.Get(*p.row.BotID); ok {
+			r.BotID, r.BotName = b.ID, b.Name
+		}
 	}
 	return r
 }

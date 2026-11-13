@@ -46,6 +46,7 @@ type GamePlayer struct {
 	Score           int64
 	FinalAdjustment int64
 	Won             int64
+	BotID           *string
 }
 
 type Move struct {

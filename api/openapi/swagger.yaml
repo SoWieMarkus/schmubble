@@ -473,11 +473,9 @@ definitions:
   game.OpponentBody:
     properties:
       bot:
-        description: Strength of a bot. Leave empty for a friend.
-        enum:
-        - easy
-        - medium
-        - hard
+        description: Id of a bot from GET /bots. Leave empty for a friend.
+        example: pip
+        maxLength: 64
         type: string
       userId:
         description: A friend to invite. Leave empty for a bot.
@@ -522,6 +520,16 @@ definitions:
         - easy
         - medium
         - hard
+      botId:
+        description: |-
+          The persona of a bot, see GET /bots. Missing for humans and for bots
+          of older games.
+        example: pip
+        type: string
+      botName:
+        description: Display name of the bot persona.
+        example: Pip
+        type: string
       finalAdjustment:
         example: -3
         type: integer
@@ -691,6 +699,30 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  meta.BotResponse:
+    properties:
+      id:
+        example: pip
+        type: string
+      level:
+        description: Strength the bot plays at.
+        enum:
+        - easy
+        - medium
+        - hard
+        type: string
+      name:
+        example: Pip
+        type: string
+      seasonal:
+        description: True for bots that can only be invited part of the year.
+        type: boolean
+    required:
+    - id
+    - level
+    - name
+    - seasonal
     type: object
   meta.LanguageResponse:
     properties:
@@ -1112,6 +1144,47 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Avatar image
+      tags:
+      - meta
+  /bots:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/meta.BotResponse'
+                  type: array
+              type: object
+      summary: Bots
+      tags:
+      - meta
+  /bots/{id}/avatar:
+    get:
+      parameters:
+      - description: bot id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - image/svg+xml
+      - image/jpeg
+      - image/png
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Bot avatar
       tags:
       - meta
   /friends:

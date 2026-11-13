@@ -20,8 +20,8 @@ SET bag                = @bag,
 WHERE id = @id AND version = @version;
 
 -- name: CreateGamePlayer :one
-INSERT INTO game_players (game_id, seat, user_id, bot_level, invite_status, active, turn_order)
-VALUES (@game_id, @seat, @user_id, @bot_level, @invite_status, @active, @seat)
+INSERT INTO game_players (game_id, seat, user_id, bot_level, bot_id, invite_status, active, turn_order)
+VALUES (@game_id, @seat, @user_id, @bot_level, @bot_id, @invite_status, @active, @seat)
 RETURNING *;
 
 -- name: ListGamePlayers :many

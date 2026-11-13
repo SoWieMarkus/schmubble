@@ -2,8 +2,9 @@ import type { TFunction } from 'i18next'
 
 import type { GameSummary, Player } from '@/api/types'
 
-/** Name of a player as shown in lists: display name, bot level or "?". */
+/** Name of a player as shown in lists: display name, bot name or "?". */
 export function playerName(p: Player, t: TFunction): string {
+  if (p.botName) return p.botName
   if (p.bot) return t(`bots.${p.bot}`)
   return p.user?.displayName ?? '?'
 }

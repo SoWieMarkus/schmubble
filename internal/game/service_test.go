@@ -146,11 +146,12 @@ func TestCreateValidation(t *testing.T) {
 		opponents []Opponent
 		want      error
 	}{
-		{"unknown language", "xx", []Opponent{{Bot: BotEasy}}, domain.ErrLanguageNotFound},
+		{"unknown language", "xx", []Opponent{{Bot: "pip"}}, domain.ErrLanguageNotFound},
 		{"no opponent", "de", nil, domain.ErrNotEnoughPlayers},
-		{"too many", "de", []Opponent{{Bot: BotEasy}, {Bot: BotEasy}, {Bot: BotEasy}, {Bot: BotEasy}}, domain.ErrTooManyPlayers},
+		{"too many", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}}, domain.ErrTooManyPlayers},
 		{"not a friend", "de", []Opponent{{UserID: other}}, domain.ErrInviteNotFriend},
 		{"myself", "de", []Opponent{{UserID: me}}, domain.ErrDuplicatePlayer},
+		{"same bot twice", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}}, domain.ErrDuplicatePlayer},
 	}
 	for _, c := range cases {
 		if _, err := f.svc.Create(f.ctx, me, c.lang, c.opponents); !errors.Is(err, c.want) {
@@ -158,8 +159,16 @@ func TestCreateValidation(t *testing.T) {
 		}
 	}
 	var domainErr *domain.Error
-	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "genius"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_bot_level" {
-		t.Errorf("unknown bot level: got %v", err)
+	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "genius"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_bot" {
+		t.Errorf("unknown bot: got %v", err)
+	}
+	f.svc.now = func() time.Time { return time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC) }
+	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "nicholas"}}); !errors.As(err, &domainErr) || domainErr.Code != "bot_unavailable" {
+		t.Errorf("bot out of season: got %v", err)
+	}
+	f.svc.now = func() time.Time { return time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC) }
+	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "nicholas"}}); err != nil {
+		t.Errorf("bot in season: got %v", err)
 	}
 }
 
@@ -168,7 +177,7 @@ func TestGameWithBotsStartsRightAway(t *testing.T) {
 	f := newFixture(t, nobodyIsFriends{})
 	me := f.user("markus")
 
-	id, err := f.svc.Create(f.ctx, me, "en", []Opponent{{Bot: BotHard}, {Bot: BotEasy}})
+	id, err := f.svc.Create(f.ctx, me, "en", []Opponent{{Bot: "quill"}, {Bot: "pip"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,6 +199,9 @@ func TestGameWithBotsStartsRightAway(t *testing.T) {
 			t.Fatalf("unexpected bot player %+v", p)
 		}
 	}
+	if p := g.Players[1]; p.Bot != BotHard || p.BotID != "quill" || p.BotName != "Professor Quill" {
+		t.Fatalf("expected the persona Quill playing hard, got %+v", p)
+	}
 }
 
 func TestInvitations(t *testing.T) {
@@ -197,7 +209,7 @@ func TestInvitations(t *testing.T) {
 	f := newFixture(t, everyoneIsFriends{})
 	me, anna, ben := f.user("markus"), f.user("anna"), f.user("ben")
 
-	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: BotMedium}})
+	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: "greta"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -452,7 +464,7 @@ func TestLeaveAll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	invitedTo, err := f.svc.Create(f.ctx, anna, "de", []Opponent{{UserID: me}, {Bot: BotEasy}})
+	invitedTo, err := f.svc.Create(f.ctx, anna, "de", []Opponent{{UserID: me}, {Bot: "pip"}})
 	if err != nil {
 		t.Fatal(err)
 	}

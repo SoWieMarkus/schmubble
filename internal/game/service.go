@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
@@ -63,7 +64,8 @@ type FriendChecker interface {
 // Opponent is a seat the creator of a game fills: a friend or a bot.
 type Opponent struct {
 	UserID int64
-	Bot    BotLevel
+	// Id of a bot of the roster (assets/bots).
+	Bot string
 }
 
 // TileInput identifies a tile on the rack.
@@ -131,14 +133,23 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code string, oppo
 	}
 	seats := []newPlayer{{userID: &creatorID, accepted: true}}
 	seen := map[int64]bool{creatorID: true}
+	seenBots := map[string]bool{}
 	invited := []int64{}
 	for _, o := range opponents {
 		if o.UserID == 0 {
-			if o.Bot != BotEasy && o.Bot != BotMedium && o.Bot != BotHard {
-				return 0, domain.Invalid("unknown_bot_level", "bot level must be easy, medium or hard")
+			b, ok := bots.Get(o.Bot)
+			if !ok {
+				return 0, domain.Invalid("unknown_bot", "this bot does not exist")
 			}
-			level := o.Bot
-			seats = append(seats, newPlayer{botLevel: &level, accepted: true})
+			if !b.AvailableAt(s.now()) {
+				return 0, domain.Invalid("bot_unavailable", "this bot can not be invited at the moment")
+			}
+			if seenBots[b.ID] {
+				return 0, domain.ErrDuplicatePlayer
+			}
+			seenBots[b.ID] = true
+			level, id := BotLevel(b.Level), b.ID
+			seats = append(seats, newPlayer{botLevel: &level, botID: &id, accepted: true})
 			continue
 		}
 		if seen[o.UserID] {

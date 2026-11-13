@@ -6,7 +6,6 @@ import { useGames } from '@/api/hooks'
 import type { GameSummary } from '@/api/types'
 import { GameCard } from '@/components/GameCard'
 import { NewGameDialog } from '@/components/NewGameDialog'
-import { TileWord } from '@/components/Tile'
 import { Button, EmptyState, PageTitle, SectionTitle, Spinner } from '@/components/ui'
 import { type GameGroup, groupOf } from '@/lib/games'
 
@@ -71,7 +70,6 @@ export default function Dashboard() {
         </div>
       ) : active.data?.length === 0 ? (
         <EmptyState
-          icon={<TileWord word="los" float className="mb-2 text-[40px]" />}
           title={t('dashboard.empty')}
           action={
             <Button size="lg" onClick={() => setCreating(true)}>

@@ -4,6 +4,7 @@ import { ApiError, api, query } from './client'
 import type {
   Avatar,
   AuthConfig,
+  BotPersona,
   CreateGameBody,
   FriendOverview,
   Game,
@@ -26,6 +27,7 @@ export const keys = {
   sessions: ['sessions'] as const,
   languages: ['languages'] as const,
   avatars: ['avatars'] as const,
+  bots: ['bots'] as const,
   friends: ['friends'] as const,
   users: ['users'] as const,
   profile: (username: string) => ['users', 'profile', username.toLowerCase()] as const,
@@ -166,6 +168,16 @@ export function useLanguages() {
     queryFn: () => api<List<Language>>('/languages'),
     select: (d) => d.items,
     staleTime: Infinity,
+  })
+}
+
+/** Bots that can be invited right now; seasonal ones come and go. */
+export function useBots() {
+  return useQuery({
+    queryKey: keys.bots,
+    queryFn: () => api<List<BotPersona>>('/bots'),
+    select: (d) => d.items,
+    staleTime: 60 * 60 * 1000,
   })
 }
 

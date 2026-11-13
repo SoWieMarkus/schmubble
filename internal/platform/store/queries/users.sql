@@ -40,3 +40,10 @@ DELETE FROM users WHERE id = ?;
 
 -- name: ListUsersByIDs :many
 SELECT * FROM users WHERE id IN (sqlc.slice(ids));
+
+-- name: UpdateUserSkin :one
+UPDATE users
+SET skin       = @skin,
+    updated_at = strftime('%Y-%m-%d %H:%M:%f+00:00', 'now')
+WHERE id = @id
+RETURNING *;

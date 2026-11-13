@@ -37,6 +37,7 @@ type Identity struct {
 	Username    string
 	DisplayName string
 	Avatar      string
+	Skin        string
 	Locale      string
 	CreatedAt   time.Time
 	SessionID   int64
@@ -256,6 +257,7 @@ func identityOf(u User, sessionID int64) Identity {
 		Username:    u.Username,
 		DisplayName: u.DisplayName,
 		Avatar:      u.Avatar,
+		Skin:        u.Skin,
 		Locale:      u.Locale,
 		CreatedAt:   u.CreatedAt,
 		SessionID:   sessionID,

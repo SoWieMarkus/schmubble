@@ -56,6 +56,7 @@ type Querier interface {
 	UpdateGamePlayer(ctx context.Context, arg UpdateGamePlayerParams) error
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
+	UpdateUserSkin(ctx context.Context, arg UpdateUserSkinParams) (User, error)
 }
 
 var _ Querier = (*Queries)(nil)

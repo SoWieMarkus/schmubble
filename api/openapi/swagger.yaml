@@ -53,6 +53,9 @@ definitions:
         - de
         example: de
         type: string
+      skin:
+        example: default
+        type: string
       username:
         example: markus
         type: string
@@ -62,6 +65,7 @@ definitions:
     - displayName
     - id
     - locale
+    - skin
     - username
     type: object
   auth.PasswordBody:
@@ -758,6 +762,28 @@ definitions:
     - letterDistribution
     - letterScores
     type: object
+  skin.SelectSkinBody:
+    properties:
+      skin:
+        example: wood
+        maxLength: 64
+        type: string
+    required:
+    - skin
+    type: object
+  skin.SkinResponse:
+    properties:
+      name:
+        description: '"default" or the name of a skin image, see GET /skins/{name}.'
+        example: wood
+        type: string
+      unlocked:
+        description: Whether the logged in user may select the skin.
+        type: boolean
+    required:
+    - name
+    - unlocked
+    type: object
   user.ProfileResponse:
     properties:
       avatar:
@@ -781,6 +807,10 @@ definitions:
         - friends
         - incoming
         - outgoing
+      skin:
+        description: Design on the back of the user's tiles, see GET /account/skins.
+        example: default
+        type: string
       stats:
         $ref: '#/definitions/user.StatsResponse'
       username:
@@ -792,6 +822,7 @@ definitions:
     - displayName
     - id
     - relation
+    - skin
     - stats
     - username
     type: object
@@ -854,6 +885,10 @@ definitions:
       id:
         example: 2
         type: integer
+      skin:
+        description: Design on the back of the user's tiles, see GET /account/skins.
+        example: default
+        type: string
       username:
         example: anna
         type: string
@@ -861,6 +896,7 @@ definitions:
     - avatar
     - displayName
     - id
+    - skin
     - username
     type: object
   user.UpdateProfileBody:
@@ -1015,6 +1051,54 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Revoke a session
+      tags:
+      - account
+  /account/skin:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: skin
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/skin.SelectSkinBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.MeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Select skin
+      tags:
+      - account
+  /account/skins:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/skin.SkinResponse'
+                  type: array
+              type: object
+      summary: Skins
       tags:
       - account
   /auth/config:
@@ -1572,6 +1656,26 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Language flag
+      tags:
+      - meta
+  /skins/{name}:
+    get:
+      parameters:
+      - description: skin name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - image/png
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Skin image
       tags:
       - meta
   /users:

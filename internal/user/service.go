@@ -32,6 +32,7 @@ type User struct {
 	Username    string
 	DisplayName string
 	Avatar      string
+	Skin        string
 	Locale      string
 	CreatedAt   time.Time
 }

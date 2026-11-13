@@ -145,7 +145,12 @@ const en = {
     },
     noBestMove: 'No moves yet',
     tile: 'Your tiles',
-    tileHint: 'Spin the tile with your finger. Soon you can pick skins for the back here.',
+    tileOf: 'Tiles of {{name}}',
+    tileHint:
+      'Spin the tile with your finger. Pick a skin for the back, everyone in your games sees it.',
+    skins: 'Skins',
+    skinLocked: 'Not unlocked yet',
+    skinDefault: 'Classic',
     edit: 'Edit profile',
     relation: {
       friends: 'Friends',
@@ -286,6 +291,8 @@ const en = {
     friend_request_not_found: 'This request does not exist anymore.',
     friendship_not_found: 'There is no friendship with this player.',
     unknown_avatar: 'This avatar does not exist.',
+    unknown_skin: 'This skin does not exist.',
+    skin_locked: 'You have not unlocked this skin yet.',
     game_not_found: 'This game does not exist.',
     not_a_player: 'You do not take part in this game.',
     too_many_players: 'A game has at most four players.',

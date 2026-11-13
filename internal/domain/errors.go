@@ -53,6 +53,8 @@ var (
 	ErrSessionNotFound     = &Error{Kind: KindNotFound, Code: "session_not_found", Message: "session does not exist"}
 	ErrUserNotFound        = &Error{Kind: KindNotFound, Code: "user_not_found", Message: "user does not exist"}
 	ErrUnknownAvatar       = &Error{Kind: KindInvalid, Code: "unknown_avatar", Message: "this avatar does not exist"}
+	ErrUnknownSkin         = &Error{Kind: KindInvalid, Code: "unknown_skin", Message: "this skin does not exist"}
+	ErrSkinLocked          = &Error{Kind: KindForbidden, Code: "skin_locked", Message: "you have not unlocked this skin yet"}
 	ErrTooManyLoginAttempt = &Error{Kind: KindTooManyRequests, Code: "too_many_attempts", Message: "too many attempts, try again in a minute"}
 )
 

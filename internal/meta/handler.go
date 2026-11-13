@@ -1,6 +1,6 @@
 // Package meta serves static game data the website needs: the supported
 // languages with their letters and scores, the embedded avatar images and the
-// roster of bots.
+// roster of bots and the tile skins.
 package meta
 
 import (
@@ -15,6 +15,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/assets/avatars"
 	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
+	"github.com/SoWieMarkus/schmubble/assets/skins"
 	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
@@ -49,6 +50,8 @@ type BotResponse struct {
 
 var errBotNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "bot_not_found", Message: "this bot does not exist"}
 
+var errSkinNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "skin_not_found", Message: "this skin does not exist"}
+
 var errAvatarNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "avatar_not_found", Message: "this avatar does not exist"}
 
 type Handler struct{}
@@ -63,6 +66,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Get("/languages/{code}/flag", h.flag)
 	r.Get("/avatars", h.avatars)
 	r.Get("/avatars/{name}", h.avatar)
+	r.Get("/skins/{name}", h.skin)
 	r.Get("/bots", h.bots)
 	r.Get("/bots/{id}/avatar", h.botAvatar)
 }
@@ -179,6 +183,29 @@ func (h *Handler) avatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeImage(w, "image/jpeg", data)
+}
+
+// skin returns the image of a tile skin. The default skin has no image.
+//
+//	@Summary	Skin image
+//	@Tags		meta
+//	@Produce	png
+//	@Param		name	path	string	true	"skin name"
+//	@Success	200
+//	@Failure	404	{object}	httpx.Problem
+//	@Router		/skins/{name} [get]
+func (h *Handler) skin(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "name")
+	if !slices.Contains(skins.GetAvailableSkins(), name) {
+		httpx.Error(w, r, errSkinNotFound)
+		return
+	}
+	data, err := skins.GetSkin(name)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	writeImage(w, "image/png", data)
 }
 
 // ToLanguageResponse is exported for the game package, which embeds the

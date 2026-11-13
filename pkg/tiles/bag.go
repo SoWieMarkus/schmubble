@@ -21,8 +21,8 @@ func NewBagFromLanguage(language *language.Language) (*Bag, error) {
 			tiles = append(tiles, Tile{Letter: letter, Score: score})
 		}
 	}
-	for i := 0; i < language.Joker; i++ {
-		tiles = append(tiles, Tile{Letter: ' ', Score: 0})
+	for range language.Joker {
+		tiles = append(tiles, Joker())
 	}
 	bag := Bag(tiles)
 	return &bag, nil

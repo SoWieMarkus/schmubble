@@ -3,6 +3,7 @@ package schmubble
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/engine"
@@ -27,6 +28,7 @@ var ErrTileNotInRack = errors.New("tile not found in rack")
 var ErrNoTilesToExchangeAvailable = errors.New("no tiles to exchange available in bag")
 var ErrNoTilesToPlace = errors.New("no tiles to place")
 var ErrTooManyTilesToPlace = errors.New("too many tiles to place")
+var ErrInvalidJokerTile = errors.New("joker must be assigned a letter of the alphabet and score zero")
 
 type Schmubble struct {
 	Game     Game
@@ -197,6 +199,12 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error)
 		return nil, ErrTooManyTilesToPlace
 	}
 
+	for _, placement := range tiles {
+		if placement.Tile.IsJoker && !s.isValidJokerTile(placement.Tile) {
+			return nil, ErrInvalidJokerTile
+		}
+	}
+
 	board := s.loadBoard()
 
 	processor := engine.NewProcessor(board, s.language)
@@ -209,6 +217,23 @@ func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error)
 	return result, nil
 }
 
+// A joker is placed with the letter the player has chosen for it,
+// but it is stored in the rack as a plain joker tile.
+func rackTileFor(placed tiles.Tile) tiles.Tile {
+	if placed.IsJoker {
+		return tiles.Joker()
+	}
+	return placed
+}
+
+// A placed joker must carry a letter of the game's alphabet and must not score any points.
+func (s *Schmubble) isValidJokerTile(tile tiles.Tile) bool {
+	if tile.Score != 0 || tile.Letter == tiles.JokerTileLetter {
+		return false
+	}
+	return slices.Contains(s.language.Alphabet, tile.Letter)
+}
+
 // Apply a place move to the game state.
 func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 	tiles, err := board.DecodeTilePlacements(move.GetPayload())
@@ -219,8 +244,7 @@ func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 	// Check that the player has the tiles in their rack and remove them from the rack.
 	rack := player.GetRack()
 	for _, placement := range tiles {
-		_, err := rack.Pop(placement.Tile)
-		if err != nil {
+		if _, err := rack.Pop(rackTileFor(placement.Tile)); err != nil {
 			return ErrTileNotInRack
 		}
 	}
@@ -322,6 +346,33 @@ func (s *Schmubble) checkFinishByConsecutivePasses() error {
 	return nil
 }
 
+// Final scoring when the game ends regularly:
+// every active player loses the value of the tiles left on their rack.
+// A player who emptied their rack gains the sum of all other players' remaining tiles.
+func (s *Schmubble) settleRemainingRacks() {
+	total := 0
+	var emptiedRack Player
+	for _, player := range s.Players {
+		if !player.IsActive() {
+			continue
+		}
+		rack := player.GetRack()
+		if len(rack) == 0 && emptiedRack == nil {
+			emptiedRack = player
+			continue
+		}
+		value := 0
+		for _, tile := range rack {
+			value += tile.Score
+		}
+		player.AddScore(-value)
+		total += value
+	}
+	if emptiedRack != nil && len(s.Game.GetBag()) == 0 {
+		emptiedRack.AddScore(total)
+	}
+}
+
 // Try to finish the game. Will return an error if the game cannot be finished yet.
 // Will set the game state to completed if the game is finished.
 // Check the game state after calling to determine the result.
@@ -336,14 +387,16 @@ func (s *Schmubble) Finish() error {
 		return nil
 	}
 
-	// Check if the bag is empty and all players have emptied their racks.
+	// Check if the bag is empty and a player has emptied their rack.
 	if err := s.checkFinishByEmptyRack(); err == nil {
+		s.settleRemainingRacks()
 		s.Game.SetState(GameStateCompleted)
 		return nil
 	}
 
 	// Check if all active players have passed or forfeited in the last n*2 moves.
 	if err := s.checkFinishByConsecutivePasses(); err == nil {
+		s.settleRemainingRacks()
 		s.Game.SetState(GameStateCompleted)
 		return nil
 	}

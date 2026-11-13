@@ -297,4 +297,17 @@ func Test_BagFromLanguage(t *testing.T) {
 			t.Errorf("Expected %d tiles of letter '%c', got %d", count, letter, actualCount)
 		}
 	}
+
+	jokerCount := 0
+	for _, tile := range *bag {
+		if tile.IsJoker {
+			jokerCount++
+			if tile != Joker() {
+				t.Errorf("Expected joker tile to equal Joker(), got %+v", tile)
+			}
+		}
+	}
+	if jokerCount != language.Joker {
+		t.Errorf("Expected %d jokers, got %d", language.Joker, jokerCount)
+	}
 }

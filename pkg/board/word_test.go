@@ -191,6 +191,52 @@ func TestWord_Score(t *testing.T) {
 			},
 			expected: 58, // 8 * 1 + 50 bingo bonus
 		},
+		{
+			name: "bingo is not multiplied by word multiplier",
+			word: []WordCell{
+				{
+					Tile:   tiles.Tile{Letter: 'A', Score: 1},
+					Effect: nil,
+					Locked: true,
+				},
+				{
+					Tile:   tiles.Tile{Letter: 'B', Score: 1},
+					Effect: &DoubleWordEffect,
+					Locked: false,
+				},
+				{
+					Tile:   tiles.Tile{Letter: 'C', Score: 1},
+					Effect: nil,
+					Locked: false,
+				},
+				{
+					Tile:   tiles.Tile{Letter: 'D', Score: 1},
+					Effect: nil,
+					Locked: false,
+				},
+				{
+					Tile:   tiles.Tile{Letter: 'E', Score: 1},
+					Effect: nil,
+					Locked: false,
+				},
+				{
+					Tile:   tiles.Tile{Letter: 'F', Score: 1},
+					Effect: nil,
+					Locked: false,
+				},
+				{
+					Tile:   tiles.Tile{Letter: 'G', Score: 1},
+					Effect: nil,
+					Locked: false,
+				},
+				{
+					Tile:   tiles.Tile{Letter: 'H', Score: 1},
+					Effect: nil,
+					Locked: false,
+				},
+			},
+			expected: 66, // 8 * 1 * 2 + 50 bingo bonus
+		},
 	}
 
 	for _, tt := range tests {

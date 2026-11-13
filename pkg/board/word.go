@@ -43,10 +43,12 @@ func (w Word) Score() int {
 
 		score += cell.Tile.Score * characterMultiplier
 	}
+	score *= wordMultiplier
+	// The bingo bonus is added after the word multiplier has been applied.
 	if usedTiles == BingoTileCount {
 		score += BingoBonus
 	}
-	return score * wordMultiplier
+	return score
 }
 
 func (w Word) String() string {

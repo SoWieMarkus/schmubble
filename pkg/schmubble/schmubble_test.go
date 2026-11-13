@@ -717,8 +717,9 @@ func TestSchmubble_Finish(t *testing.T) {
 		players       []Player
 		game          Game
 		moves         []Move
-		expectedState GameState
-		expectError   error
+		expectedState  GameState
+		expectError    error
+		expectedScores map[int64]int
 	}{
 		{
 			name: "game state completed",
@@ -753,12 +754,13 @@ func TestSchmubble_Finish(t *testing.T) {
 				state: GameStateInProgress,
 			},
 			players: []Player{
-				&player{ID: 1, active: true},
+				&player{ID: 1, active: true, score: 5, rack: tiles.Rack{tiles.NewTile('C', 3)}},
 				&player{ID: 2, active: false},
 				&player{ID: 3, active: false},
 			},
-			expectedState: GameStateCompleted,
-			expectError:   nil,
+			expectedState:  GameStateCompleted,
+			expectError:    nil,
+			expectedScores: map[int64]int{1: 5},
 		},
 		{
 			name: "bag empty and at least one player with empty rack",
@@ -767,11 +769,14 @@ func TestSchmubble_Finish(t *testing.T) {
 				bag:   tiles.Bag{},
 			},
 			players: []Player{
-				&player{ID: 1, active: true, rack: tiles.Rack{}},
-				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, score: 10, rack: tiles.Rack{}},
+				&player{ID: 2, active: true, score: 20, rack: tiles.Rack{tiles.NewTile('C', 3), tiles.Joker()}},
+				&player{ID: 3, active: true, score: 30, rack: tiles.Rack{tiles.NewTile('Q', 10)}},
+				&player{ID: 4, active: false, score: 40, rack: tiles.Rack{tiles.NewTile('X', 8)}},
 			},
-			expectedState: GameStateCompleted,
-			expectError:   nil,
+			expectedState:  GameStateCompleted,
+			expectError:    nil,
+			expectedScores: map[int64]int{1: 23, 2: 17, 3: 20, 4: 40},
 		},
 		{
 			name: "last n times 2 moves are all passes or forfeits",
@@ -780,8 +785,8 @@ func TestSchmubble_Finish(t *testing.T) {
 				bag:   tiles.Bag{tiles.NewTile('B', 1)},
 			},
 			players: []Player{
-				&player{ID: 1, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
-				&player{ID: 2, active: true, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 1, active: true, score: 10, rack: tiles.Rack{tiles.NewTile('C', 1)}},
+				&player{ID: 2, active: true, score: 10, rack: tiles.Rack{tiles.NewTile('C', 1), tiles.NewTile('D', 2)}},
 			},
 			moves: []Move{
 				&move{moveType: MoveTypePass},
@@ -789,8 +794,9 @@ func TestSchmubble_Finish(t *testing.T) {
 				&move{moveType: MoveTypeForfeit},
 				&move{moveType: MoveTypePass},
 			},
-			expectedState: GameStateCompleted,
-			expectError:   nil,
+			expectedState:  GameStateCompleted,
+			expectError:    nil,
+			expectedScores: map[int64]int{1: 9, 2: 7},
 		},
 		{
 			name: "last n times 2 are not all passes or forfeits",
@@ -837,6 +843,12 @@ func TestSchmubble_Finish(t *testing.T) {
 			if schmubble.Game.GetState() != tt.expectedState {
 				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.Game.GetState())
 			}
+			for _, p := range schmubble.Players {
+				expected, ok := tt.expectedScores[p.GetID()]
+				if ok && p.GetScore() != expected {
+					t.Errorf("Expected score %d for player %d, got %d", expected, p.GetID(), p.GetScore())
+				}
+			}
 		})
 	}
 }
@@ -848,7 +860,8 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 	}
 
 	language := &language.Language{
-		Trie: &trie,
+		Alphabet: []rune("AB"),
+		Trie:     &trie,
 	}
 
 	tests := []struct {
@@ -1038,6 +1051,105 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				}),
 			},
 			expectedError: nil,
+		},
+		{
+			name: "valid placement with joker",
+			initialBag: tiles.Bag{
+				tiles.NewTile('C', 1),
+				tiles.NewTile('D', 1),
+			},
+			player: &player{
+				active: true,
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.Joker(),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('C', 1),
+				tiles.NewTile('D', 1),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}},
+					{Tile: tiles.Tile{Letter: 'B', Score: 0, IsJoker: true}, Coordinate: board.Coordinate{Row: 7, Column: 8}},
+				}),
+			},
+			expectedError: nil,
+		},
+		{
+			name:       "joker placed without joker in rack",
+			initialBag: tiles.Bag{},
+			player: &player{
+				active: true,
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.NewTile('B', 1),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.NewTile('B', 1),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}},
+					{Tile: tiles.Tile{Letter: 'B', Score: 0, IsJoker: true}, Coordinate: board.Coordinate{Row: 7, Column: 8}},
+				}),
+			},
+			expectedError: ErrTileNotInRack,
+		},
+		{
+			name:       "joker with letter outside of alphabet",
+			initialBag: tiles.Bag{},
+			player: &player{
+				active: true,
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.Joker(),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.Joker(),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}},
+					{Tile: tiles.Tile{Letter: 'Z', Score: 0, IsJoker: true}, Coordinate: board.Coordinate{Row: 7, Column: 8}},
+				}),
+			},
+			expectedError: ErrInvalidJokerTile,
+		},
+		{
+			name:       "joker with score",
+			initialBag: tiles.Bag{},
+			player: &player{
+				active: true,
+				rack: tiles.Rack{
+					tiles.NewTile('A', 1),
+					tiles.Joker(),
+				},
+			},
+			expectedRack: tiles.Rack{
+				tiles.NewTile('A', 1),
+				tiles.Joker(),
+			},
+			expectedBag: tiles.Bag{},
+			move: &move{
+				moveType: MoveTypePlace,
+				payload: board.EncodeTilePlacements([]board.TilePlacement{
+					{Tile: tiles.NewTile('A', 1), Coordinate: board.Coordinate{Row: 7, Column: 7}},
+					{Tile: tiles.Tile{Letter: 'B', Score: 3, IsJoker: true}, Coordinate: board.Coordinate{Row: 7, Column: 8}},
+				}),
+			},
+			expectedError: ErrInvalidJokerTile,
 		},
 	}
 

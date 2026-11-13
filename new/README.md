@@ -8,20 +8,21 @@ Rebuild of the schmubble backend and website. The game engine stays in `../pkg`,
 new/
 ├── cmd/schmubble/        main.go: API annotations for swag, calls app.Run
 ├── api/openapi/          generated OpenAPI spec (swag), served at /api/docs
-└── internal/
-    ├── app/              config, wiring, router, health checks, background jobs, shutdown
-    ├── auth/             accounts, argon2id passwords, server side sessions, RequireUser
-    ├── user/             public profiles, user search, profile changes
-    ├── friend/           friend requests and friendships
-    ├── game/             games, invitations, moves, previews; adapters to the pkg/schmubble rules
-    ├── bot/              bot worker: picks moves with pkg/solver at three levels
-    ├── realtime/         websocket hub: presence, friend and game events
-    ├── meta/             languages (letters, scores, flags) and avatars
-    ├── domain/           business errors with stable codes, mapped to HTTP status codes
-    └── platform/
-        ├── store/        SQLite: goose migrations, SQL queries, sqlc generated code, transactions
-        ├── httpx/        JSON decoding and validation, problem+json errors
-        └── metrics/      Prometheus metrics
+├── internal/
+│   ├── app/              config, wiring, router, health checks, background jobs, shutdown
+│   ├── auth/             accounts, argon2id passwords, server side sessions, RequireUser
+│   ├── user/             public profiles, user search, profile changes
+│   ├── friend/           friend requests and friendships
+│   ├── game/             games, invitations, moves, previews; adapters to the pkg/schmubble rules
+│   ├── bot/              bot worker: picks moves with pkg/solver at three levels
+│   ├── realtime/         websocket hub: presence, friend and game events
+│   ├── meta/             languages (letters, scores, flags) and avatars
+│   ├── domain/           business errors with stable codes, mapped to HTTP status codes
+│   └── platform/
+│       ├── store/        SQLite: goose migrations, SQL queries, sqlc generated code, transactions
+│       ├── httpx/        JSON decoding and validation, problem+json errors
+│       └── metrics/      Prometheus metrics
+└── website/              React 19, Vite, Tailwind 4, TanStack Query, react-router, i18next (de, en)
 ```
 
 ## Development
@@ -29,9 +30,11 @@ new/
 Run everything from `new/`:
 
 ```bash
+make install    # website dependencies
 make backend    # API on :8080, metrics on :9091, data in ./.data
-make test       # tests of new/ and pkg/
-make generate   # after changing SQL or handler annotations
+make website    # website on :5173, proxies /api (and the websocket) to the backend
+make test       # tests of new/, pkg/ and the website
+make generate   # after changing SQL or handler annotations, also refreshes the website API types
 ```
 
 Configuration comes from environment variables, see `.env.example`.
@@ -51,3 +54,10 @@ Configuration comes from environment variables, see `.env.example`.
 - `POST /games/{id}/preview` checks and scores a placement without playing it. Invalid placements answer `200` with `valid: false` and a code such as `not_connected` or `invalid_word`.
 - Forfeiting works at any time, every other move only on your turn.
 - Bots think outside of transactions and play with an optimistic version check. Games waiting for a bot are resumed when the server starts.
+
+## Website
+
+- `src/api`: fetch client, generated types (`schema.gen.ts`), TanStack Query hooks and the websocket client (`realtime.ts`), which invalidates queries and shows toasts.
+- `src/i18n`: `en.ts` defines every text, `de.ts` must match it (enforced by the type). API error codes translate via `errors.<code>`.
+- `src/components/Tile.tsx`: `Tile` and `TileBack`. `TileBack` takes a `skin` prop, skins plug in there later.
+- Dialogs are bottom sheets on phones (vaul) and centered dialogs on larger screens (Radix).

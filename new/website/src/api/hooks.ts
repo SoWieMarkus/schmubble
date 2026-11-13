@@ -1,0 +1,305 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { ApiError, api, query } from './client'
+import type {
+  Avatar,
+  AuthConfig,
+  CreateGameBody,
+  FriendOverview,
+  Game,
+  GameSummary,
+  Language,
+  List,
+  Locale,
+  Me,
+  Move,
+  MoveBody,
+  Placement,
+  Preview,
+  Profile,
+  Session,
+} from './types'
+
+export const keys = {
+  authConfig: ['auth-config'] as const,
+  me: ['me'] as const,
+  sessions: ['sessions'] as const,
+  languages: ['languages'] as const,
+  avatars: ['avatars'] as const,
+  friends: ['friends'] as const,
+  users: ['users'] as const,
+  profile: (username: string) => ['users', 'profile', username.toLowerCase()] as const,
+  search: (q: string) => ['users', 'search', q] as const,
+  games: ['games'] as const,
+  gameList: (filter: 'active' | 'finished') => ['games', 'list', filter] as const,
+  game: (id: number) => ['games', 'detail', id] as const,
+  moves: (id: number) => ['games', 'moves', id] as const,
+}
+
+// ------------------------------------------------------------------- auth --
+
+export function useAuthConfig() {
+  return useQuery({
+    queryKey: keys.authConfig,
+    queryFn: () => api<AuthConfig>('/auth/config'),
+    staleTime: Infinity,
+  })
+}
+
+/** The logged in user, or null when there is no session. */
+export function useMe() {
+  return useQuery({
+    queryKey: keys.me,
+    queryFn: async () => {
+      try {
+        return await api<Me>('/account', { allowUnauthorized: true })
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return null
+        throw err
+      }
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
+
+/** The logged in user inside pages behind the login gate. */
+export function useCurrentUser(): Me {
+  const { data } = useMe()
+  if (!data) throw new Error('useCurrentUser outside of the login gate')
+  return data
+}
+
+export function useLogin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { username: string; password: string }) =>
+      api<Me>('/auth/login', { method: 'POST', body, allowUnauthorized: true }),
+    onSuccess: (me) => {
+      qc.clear()
+      qc.setQueryData(keys.me, me)
+    },
+  })
+}
+
+export function useRegister() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: {
+      username: string
+      password: string
+      displayName?: string
+      locale?: Locale
+    }) => api<Me>('/auth/register', { method: 'POST', body, allowUnauthorized: true }),
+    onSuccess: (me) => {
+      qc.clear()
+      qc.setQueryData(keys.me, me)
+    },
+  })
+}
+
+export function useLogout() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<void>('/auth/logout', { method: 'POST', allowUnauthorized: true }),
+    onSettled: () => {
+      qc.clear()
+      qc.setQueryData(keys.me, null)
+    },
+  })
+}
+
+// ---------------------------------------------------------------- account --
+
+export function useUpdateProfile() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { displayName: string; avatar: string; locale: Locale }) =>
+      api<Me>('/account/profile', { method: 'PUT', body }),
+    onSuccess: (me) => {
+      qc.setQueryData(keys.me, me)
+      void qc.invalidateQueries({ queryKey: keys.users })
+    },
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
+      api<void>('/account/password', { method: 'PUT', body }),
+  })
+}
+
+export function useSessions() {
+  return useQuery({
+    queryKey: keys.sessions,
+    queryFn: () => api<List<Session>>('/account/sessions'),
+    select: (d) => d.items,
+  })
+}
+
+export function useRevokeSession() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/account/sessions/${id}`, { method: 'DELETE' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.sessions }),
+  })
+}
+
+export function useDeleteAccount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (password: string) =>
+      api<void>('/account/delete', { method: 'POST', body: { password } }),
+    onSuccess: () => {
+      qc.clear()
+      qc.setQueryData(keys.me, null)
+    },
+  })
+}
+
+// ------------------------------------------------------------------- meta --
+
+export function useLanguages() {
+  return useQuery({
+    queryKey: keys.languages,
+    queryFn: () => api<List<Language>>('/languages'),
+    select: (d) => d.items,
+    staleTime: Infinity,
+  })
+}
+
+export function useAvatars() {
+  return useQuery({
+    queryKey: keys.avatars,
+    queryFn: () => api<List<Avatar>>('/avatars'),
+    select: (d) => d.items.map((a) => a.name),
+    staleTime: Infinity,
+  })
+}
+
+// ------------------------------------------------------- users & friends --
+
+export function useProfile(username: string) {
+  return useQuery({
+    queryKey: keys.profile(username),
+    queryFn: () => api<Profile>(`/users/${encodeURIComponent(username)}`),
+  })
+}
+
+export function useUserSearch(q: string) {
+  const trimmed = q.trim()
+  return useQuery({
+    queryKey: keys.search(trimmed),
+    queryFn: ({ signal }) => api<List<Profile>>(`/users${query({ q: trimmed })}`, { signal }),
+    select: (d) => d.items,
+    enabled: trimmed.length >= 2,
+    placeholderData: (prev) => prev,
+  })
+}
+
+export function useFriends() {
+  return useQuery({
+    queryKey: keys.friends,
+    queryFn: () => api<FriendOverview>('/friends'),
+  })
+}
+
+function useInvalidateFriends() {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries({ queryKey: keys.friends })
+    void qc.invalidateQueries({ queryKey: keys.users })
+  }
+}
+
+export function useSendFriendRequest() {
+  const invalidate = useInvalidateFriends()
+  return useMutation({
+    mutationFn: (username: string) =>
+      api<{ relation: 'outgoing' | 'friends' }>('/friends/requests', {
+        method: 'POST',
+        body: { username },
+      }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAcceptFriend() {
+  const invalidate = useInvalidateFriends()
+  return useMutation({
+    mutationFn: (userId: number) =>
+      api<void>(`/friends/requests/${userId}/accept`, { method: 'POST' }),
+    onSuccess: invalidate,
+  })
+}
+
+/** Declines a request, cancels my own or ends a friendship. */
+export function useRemoveFriend() {
+  const invalidate = useInvalidateFriends()
+  return useMutation({
+    mutationFn: (userId: number) => api<void>(`/friends/${userId}`, { method: 'DELETE' }),
+    onSuccess: invalidate,
+  })
+}
+
+// ------------------------------------------------------------------ games --
+
+export function useGames(filter: 'active' | 'finished') {
+  return useQuery({
+    queryKey: keys.gameList(filter),
+    queryFn: () => api<List<GameSummary>>(`/games${query({ filter })}`),
+    select: (d) => d.items,
+  })
+}
+
+export function useGame(id: number) {
+  return useQuery({
+    queryKey: keys.game(id),
+    queryFn: () => api<Game>(`/games/${id}`),
+  })
+}
+
+export function useMoves(id: number, enabled = true) {
+  return useQuery({
+    queryKey: keys.moves(id),
+    queryFn: () => api<List<Move>>(`/games/${id}/moves`),
+    select: (d) => d.items,
+    enabled,
+  })
+}
+
+export function useCreateGame() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: CreateGameBody) => api<{ id: number }>('/games', { method: 'POST', body }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.games }),
+  })
+}
+
+/** Accept, decline or cancel: all answer with the new game state. */
+export function useGameAction(action: 'accept' | 'decline' | 'cancel') {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<Game>(`/games/${id}/${action}`, { method: 'POST' }),
+    onSuccess: (game) => {
+      qc.setQueryData(keys.game(game.id), game)
+      void qc.invalidateQueries({ queryKey: keys.games })
+    },
+  })
+}
+
+export function usePlay(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: MoveBody) => api<Game>(`/games/${id}/moves`, { method: 'POST', body }),
+    onSuccess: (game) => {
+      qc.setQueryData(keys.game(id), game)
+      void qc.invalidateQueries({ queryKey: keys.games })
+    },
+  })
+}
+
+export function previewMove(id: number, placements: Placement[], signal?: AbortSignal) {
+  return api<Preview>(`/games/${id}/preview`, { method: 'POST', body: { placements }, signal })
+}

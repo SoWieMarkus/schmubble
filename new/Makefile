@@ -6,40 +6,53 @@ SWAG_VERSION := v1.16.6
 SQLC := go tool sqlc
 SWAG := go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION)
 
-.PHONY: help generate fmt lint test backend build clean
+.PHONY: help install generate fmt lint test backend website build clean
 
 ## help: list the targets
 help:
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/## //' | column -t -s ':'
 
-## generate: regenerate sqlc queries and the OpenAPI spec
+## install: install the website dependencies
+install:
+	cd website && npm ci
+
+## generate: regenerate sqlc queries, the OpenAPI spec and the website API types
 generate:
 	$(SQLC) generate
 	$(SWAG) fmt -d ./cmd,./internal
 	$(SWAG) init -g cmd/schmubble/main.go -o api/openapi --parseInternal --requiredByDefault --outputTypes go,json,yaml
+	cd website && npm run generate:api
 
-## fmt: format the Go code
+## fmt: format Go and website code
 fmt:
 	gofmt -w ./cmd ./internal
+	cd website && npm run format
 
-## lint: vet the Go code and check formatting
+## lint: vet, lint and type check everything
 lint:
 	go vet ./...
 	@test -z "$$(gofmt -l ./cmd ./internal)" || (gofmt -l ./cmd ./internal; exit 1)
+	cd website && npm run lint && npm run format:check && npm run typecheck
 
-## test: run the Go tests of new/ and of the game engine in pkg/
+## test: run the Go tests of new/ and pkg/ and the website tests
 test:
 	go test ./... ../pkg/...
+	cd website && npm test
 
 ## backend: run the API natively with data in ./.data
 backend:
 	DATA_DIR=.data LOG_FORMAT=text LOG_LEVEL=debug \
 		PUBLIC_URL=http://localhost:5173 go run ./cmd/schmubble
 
-## build: build the backend binary
+## website: vite dev server on :5173, proxies /api and the websocket to the backend (VITE_BACKEND_URL, default http://localhost:8080)
+website:
+	cd website && npm run dev
+
+## build: build the backend binary and the website bundle
 build:
 	CGO_ENABLED=0 go build -trimpath -o bin/schmubble ./cmd/schmubble
+	cd website && npm run build
 
 ## clean: remove build output and local data
 clean:
-	rm -rf bin .data
+	rm -rf bin .data website/dist

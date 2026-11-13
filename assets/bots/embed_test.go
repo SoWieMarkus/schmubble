@@ -3,6 +3,8 @@ package bots
 import (
 	"testing"
 	"time"
+
+	"github.com/SoWieMarkus/schmubble/assets/skins"
 )
 
 func day(s string) time.Time {
@@ -77,5 +79,19 @@ func TestParseRejectsBadRoster(t *testing.T) {
 		if _, err := parse([]byte(b)); err == nil {
 			t.Errorf("expected error for %s", b)
 		}
+	}
+}
+
+func TestParseRejectsUnknownSkin(t *testing.T) {
+	_, err := parse([]byte(`[{"id":"x","name":"X","avatar":"pip.svg","skin":"nope","level":"easy"}]`))
+	if err == nil {
+		t.Fatal("expected an error for an unknown skin")
+	}
+	r, err := parse([]byte(`[{"id":"x","name":"X","avatar":"pip.svg","level":"easy"}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r[0].TileSkin() != skins.DefaultSkin {
+		t.Fatalf("a bot without skin must use the default, got %q", r[0].TileSkin())
 	}
 }

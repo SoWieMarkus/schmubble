@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/bots"
+	"github.com/SoWieMarkus/schmubble/assets/skins"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
@@ -98,7 +99,10 @@ type PlayerResponse struct {
 	// of older games.
 	BotID string `json:"botId,omitempty" binding:"optional" example:"pip"`
 	// Display name of the bot persona.
-	BotName         string `json:"botName,omitempty" binding:"optional" example:"Pip"`
+	BotName string `json:"botName,omitempty" binding:"optional" example:"Pip"`
+	// Skin on the back of the player's tiles: the user's choice or the skin
+	// of the bot persona. "default" for older bots and deleted accounts.
+	Skin            string `json:"skin" example:"default"`
 	InviteStatus    string `json:"inviteStatus" enums:"pending,accepted,declined"`
 	Active          bool   `json:"active"`
 	Score           int    `json:"score" example:"42"`
@@ -187,14 +191,16 @@ func toPlayerResponse(p *player) PlayerResponse {
 		FinalAdjustment: int(p.row.FinalAdjustment),
 		RackCount:       len(p.rack),
 		Won:             p.row.Won == 1,
+		Skin:            skins.DefaultSkin,
 	}
 	if p.user != nil {
 		s := user.ToSummary(*p.user)
 		r.User = &s
+		r.Skin = s.Skin
 	}
 	if p.row.BotID != nil {
 		if b, ok := bots.Get(*p.row.BotID); ok {
-			r.BotID, r.BotName = b.ID, b.Name
+			r.BotID, r.BotName, r.Skin = b.ID, b.Name, b.TileSkin()
 		}
 	}
 	return r

@@ -2005,6 +2005,12 @@ export interface components {
       score: number
       /** @example 0 */
       seat: number
+      /**
+       * @description Skin on the back of the player's tiles: the user's choice or the skin
+       *     of the bot persona. "default" for older bots and deleted accounts.
+       * @example default
+       */
+      skin: string
       /** @description The account of a human player. Missing for bots and deleted accounts. */
       user?: components['schemas']['user.SummaryResponse']
       won: boolean
@@ -2083,6 +2089,11 @@ export interface components {
       name: string
       /** @description True for bots that can only be invited part of the year. */
       seasonal: boolean
+      /**
+       * @description Skin on the back of the bot's tiles, see GET /skins/{name}.
+       * @example bluebubbles
+       */
+      skin: string
     }
     'meta.LanguageResponse': {
       /**

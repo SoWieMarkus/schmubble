@@ -1,5 +1,5 @@
 // Package bots holds the roster of computer opponents: their names, avatars,
-// strength and the season in which they can be invited. The roster is
+// tile skins, strength and the season in which they can be invited. The roster is
 // bots.json, the avatars are the files in images/.
 package bots
 
@@ -10,6 +10,8 @@ import (
 	"mime"
 	"path"
 	"time"
+
+	"github.com/SoWieMarkus/schmubble/assets/skins"
 )
 
 // Levels a bot can play at, equal to the levels of internal/game.
@@ -38,12 +40,23 @@ type Bot struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Avatar string `json:"avatar"`
-	Level  string `json:"level"`
+	// One of the skins users pick from (assets/skins). Empty means the
+	// default skin.
+	Skin  string `json:"skin,omitempty"`
+	Level string `json:"level"`
 	// Nil for bots that can always be invited.
 	Season *Season `json:"season,omitempty"`
 	// A retired bot can no longer be invited. It stays in the roster so the
 	// games it played keep showing its name and avatar.
 	Retired bool `json:"retired,omitempty"`
+}
+
+// TileSkin is the skin on the back of the bot's tiles.
+func (b Bot) TileSkin() string {
+	if b.Skin == "" {
+		return skins.DefaultSkin
+	}
+	return b.Skin
 }
 
 // Seasonal tells whether the bot is only available part of the year.
@@ -98,6 +111,9 @@ func parse(data []byte) ([]Bot, error) {
 		seen[b.ID] = true
 		if _, err := imagesFS.ReadFile("images/" + b.Avatar); err != nil {
 			return nil, fmt.Errorf("bot %q: avatar %q not found", b.ID, b.Avatar)
+		}
+		if !skins.Exists(b.TileSkin()) {
+			return nil, fmt.Errorf("bot %q: skin %q not found", b.ID, b.Skin)
 		}
 		if b.Season != nil && (!validDay(b.Season.From) || !validDay(b.Season.To)) {
 			return nil, fmt.Errorf("bot %q: season must be MM-DD", b.ID)

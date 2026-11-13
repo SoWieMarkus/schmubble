@@ -70,11 +70,7 @@ export function PlayerList({ game }: { game: Game }) {
               </div>
               <div className="flex text-[13px]" aria-label={String(p.rackCount)}>
                 {Array.from({ length: p.rackCount }, (_, i) => (
-                  <TileBack
-                    key={`${p.id}-${i}`}
-                    skin={p.user?.skin}
-                    className="-ml-px first:ml-0"
-                  />
+                  <TileBack key={`${p.id}-${i}`} skin={p.skin} className="-ml-px first:ml-0" />
                 ))}
               </div>
             </div>

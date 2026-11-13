@@ -1,11 +1,18 @@
 [
-  { "id": "pip", "name": "Pip", "avatar": "pip.svg", "level": "easy" },
-  { "id": "greta", "name": "Greta", "avatar": "greta.svg", "level": "medium" },
-  { "id": "quill", "name": "Professor Quill", "avatar": "quill.svg", "level": "hard" },
+  { "id": "pip", "name": "Pip", "avatar": "pip.svg", "skin": "bluebubbles", "level": "easy" },
+  { "id": "greta", "name": "Greta", "avatar": "greta.svg", "skin": "redknit", "level": "medium" },
+  {
+    "id": "quill",
+    "name": "Professor Quill",
+    "avatar": "quill.svg",
+    "skin": "oilpaint",
+    "level": "hard"
+  },
   {
     "id": "jack",
     "name": "Pumpkin Jack",
     "avatar": "jack.svg",
+    "skin": "starnight",
     "level": "medium",
     "season": { "from": "10-15", "to": "11-02" }
   },
@@ -13,6 +20,7 @@
     "id": "nicholas",
     "name": "Nicholas",
     "avatar": "nicholas.svg",
+    "skin": "snowflake",
     "level": "hard",
     "season": { "from": "12-01", "to": "12-26" }
   }

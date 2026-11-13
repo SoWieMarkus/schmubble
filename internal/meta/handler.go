@@ -42,6 +42,8 @@ type AvatarResponse struct {
 type BotResponse struct {
 	ID   string `json:"id"   example:"pip"`
 	Name string `json:"name" example:"Pip"`
+	// Skin on the back of the bot's tiles, see GET /skins/{name}.
+	Skin string `json:"skin" example:"bluebubbles"`
 	// Strength the bot plays at.
 	Level string `json:"level" enums:"easy,medium,hard"`
 	// True for bots that can only be invited part of the year.
@@ -83,7 +85,7 @@ func (h *Handler) bots(w http.ResponseWriter, _ *http.Request) {
 	available := bots.Available(time.Now())
 	items := make([]BotResponse, len(available))
 	for i, b := range available {
-		items[i] = BotResponse{ID: b.ID, Name: b.Name, Level: b.Level, Seasonal: b.Seasonal()}
+		items[i] = BotResponse{ID: b.ID, Name: b.Name, Skin: b.TileSkin(), Level: b.Level, Seasonal: b.Seasonal()}
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[BotResponse]{Items: items})
 }

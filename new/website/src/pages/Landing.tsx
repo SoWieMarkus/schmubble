@@ -1,5 +1,5 @@
 import { Bot, Clock, Sparkles } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -8,6 +8,9 @@ import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { Logo } from '@/components/Logo'
 import { Tile, TileWord } from '@/components/Tile'
 import { cn } from '@/lib/cn'
+import { canAnimate3D } from '@/lib/webgl'
+
+const TileHero = lazy(() => import('@/three/TileHero'))
 
 const scores: Record<string, number> = {
   S: 1,
@@ -99,6 +102,22 @@ function Feature({
   )
 }
 
+/** The name in tiles: falling 3D tiles when possible, flat tiles otherwise. */
+function Hero() {
+  const [three] = useState(canAnimate3D)
+  const flat = (
+    <TileWord word="schmubble" scores={scores} float className="text-[30px] sm:text-[44px]" />
+  )
+  if (!three) return <div className="mb-8">{flat}</div>
+  return (
+    <div className="mb-4 h-[72px] w-full max-w-[560px] sm:h-[96px]">
+      <Suspense fallback={flat}>
+        <TileHero word="schmubble" scores={scores} />
+      </Suspense>
+    </div>
+  )
+}
+
 export default function Landing() {
   const { t } = useTranslation()
   const me = useMe()
@@ -124,12 +143,7 @@ export default function Landing() {
       <main className="mx-auto max-w-5xl px-4">
         <section className="grid items-center gap-12 py-10 sm:py-16 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <TileWord
-              word="schmubble"
-              scores={scores}
-              float
-              className="mb-8 text-[30px] sm:text-[44px]"
-            />
+            <Hero />
             <h1 className="font-serif text-4xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
               {t('landing.title')}
             </h1>

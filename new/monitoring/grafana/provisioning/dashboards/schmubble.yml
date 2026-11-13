@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: schmubble
+    folder: schmubble
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

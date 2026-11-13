@@ -22,7 +22,10 @@ new/
 │       ├── store/        SQLite: goose migrations, SQL queries, sqlc generated code, transactions
 │       ├── httpx/        JSON decoding and validation, problem+json errors
 │       └── metrics/      Prometheus metrics
-└── website/              React 19, Vite, Tailwind 4, TanStack Query, react-router, i18next (de, en)
+├── website/              React 19, Vite, Tailwind 4, TanStack Query, react-router, i18next (de, en), three.js
+├── deploy/               Dockerfiles for the backend (context: repository root) and the website (nginx)
+├── dev/                  Docker Compose stack: app, Prometheus, Grafana
+└── monitoring/           Prometheus config, alert rules, Grafana dashboard
 ```
 
 ## Development
@@ -30,6 +33,8 @@ new/
 Run everything from `new/`:
 
 ```bash
+make up         # whole stack in Docker: app :3000, Grafana :3001 (admin/admin), Prometheus :9090
+make down       # stop it, data volumes stay
 make install    # website dependencies
 make backend    # API on :8080, metrics on :9091, data in ./.data
 make website    # website on :5173, proxies /api (and the websocket) to the backend
@@ -61,3 +66,11 @@ Configuration comes from environment variables, see `.env.example`.
 - `src/i18n`: `en.ts` defines every text, `de.ts` must match it (enforced by the type). API error codes translate via `errors.<code>`.
 - `src/components/Tile.tsx`: `Tile` and `TileBack`. `TileBack` takes a `skin` prop, skins plug in there later.
 - Dialogs are bottom sheets on phones (vaul) and centered dialogs on larger screens (Radix).
+- `src/game`: the game page parts. `geometry.ts` maps board units to cells, `usePanZoom` handles pinch, pan, wheel and double tap, `useTileDrag` drags tiles with pointer events (tiles float above the finger on touch), `draft.ts` keeps the move being built in localStorage, `usePreview` asks the server for legality and score while tiles move.
+- `src/three`: `Tile3D` is the 3D tile (wooden body, letter texture, skin on the back). It powers the falling tiles on the landing page, the rain after a won game and the turnable tile on the own profile, the place for a future skin viewer. three.js loads lazily, and without WebGL or with reduced motion the pages fall back to flat tiles.
+
+## Operations
+
+- `deploy/backend.Dockerfile` builds from the repository root (`go.mod`, `pkg/`, `assets/` and `new/`), `backend.Dockerfile.dockerignore` keeps the context small. The image is distroless and stores the database in `/data`.
+- `deploy/website.Dockerfile` serves the build with nginx and proxies `/api/` and the websocket (`/api/v1/ws`, long timeouts, upgrade headers) to `BACKEND_URL`.
+- Metrics are served on `:9091/metrics`: HTTP, logins, friend requests, games, moves, bot thinking time, websocket connections and events, Go runtime and database pool. `monitoring/alerts.yml` alerts on a down backend, 5xx rate, slow requests, slow bots and dropped live events.

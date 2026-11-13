@@ -109,6 +109,8 @@ const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
+      // The game page fills the screen with its own header.
+      { path: 'games/:id', element: <GamePage /> },
       {
         element: <Layout />,
         children: [
@@ -116,7 +118,6 @@ const router = createBrowserRouter([
           { path: 'friends', element: <Friends /> },
           { path: 'u/:username', element: <Profile /> },
           { path: 'settings', element: <Settings /> },
-          { path: 'games/:id', element: <GamePage /> },
           { path: '*', element: <NotFound /> },
         ],
       },

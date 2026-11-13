@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
@@ -11,6 +11,29 @@ import { TileWord } from '@/components/Tile'
 import { EmptyState, FullPageSpinner } from '@/components/ui'
 import { errorMessage } from '@/i18n'
 import { longDate } from '@/lib/format'
+import { canAnimate3D } from '@/lib/webgl'
+
+const TileShowcase = lazy(() => import('@/three/TileShowcase'))
+
+/** The player's own tile in 3D, the future place to preview skins. */
+function TileCard({ letter }: { letter: string }) {
+  const { t } = useTranslation()
+  const [three] = useState(canAnimate3D)
+  if (!three) return null
+  return (
+    <div className="mt-6 flex flex-col items-center gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row">
+      <div className="size-40 shrink-0">
+        <Suspense fallback={null}>
+          <TileShowcase letter={letter} score={1} />
+        </Suspense>
+      </div>
+      <div className="text-center sm:text-left">
+        <h2 className="font-serif text-xl font-semibold">{t('profile.tile')}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{t('profile.tileHint')}</p>
+      </div>
+    </div>
+  )
+}
 
 function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
@@ -92,6 +115,7 @@ export default function Profile() {
           }
         />
       </div>
+      {p.relation === 'self' && <TileCard letter={(p.displayName[0] ?? 'S').toUpperCase()} />}
     </>
   )
 }

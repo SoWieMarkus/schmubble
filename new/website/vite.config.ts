@@ -17,6 +17,10 @@ export default defineConfig({
     // development. changeOrigin stays off: the backend checks the Origin.
     proxy: { '/api': { target: backend, changeOrigin: false, ws: true } },
   },
+  build: {
+    // three.js is lazy loaded (landing hero, profile tile, celebration), a big chunk is fine.
+    chunkSizeWarningLimit: 1000,
+  },
   test: {
     globals: true,
     environment: 'jsdom',

@@ -5,8 +5,23 @@ SWAG_VERSION := v1.16.6
 # sqlc is a tool dependency in the root go.mod.
 SQLC := go tool sqlc
 SWAG := go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION)
+# The stack lives in dev/. Pass .env explicitly (if present), compose would
+# otherwise look for it next to the compose file.
+COMPOSE := docker compose -f dev/docker-compose.yml $(if $(wildcard .env),--env-file .env)
 
-.PHONY: help install generate fmt lint test backend website build clean
+.PHONY: help up down logs install generate fmt lint test backend website build clean
+
+## up: build and start the stack (app on :3000, grafana on :3001, prometheus on :9090)
+up:
+	$(COMPOSE) up --build -d
+
+## down: stop the stack (data volumes are kept)
+down:
+	$(COMPOSE) down
+
+## logs: follow the backend logs of the stack
+logs:
+	$(COMPOSE) logs -f backend
 
 ## help: list the targets
 help:

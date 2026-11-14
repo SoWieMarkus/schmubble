@@ -1,3 +1,4 @@
+# Regenerate the store code with `make generate` after changing a migration or a query.
 version: "2"
 sql:
   - engine: sqlite

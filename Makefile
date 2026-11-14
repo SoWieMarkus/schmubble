@@ -9,7 +9,7 @@ SWAG := go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION)
 # otherwise look for it next to the compose file.
 COMPOSE := docker compose -f dev/docker-compose.yml $(if $(wildcard .env),--env-file .env)
 
-.PHONY: help up down logs install generate fmt lint test backend website build clean
+.PHONY: help up down logs install generate fmt lint test cover tidy backend website build clean
 
 ## up: build and start the stack (app on :3000, grafana on :3001, prometheus on :9090)
 up:
@@ -54,6 +54,15 @@ test:
 	go test ./...
 	cd website && npm test
 
+## cover: run the Go tests with coverage and open the report
+cover:
+	go test -coverprofile=coverage.out ./...
+	go tool cover -html=coverage.out
+
+## tidy: tidy the Go modules
+tidy:
+	go mod tidy
+
 ## backend: run the API natively with data in ./.data
 backend:
 	DATA_DIR=.data LOG_FORMAT=text LOG_LEVEL=debug \
@@ -70,4 +79,4 @@ build:
 
 ## clean: remove build output and local data
 clean:
-	rm -rf bin .data website/dist
+	rm -rf bin .data website/dist coverage.out

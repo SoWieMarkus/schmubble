@@ -9,3 +9,7 @@ scrape_configs:
   - job_name: schmubble-backend
     static_configs:
       - targets: ["backend:9091"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

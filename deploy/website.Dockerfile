@@ -10,6 +10,7 @@ COPY . .
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
+LABEL org.opencontainers.image.source="https://github.com/SoWieMarkus/schmubble" \n      org.opencontainers.image.description="schmubble website"
 # Rendered with envsubst at startup, see BACKEND_URL below.
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html

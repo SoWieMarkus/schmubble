@@ -4,3 +4,14 @@ bin/
 .data/
 data/
 .env
+
+# Test and coverage output
+coverage.out
+*.test
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

@@ -66,10 +66,10 @@ Configuration comes from environment variables, see `.env.example`.
 
 - `src/api`: fetch client, generated types (`schema.gen.ts`), TanStack Query hooks and the websocket client (`realtime.ts`), which invalidates queries and shows toasts.
 - `src/i18n`: `en.ts` defines every text, `de.ts` must match it (enforced by the type). API error codes translate via `errors.<code>`.
-- `src/components/Tile.tsx`: `Tile` and `TileBack`. `TileBack` takes a `skin` prop, skins plug in there later.
+- `src/components/Tile.tsx`: `Tile` and `TileBack`. `TileBack` takes a `skin` prop: the default skin draws the theme colour, every other skin an image from `assets/skins`.
 - Dialogs are bottom sheets on phones (vaul) and centered dialogs on larger screens (Radix).
 - `src/game`: the game page parts. `geometry.ts` maps board units to cells, `usePanZoom` handles pinch, pan, wheel and double tap, `useTileDrag` drags tiles with pointer events (tiles float above the finger on touch), `draft.ts` keeps the move being built in localStorage, `usePreview` asks the server for legality and score while tiles move.
-- `src/three`: `Tile3D` is the 3D tile (wooden body, letter texture, skin on the back). It powers the falling tiles on the landing page, the rain after a won game and the turnable tile on the own profile, the place for a future skin viewer. three.js loads lazily, and without WebGL or with reduced motion the pages fall back to flat tiles.
+- `src/three`: `Tile3D` is the 3D tile (wooden body, letter texture, skin on the back). It powers the falling tiles on the landing page, the rain after a won game and the turnable tile on the own profile, which previews the selected skin. three.js loads lazily, and without WebGL or with reduced motion the pages fall back to flat tiles.
 
 ## Operations
 

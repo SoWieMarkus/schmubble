@@ -18,6 +18,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/assets/skins"
 	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
+	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
@@ -33,6 +34,17 @@ type LanguageResponse struct {
 	// How many tiles of each letter are in a fresh bag.
 	LetterDistribution map[string]int `json:"letterDistribution"`
 	Jokers             int            `json:"jokers" example:"2"`
+}
+
+type BoardPresetResponse struct {
+	// Name to pass as board when creating a game.
+	ID     string `json:"id"     example:"diamond"`
+	Width  int    `json:"width"  example:"15"`
+	Height int    `json:"height" example:"15"`
+	// One string per row, one character per cell: '#' no cell, '.' plain,
+	// 'S' start, '1' double letter, '2' triple letter, '3' double word,
+	// '4' triple word.
+	Layout []string `json:"layout"`
 }
 
 type AvatarResponse struct {
@@ -70,7 +82,34 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Get("/avatars/{name}", h.avatar)
 	r.Get("/skins/{name}", h.skin)
 	r.Get("/bots", h.bots)
+	r.Get("/boards", h.boards)
 	r.Get("/bots/{id}/avatar", h.botAvatar)
+}
+
+// boards lists the board presets a game can be played on, the default first.
+//
+//	@Summary	Boards
+//	@Tags		meta
+//	@Produce	json
+//	@Success	200	{object}	httpx.ListDoc{items=[]BoardPresetResponse}
+//	@Router		/boards [get]
+func (h *Handler) boards(w http.ResponseWriter, r *http.Request) {
+	names := board.Presets()
+	items := make([]BoardPresetResponse, 0, len(names))
+	for _, name := range names {
+		b, err := board.Preset(name)
+		if err != nil {
+			httpx.Error(w, r, err)
+			return
+		}
+		items = append(items, BoardPresetResponse{
+			ID:     name,
+			Width:  b.Width(),
+			Height: b.Height(),
+			Layout: strings.Split(b.Encode(), "\n"),
+		})
+	}
+	httpx.JSON(w, http.StatusOK, httpx.List[BoardPresetResponse]{Items: items})
 }
 
 // bots lists the bots that can be invited to a game right now. Seasonal

@@ -497,6 +497,40 @@ const docTemplate = `{
                 }
             }
         },
+        "/boards": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "meta"
+                ],
+                "summary": "Boards",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/meta.BoardPresetResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/bots": {
             "get": {
                 "produces": [
@@ -748,7 +782,7 @@ const docTemplate = `{
                 "summary": "Create a game",
                 "parameters": [
                     {
-                        "description": "language and opponents",
+                        "description": "language, board and opponents",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -1665,6 +1699,12 @@ const docTemplate = `{
                 "opponents"
             ],
             "properties": {
+                "board": {
+                    "description": "Board preset from GET /boards, the default board when empty.",
+                    "type": "string",
+                    "maxLength": 32,
+                    "example": "diamond"
+                },
                 "language": {
                     "type": "string",
                     "maxLength": 8,
@@ -2268,6 +2308,37 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "chester"
+                }
+            }
+        },
+        "meta.BoardPresetResponse": {
+            "type": "object",
+            "required": [
+                "height",
+                "id",
+                "layout",
+                "width"
+            ],
+            "properties": {
+                "height": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "id": {
+                    "description": "Name to pass as board when creating a game.",
+                    "type": "string",
+                    "example": "diamond"
+                },
+                "layout": {
+                    "description": "One string per row, one character per cell: '#' no cell, '.' plain,\n'S' start, '1' double letter, '2' triple letter, '3' double word,\n'4' triple word.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "width": {
+                    "type": "integer",
+                    "example": 15
                 }
             }
         },

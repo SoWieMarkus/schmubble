@@ -154,21 +154,40 @@ func TestCreateValidation(t *testing.T) {
 		{"same bot twice", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}}, domain.ErrDuplicatePlayer},
 	}
 	for _, c := range cases {
-		if _, err := f.svc.Create(f.ctx, me, c.lang, c.opponents); !errors.Is(err, c.want) {
+		if _, err := f.svc.Create(f.ctx, me, c.lang, "", c.opponents); !errors.Is(err, c.want) {
 			t.Errorf("%s: expected %v, got %v", c.name, c.want, err)
 		}
 	}
 	var domainErr *domain.Error
-	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "genius"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_bot" {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "genius"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_bot" {
 		t.Errorf("unknown bot: got %v", err)
 	}
 	f.svc.now = func() time.Time { return time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC) }
-	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "nicholas"}}); !errors.As(err, &domainErr) || domainErr.Code != "bot_unavailable" {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "nicholas"}}); !errors.As(err, &domainErr) || domainErr.Code != "bot_unavailable" {
 		t.Errorf("bot out of season: got %v", err)
 	}
 	f.svc.now = func() time.Time { return time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC) }
-	if _, err := f.svc.Create(f.ctx, me, "de", []Opponent{{Bot: "nicholas"}}); err != nil {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "nicholas"}}); err != nil {
 		t.Errorf("bot in season: got %v", err)
+	}
+}
+
+func TestCreateOnBoardPreset(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, nobodyIsFriends{})
+	me := f.user("markus")
+
+	var domainErr *domain.Error
+	if _, err := f.svc.Create(f.ctx, me, "en", "nowhere", []Opponent{{Bot: "pip"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_board" {
+		t.Fatalf("unknown board: got %v", err)
+	}
+	id, err := f.svc.Create(f.ctx, me, "en", "duel", []Opponent{{Bot: "pip"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := f.view(me, id)
+	if g.Board.Width != 19 || g.Board.Height != 11 || g.Board.Layout[5][4] != 'S' {
+		t.Fatalf("expected the duel board, got %+v", g.Board)
 	}
 }
 
@@ -177,7 +196,7 @@ func TestGameWithBotsStartsRightAway(t *testing.T) {
 	f := newFixture(t, nobodyIsFriends{})
 	me := f.user("markus")
 
-	id, err := f.svc.Create(f.ctx, me, "en", []Opponent{{Bot: "quill"}, {Bot: "pip"}})
+	id, err := f.svc.Create(f.ctx, me, "en", "", []Opponent{{Bot: "quill"}, {Bot: "pip"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +228,7 @@ func TestInvitations(t *testing.T) {
 	f := newFixture(t, everyoneIsFriends{})
 	me, anna, ben := f.user("markus"), f.user("anna"), f.user("ben")
 
-	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: "greta"}})
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: "greta"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +278,7 @@ func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 	f := newFixture(t, everyoneIsFriends{})
 	me, anna := f.user("markus"), f.user("anna")
 
-	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +289,7 @@ func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 		t.Fatalf("expected an abandoned game, got %s", g.State)
 	}
 
-	id, err = f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	id, err = f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +308,7 @@ func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 func startDuel(f *fixture) (me, anna, id int64) {
 	f.t.Helper()
 	me, anna = f.user("markus"), f.user("anna")
-	id, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}})
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -460,11 +479,11 @@ func TestLeaveAll(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, everyoneIsFriends{})
 	me, anna, running := startDuel(f)
-	waitingOwn, err := f.svc.Create(f.ctx, me, "de", []Opponent{{UserID: anna}})
+	waitingOwn, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	invitedTo, err := f.svc.Create(f.ctx, anna, "de", []Opponent{{UserID: me}, {Bot: "pip"}})
+	invitedTo, err := f.svc.Create(f.ctx, anna, "de", "", []Opponent{{UserID: me}, {Bot: "pip"}})
 	if err != nil {
 		t.Fatal(err)
 	}

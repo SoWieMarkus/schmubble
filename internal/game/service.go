@@ -118,12 +118,20 @@ func (s *Service) SetNotifier(n Notifier) { s.notifier = n }
 // SetBotScheduler connects the service to the bot worker.
 func (s *Service) SetBotScheduler(b BotScheduler) { s.bots = b }
 
-// Create starts a new game. Bots join right away, friends are invited. A
-// game with bots only starts immediately.
-func (s *Service) Create(ctx context.Context, creatorID int64, code string, opponents []Opponent) (int64, error) {
+// Create starts a new game on the board preset boardName, the default one
+// when it is empty. Bots join right away, friends are invited. A game with
+// bots only starts immediately.
+func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName string, opponents []Opponent) (int64, error) {
 	lang, err := languages.GetLanguage(language.Code(code))
 	if err != nil {
 		return 0, domain.ErrLanguageNotFound
+	}
+	if boardName == "" {
+		boardName = board.DefaultPreset
+	}
+	layout, err := board.Preset(boardName)
+	if err != nil {
+		return 0, domain.Invalid("unknown_board", "this board does not exist")
 	}
 	if len(opponents) == 0 {
 		return 0, domain.ErrNotEnoughPlayers
@@ -167,15 +175,10 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code string, oppo
 		seats = append(seats, newPlayer{userID: &id})
 		invited = append(invited, id)
 	}
-	defaultBoard, err := board.Default()
-	if err != nil {
-		return 0, fmt.Errorf("default board: %w", err)
-	}
-
 	var st *state
 	now := s.now()
 	err = s.repo.inTx(ctx, func(q *store.Queries) error {
-		id, err := s.repo.create(ctx, q, lang.Code, defaultBoard.Encode(), creatorID, seats, now)
+		id, err := s.repo.create(ctx, q, lang.Code, layout.Encode(), creatorID, seats, now)
 		if err != nil {
 			return err
 		}

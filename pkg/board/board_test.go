@@ -3,6 +3,8 @@ package board
 import (
 	_ "embed"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -12,6 +14,9 @@ import (
 //go:embed boards/test.board
 var testBoard string
 
+//go:embed boards/default.board
+var defaultBoard string
+
 func TestBoard_Default(t *testing.T) {
 	board, err := Default()
 	if err != nil {
@@ -19,6 +24,41 @@ func TestBoard_Default(t *testing.T) {
 	}
 	if board == nil {
 		t.Fatalf("Default() returned nil board")
+	}
+}
+
+// Every board file must parse, round trip and contain at least one start cell.
+func TestBoard_Files(t *testing.T) {
+	entries, err := os.ReadDir("boards")
+	if err != nil {
+		t.Fatalf("reading boards: %v", err)
+	}
+	for _, entry := range entries {
+		t.Run(entry.Name(), func(t *testing.T) {
+			raw, err := os.ReadFile(filepath.Join("boards", entry.Name()))
+			if err != nil {
+				t.Fatalf("reading board: %v", err)
+			}
+			b, err := FromString(string(raw))
+			if err != nil {
+				t.Fatalf("FromString() returned an error: %v", err)
+			}
+			if got := b.Encode(); got != string(raw) {
+				t.Errorf("Encode() does not round trip:\n%s\nwant:\n%s", got, raw)
+			}
+			starts := 0
+			for row := 0; row < b.Height(); row++ {
+				for col := 0; col < b.Width(); col++ {
+					cell := b.GetCell(Coordinate{Row: row, Column: col})
+					if cell != nil && cell.Effect != nil && cell.Effect.Type == EffectTypeStart {
+						starts++
+					}
+				}
+			}
+			if starts == 0 {
+				t.Errorf("board has no start cell")
+			}
+		})
 	}
 }
 

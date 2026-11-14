@@ -28,8 +28,10 @@ type OpponentBody struct {
 }
 
 type CreateGameBody struct {
-	Language  string         `json:"language"  validate:"required,max=8"       example:"de"`
-	Opponents []OpponentBody `json:"opponents" validate:"required,min=1,max=3,dive"`
+	Language string `json:"language" validate:"required,max=8" example:"de"`
+	// Board preset from GET /boards, the default board when empty.
+	Board     string         `json:"board,omitempty" validate:"max=32"                     example:"diamond"`
+	Opponents []OpponentBody `json:"opponents"       validate:"required,min=1,max=3,dive"`
 }
 
 type PlacementBody struct {

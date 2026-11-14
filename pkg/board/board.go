@@ -1,7 +1,6 @@
 package board
 
 import (
-	_ "embed"
 	"fmt"
 	"strings"
 )
@@ -47,12 +46,9 @@ func initialize(width int, height int) (*Board, error) {
 	return &Board{cells: cells, height: height, width: width}, nil
 }
 
-//go:embed boards/default.board
-var defaultBoard string
-
 // Create a default 15x15 Schmubble board with the default special effects
 func Default() (*Board, error) {
-	return FromString(defaultBoard)
+	return Preset(DefaultPreset)
 }
 
 // Create a custom Schmubble board from a string representation

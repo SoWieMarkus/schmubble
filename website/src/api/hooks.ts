@@ -4,6 +4,7 @@ import { ApiError, api, query } from './client'
 import type {
   Avatar,
   AuthConfig,
+  BoardPreset,
   BotPersona,
   CreateGameBody,
   FriendOverview,
@@ -30,6 +31,7 @@ export const keys = {
   avatars: ['avatars'] as const,
   skins: ['skins'] as const,
   bots: ['bots'] as const,
+  boards: ['boards'] as const,
   friends: ['friends'] as const,
   users: ['users'] as const,
   profile: (username: string) => ['users', 'profile', username.toLowerCase()] as const,
@@ -189,6 +191,16 @@ export function useLanguages() {
   return useQuery({
     queryKey: keys.languages,
     queryFn: () => api<List<Language>>('/languages'),
+    select: (d) => d.items,
+    staleTime: Infinity,
+  })
+}
+
+/** Board presets a new game can be played on, the default first. */
+export function useBoards() {
+  return useQuery({
+    queryKey: keys.boards,
+    queryFn: () => api<List<BoardPreset>>('/boards'),
     select: (d) => d.items,
     staleTime: Infinity,
   })

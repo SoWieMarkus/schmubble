@@ -28,13 +28,6 @@ interface Options {
 
 /** Movement before a press becomes a drag. */
 const SLOP = { mouse: 4, touch: 6 }
-/** On touch the tile floats above the finger so it stays visible. */
-export const TOUCH_LIFT = 56
-
-/** The point a dragged tile hovers at: above the finger on touch screens. */
-function point(e: { clientX: number; clientY: number }, touch: boolean) {
-  return { x: e.clientX, y: touch ? e.clientY - TOUCH_LIFT : e.clientY }
-}
 
 interface Pending {
   pointerId: number
@@ -81,13 +74,13 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
           if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < slop) return
           p.dragging = true
         }
-        const at = point(e, p.touch)
         setDrag({
           source: p.source,
           tile: p.tile,
-          ...at,
+          x: e.clientX,
+          y: e.clientY,
           touch: p.touch,
-          target: resolve(at.x, at.y, p.source),
+          target: resolve(e.clientX, e.clientY, p.source),
         })
       },
       onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {
@@ -96,8 +89,7 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
         pending.current = null
         setDrag(null)
         if (p.dragging) {
-          const at = point(e, p.touch)
-          onDrop(p.source, resolve(at.x, at.y, p.source))
+          onDrop(p.source, resolve(e.clientX, e.clientY, p.source))
         } else {
           onTap(p.source)
         }

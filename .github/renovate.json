@@ -15,6 +15,9 @@
   "labels": [
     "dependencies"
   ],
+  "assignees": [
+    "SoWieMarkus"
+  ],
   "prConcurrentLimit": 8,
   "postUpdateOptions": [
     "gomodTidy",

@@ -1,12 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
+    "config:best-practices",
     ":semanticCommits",
     ":semanticCommitScopeDisabled",
-    "docker:pinDigests",
     "helpers:pinGitHubActionDigestsToSemver"
   ],
+  "assignees": ["SoWieMarkus"],
   "timezone": "Europe/Berlin",
   "schedule": [
     "before 6am on monday"
@@ -15,17 +15,16 @@
   "labels": [
     "dependencies"
   ],
-  "assignees": [
-    "SoWieMarkus"
-  ],
   "prConcurrentLimit": 8,
+  "minimumReleaseAge": "28 days",
+  "internalChecksFilter": "strict",
   "postUpdateOptions": [
     "gomodTidy",
     "gomodUpdateImportPaths"
   ],
   "lockFileMaintenance": {
     "enabled": true,
-    "automerge": true
+    "automerge": false
   },
   "packageRules": [
     {
@@ -79,14 +78,6 @@
     },
     {
       "matchPackageNames": [
-        "three",
-        "@types/three",
-        "@react-three/**"
-      ],
-      "groupName": "three.js"
-    },
-    {
-      "matchPackageNames": [
         "react",
         "react-dom",
         "@types/react",
@@ -95,8 +86,14 @@
       "groupName": "react"
     },
     {
+      "description": "Automerge non-major action updates only; majors need review",
       "matchManagers": [
         "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
       ],
       "groupName": "github actions",
       "automerge": true

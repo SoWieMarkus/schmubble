@@ -1,6 +1,6 @@
 // Package game runs asynchronous games: creating them with invitations,
 // starting them once everybody answered, the moves of humans and bots and
-// the views the website shows. The rules themselves live in pkg/schmubble,
+// the views the website shows. The rules themselves live in pkg/match,
 // this package loads and stores the state around them.
 package game
 
@@ -20,7 +20,8 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -66,19 +67,6 @@ type Opponent struct {
 	UserID int64
 	// Id of a bot of the roster (assets/bots).
 	Bot string
-}
-
-// TileInput identifies a tile on the rack.
-type TileInput struct {
-	Letter  string
-	IsJoker bool
-}
-
-// MoveInput is a move a player makes.
-type MoveInput struct {
-	Type       schmubble.MoveType
-	Placements []PlacementInput
-	Exchange   []TileInput
 }
 
 // Preview is the result of checking a placement without playing it.
@@ -220,7 +208,7 @@ func (s *Service) answer(ctx context.Context, userID, gameID int64, accept bool)
 		if p == nil {
 			return Event{}, domain.ErrNotAPlayer
 		}
-		if st.game.State != string(schmubble.GameStateWaitingForPlayers) {
+		if st.game.State != string(match.GameStateWaitingForPlayers) {
 			return Event{}, domain.ErrGameNotWaiting
 		}
 		if p.row.InviteStatus != invitePending {
@@ -249,10 +237,10 @@ func (s *Service) Cancel(ctx context.Context, userID, gameID int64) error {
 		if st.game.CreatedBy == nil || *st.game.CreatedBy != userID {
 			return Event{}, domain.ErrOnlyCreatorCanCancel
 		}
-		if st.game.State != string(schmubble.GameStateWaitingForPlayers) {
+		if st.game.State != string(match.GameStateWaitingForPlayers) {
 			return Event{}, domain.ErrGameNotWaiting
 		}
-		st.game.State = string(schmubble.GameStateAbandoned)
+		st.game.State = string(match.GameStateAbandoned)
 		st.game.FinishedAt = &now
 		return Event{ActorPlayerID: p.row.ID}, nil
 	})
@@ -282,7 +270,7 @@ func (s *Service) Preview(ctx context.Context, userID, gameID int64, input []Pla
 	if p == nil {
 		return Preview{}, domain.ErrNotAPlayer
 	}
-	if st.game.State != string(schmubble.GameStateInProgress) {
+	if st.game.State != string(match.GameStateInProgress) {
 		return Preview{}, domain.ErrGameNotInProgress
 	}
 	_, result, err := st.evaluate(p, input)
@@ -293,7 +281,7 @@ func (s *Service) Preview(ctx context.Context, userID, gameID int64, input []Pla
 	if err != nil {
 		return Preview{}, err
 	}
-	return Preview{Valid: true, Score: result.Score, Words: wordsOf(result)}, nil
+	return Preview{Valid: true, Score: result.Score, Words: rules.WordsOf(result)}, nil
 }
 
 // View loads a game as seen by userID.
@@ -319,9 +307,9 @@ const (
 
 // List returns the latest 100 games of userID, most recently changed first.
 func (s *Service) List(ctx context.Context, userID int64, filter Filter) ([]*View, error) {
-	states := []string{string(schmubble.GameStateWaitingForPlayers), string(schmubble.GameStateInProgress)}
+	states := []string{string(match.GameStateWaitingForPlayers), string(match.GameStateInProgress)}
 	if filter == FilterFinished {
-		states = []string{string(schmubble.GameStateCompleted), string(schmubble.GameStateAbandoned)}
+		states = []string{string(match.GameStateCompleted), string(match.GameStateAbandoned)}
 	}
 	games, err := s.repo.summaries(ctx, userID, states)
 	if err != nil {
@@ -349,9 +337,9 @@ func (s *Service) LeaveAll(ctx context.Context, userID int64) error {
 				return Event{}, domain.ErrNotAPlayer
 			}
 			switch st.game.State {
-			case string(schmubble.GameStateWaitingForPlayers):
+			case string(match.GameStateWaitingForPlayers):
 				if st.game.CreatedBy != nil && *st.game.CreatedBy == userID {
-					st.game.State = string(schmubble.GameStateAbandoned)
+					st.game.State = string(match.GameStateAbandoned)
 					st.game.FinishedAt = &now
 				} else {
 					p.row.InviteStatus = inviteDeclined
@@ -362,7 +350,7 @@ func (s *Service) LeaveAll(ctx context.Context, userID int64) error {
 				}
 				return Event{Kind: EventUpdated, ActorPlayerID: p.row.ID}, nil
 			default:
-				if err := s.apply(st, p, MoveInput{Type: schmubble.MoveTypeForfeit}, now); err != nil {
+				if err := s.apply(st, p, MoveInput{Type: match.MoveTypeForfeit}, now); err != nil {
 					return Event{}, err
 				}
 				return Event{Kind: EventMove, ActorPlayerID: p.row.ID}, nil
@@ -411,12 +399,12 @@ func (s *Service) change(ctx context.Context, gameID int64, fn func(st *state, n
 	}
 	if st.game.State != stateBefore {
 		switch st.game.State {
-		case string(schmubble.GameStateInProgress):
+		case string(match.GameStateInProgress):
 			event.Kind = EventStarted
-		case string(schmubble.GameStateCompleted):
+		case string(match.GameStateCompleted):
 			event.Kind = EventFinished
 			s.metrics.GameFinished("completed")
-		case string(schmubble.GameStateAbandoned):
+		case string(match.GameStateAbandoned):
 			event.Kind = EventAbandoned
 			s.metrics.GameFinished("abandoned")
 		}
@@ -460,10 +448,10 @@ func (s *Service) start(st *state, now time.Time) error {
 		return fmt.Errorf("start game: %w", err)
 	}
 	switch st.game.State {
-	case string(schmubble.GameStateInProgress):
+	case string(match.GameStateInProgress):
 		st.game.StartedAt = &now
 		st.game.TurnStartedAt = &now
-	case string(schmubble.GameStateAbandoned):
+	case string(match.GameStateAbandoned):
 		st.bag = tiles.Bag{}
 		st.game.FinishedAt = &now
 	}
@@ -472,7 +460,7 @@ func (s *Service) start(st *state, now time.Time) error {
 
 // apply makes a move of player p and advances the game.
 func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) error {
-	if st.game.State != string(schmubble.GameStateInProgress) {
+	if st.game.State != string(match.GameStateInProgress) {
 		return domain.ErrGameNotInProgress
 	}
 	if !p.active() {
@@ -481,9 +469,9 @@ func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) er
 
 	// A player may give up at any time, not only on their turn. The engine
 	// only knows forfeits on turn, so this case is handled here.
-	if input.Type == schmubble.MoveTypeForfeit && st.current() != p {
+	if input.Type == match.MoveTypeForfeit && st.current() != p {
 		p.row.Active = 0
-		m := st.addMove(p, schmubble.MoveTypeForfeit, "", now)
+		m := st.addMove(p, match.MoveTypeForfeit, "", now)
 		m.row.TurnNumber = int64(len(st.moves) + len(st.newMoves) - 1)
 		s.metrics.Move(string(input.Type))
 		return s.finishOrAdvance(st, now, false)
@@ -495,21 +483,21 @@ func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) er
 	eng := st.engine()
 	var m *move
 	switch input.Type {
-	case schmubble.MoveTypePlace:
+	case match.MoveTypePlace:
 		placements, result, err := st.evaluate(p, input.Placements)
 		if err != nil {
 			return err
 		}
 		m = st.addMove(p, input.Type, board.EncodeTilePlacements(placements), now)
 		m.row.Score = int64(result.Score)
-		m.words = wordsOf(result)
-	case schmubble.MoveTypeExchange:
+		m.words = rules.WordsOf(result)
+	case match.MoveTypeExchange:
 		exchange, err := st.exchangeTiles(p, input.Exchange)
 		if err != nil {
 			return err
 		}
 		m = st.addMove(p, input.Type, tiles.EncodeTiles(exchange), now)
-	case schmubble.MoveTypePass, schmubble.MoveTypeForfeit:
+	case match.MoveTypePass, match.MoveTypeForfeit:
 		m = st.addMove(p, input.Type, "", now)
 	default:
 		return domain.Invalid("unknown_move_type", "move type must be place, exchange, pass or forfeit")
@@ -523,28 +511,16 @@ func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) er
 
 // exchangeTiles checks the tiles a player wants to swap.
 func (st *state) exchangeTiles(p *player, input []TileInput) ([]tiles.Tile, error) {
-	if len(input) == 0 {
+	exchange, err := rules.ExchangeTiles(st.lang, p.rack, len(st.bag), input)
+	switch {
+	case errors.Is(err, rules.ErrNoTilesToExchange):
 		return nil, domain.ErrNoTilesToExchange
-	}
-	exchange := make([]tiles.Tile, len(input))
-	for i, in := range input {
-		if in.IsJoker {
-			exchange[i] = tiles.Joker()
-			continue
-		}
-		letter, ok := st.letter(in.Letter)
-		if !ok {
-			return nil, &domain.InvalidMove{Code: CodeUnknownLetter}
-		}
-		exchange[i] = tiles.NewTile(letter, st.lang.LetterScores[letter])
-	}
-	if err := checkRack(p.rack, exchange); err != nil {
+	case errors.Is(err, rules.ErrTileNotInRack):
 		return nil, domain.ErrTileNotInRack
-	}
-	if len(exchange) >= len(st.bag) {
+	case errors.Is(err, rules.ErrExchangeNotPossible):
 		return nil, domain.ErrExchangeNotPossible
 	}
-	return exchange, nil
+	return exchange, err
 }
 
 // finishOrAdvance ends the game when the rules say so, otherwise it passes
@@ -556,7 +532,7 @@ func (s *Service) finishOrAdvance(st *state, now time.Time, advance bool) error 
 		before[p.row.ID] = p.row.Score
 	}
 	err := eng.Finish()
-	if errors.Is(err, schmubble.ErrGameCanNotBeFinished) {
+	if errors.Is(err, match.ErrGameCanNotBeFinished) {
 		if advance || st.current() == nil || !st.current().active() {
 			eng.Next()
 		}
@@ -584,18 +560,18 @@ func (s *Service) finishOrAdvance(st *state, now time.Time, advance bool) error 
 // applyError maps errors of ApplyMove that the checks before did not catch.
 func applyError(err error) error {
 	switch {
-	case errors.Is(err, schmubble.ErrNotPlayersTurn):
+	case errors.Is(err, match.ErrNotPlayersTurn):
 		return domain.ErrNotYourTurn
-	case errors.Is(err, schmubble.ErrInvalidState):
+	case errors.Is(err, match.ErrInvalidState):
 		return domain.ErrGameNotInProgress
-	case errors.Is(err, schmubble.ErrNoTilesToExchangeAvailable):
+	case errors.Is(err, match.ErrNoTilesToExchangeAvailable):
 		return domain.ErrExchangeNotPossible
-	case errors.Is(err, schmubble.ErrNoTilesToExchangeProvided):
+	case errors.Is(err, match.ErrNoTilesToExchangeProvided):
 		return domain.ErrNoTilesToExchange
-	case errors.Is(err, schmubble.ErrTileNotInRack):
+	case errors.Is(err, match.ErrTileNotInRack):
 		return domain.ErrTileNotInRack
 	}
-	return placementError(err)
+	return rules.PlacementError(err)
 }
 
 func cryptoSeed() int64 {

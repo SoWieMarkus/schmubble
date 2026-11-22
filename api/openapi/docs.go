@@ -1974,9 +1974,9 @@ const docTemplate = `{
                 "hard"
             ],
             "x-enum-varnames": [
-                "BotEasy",
-                "BotMedium",
-                "BotHard"
+                "Easy",
+                "Medium",
+                "Hard"
             ]
         },
         "game.CreateGameBody": {

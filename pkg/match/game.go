@@ -1,4 +1,4 @@
-package schmubble
+package match
 
 import (
 	"github.com/SoWieMarkus/schmubble/pkg/board"

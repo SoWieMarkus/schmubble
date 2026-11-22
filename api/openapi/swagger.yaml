@@ -258,9 +258,9 @@ definitions:
     - hard
     type: string
     x-enum-varnames:
-    - BotEasy
-    - BotMedium
-    - BotHard
+    - Easy
+    - Medium
+    - Hard
   game.CreateGameBody:
     properties:
       board:

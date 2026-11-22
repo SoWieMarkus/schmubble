@@ -9,7 +9,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/auth"
 	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 )
 
 type Handler struct {
@@ -161,7 +161,7 @@ func (h *Handler) play(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	input := MoveInput{Type: schmubble.MoveType(body.Type), Placements: toPlacementInputs(body.Placements)}
+	input := MoveInput{Type: match.MoveType(body.Type), Placements: toPlacementInputs(body.Placements)}
 	for _, t := range body.Tiles {
 		input.Exchange = append(input.Exchange, TileInput(t))
 	}

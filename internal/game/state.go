@@ -1,7 +1,7 @@
 package game
 
 // This file holds the loaded state of one game and adapts it to the
-// interfaces of pkg/schmubble, which runs the actual rules.
+// interfaces of pkg/match, which runs the actual rules.
 
 import (
 	"fmt"
@@ -10,18 +10,19 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
+	"github.com/SoWieMarkus/schmubble/pkg/bot"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
 // BotLevel is the strength of a bot player.
-type BotLevel string
+type BotLevel = bot.Level
 
 const (
-	BotEasy   BotLevel = "easy"
-	BotMedium BotLevel = "medium"
-	BotHard   BotLevel = "hard"
+	BotEasy   = bot.Easy
+	BotMedium = bot.Medium
+	BotHard   = bot.Hard
 )
 
 const (
@@ -52,12 +53,6 @@ type player struct {
 type move struct {
 	row   store.Move
 	words []Word
-}
-
-// Word is a word formed by a move together with its points.
-type Word struct {
-	Word  string `json:"word"`
-	Score int    `json:"score"`
 }
 
 func (p *player) isBot() bool { return p.row.BotLevel != nil }
@@ -98,7 +93,7 @@ func (st *state) playerByID(id int64) *player {
 
 // current returns the player on turn while the game is in progress.
 func (st *state) current() *player {
-	if st.game.State != string(schmubble.GameStateInProgress) {
+	if st.game.State != string(match.GameStateInProgress) {
 		return nil
 	}
 	for _, p := range st.players {
@@ -133,7 +128,7 @@ func (st *state) layout() *board.Board {
 func (st *state) boardWithTiles() *board.Board {
 	b := st.layout()
 	for _, m := range st.allMoves() {
-		if m.row.Type != string(schmubble.MoveTypePlace) {
+		if m.row.Type != string(match.MoveTypePlace) {
 			continue
 		}
 		placements, err := board.DecodeTilePlacements(m.row.Payload)
@@ -151,21 +146,21 @@ func (st *state) allMoves() []*move {
 	return append(append([]*move{}, st.moves...), st.newMoves...)
 }
 
-// engine wraps the state into the rule engine of pkg/schmubble.
-func (st *state) engine() *schmubble.Schmubble {
-	players := make([]schmubble.Player, len(st.players))
+// engine wraps the state into the rule engine of pkg/match.
+func (st *state) engine() *match.Match {
+	players := make([]match.Player, len(st.players))
 	for i, p := range st.players {
 		players[i] = &playerAdapter{p}
 	}
-	moves := make([]schmubble.Move, 0, len(st.moves)+len(st.newMoves))
+	moves := make([]match.Move, 0, len(st.moves)+len(st.newMoves))
 	for _, m := range st.allMoves() {
 		moves = append(moves, &moveAdapter{m})
 	}
-	return schmubble.NewSchmubbleGame(&gameAdapter{st}, players, moves, st.lang)
+	return match.New(&gameAdapter{st}, players, moves, st.lang)
 }
 
 // addMove creates a move the engine will append and number.
-func (st *state) addMove(p *player, t schmubble.MoveType, payload string, now time.Time) *move {
+func (st *state) addMove(p *player, t match.MoveType, payload string, now time.Time) *move {
 	m := &move{row: store.Move{
 		GameID:       st.game.ID,
 		GamePlayerID: p.row.ID,
@@ -183,12 +178,12 @@ func (g *gameAdapter) GetID() int64           { return g.st.game.ID }
 func (g *gameAdapter) GetBag() tiles.Bag      { return g.st.bag }
 func (g *gameAdapter) SetBag(bag tiles.Bag)   { g.st.bag = bag }
 func (g *gameAdapter) GetBoard() *board.Board { return g.st.layout() } // fresh copy, the engine places tiles on it
-func (g *gameAdapter) GetState() schmubble.GameState {
-	return schmubble.GameState(g.st.game.State)
+func (g *gameAdapter) GetState() match.GameState {
+	return match.GameState(g.st.game.State)
 }
-func (g *gameAdapter) SetState(s schmubble.GameState) { g.st.game.State = string(s) }
-func (g *gameAdapter) GetCurrentPlayerIndex() int     { return int(g.st.game.CurrentTurnOrder) }
-func (g *gameAdapter) SetCurrentPlayerIndex(i int)    { g.st.game.CurrentTurnOrder = int64(i) }
+func (g *gameAdapter) SetState(s match.GameState)  { g.st.game.State = string(s) }
+func (g *gameAdapter) GetCurrentPlayerIndex() int  { return int(g.st.game.CurrentTurnOrder) }
+func (g *gameAdapter) SetCurrentPlayerIndex(i int) { g.st.game.CurrentTurnOrder = int64(i) }
 
 type playerAdapter struct{ p *player }
 
@@ -207,7 +202,7 @@ func (a *playerAdapter) AddScore(points int)     { a.p.row.Score += int64(points
 
 type moveAdapter struct{ m *move }
 
-func (a *moveAdapter) GetType() schmubble.MoveType { return schmubble.MoveType(a.m.row.Type) }
-func (a *moveAdapter) GetPayload() string          { return a.m.row.Payload }
-func (a *moveAdapter) GetTurnNumber() int          { return int(a.m.row.TurnNumber) }
-func (a *moveAdapter) SetTurnNumber(n int)         { a.m.row.TurnNumber = int64(n) }
+func (a *moveAdapter) GetType() match.MoveType { return match.MoveType(a.m.row.Type) }
+func (a *moveAdapter) GetPayload() string      { return a.m.row.Payload }
+func (a *moveAdapter) GetTurnNumber() int      { return int(a.m.row.TurnNumber) }
+func (a *moveAdapter) SetTurnNumber(n int)     { a.m.row.TurnNumber = int64(n) }

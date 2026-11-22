@@ -1,4 +1,7 @@
-package schmubble
+// Package match runs the rules of a whole game: starting it, applying moves,
+// passing the turn on and finishing it. Storage is up to the caller, which
+// provides the game, its players and moves through interfaces.
+package match
 
 import (
 	"errors"
@@ -30,15 +33,15 @@ var ErrNoTilesToPlace = errors.New("no tiles to place")
 var ErrTooManyTilesToPlace = errors.New("too many tiles to place")
 var ErrInvalidJokerTile = errors.New("joker must be assigned a letter of the alphabet and score zero")
 
-type Schmubble struct {
+type Match struct {
 	Game     Game
 	Players  []Player
 	Moves    []Move
 	language *language.Language
 }
 
-func NewSchmubbleGame(game Game, players []Player, moves []Move, language *language.Language) *Schmubble {
-	return &Schmubble{
+func New(game Game, players []Player, moves []Move, language *language.Language) *Match {
+	return &Match{
 		Game:     game,
 		Players:  players,
 		Moves:    moves,
@@ -49,7 +52,7 @@ func NewSchmubbleGame(game Game, players []Player, moves []Move, language *langu
 // Try to start the game. Will return an error if the game cannot be started.
 // Will not return an error if the game is abandoned due to insufficient players.
 // Check the game state after calling to determine the result.
-func (s *Schmubble) Start() error {
+func (s *Match) Start() error {
 	state := s.Game.GetState()
 	if state != GameStateWaitingForPlayers {
 		return ErrInvalidState
@@ -92,7 +95,7 @@ func (s *Schmubble) Start() error {
 }
 
 // Get the current player whose turn it is
-func (s *Schmubble) GetCurrentPlayer() Player {
+func (s *Match) GetCurrentPlayer() Player {
 	currentIndex := s.Game.GetCurrentPlayerIndex()
 	for _, player := range s.Players {
 		if player.GetTurnOrder() == currentIndex {
@@ -102,7 +105,7 @@ func (s *Schmubble) GetCurrentPlayer() Player {
 	panic("current player not found")
 }
 
-func (s *Schmubble) ApplyMove(playerID int64, isBot bool, move Move) error {
+func (s *Match) ApplyMove(playerID int64, isBot bool, move Move) error {
 	if s.Game.GetState() != GameStateInProgress {
 		return ErrInvalidState
 	}
@@ -138,7 +141,7 @@ func (s *Schmubble) ApplyMove(playerID int64, isBot bool, move Move) error {
 	return nil
 }
 
-func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
+func (s *Match) applyExchangeMove(player Player, move Move) error {
 	rack := player.GetRack()
 
 	payload := move.GetPayload()
@@ -172,7 +175,7 @@ func (s *Schmubble) applyExchangeMove(player Player, move Move) error {
 }
 
 // Load the board with the current state including all previously placed tiles.
-func (s *Schmubble) loadBoard() *board.Board {
+func (s *Match) loadBoard() *board.Board {
 	b := s.Game.GetBoard()
 	for _, move := range s.Moves {
 		if move.GetType() != MoveTypePlace {
@@ -191,7 +194,7 @@ func (s *Schmubble) loadBoard() *board.Board {
 
 // Check if a list of tiles can be legally placed on the board.
 // Returns the formed main word, adjacent words and the total score if valid.
-func (s *Schmubble) Validate(tiles []board.TilePlacement) (*board.Result, error) {
+func (s *Match) Validate(tiles []board.TilePlacement) (*board.Result, error) {
 	if len(tiles) == 0 {
 		return nil, ErrNoTilesToPlace
 	}
@@ -227,7 +230,7 @@ func rackTileFor(placed tiles.Tile) tiles.Tile {
 }
 
 // A placed joker must carry a letter of the game's alphabet and must not score any points.
-func (s *Schmubble) isValidJokerTile(tile tiles.Tile) bool {
+func (s *Match) isValidJokerTile(tile tiles.Tile) bool {
 	if tile.Score != 0 || tile.Letter == tiles.JokerTileLetter {
 		return false
 	}
@@ -235,7 +238,7 @@ func (s *Schmubble) isValidJokerTile(tile tiles.Tile) bool {
 }
 
 // Apply a place move to the game state.
-func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
+func (s *Match) applyPlaceMove(player Player, move Move) error {
 	tiles, err := board.DecodeTilePlacements(move.GetPayload())
 	if err != nil {
 		return ErrInvalidPayload
@@ -263,7 +266,7 @@ func (s *Schmubble) applyPlaceMove(player Player, move Move) error {
 	return nil
 }
 
-func (s *Schmubble) Next() {
+func (s *Match) Next() {
 	currentIndex := s.Game.GetCurrentPlayerIndex()
 	maxTries := len(s.Players)
 	tries := 0
@@ -292,7 +295,7 @@ func (s *Schmubble) Next() {
 }
 
 // Count the number of active (not forfeited) players
-func (s *Schmubble) amountOfActivePlayers() int {
+func (s *Match) amountOfActivePlayers() int {
 	activePlayers := 0
 	for _, player := range s.Players {
 		if player.IsActive() {
@@ -303,7 +306,7 @@ func (s *Schmubble) amountOfActivePlayers() int {
 }
 
 // Check if the game can be finished by empty bag and at least one player with empty rack
-func (s *Schmubble) checkFinishByEmptyRack() error {
+func (s *Match) checkFinishByEmptyRack() error {
 	bag := s.Game.GetBag()
 	if len(bag) > 0 {
 		return ErrFinishRemainingTilesInBag
@@ -329,7 +332,7 @@ func (s *Schmubble) checkFinishByEmptyRack() error {
 }
 
 // Check if the last n*2 moves are passes or forfeits (where n is the number of active participants)
-func (s *Schmubble) checkFinishByConsecutivePasses() error {
+func (s *Match) checkFinishByConsecutivePasses() error {
 	activePlayers := s.amountOfActivePlayers()
 	requiredPasses := activePlayers * 2
 	if len(s.Moves) < requiredPasses {
@@ -349,7 +352,7 @@ func (s *Schmubble) checkFinishByConsecutivePasses() error {
 // Final scoring when the game ends regularly:
 // every active player loses the value of the tiles left on their rack.
 // A player who emptied their rack gains the sum of all other players' remaining tiles.
-func (s *Schmubble) settleRemainingRacks() {
+func (s *Match) settleRemainingRacks() {
 	total := 0
 	var emptiedRack Player
 	for _, player := range s.Players {
@@ -376,7 +379,7 @@ func (s *Schmubble) settleRemainingRacks() {
 // Try to finish the game. Will return an error if the game cannot be finished yet.
 // Will set the game state to completed if the game is finished.
 // Check the game state after calling to determine the result.
-func (s *Schmubble) Finish() error {
+func (s *Match) Finish() error {
 	if s.Game.GetState() != GameStateInProgress {
 		return ErrInvalidState
 	}
@@ -406,7 +409,7 @@ func (s *Schmubble) Finish() error {
 
 // Returns nil if the game is not completed yet.
 // Otherwise returns the result of the game. (Winner and winning score)
-func (s *Schmubble) GetResult() *Result {
+func (s *Match) GetResult() *Result {
 	if s.Game.GetState() != GameStateCompleted {
 		return nil
 	}
@@ -433,6 +436,6 @@ func (s *Schmubble) GetResult() *Result {
 	}
 }
 
-func (s *Schmubble) GetID() int64 {
+func (s *Match) GetID() int64 {
 	return s.Game.GetID()
 }

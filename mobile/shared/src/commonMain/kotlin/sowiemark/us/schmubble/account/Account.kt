@@ -58,6 +58,16 @@ class Account(
         _language.value = code
     }
 
+    private val _theme = MutableStateFlow(settings.get(UI_THEME).executeAsOneOrNull())
+
+    /** The theme the player chose, "light" or "dark"; null follows the system. */
+    val theme: StateFlow<String?> = _theme
+
+    fun setTheme(theme: String?) {
+        if (theme == null) settings.remove(UI_THEME) else settings.put(UI_THEME, theme)
+        _theme.value = theme
+    }
+
     /** The server without /api/v1, like https://schmubble.example. */
     val serverUrl: String get() = settings.get(SERVER_URL).executeAsOneOrNull() ?: defaultServerUrl
 
@@ -122,5 +132,6 @@ class Account(
         const val USER = "account_user"
         const val SERVER_URL = "server_url"
         const val UI_LANGUAGE = "ui_language"
+        const val UI_THEME = "ui_theme"
     }
 }

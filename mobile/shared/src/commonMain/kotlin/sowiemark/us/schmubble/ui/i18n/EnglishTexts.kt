@@ -221,6 +221,31 @@ object EnglishTexts : Texts {
     override val deleteConfirm = "Enter your password to delete your account."
     override val deleteAccount = "Delete account"
 
+    override val tabPlay = "Play"
+    override val appearance = "Appearance"
+    override val theme = "Theme"
+    override fun themeName(theme: String?) = when (theme) {
+        "light" -> "Light"
+        "dark" -> "Dark"
+        else -> "System"
+    }
+    override val invitations = "Invitations"
+    override val theirTurn = "Waiting for others"
+    override val waitingAnswers = "Waiting for answers"
+    override val offlineGames = "Against bots, offline"
+    override val newOfflineGame = "Offline game"
+    override val loginToPlayOnline = "Log in to play with friends and to keep your medals on every device."
+    override val loginForFriends = "Log in to find friends and play with them."
+    override val loginForProfile = "Log in to get a profile with your stats and skins."
+    override fun continueLevel(number: Int) = "Continue with level $number"
+    override val showAll = "Show whole board"
+    override val more = "More"
+    override val back = "Back"
+    override val close = "Close"
+    override val about = "About"
+    override fun playScore(score: Int) = "Play $score"
+    override val bingo = "Bingo!"
+
     override fun error(code: String, fallback: String?) = when (code) {
         "unauthenticated" -> "Please log in first."
         "invalid_credentials" -> "Username or password is wrong."

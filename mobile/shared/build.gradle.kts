@@ -13,6 +13,8 @@ kotlin {
         compileSdk = libs.versions.androidCompileSdk.get().toInt()
         minSdk = libs.versions.androidMinSdk.get().toInt()
         withHostTest {}
+        // Compose resources (the fonts) are packed as Android assets.
+        androidResources { enable = true }
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
@@ -22,8 +24,9 @@ kotlin {
         commonMain.dependencies {
             api(libs.compose.runtime)
             api(libs.compose.foundation)
-            api(libs.compose.material3)
             api(libs.compose.ui)
+            implementation(libs.compose.components.resources)
+            implementation(libs.compose.ui.backhandler)
             api(libs.androidx.lifecycle.viewmodel.compose)
             api(libs.androidx.lifecycle.runtime.compose)
             api(libs.kotlinx.coroutines.core)
@@ -36,6 +39,7 @@ kotlin {
             api(libs.okio)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
+            implementation(libs.coil.svg)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -52,6 +56,10 @@ kotlin {
             implementation(libs.sqldelight.sqlite.driver)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "sowiemark.us.schmubble.resources"
 }
 
 sqldelight {

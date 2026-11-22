@@ -44,4 +44,74 @@ class MoveBuilderTest {
         assertTrue(shuffled.draft.isEmpty)
         assertEquals(rack.toSet(), shuffled.rack.toSet())
     }
+
+    private val five = listOf(Tile("A", 1), Tile("B", 3), Tile("C", 3), Tile("D", 2), Tile("E", 1))
+
+    private fun MoveBuilder.letters() = rack.joinToString("") { it.letter }
+
+    private fun MoveBuilder.freeLetters() = free.joinToString("") { rack[it].letter }
+
+    @Test
+    fun dropsTilesOnCellsAndReplacesDraftTiles() {
+        val b = MoveBuilder(five).placeAt(1, Cell(7, 7), occupied = false)
+        assertEquals("B", b.draft.at(Cell(7, 7))?.tile?.letter)
+        assertEquals(b, b.placeAt(2, Cell(3, 3), occupied = true))
+        // Dropping another tile on the draft tile sends the first one back.
+        val replaced = b.placeAt(2, Cell(7, 7), occupied = false)
+        assertEquals("C", replaced.draft.at(Cell(7, 7))?.tile?.letter)
+        assertEquals(1, replaced.draft.tiles.size)
+        assertTrue(1 in replaced.free)
+    }
+
+    @Test
+    fun dropsAJokerAndAsksForItsLetter() {
+        val b = MoveBuilder(rack).placeAt(2, Cell(7, 7), occupied = false)
+        assertEquals(MoveBuilder.PendingJoker(2, Cell(7, 7)), b.pendingJoker)
+        assertEquals("E", b.chooseJoker("E").draft.at(Cell(7, 7))?.tile?.letter)
+    }
+
+    @Test
+    fun movesDraftTilesAndSwapsThem() {
+        val b = MoveBuilder(five).placeAt(0, Cell(7, 7), false).placeAt(1, Cell(7, 8), false)
+        val moved = b.moveDraft(Cell(7, 7), Cell(8, 7), occupied = false)
+        assertNull(moved.draft.at(Cell(7, 7)))
+        assertEquals("A", moved.draft.at(Cell(8, 7))?.tile?.letter)
+        assertEquals(b, b.moveDraft(Cell(7, 7), Cell(0, 0), occupied = true))
+        val swapped = b.moveDraft(Cell(7, 7), Cell(7, 8), occupied = false)
+        assertEquals("B", swapped.draft.at(Cell(7, 7))?.tile?.letter)
+        assertEquals("A", swapped.draft.at(Cell(7, 8))?.tile?.letter)
+    }
+
+    @Test
+    fun returnsDraftTilesToAPlaceInTheRack() {
+        val b = MoveBuilder(five).placeAt(4, Cell(7, 7), false)
+        assertEquals("ABCD", b.freeLetters())
+        assertEquals("ABCDE", b.returnToRack(Cell(7, 7)).freeLetters())
+        val first = b.returnToRack(Cell(7, 7), at = 0)
+        assertEquals("EABCD", first.freeLetters())
+        assertTrue(first.draft.isEmpty)
+        assertEquals("ABECD", b.returnToRack(Cell(7, 7), at = 2).freeLetters())
+    }
+
+    @Test
+    fun reordersTheRackAndKeepsTheDraftOnItsTiles() {
+        val b = MoveBuilder(five).placeAt(2, Cell(7, 7), false)
+        // Move A behind D, counted among the free tiles A B D E.
+        val moved = b.moveTo(0, 2)
+        assertEquals("BDAE", moved.freeLetters())
+        assertEquals("C", moved.draft.at(Cell(7, 7))?.let { moved.rack[it.rackIndex].letter })
+        assertEquals("BDAE", b.moveTo(0, 2).freeLetters())
+        assertEquals("ABDE", b.moveTo(4, 9).moveTo(4, 9).freeLetters())
+        assertEquals("EABD", b.moveTo(4, 0).freeLetters())
+        val reordered = MoveBuilder(five).reorder(4, 0)
+        assertEquals("EABCD", reordered.letters())
+        assertEquals(listOf(4, 0, 1, 2, 3), reordered.ids)
+    }
+
+    @Test
+    fun recallKeepsTheRackOrder() {
+        val b = MoveBuilder(five).moveTo(0, 4).placeAt(1, Cell(7, 7), false).placeAt(3, Cell(7, 8), false)
+        assertEquals("BCDEA", b.recall().letters())
+        assertTrue(b.recall().draft.isEmpty)
+    }
 }

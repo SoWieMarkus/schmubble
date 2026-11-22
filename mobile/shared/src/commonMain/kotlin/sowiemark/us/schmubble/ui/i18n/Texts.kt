@@ -185,6 +185,28 @@ interface Texts {
     val deleteConfirm: String
     val deleteAccount: String
 
+    // Shell and design.
+    val tabPlay: String
+    val appearance: String
+    val theme: String
+    fun themeName(theme: String?): String
+    val invitations: String
+    val theirTurn: String
+    val waitingAnswers: String
+    val offlineGames: String
+    val newOfflineGame: String
+    val loginToPlayOnline: String
+    val loginForFriends: String
+    val loginForProfile: String
+    fun continueLevel(number: Int): String
+    val showAll: String
+    val more: String
+    val back: String
+    val close: String
+    val about: String
+    fun playScore(score: Int): String
+    val bingo: String
+
     /** Text for an error code of the server, [fallback] (its own text) for unknown codes. */
     fun error(code: String, fallback: String?): String
 }

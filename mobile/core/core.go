@@ -189,6 +189,20 @@ func moveError(err error) (e *schema.MoveError, ok bool) {
 	return nil, false
 }
 
+// BoardPresets lists the boards a game can be played on, the default first,
+// as a JSON array of schema.BoardPreset.
+func BoardPresets() (string, error) {
+	presets := []schema.BoardPreset{}
+	for _, name := range board.Presets() {
+		b, err := board.Preset(name)
+		if err != nil {
+			return "", err
+		}
+		presets = append(presets, schema.BoardPreset{Name: name, Layout: b.Encode()})
+	}
+	return encode(presets)
+}
+
 // Preview checks and scores placements in a position, for example a level.
 // request is a schema.PreviewRequest, the result a schema.PreviewResult.
 func Preview(dictionaryID, request string) (string, error) {

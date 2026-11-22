@@ -48,7 +48,24 @@ Both rerun only when their Go sources or assets change.
   dictionary they started with.
 - **Languages / Levels**: load the active (or a replaced but still installed)
   dictionary into the core by id, and read the levels of a language.
+- **Campaign** (`game/Campaign.kt`): the single player levels, playable
+  offline. Every valid move is stored as an attempt with a random id, the
+  position id and the dictionary id (the outbox for `POST /levels/sync`),
+  and in the local best of the level: the higher score, of equal scores the
+  earlier move. Android 8 ships SQLite 3.18, so the queries avoid UPSERT.
+- **OfflineGames** (`game/OfflineGames.kt`): games of the player against
+  one to three bots of the roster (`assets/bots`, seasonal bots only in
+  their season), stored with the core's state JSON. A game keeps the
+  dictionary it started with.
+- **AppGraph.prepareContent** installs the bundled content and deletes
+  replaced files that neither running games nor unsynced attempts need.
 
-The app currently opens a diagnostics screen: installed content, content
-sync against a server (`http://10.0.2.2:8080` is the host of the emulator,
-see `make backend`), and solver and bot game runs on the device.
+## Screens
+
+Home → Campaign (levels per language with medals) → Level (board, rack, live
+preview, medals), Home → Games against bots → New game (language, opponents,
+board) → Game (bots move by themselves), and Diagnostics (installed content,
+content sync against a server, solver and bot game runs on the device;
+`http://10.0.2.2:8080` is the host of the emulator, see `make backend`).
+
+Texts are English for now; translations follow with the online features.

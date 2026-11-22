@@ -168,6 +168,13 @@ func TestOfflineBotGame(t *testing.T) {
 	}
 }
 
+func TestBoardPresets(t *testing.T) {
+	presets := call[[]schema.BoardPreset](t)(BoardPresets())
+	if len(presets) < 2 || presets[0].Name != "default" || presets[0].Layout == "" {
+		t.Fatalf("unexpected presets %+v", presets)
+	}
+}
+
 func TestPlayRejections(t *testing.T) {
 	id := load(t, language.EN)
 	if _, err := NewGame(id, request(t, schema.NewGameRequest{Seats: []schema.Seat{{}, {Bot: "grandmaster"}}})); err == nil {

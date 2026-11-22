@@ -38,7 +38,7 @@ class DiagnosticsViewModel(private val graph: AppGraph) : ViewModel() {
 
     init {
         run("Installing the bundled content") {
-            graph.content.installBundled()
+            graph.prepareContent()
             refresh()
             "Content ready: ${_state.value.languages.joinToString { it.code }}"
         }

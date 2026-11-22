@@ -104,3 +104,10 @@ type PlayResult struct {
 	// Why the move was rejected.
 	Error *MoveError `json:"error,omitempty"`
 }
+
+// BoardPreset is a board a game can be played on.
+type BoardPreset struct {
+	Name string `json:"name"`
+	// The empty board, see board.Board.Encode.
+	Layout string `json:"layout"`
+}

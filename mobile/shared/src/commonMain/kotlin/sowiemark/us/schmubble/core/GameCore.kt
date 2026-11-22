@@ -25,6 +25,11 @@ class GameCore(
     /** Version of the core, compared with minCoreVersion of the content manifest. */
     val version: Int by lazy { native.coreVersion().toInt() }
 
+    /** The boards a game can be played on, the default first. */
+    val boardPresets: List<BoardPreset> by lazy {
+        decode(ListSerializer(BoardPreset.serializer()), native.boardPresets())
+    }
+
     suspend fun loadLanguage(meta: ByteArray, dictionary: ByteArray): String =
         withContext(Dispatchers.IO) { native.loadLanguage(meta, dictionary) }
 

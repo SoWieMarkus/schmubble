@@ -7,6 +7,8 @@ import sowiemark.us.schmubble.core.NativeCore
 object GoNativeCore : NativeCore {
     override fun coreVersion(): Long = Core.coreVersion()
 
+    override fun boardPresets(): String = Core.boardPresets()
+
     override fun loadLanguage(meta: ByteArray, dictionary: ByteArray): String = Core.loadLanguage(meta, dictionary)
 
     override fun isLoaded(dictionaryId: String): Boolean = Core.isLoaded(dictionaryId)

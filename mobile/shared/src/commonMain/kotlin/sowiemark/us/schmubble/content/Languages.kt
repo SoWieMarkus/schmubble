@@ -34,6 +34,13 @@ class Languages(private val registry: ContentRegistry, private val core: GameCor
         return load(language, dictionary)
     }
 
+    /** The letters of [language] in display order, the choices of a joker. */
+    suspend fun alphabet(language: String): List<String> {
+        val meta = registry.active(ContentKind.META, language) ?: return emptyList()
+        val parsed = ContentJson.decodeFromString(LanguageMeta.serializer(), registry.read(meta).decodeToString())
+        return parsed.alphabet.map { it.toString() }
+    }
+
     private suspend fun load(language: String, dictionary: InstalledFile): String = mutex.withLock {
         if (core.isLoaded(dictionary.id)) return dictionary.id
         val meta = registry.active(ContentKind.META, language)
@@ -43,6 +50,10 @@ class Languages(private val registry: ContentRegistry, private val core: GameCor
         id
     }
 }
+
+/** The part of a letters file (language.Meta) the app needs. */
+@Serializable
+private data class LanguageMeta(val code: String, val alphabet: String)
 
 @Serializable
 data class Thresholds(val bronze: Int, val silver: Int, val gold: Int, val champion: Int)

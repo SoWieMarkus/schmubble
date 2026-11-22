@@ -15,10 +15,10 @@ import (
 
 const (
 	wordsExtension = ".words"
-	dictExtension  = ".dict"
+	dictExtension  = ".dawg"
 )
 
-// Convert a list of words into a trie and save it to a file
+// Convert each list of words into a minimal DAWG and save it as a binary file
 func main() {
 	_, currentFile, _, ok := runtime.Caller(0)
 	if !ok {
@@ -83,7 +83,7 @@ func findWordsFiles(rootDir string) ([]string, error) {
 	return wordsFiles, err
 }
 
-// processWordsFile reads a .words file, creates a trie, and saves it as .dict
+// processWordsFile reads a .words file, builds a DAWG, and saves it as .dawg
 func processWordsFile(wordsFilePath string, outputDirectory string) error {
 	// Read words from file
 	slog.Info("Reading words from .words file", "file", wordsFilePath)
@@ -94,21 +94,25 @@ func processWordsFile(wordsFilePath string, outputDirectory string) error {
 
 	slog.Info("Found words", "count", len(words))
 
-	// Create trie from words
-	slog.Info("Building trie...")
-	trie := language.NewTrie()
+	// Build the DAWG from the words
+	slog.Info("Building DAWG...")
+	builder := language.NewBuilder()
 	for _, word := range words {
-		err := trie.Insert(strings.ToUpper(strings.TrimSpace(word)))
-		if err != nil {
+		if err := builder.Insert(normalizeWord(word)); err != nil {
 			return fmt.Errorf("failed to insert word %q: %w", word, err)
 		}
 	}
+	dawg := builder.Build()
+	slog.Info("Built DAWG", "nodes", dawg.NodeCount(), "edges", dawg.EdgeCount())
 
-	// Export trie to dictionary format
-	slog.Info("Exporting trie...")
-	dictContent := trie.Export()
+	// Encode the DAWG to its binary format
+	slog.Info("Encoding DAWG...")
+	dictContent, err := dawg.MarshalBinary()
+	if err != nil {
+		return fmt.Errorf("failed to encode DAWG: %w", err)
+	}
 
-	// Test the dictionary by importing it and checking all words
+	// Test the dictionary by decoding it and checking all words
 	slog.Info("Testing dictionary...")
 	if err := testDictionary(dictContent, words); err != nil {
 		return fmt.Errorf("dictionary test failed: %w", err)
@@ -119,8 +123,8 @@ func processWordsFile(wordsFilePath string, outputDirectory string) error {
 	outputPath := filepath.Join(outputDirectory, baseName+dictExtension)
 
 	// Save to file
-	slog.Info("Saving to .dict file", "file", outputPath)
-	if err := saveDictToFile(outputPath, dictContent); err != nil {
+	slog.Info("Saving to .dawg file", "file", outputPath, "bytes", len(dictContent))
+	if err := os.WriteFile(outputPath, dictContent, 0644); err != nil {
 		return fmt.Errorf("failed to save dictionary: %w", err)
 	}
 
@@ -155,36 +159,26 @@ func readWordsFromFile(filePath string) ([]string, error) {
 	return words, nil
 }
 
-// saveDictToFile saves the dictionary content to a file
-func saveDictToFile(filePath, content string) error {
-	file, err := os.Create(filePath)
-	if err != nil {
-		return err
-	}
-	if _, err = file.WriteString(content); err != nil {
-		return fmt.Errorf("failed to write dictionary content: %w", err)
-	}
-
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("failed to close file: %w", err)
-	}
-	return nil
+// normalizeWord brings a word into the form stored in the dictionary
+func normalizeWord(word string) string {
+	return strings.ToUpper(strings.TrimSpace(word))
 }
 
-// testDictionary imports a dictionary file and verifies all original words are present
-func testDictionary(dict string, originalWords []string) error {
-	// Import the dictionary
-	testTrie, err := language.Import(dict)
+// testDictionary decodes a dictionary and verifies it contains exactly the original words
+func testDictionary(dict []byte, originalWords []string) error {
+	dawg, err := language.Load(dict)
 	if err != nil {
-		return fmt.Errorf("failed to import dictionary: %w", err)
+		return fmt.Errorf("failed to load dictionary: %w", err)
 	}
 
 	// Check each original word
+	expected := map[string]bool{}
 	missingWords := []string{}
 	for _, word := range originalWords {
-		upperWord := strings.ToUpper(strings.TrimSpace(word))
-		if !testTrie.HasWord(upperWord) {
-			missingWords = append(missingWords, upperWord)
+		normalized := normalizeWord(word)
+		expected[normalized] = true
+		if !dawg.HasWord(normalized) {
+			missingWords = append(missingWords, normalized)
 		}
 	}
 
@@ -194,6 +188,18 @@ func testDictionary(dict string, originalWords []string) error {
 		return fmt.Errorf("missing words in dictionary: %d of %d missing", len(missingWords), len(originalWords))
 	}
 
-	slog.Info("Dictionary test passed - all words found", "count", len(originalWords))
+	// Check that the dictionary contains no additional words
+	count := 0
+	for word := range dawg.Words() {
+		if !expected[word] {
+			return fmt.Errorf("unexpected word %q in dictionary", word)
+		}
+		count++
+	}
+	if count != len(expected) {
+		return fmt.Errorf("dictionary has %d words, expected %d", count, len(expected))
+	}
+
+	slog.Info("Dictionary test passed - exactly the input words found", "count", count)
 	return nil
 }

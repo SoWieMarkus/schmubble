@@ -1,4 +1,5 @@
-# Board layouts and dictionaries are parsed line by line and must keep LF endings on every OS.
+# Board layouts and word lists are parsed line by line and must keep LF endings on every OS.
 *.board text eol=lf
-*.dict text eol=lf
 *.words text eol=lf
+# Compiled dictionaries are binary DAWGs and must never be converted.
+*.dawg binary

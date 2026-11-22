@@ -713,10 +713,10 @@ func TestSchmubble_GetResult(t *testing.T) {
 
 func TestSchmubble_Finish(t *testing.T) {
 	tests := []struct {
-		name          string
-		players       []Player
-		game          Game
-		moves         []Move
+		name           string
+		players        []Player
+		game           Game
+		moves          []Move
 		expectedState  GameState
 		expectError    error
 		expectedScores map[int64]int
@@ -854,14 +854,14 @@ func TestSchmubble_Finish(t *testing.T) {
 }
 
 func TestSchmubble_applyPlaceMove(t *testing.T) {
-	trie := language.NewTrie()
-	if err := trie.Insert("AB"); err != nil {
-		t.Fatalf("Failed to insert word into trie: %v", err)
+	dictionary, err := language.NewDAWG("AB")
+	if err != nil {
+		t.Fatalf("Failed to build dictionary: %v", err)
 	}
 
 	language := &language.Language{
-		Alphabet: []rune("AB"),
-		Trie:     &trie,
+		Alphabet:   []rune("AB"),
+		Dictionary: dictionary,
 	}
 
 	tests := []struct {
@@ -1326,13 +1326,13 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 }
 
 func TestSchmubble_Validate(t *testing.T) {
-	trie := language.NewTrie()
-	if err := trie.Insert("AB"); err != nil {
-		t.Fatalf("Failed to insert word into trie: %v", err)
+	dictionary, err := language.NewDAWG("AB")
+	if err != nil {
+		t.Fatalf("Failed to build dictionary: %v", err)
 	}
 
 	language := &language.Language{
-		Trie: &trie,
+		Dictionary: dictionary,
 	}
 
 	tests := []struct {
@@ -1411,13 +1411,13 @@ func TestSchmubble_Validate(t *testing.T) {
 }
 
 func TestSchmubble_ApplyMove(t *testing.T) {
-	trie := language.NewTrie()
-	if err := trie.Insert("AB"); err != nil {
-		t.Fatalf("Failed to insert word into trie: %v", err)
+	dictionary, err := language.NewDAWG("AB")
+	if err != nil {
+		t.Fatalf("Failed to build dictionary: %v", err)
 	}
 
 	language := &language.Language{
-		Trie: &trie,
+		Dictionary: dictionary,
 	}
 
 	tests := []struct {

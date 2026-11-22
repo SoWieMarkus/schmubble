@@ -10,11 +10,11 @@ import (
 
 var ErrLanguageNotFound = errors.New("language not found")
 
-//go:embed dictionaries/en.dict
-var englishDictionary string
+//go:embed dictionaries/en.dawg
+var englishDictionary []byte
 
-//go:embed dictionaries/de.dict
-var germanDictionary string
+//go:embed dictionaries/de.dawg
+var germanDictionary []byte
 
 //go:embed flags/*.jpg
 var flagsFS embed.FS
@@ -23,7 +23,7 @@ var languages = map[language.Code]*language.Language{}
 
 func init() {
 	// Initialize English
-	englishTrie, err := language.Import(englishDictionary)
+	englishWords, err := language.Load(englishDictionary)
 	if err != nil {
 		panic("failed to load English dictionary: " + err.Error())
 	}
@@ -47,12 +47,12 @@ func init() {
 			'U': 4, 'V': 2, 'W': 2, 'X': 1, 'Y': 2,
 			'Z': 1,
 		},
-		Joker: 2,
-		Trie:  englishTrie,
+		Joker:      2,
+		Dictionary: englishWords,
 	}
 
 	// Initialize German
-	germanTrie, err := language.Import(germanDictionary)
+	germanWords, err := language.Load(germanDictionary)
 	if err != nil {
 		panic("failed to load German dictionary: " + err.Error())
 	}
@@ -76,8 +76,8 @@ func init() {
 			'U': 6, 'V': 1, 'W': 1, 'X': 1, 'Y': 1,
 			'Z': 1, 'Ä': 1, 'Ö': 1, 'Ü': 1,
 		},
-		Joker: 2,
-		Trie:  germanTrie,
+		Joker:      2,
+		Dictionary: germanWords,
 	}
 }
 

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/languages/languagestest"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	pkglevel "github.com/SoWieMarkus/schmubble/pkg/level"
@@ -159,9 +158,9 @@ func TestSyncWithReplacedDictionary(t *testing.T) {
 	for _, w := range rules.WordsOf(result) {
 		words = append(words, w.Word)
 	}
-	ids := languagestest.Archive(t,
-		languagestest.Dictionary{Language: language.DE, Words: words, SupersededAt: syncNow.Add(-30 * 24 * time.Hour)},
-		languagestest.Dictionary{Language: language.DE, Words: append(words, "ZZZ"), SupersededAt: syncNow.Add(-100 * 24 * time.Hour)},
+	ids := languages.UseFakeArchive(t,
+		languages.FakeDictionary{Language: language.DE, Words: words, SupersededAt: syncNow.Add(-30 * 24 * time.Hour)},
+		languages.FakeDictionary{Language: language.DE, Words: append(words, "ZZZ"), SupersededAt: syncNow.Add(-100 * 24 * time.Hour)},
 	)
 	recent, expired := ids[0], ids[1]
 	played := syncNow.Add(-40 * 24 * time.Hour)

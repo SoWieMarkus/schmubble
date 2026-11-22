@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/languages/languagestest"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
@@ -33,7 +32,7 @@ func TestNewGamePinsCurrentDictionary(t *testing.T) {
 
 // TestGameLanguage is not parallel: it replaces the archive of dictionaries.
 func TestGameLanguage(t *testing.T) {
-	ids := languagestest.Archive(t, languagestest.Dictionary{
+	ids := languages.UseFakeArchive(t, languages.FakeDictionary{
 		Language: language.DE, Words: []string{"QXZ"}, SupersededAt: time.Now(),
 	})
 	current, err := languages.GetLanguage(language.DE)

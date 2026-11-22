@@ -64,15 +64,6 @@ func init() {
 
 func currentArchive() *archive { return activeArchive.Load() }
 
-// UseArchive replaces the archive with fsys, laid out like ArchiveDir, until
-// restore is called. It is meant for tests of other packages that need
-// replaced dictionaries; such tests must not run in parallel with each
-// other.
-func UseArchive(fsys fs.FS) (restore func()) {
-	previous := activeArchive.Swap(newArchive(fsys))
-	return func() { activeArchive.Store(previous) }
-}
-
 func newArchive(fsys fs.FS) *archive { return &archive{fsys: fsys} }
 
 func mustSub(fsys fs.FS, dir string) fs.FS {

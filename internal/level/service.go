@@ -1,0 +1,228 @@
+// Package level serves the single player levels of assets/levels and keeps
+// the best score of every player per level.
+//
+// A level is one move: the player gets a board with a few words on it and a
+// rack, and the score of their move earns a medal (bronze, silver, gold or
+// champion for the best possible move). The thresholds come with the level,
+// see pkg/level. Moves are checked with the same rules as in a game.
+package level
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/SoWieMarkus/schmubble/assets/languages"
+	"github.com/SoWieMarkus/schmubble/assets/levels"
+	"github.com/SoWieMarkus/schmubble/internal/domain"
+	"github.com/SoWieMarkus/schmubble/internal/game"
+	"github.com/SoWieMarkus/schmubble/internal/user"
+	"github.com/SoWieMarkus/schmubble/pkg/board"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
+	pkglevel "github.com/SoWieMarkus/schmubble/pkg/level"
+	"github.com/SoWieMarkus/schmubble/pkg/tiles"
+)
+
+// Best is the best move of a player in a level.
+type Best struct {
+	Score      int
+	Medal      pkglevel.Medal
+	Attempts   int
+	Placements []board.TilePlacement
+	AchievedAt time.Time
+}
+
+// Summary is a level in the list of levels with the player's best move.
+type Summary struct {
+	Level pkglevel.Level
+	// Nil when the player has not played the level yet.
+	Best *Best
+}
+
+// Detail is a level ready to be played.
+type Detail struct {
+	Summary
+	Board *board.Board
+	Rack  tiles.Rack
+}
+
+// Attempt is the outcome of a submitted move.
+type Attempt struct {
+	Score int
+	Medal pkglevel.Medal
+	Words []game.Word
+	// Whether the move beat the previous best of the player.
+	NewBest bool
+	Best    Best
+}
+
+// Ranking is a row of the leaderboard of a level among friends.
+type Ranking struct {
+	// 1 for the best score. Equal scores share a rank.
+	Rank       int
+	User       user.User
+	Score      int
+	Medal      pkglevel.Medal
+	AchievedAt time.Time
+	// Whether this is the requesting player.
+	Me bool
+}
+
+type Service struct {
+	repo Repository
+	now  func() time.Time
+}
+
+func NewService(repo Repository) *Service {
+	return &Service{repo: repo, now: func() time.Time { return time.Now().UTC() }}
+}
+
+// List returns the levels of a language with the best moves of userID.
+func (s *Service) List(ctx context.Context, userID int64, code string) ([]Summary, error) {
+	if _, err := lookupLanguage(code); err != nil {
+		return nil, err
+	}
+	scores, err := s.repo.List(ctx, userID, code)
+	if err != nil {
+		return nil, err
+	}
+	list := levels.List(code)
+	summaries := make([]Summary, len(list))
+	for i, l := range list {
+		summaries[i] = Summary{Level: l}
+		if sc, ok := scores[l.Number]; ok {
+			summaries[i].Best = toBest(l, sc)
+		}
+	}
+	return summaries, nil
+}
+
+// Get returns a level with its position and the best move of userID.
+func (s *Service) Get(ctx context.Context, userID int64, code string, number int) (*Detail, error) {
+	l, _, b, rack, err := load(code, number)
+	if err != nil {
+		return nil, err
+	}
+	sc, err := s.repo.Get(ctx, userID, code, number)
+	if err != nil {
+		return nil, err
+	}
+	d := &Detail{Summary: Summary{Level: l}, Board: b, Rack: rack}
+	if sc != nil {
+		d.Best = toBest(l, *sc)
+	}
+	return d, nil
+}
+
+// Preview checks and scores a move without recording it.
+func (s *Service) Preview(_ context.Context, code string, number int, input []game.PlacementInput) (game.Preview, error) {
+	_, lang, b, rack, err := load(code, number)
+	if err != nil {
+		return game.Preview{}, err
+	}
+	_, result, err := game.Evaluate(lang, b, rack, input)
+	var invalid *domain.InvalidMove
+	if errors.As(err, &invalid) {
+		return game.Preview{Valid: false, Words: []game.Word{}, Error: invalid}, nil
+	}
+	if err != nil {
+		return game.Preview{}, err
+	}
+	return game.Preview{Valid: true, Score: result.Score, Words: game.WordsOf(result)}, nil
+}
+
+// Submit plays a move in a level and records it when it beats the best move
+// of userID. Invalid moves are *domain.InvalidMove errors and do not count
+// as an attempt.
+func (s *Service) Submit(ctx context.Context, userID int64, code string, number int, input []game.PlacementInput) (Attempt, error) {
+	l, lang, b, rack, err := load(code, number)
+	if err != nil {
+		return Attempt{}, err
+	}
+	placements, result, err := game.Evaluate(lang, b, rack, input)
+	if err != nil {
+		return Attempt{}, err
+	}
+	before, after, err := s.repo.Record(ctx, userID, code, number, result.Score, board.EncodeTilePlacements(placements), s.now())
+	if err != nil {
+		return Attempt{}, err
+	}
+	return Attempt{
+		Score:   result.Score,
+		Medal:   l.Thresholds.Medal(result.Score),
+		Words:   game.WordsOf(result),
+		NewBest: before == nil || result.Score > before.Score,
+		Best:    *toBest(l, after),
+	}, nil
+}
+
+// Friends ranks the best moves of userID and their friends in a level. Only
+// players who played the level are listed. The moves themselves stay
+// private, so nobody can copy the solution of a friend.
+func (s *Service) Friends(ctx context.Context, userID int64, code string, number int) ([]Ranking, error) {
+	l, _, _, _, err := load(code, number)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := s.repo.Leaderboard(ctx, userID, code, number)
+	if err != nil {
+		return nil, err
+	}
+	ranking := make([]Ranking, len(entries))
+	for i, e := range entries {
+		rank := i + 1
+		if i > 0 && e.Score.Score == entries[i-1].Score.Score {
+			rank = ranking[i-1].Rank
+		}
+		ranking[i] = Ranking{
+			Rank:       rank,
+			User:       e.User,
+			Score:      e.Score.Score,
+			Medal:      l.Thresholds.Medal(e.Score.Score),
+			AchievedAt: e.Score.AchievedAt,
+			Me:         e.User.ID == userID,
+		}
+	}
+	return ranking, nil
+}
+
+func lookupLanguage(code string) (*language.Language, error) {
+	lang, err := languages.GetLanguage(language.Code(code))
+	if err != nil {
+		return nil, domain.ErrLanguageNotFound
+	}
+	return lang, nil
+}
+
+// load finds a level and decodes its position.
+func load(code string, number int) (pkglevel.Level, *language.Language, *board.Board, tiles.Rack, error) {
+	lang, err := lookupLanguage(code)
+	if err != nil {
+		return pkglevel.Level{}, nil, nil, nil, err
+	}
+	l, err := levels.Get(code, number)
+	if err != nil {
+		return pkglevel.Level{}, nil, nil, nil, domain.ErrLevelNotFound
+	}
+	b, rack, err := l.Position()
+	if err != nil {
+		return pkglevel.Level{}, nil, nil, nil, err
+	}
+	return l, lang, b, rack, nil
+}
+
+func toBest(l pkglevel.Level, sc Score) *Best {
+	// The move was valid when it was stored, a broken encoding only drops it
+	// from the response.
+	placements, err := board.DecodeTilePlacements(sc.Placements)
+	if err != nil {
+		placements = []board.TilePlacement{}
+	}
+	return &Best{
+		Score:      sc.Score,
+		Medal:      l.Thresholds.Medal(sc.Score),
+		Attempts:   sc.Attempts,
+		Placements: placements,
+		AchievedAt: sc.AchievedAt,
+	}
+}

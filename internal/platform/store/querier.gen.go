@@ -26,6 +26,7 @@ type Querier interface {
 	DeleteUser(ctx context.Context, id int64) error
 	GetFriendship(ctx context.Context, arg GetFriendshipParams) (Friendship, error)
 	GetGame(ctx context.Context, id int64) (Game, error)
+	GetLevelScore(ctx context.Context, arg GetLevelScoreParams) (LevelScore, error)
 	GetSessionWithUser(ctx context.Context, arg GetSessionWithUserParams) (GetSessionWithUserRow, error)
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserBestMove(ctx context.Context, userID *int64) (GetUserBestMoveRow, error)
@@ -43,10 +44,16 @@ type Querier interface {
 	ListGamesOfUser(ctx context.Context, arg ListGamesOfUserParams) ([]Game, error)
 	// In progress games where a bot is on turn, used to resume bots on start.
 	ListGamesWaitingForBot(ctx context.Context) ([]int64, error)
+	// The best moves of a user and their accepted friends in a level, best
+	// first. Of equal scores the one reached earlier comes first.
+	ListLevelLeaderboard(ctx context.Context, arg ListLevelLeaderboardParams) ([]ListLevelLeaderboardRow, error)
+	ListLevelScores(ctx context.Context, arg ListLevelScoresParams) ([]LevelScore, error)
 	ListMoves(ctx context.Context, gameID int64) ([]Move, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
 	ListUsersByIDs(ctx context.Context, ids []int64) ([]User, error)
+	// Counts the attempt and keeps the better of the stored and the new move.
+	RecordLevelScore(ctx context.Context, arg RecordLevelScoreParams) (LevelScore, error)
 	// Prefix search on username and display name, case insensitive.
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]User, error)
 	TouchSession(ctx context.Context, arg TouchSessionParams) error

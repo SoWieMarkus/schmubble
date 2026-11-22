@@ -5,9 +5,9 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 ## Layout
 
 ```
-├── pkg/                  game engine: board, tiles, rules (schmubble), solver
-├── assets/               embedded languages and dictionaries, avatars, skins
-├── tools/                board builder, dictionary generator, solver example
+├── pkg/                  game engine: board, tiles, rules (schmubble), solver, single player levels
+├── assets/               embedded languages and dictionaries, avatars, skins, levels
+├── tools/                board builder, dictionary generator, level generator, solver example
 ├── cmd/schmubble/        main.go: API annotations for swag, calls app.Run
 ├── api/openapi/          generated OpenAPI spec (swag), served at /api/docs
 ├── internal/
@@ -17,6 +17,7 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 │   ├── friend/           friend requests and friendships
 │   ├── game/             games, invitations, moves, previews; adapters to the pkg/schmubble rules
 │   ├── bot/              bot worker: picks moves with pkg/solver at three levels
+│   ├── level/            single player levels: serves assets/levels, checks moves, keeps best scores
 │   ├── realtime/         websocket hub: presence, friend and game events
 │   ├── meta/             languages (letters, scores, flags) and avatars
 │   ├── domain/           business errors with stable codes, mapped to HTTP status codes
@@ -63,6 +64,12 @@ Configuration comes from environment variables, see `.env.example`.
 - Forfeiting works at any time, every other move only on your turn.
 - Bots think outside of transactions and play with an optimistic version check. Games waiting for a bot are resumed when the server starts.
 
+## Levels
+
+- Single player puzzles: a board with a few words on it and a rack of 7 tiles. The player makes one move, its score earns a medal: bronze, silver, gold or champion (the best possible move).
+- Levels are generated offline by `tools/level_generator` (see `docs/tools/level_generator.md`) and embedded from `assets/levels/<language>.json`. The medal thresholds come from the scores of every legal move of the position.
+- `GET /levels/{language}` lists them with the player's best move, `GET /levels/{language}/{number}` returns board, tiles and rack, `POST .../preview` scores a move without recording it and `POST .../attempts` plays it. Levels can be replayed, the best move per player and level is kept in `level_scores`.
+
 ## Website
 
 - `src/api`: fetch client, generated types (`schema.gen.ts`), TanStack Query hooks and the websocket client (`realtime.ts`), which invalidates queries and shows toasts.
@@ -85,5 +92,6 @@ Run them from their own folder, they work relative to it:
 ```bash
 cd tools/board_builder && go run .         # web editor for custom boards on :8080
 cd tools/dictionary_generator && go run .  # compiles assets/words/*.words into binary DAWG dictionaries
+cd tools/level_generator && go run .       # appends single player levels to assets/levels/<language>.json
 cd tools/solver_example && go run .        # prints the best moves for a sample rack
 ```

@@ -1,4 +1,4 @@
-import { Gamepad2, LogOut, Settings, User, Users } from 'lucide-react'
+import { Gamepad2, LogOut, Medal, Settings, User, Users } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -156,6 +156,9 @@ export function Layout() {
             <DesktopLink to="/play" count={attention}>
               {t('nav.play')}
             </DesktopLink>
+            <DesktopLink to="/levels" count={0}>
+              {t('nav.levels')}
+            </DesktopLink>
             <DesktopLink to="/friends" count={requests}>
               {t('nav.friends')}
             </DesktopLink>
@@ -177,6 +180,7 @@ export function Layout() {
           label={t('nav.play')}
           count={attention}
         />
+        <MobileTab to="/levels" icon={<Medal className="size-6" />} label={t('nav.levels')} />
         <MobileTab
           to="/friends"
           icon={<Users className="size-6" />}

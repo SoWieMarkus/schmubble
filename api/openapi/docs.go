@@ -1207,6 +1207,293 @@ const docTemplate = `{
                 }
             }
         },
+        "/levels/{language}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "levels"
+                ],
+                "summary": "Levels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/level.LevelSummaryResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/levels/{language}/{number}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "levels"
+                ],
+                "summary": "Level",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "level number",
+                        "name": "number",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/level.LevelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/levels/{language}/{number}/attempts": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "levels"
+                ],
+                "summary": "Play a level",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "level number",
+                        "name": "number",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "tiles to place",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/level.AttemptResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "invalid placement, the code tells why",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/levels/{language}/{number}/friends": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "levels"
+                ],
+                "summary": "Level ranking among friends",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "level number",
+                        "name": "number",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/level.RankingResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/levels/{language}/{number}/preview": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "levels"
+                ],
+                "summary": "Preview a move in a level",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "level number",
+                        "name": "number",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "tiles to place",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/skins/{name}": {
             "get": {
                 "produces": [
@@ -2296,6 +2583,336 @@ const docTemplate = `{
                 "type": {
                     "type": "string",
                     "example": "about:blank"
+                }
+            }
+        },
+        "level.AttemptResponse": {
+            "type": "object",
+            "required": [
+                "best",
+                "medal",
+                "newBest",
+                "score",
+                "words"
+            ],
+            "properties": {
+                "best": {
+                    "$ref": "#/definitions/level.BestResponse"
+                },
+                "medal": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "bronze",
+                        "silver",
+                        "gold",
+                        "champion"
+                    ]
+                },
+                "newBest": {
+                    "description": "Whether the move beat the previous best.",
+                    "type": "boolean"
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 27
+                },
+                "words": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.Word"
+                    }
+                }
+            }
+        },
+        "level.BestResponse": {
+            "type": "object",
+            "required": [
+                "achievedAt",
+                "attempts",
+                "medal",
+                "placements",
+                "score"
+            ],
+            "properties": {
+                "achievedAt": {
+                    "type": "string"
+                },
+                "attempts": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "medal": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "bronze",
+                        "silver",
+                        "gold",
+                        "champion"
+                    ]
+                },
+                "placements": {
+                    "description": "The move that reached the score.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/level.LevelTileResponse"
+                    }
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 31
+                }
+            }
+        },
+        "level.LevelBoardResponse": {
+            "type": "object",
+            "required": [
+                "height",
+                "layout",
+                "tiles",
+                "width"
+            ],
+            "properties": {
+                "height": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "layout": {
+                    "description": "One string per row, one character per cell, as in BoardResponse.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tiles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/level.LevelTileResponse"
+                    }
+                },
+                "width": {
+                    "type": "integer",
+                    "example": 15
+                }
+            }
+        },
+        "level.LevelResponse": {
+            "type": "object",
+            "required": [
+                "board",
+                "language",
+                "medal",
+                "moves",
+                "number",
+                "preset",
+                "rack",
+                "thresholds"
+            ],
+            "properties": {
+                "best": {
+                    "description": "The player's best move. Missing when the level was not played yet.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/level.BestResponse"
+                        }
+                    ]
+                },
+                "board": {
+                    "$ref": "#/definitions/level.LevelBoardResponse"
+                },
+                "language": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "medal": {
+                    "description": "Medal of the best move, \"none\" when not played or below bronze.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "bronze",
+                        "silver",
+                        "gold",
+                        "champion"
+                    ]
+                },
+                "moves": {
+                    "description": "Number of different legal moves.",
+                    "type": "integer",
+                    "example": 203
+                },
+                "number": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "preset": {
+                    "description": "Board preset the layout comes from.",
+                    "type": "string",
+                    "example": "default"
+                },
+                "rack": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.TileResponse"
+                    }
+                },
+                "thresholds": {
+                    "$ref": "#/definitions/level.ThresholdsResponse"
+                }
+            }
+        },
+        "level.LevelSummaryResponse": {
+            "type": "object",
+            "required": [
+                "language",
+                "medal",
+                "moves",
+                "number",
+                "preset",
+                "thresholds"
+            ],
+            "properties": {
+                "best": {
+                    "description": "The player's best move. Missing when the level was not played yet.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/level.BestResponse"
+                        }
+                    ]
+                },
+                "language": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "medal": {
+                    "description": "Medal of the best move, \"none\" when not played or below bronze.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "bronze",
+                        "silver",
+                        "gold",
+                        "champion"
+                    ]
+                },
+                "moves": {
+                    "description": "Number of different legal moves.",
+                    "type": "integer",
+                    "example": 203
+                },
+                "number": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "preset": {
+                    "description": "Board preset the layout comes from.",
+                    "type": "string",
+                    "example": "default"
+                },
+                "thresholds": {
+                    "$ref": "#/definitions/level.ThresholdsResponse"
+                }
+            }
+        },
+        "level.LevelTileResponse": {
+            "type": "object",
+            "required": [
+                "column",
+                "isJoker",
+                "letter",
+                "row",
+                "score"
+            ],
+            "properties": {
+                "column": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "isJoker": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "letter": {
+                    "type": "string",
+                    "example": "A"
+                },
+                "row": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "level.RankingResponse": {
+            "type": "object",
+            "required": [
+                "achievedAt",
+                "me",
+                "medal",
+                "rank",
+                "score",
+                "user"
+            ],
+            "properties": {
+                "achievedAt": {
+                    "type": "string"
+                },
+                "me": {
+                    "description": "Whether this row is the logged in user.",
+                    "type": "boolean"
+                },
+                "medal": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "bronze",
+                        "silver",
+                        "gold",
+                        "champion"
+                    ]
+                },
+                "rank": {
+                    "description": "1 for the best score. Equal scores share a rank.",
+                    "type": "integer",
+                    "example": 1
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 31
+                },
+                "user": {
+                    "$ref": "#/definitions/user.SummaryResponse"
+                }
+            }
+        },
+        "level.ThresholdsResponse": {
+            "type": "object",
+            "required": [
+                "bronze",
+                "champion",
+                "gold",
+                "silver"
+            ],
+            "properties": {
+                "bronze": {
+                    "type": "integer",
+                    "example": 8
+                },
+                "champion": {
+                    "description": "Score of the best possible move.",
+                    "type": "integer",
+                    "example": 44
+                },
+                "gold": {
+                    "type": "integer",
+                    "example": 22
+                },
+                "silver": {
+                    "type": "integer",
+                    "example": 14
                 }
             }
         },

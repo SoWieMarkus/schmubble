@@ -20,6 +20,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/bot"
 	"github.com/SoWieMarkus/schmubble/internal/friend"
 	"github.com/SoWieMarkus/schmubble/internal/game"
+	"github.com/SoWieMarkus/schmubble/internal/level"
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
@@ -190,6 +191,7 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		user:     user.NewHandler(userService),
 		friend:   friend.NewHandler(friendService),
 		game:     game.NewHandler(gameService),
+		level:    level.NewHandler(level.NewService(level.NewRepository(st))),
 		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st))),
 		meta:     meta.NewHandler(),
 		realtime: realtime.NewHandler(hub, cfg.PublicURL.Host),

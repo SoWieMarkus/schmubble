@@ -1,0 +1,217 @@
+package level
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"math"
+	"math/rand/v2"
+	"slices"
+
+	"github.com/SoWieMarkus/schmubble/pkg/board"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
+	"github.com/SoWieMarkus/schmubble/pkg/solver"
+	"github.com/SoWieMarkus/schmubble/pkg/tiles"
+)
+
+// RackSize is the number of tiles the player gets.
+const RackSize = 7
+
+// Options control how levels are generated.
+type Options struct {
+	// Board presets to pick from. Empty means every preset.
+	Presets []string
+	// Number of moves played by the simulated opening, picked at random
+	// between MinTurns and MaxTurns (both inclusive).
+	MinTurns int
+	MaxTurns int
+	// The opening plays one of the best moves, picked at random among the
+	// top OpeningTop share of all moves (0 < OpeningTop <= 1). Smaller values
+	// give denser, more interesting boards.
+	OpeningTop float64
+	// A level needs at least this many legal moves.
+	MinMoves int
+	// A level needs at least this many different scores, otherwise the
+	// medals cannot be told apart.
+	MinDistinctScores int
+	// The best move must score at least this much.
+	MinBestScore int
+	// Most jokers on the player's rack. Every joker makes solving slower.
+	MaxJokers int
+	// Share of all moves that score less than a medal: 0.5 for bronze means
+	// half of all legal moves earn no medal.
+	BronzePercentile float64
+	SilverPercentile float64
+	GoldPercentile   float64
+}
+
+// DefaultOptions are tuned to give levels with plenty of moves and medals
+// that need increasingly good moves.
+func DefaultOptions() Options {
+	return Options{
+		MinTurns:          2,
+		MaxTurns:          6,
+		OpeningTop:        0.3,
+		MinMoves:          40,
+		MinDistinctScores: 10,
+		MinBestScore:      20,
+		MaxJokers:         1,
+		BronzePercentile:  0.5,
+		SilverPercentile:  0.8,
+		GoldPercentile:    0.95,
+	}
+}
+
+// ErrRejected is returned when a generated position does not make a good
+// level. Generating again with another seed usually succeeds.
+var ErrRejected = errors.New("position rejected")
+
+// Generate builds a level from seed: it picks a board preset, plays a short
+// opening with the solver, deals a rack and solves the position. The level is
+// rejected (ErrRejected) when it has too few moves or the medal thresholds do
+// not differ. The same seed always gives the same level.
+func Generate(lang *language.Language, opts Options, seed int64) (*Level, error) {
+	rng := rand.New(rand.NewPCG(uint64(seed), uint64(seed)^0x5eed))
+
+	presets := opts.Presets
+	if len(presets) == 0 {
+		presets = board.Presets()
+	}
+	preset := presets[rng.IntN(len(presets))]
+	b, err := board.Preset(preset)
+	if err != nil {
+		return nil, err
+	}
+
+	bag := sortedBag(lang)
+	bag.Shuffle(rng.Int64())
+
+	turns := opts.MinTurns
+	if opts.MaxTurns > opts.MinTurns {
+		turns += rng.IntN(opts.MaxTurns - opts.MinTurns + 1)
+	}
+	placed := []board.TilePlacement{}
+	rack := tiles.Rack{}
+	for range turns {
+		rack.Add(bag.Draw(RackSize - len(rack))...)
+		moves := solver.NewSolver(b, lang).Solve(rack)
+		if len(moves) == 0 {
+			return nil, fmt.Errorf("%w: no move in the opening", ErrRejected)
+		}
+		sortBestFirst(moves)
+		top := max(1, int(float64(len(moves))*opts.OpeningTop))
+		move := moves[rng.IntN(top)]
+		if err := b.SetTile(move.Placements...); err != nil {
+			return nil, fmt.Errorf("opening move: %w", err)
+		}
+		for _, p := range move.Placements {
+			if _, err := rack.Pop(rackTile(p.Tile)); err != nil {
+				return nil, fmt.Errorf("opening move: %w", err)
+			}
+		}
+		placed = append(placed, move.Placements...)
+	}
+
+	// The player gets a fresh rack. The leftover tiles of the opening go back
+	// into the bag, so the rack is not biased towards tiles nobody could use.
+	bag = append(bag, rack...)
+	bag.Shuffle(rng.Int64())
+	playerRack := tiles.Rack(bag.Draw(RackSize))
+	if len(playerRack) < RackSize {
+		return nil, fmt.Errorf("%w: bag is empty", ErrRejected)
+	}
+	if jokers(playerRack) > opts.MaxJokers {
+		return nil, fmt.Errorf("%w: too many jokers", ErrRejected)
+	}
+
+	moves := solver.NewSolver(b, lang).Solve(playerRack)
+	scores := make([]int, len(moves))
+	for i, m := range moves {
+		scores[i] = m.Score
+	}
+	thresholds, err := Rate(scores, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Level{
+		Preset:     preset,
+		Board:      b.Encode(),
+		Tiles:      board.EncodeTilePlacements(placed),
+		Rack:       playerRack.Encode(),
+		Thresholds: thresholds,
+		Moves:      len(moves),
+		Seed:       seed,
+	}, nil
+}
+
+// Rate derives the medal thresholds from the scores of all legal moves. It
+// fails with ErrRejected when the moves cannot carry four distinct medals.
+func Rate(scores []int, opts Options) (Thresholds, error) {
+	if len(scores) < opts.MinMoves {
+		return Thresholds{}, fmt.Errorf("%w: only %d moves", ErrRejected, len(scores))
+	}
+	sorted := slices.Clone(scores)
+	slices.Sort(sorted)
+	if distinct := len(slices.Compact(slices.Clone(sorted))); distinct < opts.MinDistinctScores {
+		return Thresholds{}, fmt.Errorf("%w: only %d different scores", ErrRejected, distinct)
+	}
+	t := Thresholds{
+		Bronze:   percentile(sorted, opts.BronzePercentile),
+		Silver:   percentile(sorted, opts.SilverPercentile),
+		Gold:     percentile(sorted, opts.GoldPercentile),
+		Champion: sorted[len(sorted)-1],
+	}
+	if t.Champion < opts.MinBestScore {
+		return Thresholds{}, fmt.Errorf("%w: best move scores only %d", ErrRejected, t.Champion)
+	}
+	if !t.Valid() {
+		return Thresholds{}, fmt.Errorf("%w: thresholds %+v do not differ", ErrRejected, t)
+	}
+	return t, nil
+}
+
+// percentile returns the score below which roughly share q of the sorted
+// scores lie.
+func percentile(sorted []int, q float64) int {
+	idx := int(math.Round(q * float64(len(sorted)-1)))
+	return sorted[min(max(idx, 0), len(sorted)-1)]
+}
+
+// sortedBag builds the full bag of the language in a fixed order. The
+// language stores its distribution in a map, whose order changes between
+// runs, and the same seed must give the same level.
+func sortedBag(lang *language.Language) tiles.Bag {
+	bag, _ := tiles.NewBagFromLanguage(lang)
+	slices.SortFunc(*bag, func(a, b tiles.Tile) int {
+		return cmp.Or(cmp.Compare(a.Letter, b.Letter), cmp.Compare(a.Score, b.Score))
+	})
+	return *bag
+}
+
+// sortBestFirst orders moves by score and then by their encoding, so the
+// order does not depend on the order the solver found them in.
+func sortBestFirst(moves []solver.SolverResult) {
+	slices.SortStableFunc(moves, func(a, b solver.SolverResult) int {
+		return cmp.Or(cmp.Compare(b.Score, a.Score), cmp.Compare(a.String(), b.String()))
+	})
+}
+
+// rackTile is the tile on the rack a placed tile comes from: a joker is
+// placed with a letter but lies on the rack as a plain joker.
+func rackTile(t tiles.Tile) tiles.Tile {
+	if t.IsJoker {
+		return tiles.Joker()
+	}
+	return t
+}
+
+func jokers(r tiles.Rack) int {
+	n := 0
+	for _, t := range r {
+		if t.IsJoker {
+			n++
+		}
+	}
+	return n
+}

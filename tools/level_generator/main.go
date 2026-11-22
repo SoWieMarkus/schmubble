@@ -1,0 +1,146 @@
+// Command level_generator creates single player levels and appends them to
+// assets/levels/<language>.json. Published levels are never changed or
+// renumbered, because the server stores the scores of players by number.
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/SoWieMarkus/schmubble/assets/languages"
+	"github.com/SoWieMarkus/schmubble/assets/levels"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
+	"github.com/SoWieMarkus/schmubble/pkg/level"
+)
+
+func main() {
+	defaults := level.DefaultOptions()
+	code := flag.String("language", "de", "language of the levels (de, en)")
+	count := flag.Int("count", 10, "number of levels to add")
+	seed := flag.Int64("seed", 0, "seed for reproducible runs, 0 picks one at random")
+	presets := flag.String("presets", "", "comma separated board presets to pick from, empty for all")
+	maxAttempts := flag.Int("max-attempts", 0, "give up after this many rejected positions, 0 means 50 per level")
+	dryRun := flag.Bool("dry-run", false, "print the levels without saving them")
+	flag.IntVar(&defaults.MinTurns, "min-turns", defaults.MinTurns, "fewest moves of the simulated opening")
+	flag.IntVar(&defaults.MaxTurns, "max-turns", defaults.MaxTurns, "most moves of the simulated opening")
+	flag.IntVar(&defaults.MinMoves, "min-moves", defaults.MinMoves, "fewest legal moves a level needs")
+	flag.IntVar(&defaults.MinDistinctScores, "min-scores", defaults.MinDistinctScores, "fewest different move scores a level needs")
+	flag.IntVar(&defaults.MinBestScore, "min-best", defaults.MinBestScore, "lowest score the best move may have")
+	flag.IntVar(&defaults.MaxJokers, "max-jokers", defaults.MaxJokers, "most jokers on the rack")
+	flag.Float64Var(&defaults.BronzePercentile, "bronze", defaults.BronzePercentile, "share of moves below bronze")
+	flag.Float64Var(&defaults.SilverPercentile, "silver", defaults.SilverPercentile, "share of moves below silver")
+	flag.Float64Var(&defaults.GoldPercentile, "gold", defaults.GoldPercentile, "share of moves below gold")
+	flag.Parse()
+
+	if *presets != "" {
+		defaults.Presets = strings.Split(*presets, ",")
+	}
+	if *maxAttempts == 0 {
+		*maxAttempts = *count * 50
+	}
+	if *seed == 0 {
+		*seed = time.Now().UnixNano()
+	}
+
+	if err := run(*code, *count, *seed, *maxAttempts, *dryRun, defaults); err != nil {
+		slog.Error("level generation failed", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(code string, count int, seed int64, maxAttempts int, dryRun bool, opts level.Options) error {
+	lang, err := languages.GetLanguage(language.Code(code))
+	if err != nil {
+		return fmt.Errorf("language %q: %w", code, err)
+	}
+	path, err := levelFile(code)
+	if err != nil {
+		return err
+	}
+	file, err := load(path, code)
+	if err != nil {
+		return err
+	}
+	known := map[int64]bool{}
+	for _, l := range file.Levels {
+		known[l.Seed] = true
+	}
+
+	slog.Info("generating levels", "language", code, "count", count, "seed", seed, "existing", len(file.Levels))
+	rng := rand.New(rand.NewPCG(uint64(seed), 0))
+	added, rejected := 0, 0
+	started := time.Now()
+	for added < count {
+		if rejected >= maxAttempts {
+			return fmt.Errorf("gave up after %d rejected positions, relax the options", rejected)
+		}
+		attempt := rng.Int64()
+		if known[attempt] {
+			continue
+		}
+		lvl, err := level.Generate(lang, opts, attempt)
+		if errors.Is(err, level.ErrRejected) {
+			rejected++
+			slog.Debug("rejected", "seed", attempt, "reason", err)
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		known[attempt] = true
+		lvl.Number = len(file.Levels) + 1
+		file.Levels = append(file.Levels, *lvl)
+		added++
+		slog.Info("level", "number", lvl.Number, "preset", lvl.Preset, "moves", lvl.Moves,
+			"bronze", lvl.Thresholds.Bronze, "silver", lvl.Thresholds.Silver,
+			"gold", lvl.Thresholds.Gold, "champion", lvl.Thresholds.Champion, "rack", lvl.Rack)
+	}
+	slog.Info("done", "added", added, "rejected", rejected, "took", time.Since(started).Round(time.Millisecond))
+
+	if dryRun {
+		return nil
+	}
+	return save(path, file)
+}
+
+// levelFile is assets/levels/<code>.json, relative to this source file so
+// the tool works from any directory.
+func levelFile(code string) (string, error) {
+	_, current, _, ok := runtime.Caller(0)
+	if !ok {
+		return "", errors.New("cannot locate the tool directory")
+	}
+	return filepath.Join(filepath.Dir(current), "..", "..", "assets", "levels", code+".json"), nil
+}
+
+func load(path, code string) (levels.File, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return levels.File{Language: code, Levels: []level.Level{}}, nil
+	}
+	if err != nil {
+		return levels.File{}, err
+	}
+	return levels.Parse(raw)
+}
+
+func save(path string, file levels.File) error {
+	raw, err := json.MarshalIndent(file, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
+		return err
+	}
+	slog.Info("saved", "file", path, "levels", len(file.Levels))
+	return nil
+}

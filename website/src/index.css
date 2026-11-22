@@ -153,6 +153,11 @@
   --color-cell-dw: var(--cell-dw);
   --color-cell-tw: var(--cell-tw);
   --color-cell-ink: var(--cell-ink);
+  /* Medals of the single player levels, readable on light and dark. */
+  --color-medal-bronze: #c27a45;
+  --color-medal-silver: #9aa3ad;
+  --color-medal-gold: #e0a915;
+  --color-medal-champion: #8b5cf6;
   --shadow-overlay: var(--shadow-overlay);
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;

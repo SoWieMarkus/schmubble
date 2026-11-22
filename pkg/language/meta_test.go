@@ -3,6 +3,8 @@ package language
 import (
 	"errors"
 	"testing"
+
+	"github.com/SoWieMarkus/schmubble/pkg/content"
 )
 
 func TestParseMeta(t *testing.T) {
@@ -53,6 +55,9 @@ func TestNew(t *testing.T) {
 	}
 	if !lang.HasWord("AB") {
 		t.Fatal("dictionary not loaded")
+	}
+	if lang.DictionaryID != content.ID(dict) {
+		t.Fatalf("unexpected dictionary id %q", lang.DictionaryID)
 	}
 	if _, err := New([]byte(`{"code":"xx","alphabet":"A","letters":{"A":{"score":1,"count":1}}}`), []byte("nope")); err == nil {
 		t.Fatal("expected an error for a broken dictionary")

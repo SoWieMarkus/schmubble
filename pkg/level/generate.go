@@ -134,15 +134,58 @@ func Generate(lang *language.Language, opts Options, seed int64) (*Level, error)
 		return nil, err
 	}
 
-	return &Level{
-		Preset:     preset,
-		Board:      b.Encode(),
-		Tiles:      board.EncodeTilePlacements(placed),
-		Rack:       playerRack.Encode(),
-		Thresholds: thresholds,
-		Moves:      len(moves),
-		Seed:       seed,
-	}, nil
+	l := &Level{
+		Preset:       preset,
+		Board:        b.Encode(),
+		Tiles:        board.EncodeTilePlacements(placed),
+		Rack:         playerRack.Encode(),
+		Thresholds:   thresholds,
+		Moves:        len(moves),
+		Seed:         seed,
+		DictionaryID: lang.DictionaryID,
+	}
+	l.PositionID = l.ComputePositionID()
+	return l, nil
+}
+
+// Rerate solves the position of l again with lang and derives its thresholds
+// anew, for example after the dictionary changed. The position itself is
+// never touched. When the position no longer makes a good level, the result
+// is marked Legacy: it keeps its old thresholds, capped to the new best
+// move, so the level and the scores of players stay valid.
+func Rerate(lang *language.Language, l Level, opts Options) (Level, error) {
+	b, rack, err := l.Position()
+	if err != nil {
+		return Level{}, err
+	}
+	moves := solver.NewSolver(b, lang).Solve(rack)
+	scores := make([]int, len(moves))
+	best := 0
+	for i, m := range moves {
+		scores[i] = m.Score
+		best = max(best, m.Score)
+	}
+
+	l.Moves = len(moves)
+	l.DictionaryID = lang.DictionaryID
+	l.PositionID = l.ComputePositionID()
+	thresholds, err := Rate(scores, opts)
+	switch {
+	case err == nil:
+		l.Thresholds = thresholds
+		l.Legacy = false
+	case errors.Is(err, ErrRejected):
+		l.Thresholds = Thresholds{
+			Bronze:   min(l.Thresholds.Bronze, best),
+			Silver:   min(l.Thresholds.Silver, best),
+			Gold:     min(l.Thresholds.Gold, best),
+			Champion: best,
+		}
+		l.Legacy = true
+	default:
+		return Level{}, err
+	}
+	return l, nil
 }
 
 // Rate derives the medal thresholds from the scores of all legal moves. It

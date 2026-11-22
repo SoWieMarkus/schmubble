@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/pkg/board"
+	"github.com/SoWieMarkus/schmubble/pkg/content"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -76,6 +77,21 @@ type Level struct {
 	Moves int `json:"moves"`
 	// Seed the generator built the level from, to reproduce it.
 	Seed int64 `json:"seed"`
+	// Content id of Board, Tiles and Rack, see PositionID. The position of a
+	// published level never changes, so neither does this id.
+	PositionID string `json:"positionId"`
+	// Content id of the dictionary Moves and Thresholds were computed with.
+	DictionaryID string `json:"dictionaryId"`
+	// Set when the level no longer makes a good puzzle with the dictionary
+	// of DictionaryID. It keeps its number and thresholds capped to the best
+	// move, which need not be strictly increasing anymore.
+	Legacy bool `json:"legacy,omitempty"`
+}
+
+// ComputePositionID returns the content id of the position of l: its board,
+// the tiles on it and the rack.
+func (l *Level) ComputePositionID() string {
+	return content.IDOf(l.Board, l.Tiles, l.Rack)
 }
 
 // Position decodes the board with its tiles and the rack.

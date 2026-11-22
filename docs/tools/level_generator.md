@@ -16,6 +16,11 @@ A level is one move. For each level the tool:
 
 A position is rejected and replaced when it has fewer than 40 legal moves, fewer than 10 different scores, a best move below 20 points or medals that would not need strictly more points than the one below. Every level stores the seed it was built from, `level.Generate` with the same seed rebuilds it exactly.
 
+Every level also stores two content ids (the first 16 hex digits of a SHA-256, see `pkg/content`):
+
+- `positionId` names the position: board, tiles on it and rack. It never changes.
+- `dictionaryId` names the dictionary `moves` and `thresholds` were computed with.
+
 ## Usage
 
 ```bash
@@ -29,6 +34,7 @@ cd tools/level_generator && go run . -language de -count 20
 | `-seed` | random | seed of the run, for reproducible output |
 | `-presets` | all | comma separated board presets to pick from |
 | `-dry-run` | `false` | print the levels without saving |
+| `-rerate` | `false` | rate the published levels again instead of adding new ones, see below |
 | `-min-turns`, `-max-turns` | `2`, `6` | length of the simulated opening |
 | `-min-moves` | `40` | fewest legal moves a level needs |
 | `-min-scores` | `10` | fewest different move scores |
@@ -38,4 +44,16 @@ cd tools/level_generator && go run . -language de -count 20
 
 ## Publishing
 
-New levels are always appended, existing ones are never changed or renumbered: the server stores the best score of each player by language and level number. To retire a bad level, replace its content in place rather than deleting it, so the numbers of later levels stay the same.
+New levels are always appended. Existing ones are never renumbered and their positions never change: the server stores the best score of each player by language and level number, and offline clients send the `positionId` along with their moves.
+
+## After a dictionary change
+
+The thresholds depend on the dictionary: a removed word can take away the best move, a new word can add a better one. After the dictionary generator wrote a new dictionary, rate the levels again:
+
+```bash
+cd tools/level_generator && go run . -rerate -language de
+```
+
+For every level whose `dictionaryId` differs from the current dictionary, the tool solves the position again and updates `moves`, `thresholds` and `dictionaryId`. A level that no longer makes a good puzzle (too few moves, medals that do not differ) is not replaced: it is marked `"legacy": true` and keeps its old thresholds, capped to the new best move. Its number and the scores of players stay valid.
+
+`TestLevelsMatchDictionary` in `assets/levels` fails as long as a level was rated with another dictionary than the current one, so CI catches a forgotten rerate. Running `-rerate` on up to date levels changes nothing.

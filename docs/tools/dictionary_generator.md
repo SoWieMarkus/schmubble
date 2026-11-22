@@ -12,6 +12,14 @@ To run the Dictionary Generator, use the following command:
 cd tools/dictionary_generator && go run .
 ```
 
+## Dictionary ids and the archive
+
+Every dictionary is named by its content id: the first 16 hex digits of the SHA-256 of the `.dawg` file (`content.ID`, also available as `Language.DictionaryID`). Games and levels record the id of the dictionary they were played or rated with.
+
+When the generator replaces a dictionary with different content, it first copies the old file to `assets/languages/dictionaries/archive/<language>-<id>.dawg` and lists it in `archive/index.json` together with the day it was superseded. Moves played with an older dictionary stay valid: the server looks the dictionary up by id with `languages.GetLanguageWithDictionary`, which decodes archived dictionaries on first use and keeps a few of them cached.
+
+After a dictionary changed, the levels must be rated again, see the [level generator](level_generator.md#after-a-dictionary-change).
+
 ## File format
 
 All integers are unsigned varints.

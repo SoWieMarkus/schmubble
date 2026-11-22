@@ -20,6 +20,9 @@ type Language struct {
 	Joker int `json:"joker"`
 	// Dictionary of all valid words, stored as a DAWG for compact and fast lookup
 	Dictionary *DAWG `json:"-"` // Don't serialize the dictionary
+	// Content id of the encoded dictionary (see content.ID). Empty when the
+	// language was not loaded from an encoded dictionary.
+	DictionaryID string `json:"-"`
 }
 
 func (l *Language) HasWord(word string) bool {

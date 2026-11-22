@@ -1,6 +1,8 @@
 // Command level_generator creates single player levels and appends them to
-// assets/levels/<language>.json. Published levels are never changed or
-// renumbered, because the server stores the scores of players by number.
+// assets/levels/<language>.json. Published levels are never renumbered and
+// their positions never change, because the server stores the scores of
+// players by number. With -rerate it solves the published levels again after
+// the dictionary changed and updates their thresholds.
 package main
 
 import (
@@ -30,6 +32,7 @@ func main() {
 	presets := flag.String("presets", "", "comma separated board presets to pick from, empty for all")
 	maxAttempts := flag.Int("max-attempts", 0, "give up after this many rejected positions, 0 means 50 per level")
 	dryRun := flag.Bool("dry-run", false, "print the levels without saving them")
+	rerate := flag.Bool("rerate", false, "solve the published levels again with the current dictionary and update their thresholds instead of adding levels")
 	flag.IntVar(&defaults.MinTurns, "min-turns", defaults.MinTurns, "fewest moves of the simulated opening")
 	flag.IntVar(&defaults.MaxTurns, "max-turns", defaults.MaxTurns, "most moves of the simulated opening")
 	flag.IntVar(&defaults.MinMoves, "min-moves", defaults.MinMoves, "fewest legal moves a level needs")
@@ -51,6 +54,13 @@ func main() {
 		*seed = time.Now().UnixNano()
 	}
 
+	if *rerate {
+		if err := runRerate(*code, *dryRun, defaults); err != nil {
+			slog.Error("rerating failed", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(*code, *count, *seed, *maxAttempts, *dryRun, defaults); err != nil {
 		slog.Error("level generation failed", "error", err)
 		os.Exit(1)
@@ -107,6 +117,52 @@ func run(code string, count int, seed int64, maxAttempts int, dryRun bool, opts 
 	slog.Info("done", "added", added, "rejected", rejected, "took", time.Since(started).Round(time.Millisecond))
 
 	if dryRun {
+		return nil
+	}
+	return save(path, file)
+}
+
+// runRerate solves every published level again with the current dictionary
+// and updates moves, thresholds and ids. Positions are never changed. Levels
+// that are no good anymore are marked legacy instead of being replaced, so
+// their numbers and the scores of players stay valid.
+func runRerate(code string, dryRun bool, opts level.Options) error {
+	lang, err := languages.GetLanguage(language.Code(code))
+	if err != nil {
+		return fmt.Errorf("language %q: %w", code, err)
+	}
+	path, err := levelFile(code)
+	if err != nil {
+		return err
+	}
+	file, err := load(path, code)
+	if err != nil {
+		return err
+	}
+
+	slog.Info("rerating levels", "language", code, "dictionary", lang.DictionaryID, "levels", len(file.Levels))
+	changed, legacy := 0, 0
+	for i, l := range file.Levels {
+		if l.DictionaryID == lang.DictionaryID && l.PositionID == l.ComputePositionID() {
+			continue
+		}
+		rerated, err := level.Rerate(lang, l, opts)
+		if err != nil {
+			return fmt.Errorf("level %d: %w", l.Number, err)
+		}
+		if rerated.Legacy {
+			legacy++
+		}
+		if rerated.Thresholds != l.Thresholds || rerated.Moves != l.Moves || rerated.Legacy != l.Legacy {
+			slog.Info("level changed", "number", l.Number, "moves", fmt.Sprintf("%d -> %d", l.Moves, rerated.Moves),
+				"thresholds", fmt.Sprintf("%+v -> %+v", l.Thresholds, rerated.Thresholds), "legacy", rerated.Legacy)
+		}
+		file.Levels[i] = rerated
+		changed++
+	}
+	slog.Info("done", "updated", changed, "legacy", legacy)
+
+	if dryRun || changed == 0 {
 		return nil
 	}
 	return save(path, file)

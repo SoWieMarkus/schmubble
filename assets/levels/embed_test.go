@@ -27,9 +27,33 @@ func TestPublishedLevels(t *testing.T) {
 			if len(rack) != level.RackSize {
 				t.Errorf("%s level %d: rack has %d tiles", code, l.Number, len(rack))
 			}
-			if !l.Thresholds.Valid() {
+			if !l.Legacy && !l.Thresholds.Valid() {
 				t.Errorf("%s level %d: invalid thresholds %+v", code, l.Number, l.Thresholds)
 			}
+			if l.PositionID != l.ComputePositionID() {
+				t.Errorf("%s level %d: position id %q does not match the position", code, l.Number, l.PositionID)
+			}
+		}
+	}
+}
+
+// TestLevelsMatchDictionary fails when a dictionary changed but the levels
+// were not rated with it: their thresholds may be wrong. Run
+// `go run ./tools/level_generator -rerate -language <code>` to fix it.
+func TestLevelsMatchDictionary(t *testing.T) {
+	for _, code := range languages.GetAvailableLanguageCodes() {
+		lang, err := languages.GetLanguage(code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stale := 0
+		for _, l := range List(string(code)) {
+			if l.DictionaryID != lang.DictionaryID {
+				stale++
+			}
+		}
+		if stale > 0 {
+			t.Errorf("%s: %d levels were rated with another dictionary than %s, run the level generator with -rerate", code, stale, lang.DictionaryID)
 		}
 	}
 }

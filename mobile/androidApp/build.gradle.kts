@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Properties
 import javax.inject.Inject
 
 plugins {
@@ -113,6 +114,13 @@ val contentSnapshot = tasks.register<ContentSnapshot>("contentSnapshot") {
     outputDirectory.set(layout.buildDirectory.dir("generated/contentSnapshot"))
 }
 
+/** A value of local.properties, which is not committed. */
+fun localProperty(name: String): String? {
+    val file = rootProject.file("local.properties")
+    if (!file.exists()) return null
+    return Properties().apply { file.inputStream().use { load(it) } }.getProperty(name)
+}
+
 android {
     namespace = "sowiemark.us.schmubble.android"
     compileSdk {
@@ -128,8 +136,16 @@ android {
     }
 
     buildTypes {
+        // The public server. For the backend of `make backend` on the
+        // emulator set schmubble.serverUrl=http://10.0.2.2:8080 in
+        // local.properties.
+        val serverUrl = localProperty("schmubble.serverUrl") ?: "https://schmubble.sowiemark.us"
+        debug {
+            resValue("string", "default_server_url", serverUrl)
+        }
         release {
             isMinifyEnabled = false
+            resValue("string", "default_server_url", serverUrl)
         }
     }
 
@@ -140,6 +156,7 @@ android {
 
     buildFeatures {
         compose = true
+        resValues = true
     }
 }
 

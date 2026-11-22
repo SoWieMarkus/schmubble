@@ -163,8 +163,13 @@ class LevelViewModel(private val graph: AppGraph, language: String, number: Int)
         val level = s.summary?.level ?: return
         viewModelScope.launch {
             when (val result = graph.campaign.play(s.language, level, s.builder.draft.toPlacements())) {
-                is AttemptResult.Played -> _state.update {
-                    it.copy(result = result, summary = it.summary?.copy(best = result.best), builder = it.builder.recall(), preview = null)
+                is AttemptResult.Played -> {
+                    _state.update {
+                        it.copy(result = result, summary = it.summary?.copy(best = result.best), builder = it.builder.recall(), preview = null)
+                    }
+                    // The move goes to the server right away when it can.
+                    graph.sync.refreshPending()
+                    graph.sync.request()
                 }
                 is AttemptResult.Invalid -> _state.update { it.copy(preview = result.preview) }
             }

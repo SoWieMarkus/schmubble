@@ -4,6 +4,7 @@ import android.app.Application
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.account.KeystoreSecretStore
 import sowiemark.us.schmubble.androidDatabaseDriver
 import sowiemark.us.schmubble.androidHttpClient
 import sowiemark.us.schmubble.content.BundledContent
@@ -18,6 +19,13 @@ class SchmubbleApplication : Application() {
             // The content snapshot the build bundles as assets/content.
             bundled = BundledContent { path -> assets.open("content/$path").use { it.readBytes() } },
             httpClient = androidHttpClient(),
+            secrets = KeystoreSecretStore(this),
+            defaultServerUrl = getString(R.string.default_server_url),
         )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        graph.start()
     }
 }

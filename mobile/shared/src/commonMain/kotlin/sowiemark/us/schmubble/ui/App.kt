@@ -47,6 +47,8 @@ import sowiemark.us.schmubble.AppGraph
 
 @Serializable private data object DiagnosticsRoute
 
+@Serializable private data object AccountRoute
+
 /** Entry point of the shared UI. */
 @Composable
 fun App(graph: AppGraph) {
@@ -56,6 +58,8 @@ fun App(graph: AppGraph) {
             NavHost(nav, startDestination = HomeRoute, modifier = Modifier.safeDrawingPadding()) {
                 composable<HomeRoute> {
                     HomeScreen(
+                        graph = graph,
+                        onAccount = { nav.navigate(AccountRoute) },
                         onCampaign = { nav.navigate(CampaignRoute) },
                         onGames = { nav.navigate(GamesRoute) },
                         onDiagnostics = { nav.navigate(DiagnosticsRoute) },
@@ -63,8 +67,9 @@ fun App(graph: AppGraph) {
                 }
                 composable<CampaignRoute> { entry ->
                     val vm = viewModel { CampaignViewModel(graph) }
-                    // Played levels change their medals.
-                    LaunchedEffect(entry) { vm.refresh() }
+                    // Played levels change their medals, and so does a sync.
+                    val synced by graph.sync.status.collectAsStateWithLifecycle()
+                    LaunchedEffect(entry, synced.lastSynced) { vm.refresh() }
                     CampaignScreen(vm, onLevel = { language, number -> nav.navigate(LevelRoute(language, number)) })
                 }
                 composable<LevelRoute> { entry ->
@@ -90,6 +95,9 @@ fun App(graph: AppGraph) {
                     val id = entry.toRoute<GameRoute>().id
                     GameScreen(viewModel(key = "game-$id") { GameViewModel(graph, id) })
                 }
+                composable<AccountRoute> {
+                    AccountScreen(viewModel { AccountViewModel(graph) })
+                }
                 composable<DiagnosticsRoute> {
                     DiagnosticsScreen(viewModel { DiagnosticsViewModel(graph) })
                 }
@@ -99,7 +107,9 @@ fun App(graph: AppGraph) {
 }
 
 @Composable
-private fun HomeScreen(onCampaign: () -> Unit, onGames: () -> Unit, onDiagnostics: () -> Unit) {
+private fun HomeScreen(graph: AppGraph, onAccount: () -> Unit, onCampaign: () -> Unit, onGames: () -> Unit, onDiagnostics: () -> Unit) {
+    val account by graph.account.state.collectAsStateWithLifecycle()
+    val sync by graph.sync.status.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -107,6 +117,7 @@ private fun HomeScreen(onCampaign: () -> Unit, onGames: () -> Unit, onDiagnostic
     ) {
         Text("schmubble", style = MaterialTheme.typography.displaySmall)
         Text("Works offline: the campaign and games against bots.", style = MaterialTheme.typography.bodyMedium)
+        AccountCard(account, sync, onClick = onAccount)
         Button(onClick = onCampaign, modifier = Modifier.fillMaxWidth()) { Text("Campaign") }
         Button(onClick = onGames, modifier = Modifier.fillMaxWidth()) { Text("Play against bots") }
         TextButton(onClick = onDiagnostics) { Text("Diagnostics") }

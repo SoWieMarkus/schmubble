@@ -1,0 +1,5 @@
+-- Version 3 adds the settings of the account and the sync.
+CREATE TABLE app_setting (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);

@@ -14,7 +14,8 @@ CREATE TABLE offline_game (
 );
 
 -- Moves played in single player levels. They wait here until they are
--- synced to the server (POST /levels/sync), each with an id of its own.
+-- synced to the server (POST /levels/sync), each with an id of its own:
+-- synced is 0 while waiting, 1 when counted and 2 when rejected.
 CREATE TABLE level_attempt (
     attempt_id TEXT NOT NULL PRIMARY KEY,
     language TEXT NOT NULL,
@@ -92,3 +93,27 @@ SELECT * FROM level_best WHERE language = ? AND level = ?;
 
 bests:
 SELECT * FROM level_best WHERE language = ?;
+
+pendingAttemptCount:
+SELECT COUNT(*) FROM level_attempt WHERE synced = 0;
+
+-- synced is 1 for attempts the server counted, 2 for rejected ones.
+markSynced:
+UPDATE level_attempt SET synced = ? WHERE attempt_id = ?;
+
+-- Merges the best move the server knows into the local one: the higher
+-- score, of equal scores the earlier move. The server counts the attempts
+-- of every device, so the larger count wins. Needs ensureBest first.
+mergeBest:
+UPDATE level_best
+SET attempts   = MAX(attempts, :attempts),
+    placements = CASE WHEN :score > score OR (:score = score AND :played_at < played_at) THEN :placements ELSE placements END,
+    played_at  = CASE WHEN :score > score OR (:score = score AND :played_at < played_at) THEN :played_at ELSE played_at END,
+    score      = MAX(score, :score)
+WHERE language = :language AND level = :level;
+
+clearAttempts:
+DELETE FROM level_attempt;
+
+clearBests:
+DELETE FROM level_best;

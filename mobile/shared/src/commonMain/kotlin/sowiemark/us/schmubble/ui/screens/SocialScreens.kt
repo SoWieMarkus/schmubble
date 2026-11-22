@@ -1,0 +1,431 @@
+package sowiemark.us.schmubble.ui.screens
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.account.AccountState
+import sowiemark.us.schmubble.api.Relations
+import sowiemark.us.schmubble.api.SkinDto
+import sowiemark.us.schmubble.api.UserSummary
+import sowiemark.us.schmubble.api.skinUrl
+import sowiemark.us.schmubble.ui.Avatar
+import sowiemark.us.schmubble.ui.FriendsViewModel
+import sowiemark.us.schmubble.ui.ProfileViewModel
+import sowiemark.us.schmubble.ui.SettingsViewModel
+import sowiemark.us.schmubble.ui.day
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
+import sowiemark.us.schmubble.ui.i18n.Message
+import sowiemark.us.schmubble.ui.kit.Button
+import sowiemark.us.schmubble.ui.kit.ButtonSize
+import sowiemark.us.schmubble.ui.kit.ButtonVariant
+import sowiemark.us.schmubble.ui.kit.Card
+import sowiemark.us.schmubble.ui.kit.ConfirmSheet
+import sowiemark.us.schmubble.ui.kit.EmptyState
+import sowiemark.us.schmubble.ui.kit.IconButton
+import sowiemark.us.schmubble.ui.kit.Icons
+import sowiemark.us.schmubble.ui.kit.ListGroup
+import sowiemark.us.schmubble.ui.kit.ListRow
+import sowiemark.us.schmubble.ui.kit.LocalToaster
+import sowiemark.us.schmubble.ui.kit.Motion
+import sowiemark.us.schmubble.ui.kit.Radii
+import sowiemark.us.schmubble.ui.kit.Schmubble
+import sowiemark.us.schmubble.ui.kit.SectionTitle
+import sowiemark.us.schmubble.ui.kit.Segmented
+import sowiemark.us.schmubble.ui.kit.Sheet
+import sowiemark.us.schmubble.ui.kit.Skeleton
+import sowiemark.us.schmubble.ui.kit.Spinner
+import sowiemark.us.schmubble.ui.kit.Text
+import sowiemark.us.schmubble.ui.kit.TextField
+import sowiemark.us.schmubble.ui.kit.TileBack
+import sowiemark.us.schmubble.ui.kit.TileFace
+import sowiemark.us.schmubble.ui.kit.Tone
+import sowiemark.us.schmubble.ui.minutesSince
+import sowiemark.us.schmubble.ui.shell.Page
+import sowiemark.us.schmubble.ui.shell.appear
+
+/** Shows the messages of a view model as toasts. */
+@Composable
+fun Toasts(error: Message?, notice: Message? = null) {
+    val t = LocalTexts.current
+    val toaster = LocalToaster.current
+    LaunchedEffect(error) { error?.let { toaster.error(it(t)) } }
+    LaunchedEffect(notice) { notice?.let { toaster.show(it(t), Tone.Primary) } }
+}
+
+/** A page for logged out players that explains what an account brings. */
+@Composable
+fun LoginPrompt(title: String, text: String, onLogin: () -> Unit) {
+    val t = LocalTexts.current
+    Page(title) {
+        EmptyState(t.loginPrompt, text = text, icon = Icons.Users, action = { Button(t.login, onLogin, icon = Icons.LogIn) })
+    }
+}
+
+// Friends.
+
+@Composable
+fun FriendsScreen(graph: AppGraph, viewModel: FriendsViewModel, onProfile: (String) -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val overview = state.overview
+    Toasts(state.message, state.notice)
+    Page(t.friends) {
+        TextField(
+            state.query,
+            viewModel::query,
+            placeholder = t.search,
+            hint = t.searchHint,
+            leading = Icons.Search,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+        )
+        if (state.query.isNotEmpty()) {
+            if (state.searched && state.results.isEmpty()) Text(t.noResults, color = c.fgMuted)
+            if (state.results.isNotEmpty()) {
+                ListGroup(Modifier.animateContentSize(Motion.tween())) {
+                    for (result in state.results) {
+                        PersonRow(graph, result.summary, onClick = { onProfile(result.username) }) {
+                            when (result.relation) {
+                                Relations.NONE -> Button(t.add, { viewModel.add(result.summary) }, size = ButtonSize.Sm, icon = Icons.UserPlus)
+                                Relations.OUTGOING -> Text(t.requested, style = Schmubble.type.small, color = c.fgMuted)
+                                Relations.INCOMING -> Button(t.acceptRequest, { viewModel.accept(result.summary) }, size = ButtonSize.Sm)
+                                Relations.FRIENDS -> Text(t.relationFriends, style = Schmubble.type.small, color = c.primaryInk)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (overview.incoming.isNotEmpty()) {
+            SectionTitle(t.incoming, count = overview.incoming.size)
+            ListGroup(highlight = c.primaryInk.copy(alpha = 0.3f)) {
+                for (request in overview.incoming) {
+                    PersonRow(graph, request.user, onClick = { onProfile(request.user.username) }) {
+                        Button(t.acceptRequest, { viewModel.accept(request.user) }, size = ButtonSize.Sm)
+                        IconButton(Icons.X, { viewModel.drop(request.user) }, size = 32.dp)
+                    }
+                }
+            }
+        }
+
+        SectionTitle(t.friendList, count = overview.friends.size)
+        when {
+            state.loading && overview.friends.isEmpty() -> repeat(3) { Skeleton(Modifier.fillMaxWidth().height(56.dp)) }
+            overview.friends.isEmpty() -> EmptyState(t.noFriends, text = t.noFriendsHint, icon = Icons.Users)
+            else -> ListGroup {
+                overview.friends.sortedByDescending { it.online }.forEachIndexed { i, friend ->
+                    PersonRow(graph, friend.user, Modifier.appear(i), online = friend.online, onClick = { onProfile(friend.user.username) }) {
+                        IconButton(Icons.UserMinus, { viewModel.askRemove(friend.user) }, size = 36.dp, tint = c.fgSubtle)
+                    }
+                }
+            }
+        }
+
+        if (overview.outgoing.isNotEmpty()) {
+            SectionTitle(t.outgoing, count = overview.outgoing.size)
+            ListGroup {
+                for (request in overview.outgoing) {
+                    PersonRow(graph, request.user, onClick = { onProfile(request.user.username) }) {
+                        Button(t.withdraw, { viewModel.drop(request.user) }, size = ButtonSize.Sm, variant = ButtonVariant.Ghost)
+                    }
+                }
+            }
+        }
+    }
+    ConfirmSheet(
+        open = state.confirmRemove != null,
+        title = t.removeFriend,
+        text = state.confirmRemove?.let { t.removeConfirm(it.displayName) },
+        confirm = t.removeFriend,
+        cancel = t.cancel,
+        onConfirm = viewModel::remove,
+        onDismiss = { viewModel.askRemove(null) },
+    )
+}
+
+@Composable
+private fun PersonRow(
+    graph: AppGraph,
+    user: UserSummary,
+    modifier: Modifier = Modifier,
+    online: Boolean = false,
+    onClick: () -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    val t = LocalTexts.current
+    ListRow(
+        title = user.displayName,
+        subtitle = "@${user.username}" + if (online) " · ${t.online}" else "",
+        modifier = modifier,
+        onClick = onClick,
+        leading = { Avatar(graph, user.avatar, user.displayName, online = online) },
+        trailing = { Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { actions() } },
+    )
+}
+
+// Profile.
+
+@Composable
+fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() -> Unit)?, onBack: (() -> Unit)?) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Toasts(state.message)
+    val profile = state.profile
+    Page(title = null, onBack = onBack, tabbed = onBack == null) {
+        if (profile == null) {
+            Skeleton(Modifier.fillMaxWidth().height(140.dp), Radii.Lg)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { repeat(2) { Skeleton(Modifier.weight(1f).height(84.dp), Radii.Lg) } }
+            return@Page
+        }
+        val self = profile.relation == Relations.SELF
+        Card(Modifier.appear(0)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Avatar(graph, profile.avatar, profile.displayName, size = 88.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(profile.displayName, style = Schmubble.type.pageTitle.copy(fontSize = 26.sp, lineHeight = 30.sp))
+                    Text("@${profile.username}", color = c.fgMuted)
+                    if (profile.createdAt.isNotEmpty()) Text(t.member(day(profile.createdAt, t.code)), style = Schmubble.type.small, color = c.fgSubtle)
+                }
+                if (self && onSettings != null) IconButton(Icons.Settings, onSettings)
+            }
+            if (!self) {
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    when (profile.relation) {
+                        Relations.NONE -> Button(t.add, viewModel::befriend, icon = Icons.UserPlus)
+                        Relations.INCOMING -> Button(t.acceptRequest, viewModel::befriend, icon = Icons.Check)
+                        Relations.OUTGOING -> Button(t.withdraw, viewModel::befriend, variant = ButtonVariant.Secondary)
+                        Relations.FRIENDS -> Button(t.removeFriend, viewModel::befriend, variant = ButtonVariant.Ghost, icon = Icons.UserMinus)
+                    }
+                    val label = when (profile.relation) {
+                        Relations.FRIENDS -> t.relationFriends
+                        Relations.INCOMING -> t.relationIncoming
+                        Relations.OUTGOING -> t.relationOutgoing
+                        else -> null
+                    }
+                    label?.let { Text(it, style = Schmubble.type.small, color = c.primaryInk) }
+                }
+            }
+        }
+        val stats = profile.stats
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Stat(t.statsFinished, stats.gamesFinished.toString(), Modifier.weight(1f).appear(1))
+            Stat(t.statsWon, stats.gamesWon.toString(), Modifier.weight(1f).appear(2))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Stat(t.statsBestGame, stats.bestGameScore.toString(), Modifier.weight(1f).appear(3))
+            Stat(
+                t.statsBestMove,
+                if (stats.bestMoveWord.isEmpty()) "–" else stats.bestMoveScore.toString(),
+                Modifier.weight(1f).appear(4),
+                caption = stats.bestMoveWord.ifEmpty { t.noBestMove },
+            )
+        }
+        if (self && state.skins.isNotEmpty()) {
+            SectionTitle(t.skins)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (skin in state.skins) {
+                    SkinCell(graph, skin, selected = skin.name == profile.skin, busy = state.busy, onClick = { viewModel.selectSkin(skin) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null) {
+    val c = Schmubble.colors
+    Card(modifier) {
+        Text(value, style = Schmubble.type.pageTitle.copy(fontSize = 30.sp, lineHeight = 34.sp))
+        if (caption != null) Text(caption.uppercase(), style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), color = c.primaryInk, maxLines = 1)
+        Text(label, style = Schmubble.type.small, color = c.fgMuted)
+    }
+}
+
+@Composable
+private fun SkinCell(graph: AppGraph, skin: SkinDto, selected: Boolean, busy: Boolean, onClick: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val scale by animateFloatAsState(if (selected) 1.06f else 1f, Motion.bouncy(), label = "skin")
+    Column(
+        Modifier.width(76.dp).clip(Radii.Lg).clickable(enabled = skin.unlocked && !busy, onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier
+                .size(64.dp)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .clip(Radii.Lg)
+                .border(if (selected) 2.5.dp else 1.dp, if (selected) c.primaryInk else c.line, Radii.Lg)
+                .background(c.surface2)
+                .alpha(if (skin.unlocked) 1f else 0.35f),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (skin.name == "default") TileBack(44.dp)
+            else TileBack(44.dp, skinUrl = graph.account.api().skinUrl(skin.name))
+            if (!skin.unlocked) {
+                Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
+                    sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
+                }
+            }
+        }
+        Text(
+            if (skin.name == "default") t.skinDefault else skin.name.replaceFirstChar { it.uppercase() },
+            style = Schmubble.type.caption,
+            color = if (selected) c.primaryInk else c.fgMuted,
+            maxLines = 1,
+        )
+    }
+}
+
+// Settings.
+
+@Composable
+fun SettingsScreen(
+    graph: AppGraph,
+    viewModel: SettingsViewModel,
+    account: @Composable () -> Unit,
+    onDiagnostics: () -> Unit,
+) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    val theme by graph.account.theme.collectAsStateWithLifecycle()
+    val accountState by viewModel.account.collectAsStateWithLifecycle()
+    val loggedIn = accountState is AccountState.LoggedIn
+    Toasts(state.message.takeIf { state.deletePassword == null }, state.notice)
+
+    Page(t.settings) {
+        account()
+
+        SettingsCard(t.appearance) {
+            Text(t.uiLanguage, style = Schmubble.type.label)
+            Segmented(
+                listOf<Pair<String?, String>>(null to t.systemLanguage, "de" to t.languageName("de"), "en" to t.languageName("en")),
+                language,
+                viewModel::setLanguage,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(t.theme, style = Schmubble.type.label)
+            Segmented(listOf<Pair<String?, String>>(null to t.themeName(null), "light" to t.themeName("light"), "dark" to t.themeName("dark")), theme, graph.account::setTheme)
+        }
+
+        if (loggedIn) {
+            SettingsCard(t.profile) {
+                TextField(state.displayName, { v -> viewModel.edit { it.copy(displayName = v) } }, label = t.displayName)
+                Text(t.avatar, style = Schmubble.type.label)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (avatar in state.avatars) {
+                        val selected = avatar == state.avatar
+                        val scale by animateFloatAsState(if (selected) 1f else 0.9f, Motion.bouncy(), label = "avatar")
+                        Box(
+                            Modifier
+                                .graphicsLayer { scaleX = scale; scaleY = scale }
+                                .clip(CircleShape)
+                                .border(2.dp, if (selected) c.primaryInk else c.surface, CircleShape)
+                                .clickable { viewModel.edit { it.copy(avatar = avatar) } }
+                                .padding(4.dp),
+                        ) { Avatar(graph, avatar, avatar, size = 56.dp) }
+                    }
+                }
+                Button(t.save, viewModel::saveProfile, enabled = state.displayName.isNotBlank(), loading = state.busy)
+            }
+
+            SettingsCard(t.password) {
+                TextField(state.currentPassword, { v -> viewModel.edit { it.copy(currentPassword = v) } }, label = t.currentPassword, password = true)
+                TextField(state.newPassword, { v -> viewModel.edit { it.copy(newPassword = v) } }, label = t.newPassword, hint = t.passwordHint, password = true)
+                Button(
+                    t.changePassword,
+                    viewModel::changePassword,
+                    variant = ButtonVariant.Secondary,
+                    enabled = state.currentPassword.isNotEmpty() && state.newPassword.isNotEmpty() && !state.busy,
+                )
+            }
+
+            SettingsCard(t.sessions) {
+                for (session in state.sessions.sortedByDescending { it.current }) {
+                    val seen = minutesSince(session.lastSeenAt)?.let { t.lastSeen(t.ago(it)) }.orEmpty()
+                    ListRow(
+                        title = if (session.current) t.thisDevice else session.userAgent.ifEmpty { session.ip },
+                        subtitle = listOf(session.ip, seen).filter { it.isNotEmpty() }.joinToString(" · "),
+                        leading = { sowiemark.us.schmubble.ui.kit.Icon(Icons.Smartphone, color = if (session.current) c.primaryInk else c.fgMuted) },
+                        trailing = {
+                            if (!session.current) Button(t.revoke, { viewModel.revoke(session) }, size = ButtonSize.Sm, variant = ButtonVariant.Ghost, enabled = !state.busy)
+                        },
+                    )
+                }
+            }
+
+            Card(highlight = c.danger.copy(alpha = 0.35f)) {
+                Text(t.danger, style = Schmubble.type.title.copy(fontSize = 20.sp), color = c.danger)
+                Spacer(Modifier.height(6.dp))
+                Text(t.dangerHint, style = Schmubble.type.small, color = c.fgMuted)
+                Spacer(Modifier.height(12.dp))
+                Button(t.deleteAccount, { viewModel.askDelete(true) }, variant = ButtonVariant.Danger, icon = Icons.Trash2)
+            }
+        }
+
+        Button(t.diagnostics, onDiagnostics, variant = ButtonVariant.Ghost, size = ButtonSize.Sm, icon = Icons.Info)
+    }
+
+    Sheet(
+        open = state.deletePassword != null,
+        onDismiss = { viewModel.askDelete(false) },
+        title = t.deleteAccount,
+        footer = {
+            Button(t.cancel, { viewModel.askDelete(false) }, variant = ButtonVariant.Ghost)
+            Button(t.deleteAccount, viewModel::delete, variant = ButtonVariant.Danger, enabled = !state.deletePassword.isNullOrEmpty(), loading = state.busy)
+        },
+    ) {
+        Text(t.deleteConfirm, color = c.fgMuted)
+        TextField(
+            state.deletePassword.orEmpty(),
+            { v -> viewModel.edit { it.copy(deletePassword = v) } },
+            label = t.password,
+            password = true,
+            error = state.message?.let { it(t) },
+        )
+    }
+}
+
+@Composable
+private fun SettingsCard(title: String, content: @Composable () -> Unit) {
+    Card {
+        Text(title, style = Schmubble.type.title.copy(fontSize = 20.sp))
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    }
+}
+

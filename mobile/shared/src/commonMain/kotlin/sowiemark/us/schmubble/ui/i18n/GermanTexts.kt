@@ -221,6 +221,31 @@ object GermanTexts : Texts {
     override val deleteConfirm = "Gib dein Passwort ein, um dein Konto zu löschen."
     override val deleteAccount = "Konto löschen"
 
+    override val tabPlay = "Spielen"
+    override val appearance = "Darstellung"
+    override val theme = "Farbschema"
+    override fun themeName(theme: String?) = when (theme) {
+        "light" -> "Hell"
+        "dark" -> "Dunkel"
+        else -> "System"
+    }
+    override val invitations = "Einladungen"
+    override val theirTurn = "Warten auf andere"
+    override val waitingAnswers = "Warten auf Zusagen"
+    override val offlineGames = "Gegen Bots, offline"
+    override val newOfflineGame = "Offline-Spiel"
+    override val loginToPlayOnline = "Melde dich an, um mit Freunden zu spielen und deine Medaillen auf allen Geräten zu haben."
+    override val loginForFriends = "Melde dich an, um Freunde zu finden und mit ihnen zu spielen."
+    override val loginForProfile = "Melde dich an, um ein Profil mit Statistiken und Skins zu bekommen."
+    override fun continueLevel(number: Int) = "Weiter mit Level $number"
+    override val showAll = "Ganzes Brett zeigen"
+    override val more = "Mehr"
+    override val back = "Zurück"
+    override val close = "Schließen"
+    override val about = "Über"
+    override fun playScore(score: Int) = "Legen $score"
+    override val bingo = "Bingo!"
+
     override fun error(code: String, fallback: String?) = when (code) {
         "unauthenticated" -> "Bitte melde dich zuerst an."
         "invalid_credentials" -> "Benutzername oder Passwort ist falsch."

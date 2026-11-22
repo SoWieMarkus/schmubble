@@ -1,0 +1,495 @@
+package sowiemark.us.schmubble.ui.board
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.repeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import sowiemark.us.schmubble.core.PreviewResult
+import sowiemark.us.schmubble.game.BoardLayout
+import sowiemark.us.schmubble.game.Cell
+import sowiemark.us.schmubble.game.Draft
+import sowiemark.us.schmubble.game.Premium
+import sowiemark.us.schmubble.game.Tile
+import sowiemark.us.schmubble.ui.kit.Motion
+import sowiemark.us.schmubble.ui.kit.Schmubble
+import sowiemark.us.schmubble.ui.kit.Text
+import sowiemark.us.schmubble.ui.kit.TileBack
+import sowiemark.us.schmubble.ui.kit.TileFace
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** The board on screen: its zoom and where it lies, to find the cell under a finger. */
+@Stable
+class BoardState {
+    val viewport = BoardViewport()
+    var geometry by mutableStateOf(BoardGeometry(15, 15))
+        internal set
+    internal var coordinates: LayoutCoordinates? = null
+    internal var density = 1f
+
+    /** The cell under a point of the window, null outside the board. */
+    fun cellAt(window: Offset): Cell? {
+        val coordinates = coordinates?.takeIf { it.isAttached } ?: return null
+        val local = coordinates.windowToLocal(window)
+        if (local.x < 0 || local.y < 0 || local.x > coordinates.size.width || local.y > coordinates.size.height) return null
+        return cellAtLocal(local)
+    }
+
+    internal fun cellAtLocal(local: Offset): Cell? = geometry.cellAt(viewport.toBoard(local) / density)
+
+    /** The middle of a cell in window coordinates. */
+    fun windowCenter(cell: Cell): Offset {
+        val coordinates = coordinates?.takeIf { it.isAttached } ?: return Offset.Zero
+        return coordinates.localToWindow(viewport.toViewport(geometry.center(cell) * density))
+    }
+
+    /** The middle of a cell in board pixels, for zooming in on it. */
+    fun boardCenter(cell: Cell): Offset = geometry.center(cell) * density
+
+    /** How far to scroll when a dragged tile is near an edge of the board. */
+    fun edgeScroll(window: Offset): Offset {
+        val coordinates = coordinates?.takeIf { it.isAttached } ?: return Offset.Zero
+        if (!viewport.zoomedIn) return Offset.Zero
+        val local = coordinates.windowToLocal(window)
+        val edge = 48f * density
+        val speed = 14f * density
+        val size = coordinates.size
+        fun axis(position: Float, length: Int): Float = when {
+            position < 0 || position > length -> 0f
+            position < edge -> speed * (1 - position / edge)
+            position > length - edge -> -speed * (1 - (length - position) / edge)
+            else -> 0f
+        }
+        return Offset(axis(local.x, size.width), axis(local.y, size.height))
+    }
+}
+
+/** Labels of the premium cells; German says B for Buchstabe. */
+private fun premiumLabel(premium: Premium, language: String): String = when (premium) {
+    Premium.DoubleLetter -> if (language == "de") "2×B" else "2×L"
+    Premium.TripleLetter -> if (language == "de") "3×B" else "3×L"
+    Premium.DoubleWord -> "2×W"
+    Premium.TripleWord -> "3×W"
+    else -> ""
+}
+
+/**
+ * The board with its tiles. One finger pans; a pinch or a double tap
+ * switches between the whole board and the zoomed in one; draft tiles can be dragged to another cell or off the board.
+ */
+@Composable
+fun Board(
+    state: BoardState,
+    layout: BoardLayout,
+    tiles: Map<Cell, Tile>,
+    draft: Draft,
+    drag: DragController,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = true,
+    highlighted: Set<Cell> = emptySet(),
+    animateIncoming: Boolean = false,
+    preview: PreviewResult? = null,
+    labelLanguage: String = "en",
+    onCellTap: (Cell) -> Unit = {},
+) {
+    val c = Schmubble.colors
+    val density = LocalDensity.current
+    val geometry = remember(layout) { BoardGeometry(layout.rows, layout.columns) }
+    state.geometry = geometry
+    state.density = density.density
+    val viewport = state.viewport
+    val scope = rememberCoroutineScope()
+    val currentDraft by rememberUpdatedState(draft)
+    val currentInteractive by rememberUpdatedState(interactive)
+    val currentTap by rememberUpdatedState(onCellTap)
+    var settle by remember { mutableStateOf<Job?>(null) }
+
+    Box(
+        modifier
+            .clipToBounds()
+            .onSizeChanged { size ->
+                viewport.layout(
+                    Size(size.width.toFloat(), size.height.toFloat()),
+                    Size(geometry.width * density.density, geometry.height * density.density),
+                )
+            }
+            .onGloballyPositioned { state.coordinates = it }
+            .pointerInput(Unit) {
+                val tracker = VelocityTracker()
+                var lastTap: Pair<Long, Offset>? = null
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    settle?.cancel()
+                    val cell = state.cellAtLocal(down.position)
+                    val draftTile = cell?.let { currentDraft.at(it) }
+                    val touch = down.type == PointerType.Touch
+                    val origin = state.coordinates?.localToWindow(Offset.Zero) ?: Offset.Zero
+
+                    // A draft tile: drag it, or take it back with a tap.
+                    if (currentInteractive && cell != null && draftTile != null) {
+                        val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                        if (start == null) {
+                            if (currentEvent.changes.any { it.changedToUpIgnoreConsumed() }) currentTap(cell)
+                            return@awaitEachGesture
+                        }
+                        drag.start(DragItem(draftTile.tile, DragSource.Board(cell), touch), origin + start.position, state.windowCenter(cell))
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.count { it.pressed } > 1) {
+                                drag.cancel()
+                                return@awaitEachGesture
+                            }
+                            val change = event.changes.firstOrNull { it.id == start.id } ?: break
+                            if (!change.pressed) {
+                                drag.end()
+                                return@awaitEachGesture
+                            }
+                            change.consume()
+                            drag.move(origin + change.position)
+                        }
+                        drag.end()
+                        return@awaitEachGesture
+                    }
+
+                    // Otherwise pan, pinch or tap.
+                    var moved = false
+                    var pinched = false
+                    // A pinch only switches between the two zoom levels, once per gesture.
+                    var pinch = 1f
+                    var switched = false
+                    var travel = Offset.Zero
+                    tracker.resetTracking()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.isEmpty()) break
+                        if (pressed.size >= 2) {
+                            pinched = true
+                            moved = true
+                            event.changes.forEach { it.consume() }
+                            if (switched) continue
+                            pinch *= event.calculateZoom()
+                            when {
+                                pinch > PINCH_STEP && !viewport.zoomedIn -> {
+                                    switched = true
+                                    val centroid = event.calculateCentroid()
+                                    settle = scope.launch { viewport.toggleZoom(centroid) }
+                                }
+                                pinch < 1 / PINCH_STEP && viewport.zoomedIn -> {
+                                    switched = true
+                                    settle = scope.launch { viewport.showAll() }
+                                }
+                                // Fingers that neither spread nor close pan the board.
+                                else -> viewport.pan(event.calculatePan())
+                            }
+                        } else {
+                            val change = pressed.first()
+                            val delta = change.positionChange()
+                            travel += delta
+                            if (!moved && travel.getDistance() > viewConfiguration.touchSlop) moved = true
+                            if (moved) {
+                                viewport.pan(delta)
+                                change.consume()
+                            }
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                        }
+                    }
+                    if (moved) {
+                        if (!switched) {
+                            val velocity = if (pinched) Velocity.Zero else tracker.calculateVelocity()
+                            settle = scope.launch { viewport.settle(velocity) }
+                        }
+                        return@awaitEachGesture
+                    }
+                    val now = currentEvent.changes.firstOrNull()?.uptimeMillis ?: down.uptimeMillis
+                    if (now - down.uptimeMillis > 500) return@awaitEachGesture
+                    val previous = lastTap
+                    if (previous != null && now - previous.first < 300 && (previous.second - down.position).getDistance() < 60f * density.density) {
+                        lastTap = null
+                        settle = scope.launch { viewport.toggleZoom(down.position) }
+                    } else {
+                        lastTap = now to down.position
+                        if (currentInteractive && cell != null) currentTap(cell)
+                    }
+                }
+            },
+    ) {
+        BoardContent(state, layout, tiles, draft, drag, highlighted, animateIncoming, labelLanguage)
+        PreviewBadge(state, draft, preview)
+    }
+}
+
+@Composable
+private fun BoardContent(
+    state: BoardState,
+    layout: BoardLayout,
+    tiles: Map<Cell, Tile>,
+    draft: Draft,
+    drag: DragController,
+    highlighted: Set<Cell>,
+    animateIncoming: Boolean,
+    labelLanguage: String,
+) {
+    val c = Schmubble.colors
+    val type = Schmubble.type
+    val geometry = state.geometry
+    val viewport = state.viewport
+    val measurer = rememberTextMeasurer()
+    val labelStyle = TextStyle(fontFamily = type.sans, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 0.sp)
+    val target = (drag.target as? DropTarget.Board)?.cell
+
+    Box(
+        Modifier
+            .wrapContentSize(Alignment.TopStart, unbounded = true)
+            .requiredSize(geometry.width.dp, geometry.height.dp)
+            .graphicsLayer {
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = viewport.scale
+                scaleY = viewport.scale
+                translationX = viewport.offset.x
+                translationY = viewport.offset.y
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val unit = size.width / geometry.width
+            drawRoundRect(c.board, cornerRadius = CornerRadius(12f * unit))
+            val radius = CornerRadius(5f * unit)
+            for (row in 0 until layout.rows) {
+                for (column in 0 until layout.columns) {
+                    val premium = layout.premium(row, column)
+                    if (premium == Premium.Hole) continue
+                    val origin = geometry.origin(Cell(row, column)) * unit
+                    val cell = Size(BoardGeometry.CELL * unit, BoardGeometry.CELL * unit)
+                    drawRoundRect(c.premium(premium), origin, cell, radius)
+                    if (premium == Premium.Start) {
+                        drawStar(origin + Offset(cell.width / 2, cell.height / 2), cell.width * 0.26f, c.premiumInk(Premium.DoubleWord).copy(alpha = 0.75f))
+                    } else if (premium != Premium.None) {
+                        val text = measurer.measure(premiumLabel(premium, labelLanguage), labelStyle)
+                        drawText(
+                            text,
+                            color = c.premiumInk(premium),
+                            topLeft = origin + Offset((cell.width - text.size.width) / 2, (cell.height - text.size.height) / 2),
+                        )
+                    }
+                }
+            }
+            if (target != null) {
+                val origin = geometry.origin(target) * unit
+                val cell = Size(BoardGeometry.CELL * unit, BoardGeometry.CELL * unit)
+                drawRoundRect(c.primary.copy(alpha = 0.25f), origin, cell, CornerRadius(6f * unit))
+                drawRoundRect(c.primaryInk, origin, cell, CornerRadius(6f * unit), style = Stroke(2f * unit))
+            }
+        }
+
+        // Played tiles; the last move glows, an incoming one drops in and turns over.
+        val incomingKey = remember { mutableStateOf(highlighted) }
+        val fresh = animateIncoming && highlighted != incomingKey.value
+        for ((cell, tile) in tiles) {
+            key(cell) {
+                PlacedTile(
+                    geometry.origin(cell),
+                    tile,
+                    glow = cell in highlighted,
+                    incoming = fresh && cell in highlighted,
+                    incomingIndex = highlighted.sortedWith(compareBy({ it.row }, { it.column })).indexOf(cell),
+                    glowKey = highlighted,
+                )
+            }
+        }
+        LaunchedEffect(highlighted) { incomingKey.value = highlighted }
+
+        for (tile in draft.tiles) {
+            if (drag.isDragged(DragSource.Board(tile.cell))) continue
+            key("draft", tile.cell, tile.rackIndex) {
+                DraftTile(geometry.origin(tile.cell), tile.tile)
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawStar(center: Offset, radius: Float, color: Color) {
+    val path = Path()
+    for (i in 0 until 10) {
+        val r = if (i % 2 == 0) radius else radius * 0.45f
+        val angle = -PI / 2 + i * PI / 5
+        val point = Offset(center.x + (r * cos(angle)).toFloat(), center.y + (r * sin(angle)).toFloat())
+        if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+    }
+    path.close()
+    drawPath(path, color)
+}
+
+private val TileSize = BoardGeometry.CELL.dp
+
+/** Spreading or closing the fingers by this factor switches the zoom level. */
+private const val PINCH_STEP = 1.15f
+
+@Composable
+private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Boolean, incomingIndex: Int, glowKey: Any) {
+    val c = Schmubble.colors
+    // Only a tile that is new on the board turns over, decided when it appears.
+    val turnsOver = remember { incoming }
+    val turn = remember { Animatable(if (turnsOver) 0f else 1f) }
+    val pulse = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        if (turnsOver) {
+            turn.snapTo(0f)
+            delay(90L * incomingIndex)
+            turn.animateTo(1f, tween(700, easing = Motion.Ease))
+        }
+    }
+    LaunchedEffect(glow, glowKey) {
+        if (glow) {
+            if (turnsOver) delay(700L + 90L * incomingIndex)
+            pulse.snapTo(0f)
+            pulse.animateTo(1f, repeatable(2, tween(800, easing = Motion.Ease), RepeatMode.Reverse))
+            pulse.animateTo(0f, tween(400))
+        }
+    }
+    Box(
+        Modifier
+            .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
+            .size(TileSize)
+            .graphicsLayer {
+                // Drops from above while it turns from its back to the letter.
+                val t = turn.value
+                translationY = (1f - t).coerceIn(0f, 1f) * -18.dp.toPx()
+                rotationY = (1f - t) * 180f
+                cameraDistance = 12f * density
+                alpha = (t * 3f).coerceIn(0f, 1f)
+            },
+    ) {
+        if (turn.value < 0.5f) {
+            TileBack(TileSize, Modifier.graphicsLayer { rotationY = 180f })
+        } else {
+            TileFace(tile.letter, tile.score, TileSize, joker = tile.isJoker)
+            if (glow) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .border(
+                            (2f + 2f * pulse.value).dp,
+                            c.primaryInk.copy(alpha = 0.55f + 0.35f * pulse.value),
+                            RoundedCornerShape(TileSize * 0.14f),
+                        ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DraftTile(origin: Offset, tile: Tile) {
+    val c = Schmubble.colors
+    val pop = remember { Animatable(0.7f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, Motion.bouncy()) }
+    Box(
+        Modifier
+            .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
+            .size(TileSize)
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+            },
+    ) {
+        TileFace(tile.letter, tile.score, TileSize, joker = tile.isJoker)
+        Box(Modifier.fillMaxSize().border(2.5.dp, c.primaryInk, RoundedCornerShape(TileSize * 0.14f)))
+    }
+}
+
+/** The score of the draft at its last tile; the same size at every zoom. */
+@Composable
+private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult?) {
+    val c = Schmubble.colors
+    if (draft.isEmpty || preview == null) return
+    val last = draft.tiles.maxWith(compareBy({ it.cell.row }, { it.cell.column })).cell
+    val geometry = state.geometry
+    val viewport = state.viewport
+    val appear = remember(preview.valid, preview.score) { Animatable(0.4f) }
+    LaunchedEffect(preview.valid, preview.score) { appear.animateTo(1f, Motion.bouncy()) }
+    Box(
+        Modifier
+            .offset {
+                val corner = viewport.toViewport((geometry.origin(last) + Offset(BoardGeometry.CELL, 0f)) * density)
+                IntOffset(corner.x.roundToInt() - 13.dp.roundToPx(), corner.y.roundToInt() - 13.dp.roundToPx())
+            }
+            .graphicsLayer { scaleX = appear.value; scaleY = appear.value }
+            .defaultMinSize(26.dp, 26.dp)
+            .shadow(4.dp, CircleShape)
+            .background(if (preview.valid) c.primary else c.danger, CircleShape)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (preview.valid) preview.score.toString() else "!",
+            style = Schmubble.type.caption.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 14.sp),
+            color = if (preview.valid) c.onPrimary else if (c.dark) Color(0xFF2B1510) else Color.White,
+        )
+    }
+}
+

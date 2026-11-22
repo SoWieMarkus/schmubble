@@ -1,23 +1,15 @@
 package sowiemark.us.schmubble.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.ApiException
 import sowiemark.us.schmubble.api.avatarUrl
+import sowiemark.us.schmubble.api.botAvatarUrl
+import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.i18n.Message
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -50,17 +42,18 @@ internal fun day(time: String, language: String): String {
 
 /** The avatar of a player, loaded from the server; the initial while it loads. */
 @Composable
-fun Avatar(graph: AppGraph, name: String, initial: String, size: Dp = 40.dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(initial.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
-        AsyncImage(
-            model = graph.account.api().avatarUrl(name),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size),
-        )
+fun Avatar(graph: AppGraph, name: String, initial: String, size: Dp = 40.dp, modifier: Modifier = Modifier, online: Boolean = false) {
+    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().avatarUrl(name), initial, size, modifier, online = online)
+}
+
+/** The avatar of a bot, tinted by its level like on the website. */
+@Composable
+fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: Dp = 40.dp, modifier: Modifier = Modifier) {
+    val c = Schmubble.colors
+    val tint = when (level) {
+        "easy" -> c.primarySoft
+        "hard" -> c.fgSubtle
+        else -> c.surface3
     }
+    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().botAvatarUrl(id), name, size, modifier, tint = tint)
 }

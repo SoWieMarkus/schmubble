@@ -1,0 +1,657 @@
+package sowiemark.us.schmubble.ui.screens
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.api.GameStates
+import sowiemark.us.schmubble.api.InviteStatus
+import sowiemark.us.schmubble.content.Level
+import sowiemark.us.schmubble.core.MoveRequest
+import sowiemark.us.schmubble.core.PreviewResult
+import sowiemark.us.schmubble.game.BoardLayout
+import sowiemark.us.schmubble.game.Cell
+import sowiemark.us.schmubble.game.Encoding
+import sowiemark.us.schmubble.game.Medal
+import sowiemark.us.schmubble.game.MoveBuilder
+import sowiemark.us.schmubble.game.Tile
+import sowiemark.us.schmubble.online.OnlineGames
+import sowiemark.us.schmubble.ui.Avatar
+import sowiemark.us.schmubble.ui.BotAvatar
+import sowiemark.us.schmubble.ui.GameViewModel
+import sowiemark.us.schmubble.ui.HUMAN
+import sowiemark.us.schmubble.ui.LevelViewModel
+import sowiemark.us.schmubble.ui.OnlineGameViewModel
+import sowiemark.us.schmubble.ui.board.BoardState
+import sowiemark.us.schmubble.ui.board.ExchangeSheet
+import sowiemark.us.schmubble.ui.board.GamePlay
+import sowiemark.us.schmubble.ui.board.JokerSheet
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
+import sowiemark.us.schmubble.ui.i18n.Texts
+import sowiemark.us.schmubble.ui.kit.ActionButton
+import sowiemark.us.schmubble.ui.kit.Badge
+import sowiemark.us.schmubble.ui.kit.Burst
+import sowiemark.us.schmubble.ui.kit.Button
+import sowiemark.us.schmubble.ui.kit.ButtonSize
+import sowiemark.us.schmubble.ui.kit.ButtonVariant
+import sowiemark.us.schmubble.ui.kit.Card
+import sowiemark.us.schmubble.ui.kit.ConfirmSheet
+import sowiemark.us.schmubble.ui.kit.Icon
+import sowiemark.us.schmubble.ui.kit.IconButton
+import sowiemark.us.schmubble.ui.kit.Icons
+import sowiemark.us.schmubble.ui.kit.ListRow
+import sowiemark.us.schmubble.ui.kit.Motion
+import sowiemark.us.schmubble.ui.kit.Radii
+import sowiemark.us.schmubble.ui.kit.Schmubble
+import sowiemark.us.schmubble.ui.kit.SectionTitle
+import sowiemark.us.schmubble.ui.kit.Sheet
+import sowiemark.us.schmubble.ui.kit.Spinner
+import sowiemark.us.schmubble.ui.kit.Text
+import sowiemark.us.schmubble.ui.kit.Tone
+import sowiemark.us.schmubble.ui.kit.countUp
+import sowiemark.us.schmubble.ui.moveText
+import sowiemark.us.schmubble.ui.playerName
+import sowiemark.us.schmubble.ui.shell.TopBar
+
+/** A player in the strip at the top of a game. */
+private data class StripPlayer(
+    val id: Long,
+    val name: String,
+    val score: Int,
+    val current: Boolean,
+    val avatar: @Composable (Modifier) -> Unit,
+)
+
+/** The players with their scores; the one on turn is marked, scores count up. */
+@Composable
+private fun PlayerStrip(players: List<StripPlayer>) {
+    val c = Schmubble.colors
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (player in players) {
+            val background by animateColorAsState(if (player.current) c.primarySoft else c.bg.copy(alpha = 0f), Motion.tween(), label = "turn")
+            Row(
+                Modifier.clip(CircleShape).background(background).padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                player.avatar(Modifier.size(28.dp))
+                Column {
+                    Text(player.name, style = Schmubble.type.caption, color = if (player.current) c.onPrimarySoft else c.fgMuted, maxLines = 1)
+                    Text(countUp(player.score).toString(), style = Schmubble.type.score.copy(fontSize = 15.sp, lineHeight = 16.sp), color = if (player.current) c.onPrimarySoft else c.fg)
+                }
+            }
+        }
+    }
+}
+
+/** The line above the rack: the score of the draft, an error, or whose turn it is. */
+@Composable
+private fun StatusLine(text: String, tone: Tone = Tone.Neutral, busy: Boolean = false) {
+    val c = Schmubble.colors
+    AnimatedContent(
+        text to tone,
+        transitionSpec = { (fadeIn(Motion.tween(Motion.Fast)) + slideInVertically { it / 3 }) togetherWith fadeOut(Motion.tween(Motion.Fast)) },
+        label = "status",
+    ) { (line, kind) ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (busy) Spinner(size = 14.dp)
+            Text(
+                line,
+                style = Schmubble.type.small,
+                color = when (kind) {
+                    Tone.Danger -> c.danger
+                    Tone.Primary -> c.primaryInk
+                    Tone.Neutral -> c.fgMuted
+                },
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+private fun previewText(t: Texts, preview: PreviewResult?): Pair<String, Tone> = when {
+    preview == null -> t.tapHint to Tone.Neutral
+    preview.valid -> t.previewScore(preview.score, preview.words.joinToString { it.word }) to Tone.Primary
+    else -> (preview.error?.let { t.moveError(it.code, it.word) } ?: t.invalidMove) to Tone.Danger
+}
+
+/** Recall while tiles lie on the board, shuffle otherwise, like on the website. */
+@Composable
+private fun RecallOrShuffle(builder: MoveBuilder, enabled: Boolean, onChange: ((MoveBuilder) -> MoveBuilder) -> Unit) {
+    val t = LocalTexts.current
+    if (builder.draft.isEmpty) ActionButton(Icons.Shuffle, t.shuffle, { onChange { it.shuffle() } }, enabled = enabled)
+    else ActionButton(Icons.RotateCcw, t.recall, { onChange { it.recall() } }, enabled = enabled)
+}
+
+@Composable
+private fun RowScope.PlayButton(preview: PreviewResult?, enabled: Boolean, busy: Boolean, onPlay: () -> Unit) {
+    val t = LocalTexts.current
+    val valid = preview?.valid == true
+    Button(
+        if (valid) t.playScore(preview!!.score) else t.play,
+        onPlay,
+        Modifier.weight(1f),
+        size = ButtonSize.Lg,
+        icon = Icons.Check,
+        enabled = enabled && valid,
+        loading = busy,
+    )
+}
+
+/** "Bingo!" with confetti when a move used all seven tiles. */
+@Composable
+private fun BoxScope.BingoOverlay(highlighted: Set<Cell>) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val first = remember { mutableStateOf(highlighted) }
+    var trigger by remember { mutableStateOf<Set<Cell>?>(null) }
+    LaunchedEffect(highlighted) {
+        if (highlighted != first.value && highlighted.size >= 7) trigger = highlighted
+        first.value = highlighted
+    }
+    val shown = trigger ?: return
+    val pop = remember(shown) { Animatable(0f) }
+    LaunchedEffect(shown) {
+        delay(500)
+        pop.animateTo(1f, Motion.bouncy())
+        delay(1400)
+        pop.animateTo(0f, tween(300))
+    }
+    Burst(shown, Modifier.align(Alignment.Center).size(320.dp))
+    Text(
+        t.bingo,
+        style = Schmubble.type.pageTitle.copy(fontSize = 44.sp, lineHeight = 48.sp),
+        color = c.primaryInk,
+        modifier = Modifier.align(Alignment.Center).graphicsLayer {
+            scaleX = 0.5f + pop.value * 0.5f
+            scaleY = 0.5f + pop.value * 0.5f
+            alpha = pop.value.coerceIn(0f, 1f)
+            rotationZ = -4f
+        },
+    )
+}
+
+/** The "more" sheet of a game: whole board, history, giving up. */
+@Composable
+private fun MoreSheet(
+    open: Boolean,
+    onDismiss: () -> Unit,
+    board: BoardState,
+    history: List<Pair<String, String>>,
+    onForfeit: (() -> Unit)?,
+    onCancelGame: (() -> Unit)? = null,
+) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val scope = rememberCoroutineScope()
+    var confirm by remember { mutableStateOf(false) }
+    Sheet(open = open, onDismiss = onDismiss, title = t.more) {
+        ListRow(t.showAll, onClick = { scope.launch { board.viewport.showAll() }; onDismiss() }, leading = { Icon(Icons.Maximize2, color = c.fgMuted) })
+        if (onForfeit != null) ListRow(t.forfeit, onClick = { confirm = true }, leading = { Icon(Icons.Flag, color = c.danger) }, titleColor = c.danger)
+        if (onCancelGame != null) ListRow(t.cancelGame, onClick = { onCancelGame(); onDismiss() }, leading = { Icon(Icons.X, color = c.danger) }, titleColor = c.danger)
+        if (history.isNotEmpty()) {
+            SectionTitle(t.history, count = history.size)
+            for ((who, what) in history.asReversed()) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(who, style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.width(96.dp), maxLines = 1)
+                    Text(what, style = Schmubble.type.small, color = c.fgMuted)
+                }
+            }
+        }
+    }
+    ConfirmSheet(
+        open = confirm,
+        title = t.forfeit,
+        text = null,
+        confirm = t.forfeit,
+        cancel = t.cancel,
+        onConfirm = {
+            confirm = false
+            onDismiss()
+            onForfeit?.invoke()
+        },
+        onDismiss = { confirm = false },
+    )
+}
+
+/** The end of a game: who won, and the way back. */
+@Composable
+private fun ResultPanel(text: String, won: Boolean, onBack: () -> Unit, onMore: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            if (won) Burst(text, Modifier.size(220.dp))
+            Text(text, style = Schmubble.type.title.copy(fontSize = 24.sp), color = if (won) c.primaryInk else c.fg, textAlign = TextAlign.Center)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(t.history, onMore, variant = ButtonVariant.Secondary, icon = Icons.History)
+            Button(t.back, onBack, icon = Icons.ArrowLeft)
+        }
+    }
+}
+
+// Offline games against bots.
+
+@Composable
+fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val game = state.game ?: return
+    val view = game.state.view
+    val board = remember { BoardState() }
+    var more by remember { mutableStateOf(false) }
+    val tiles: Map<Cell, Tile> = remember(view.moves) {
+        view.moves.filter { it.type == MoveRequest.PLACE }.flatMap { Encoding.placements(it.payload).entries }.associate { it.key to it.value }
+    }
+    val lastPlace = view.moves.lastOrNull { it.type == MoveRequest.PLACE }
+    val lastMove = remember(lastPlace) { lastPlace?.let { Encoding.placements(it.payload).keys }.orEmpty() }
+    val myTurn = view.currentPlayer?.id == HUMAN
+    val builder = state.builder
+    val players = view.players.map { player ->
+        val botId = game.botIds.getOrNull((player.id - 2).toInt())
+        StripPlayer(player.id, playerName(t, game, player, state.bots), player.score, view.currentPlayer?.id == player.id) { m ->
+            if (player.id == HUMAN) {
+                val user = graph.account.user
+                if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m) else sowiemark.us.schmubble.ui.kit.Avatar(null, t.you, modifier = m)
+            } else {
+                BotAvatar(graph, botId.orEmpty(), playerName(t, game, player, state.bots), state.bots[botId]?.level, modifier = m)
+            }
+        }
+    }
+    val history = view.moves.map { move ->
+        val player = view.players.firstOrNull { it.id == move.playerId }
+        val who = player?.let { playerName(t, game, it, state.bots) } ?: "?"
+        who to when (move.type) {
+            MoveRequest.PLACE -> t.movePlace(move.words.joinToString { it.word }, move.score)
+            MoveRequest.EXCHANGE -> t.moveExchange(Encoding.tiles(move.payload).size)
+            MoveRequest.PASS -> t.movePass
+            else -> t.moveForfeit
+        }
+    }
+    val (status, tone) = when {
+        state.message != null -> state.message!!(t) to Tone.Danger
+        !view.inProgress -> "" to Tone.Neutral
+        myTurn -> previewText(t, state.preview)
+        else -> t.waitingBots to Tone.Neutral
+    }
+
+    GamePlay(
+        layout = BoardLayout(view.layout),
+        tiles = tiles,
+        builder = builder,
+        onChange = viewModel::update,
+        board = board,
+        interactive = myTurn,
+        showRack = view.inProgress,
+        preview = if (myTurn) state.preview else null,
+        highlighted = lastMove,
+        animateIncoming = lastPlace?.playerId != HUMAN,
+        topBar = {
+            TopBar(null, onBack, center = { PlayerStrip(players) }, actions = { IconButton(Icons.Ellipsis, { more = true }) })
+        },
+        status = { if (view.inProgress) StatusLine(status, tone, busy = state.botThinking) else Text(t.bag(Encoding.tiles(view.bag).size), style = Schmubble.type.caption, color = Schmubble.colors.fgSubtle) },
+        actions = {
+            if (view.inProgress) {
+                RecallOrShuffle(builder, myTurn, viewModel::update)
+                ActionButton(Icons.Repeat2, t.exchange, viewModel::openExchange, enabled = myTurn)
+                ActionButton(Icons.SkipForward, t.pass, viewModel::pass, enabled = myTurn)
+                PlayButton(state.preview, myTurn, false, viewModel::play)
+            } else {
+                val me = view.players.first { it.id == HUMAN }
+                ResultPanel(if (me.won) t.resultWon else t.gameOver, me.won, onBack) { more = true }
+            }
+        },
+        overlay = { BingoOverlay(lastMove) },
+    )
+
+    JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })
+    ExchangeSheet(state.exchange != null, builder.rack, state.exchange.orEmpty(), viewModel::toggleExchange, viewModel::exchange, viewModel::closeExchange)
+    MoreSheet(more, { more = false }, board, history, onForfeit = if (view.inProgress) viewModel::forfeit else null)
+}
+
+// Online games.
+
+@Composable
+fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val board = remember { BoardState() }
+    var more by remember { mutableStateOf(false) }
+    val game = state.game
+    if (game == null) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(null, onBack)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val message = state.message
+                if (message != null) Text(message(t), color = c.danger) else Spinner(size = 28.dp)
+            }
+        }
+        return
+    }
+    val tiles: Map<Cell, Tile> = remember(game.board.tiles) { OnlineGames.tiles(game.board.tiles) }
+    val lastMove = remember(game.lastMove) { game.lastMove?.placements?.map { Cell(it.row, it.column) }?.toSet().orEmpty() }
+    val myTurn = game.myTurn
+    val builder = state.builder
+    val names = game.players.associate { it.id to if (it.id == game.myPlayerId) t.you else it.name }
+    val players = game.players.map { player ->
+        StripPlayer(player.id, names.getValue(player.id), player.score, game.currentPlayerId == player.id) { m ->
+            val user = player.user
+            if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m)
+            else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = m)
+        }
+    }
+    val history = state.moves.map { (names[it.playerId] ?: "?") to moveText(t, it) }
+    val running = game.state == GameStates.IN_PROGRESS
+    val (status, tone) = when {
+        state.message != null -> state.message!!(t) to Tone.Danger
+        !running -> "" to Tone.Neutral
+        myTurn -> previewText(t, state.preview)
+        else -> t.waitingFor(names[game.currentPlayerId] ?: t.somebody) to Tone.Neutral
+    }
+
+    GamePlay(
+        layout = BoardLayout(game.board.layout.joinToString("\n")),
+        tiles = tiles,
+        builder = builder,
+        onChange = viewModel::update,
+        board = board,
+        interactive = myTurn && !state.busy,
+        showRack = running,
+        preview = if (myTurn) state.preview else null,
+        highlighted = lastMove,
+        animateIncoming = game.lastMove?.playerId != game.myPlayerId,
+        topBar = {
+            TopBar(null, onBack, center = { PlayerStrip(players) }, actions = { IconButton(Icons.Ellipsis, { more = true }) })
+        },
+        above = {
+            if (game.state == GameStates.WAITING) WaitingRoom(graph, game, names, viewModel)
+        },
+        status = {
+            if (running) StatusLine(status, tone, busy = state.busy)
+            else Text("${t.bag(game.bagCount)} · ${t.languageName(game.language)}", style = Schmubble.type.caption, color = c.fgSubtle)
+        },
+        actions = {
+            when (game.state) {
+                GameStates.IN_PROGRESS -> {
+                    RecallOrShuffle(builder, myTurn, viewModel::update)
+                    ActionButton(Icons.Repeat2, t.exchange, viewModel::openExchange, enabled = myTurn && !state.busy)
+                    ActionButton(Icons.SkipForward, t.pass, viewModel::pass, enabled = myTurn && !state.busy)
+                    PlayButton(state.preview, myTurn, state.busy, viewModel::play)
+                }
+                GameStates.WAITING -> Spacer(Modifier.height(4.dp))
+                else -> {
+                    val text = when {
+                        game.state == GameStates.ABANDONED -> t.cancelled
+                        game.me?.won == true -> t.resultWon
+                        else -> t.resultLost(game.players.filter { it.won }.joinToString { names.getValue(it.id) })
+                    }
+                    ResultPanel(text, game.me?.won == true, onBack) { more = true }
+                }
+            }
+        },
+        overlay = { BingoOverlay(lastMove) },
+    )
+
+    JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })
+    ExchangeSheet(state.exchange != null, builder.rack, state.exchange.orEmpty(), viewModel::toggleExchange, viewModel::exchange, viewModel::closeExchange)
+    MoreSheet(
+        more,
+        { more = false },
+        board,
+        history,
+        onForfeit = if (running && game.me?.active == true) viewModel::forfeit else null,
+        onCancelGame = if (game.state == GameStates.WAITING && game.creatorPlayerId == game.myPlayerId) viewModel::cancel else null,
+    )
+}
+
+@Composable
+private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDto, names: Map<Long, String>, viewModel: OnlineGameViewModel) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), highlight = c.primaryInk.copy(alpha = 0.35f)) {
+        Text(t.waitingPlayers, style = Schmubble.type.heading)
+        Text(t.waitingPlayersHint, style = Schmubble.type.small, color = c.fgMuted)
+        Spacer(Modifier.height(8.dp))
+        for (player in game.players) {
+            Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val user = player.user
+                if (user != null) Avatar(graph, user.avatar, user.displayName, size = 28.dp)
+                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, size = 28.dp)
+                Text(names.getValue(player.id), modifier = Modifier.weight(1f))
+                Badge(t.inviteStatus(player.inviteStatus), tone = if (player.inviteStatus == InviteStatus.PENDING) Tone.Neutral else Tone.Primary)
+            }
+        }
+        val me = game.me
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (me?.inviteStatus == InviteStatus.PENDING) {
+                Button(t.accept, viewModel::accept, icon = Icons.Check)
+                Button(t.decline, viewModel::decline, variant = ButtonVariant.Ghost)
+            }
+            if (game.creatorPlayerId == game.myPlayerId) Button(t.cancelGame, viewModel::cancel, variant = ButtonVariant.Danger)
+        }
+    }
+}
+
+// Levels.
+
+@Composable
+fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: () -> Unit, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val summary = state.summary ?: return
+    val level = summary.level
+    val tiles = remember(level) { Encoding.placements(level.tiles) }
+    val builder = state.builder
+    val board = remember { BoardState() }
+    val (status, tone) = previewText(t, state.preview)
+    var showResult by remember { mutableStateOf(false) }
+    LaunchedEffect(state.result) { showResult = state.result != null }
+
+    GamePlay(
+        layout = remember(level) { BoardLayout(level.board) },
+        tiles = tiles,
+        builder = builder,
+        onChange = viewModel::update,
+        board = board,
+        preview = state.preview,
+        topBar = {
+            TopBar(
+                t.levelTitle(level.number),
+                onBack,
+                actions = {
+                    summary.best?.let { best ->
+                        Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(if (best.medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 16.dp, color = c.medal(best.medal))
+                            Text(t.best(best.score), style = Schmubble.type.label, color = c.fgMuted)
+                        }
+                    }
+                },
+            )
+        },
+        panelTop = { MedalTrack(level, score = state.preview?.takeIf { it.valid }?.score, best = summary.best?.score) },
+        status = { StatusLine(status, tone) },
+        actions = {
+            RecallOrShuffle(builder, true, viewModel::update)
+            Spacer(Modifier.width(4.dp))
+            PlayButton(state.preview, true, false, viewModel::play)
+        },
+    )
+
+    JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })
+
+    val result = state.result
+    Sheet(
+        open = showResult && result != null,
+        onDismiss = { showResult = false },
+        footer = {
+            Button(t.levels, onBack, variant = ButtonVariant.Ghost, icon = Icons.LayoutGrid)
+            if (state.hasNext) Button(t.nextLevel, onNext, icon = Icons.ChevronRight)
+            else Button(t.close, { showResult = false })
+        },
+    ) {
+        if (result != null) LevelResult(result.score, result.medal, result.newBest)
+        state.ranking?.let { ranking ->
+            SectionTitle(t.friendsRanking)
+            if (ranking.none { !it.me }) Text(t.friendsEmpty, style = Schmubble.type.small, color = c.fgMuted)
+            for (row in ranking) {
+                val medal = Medal.entries.firstOrNull { m -> m.name.equals(row.medal, ignoreCase = true) } ?: Medal.None
+                ListRow(
+                    if (row.me) t.you else row.user.displayName,
+                    leading = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${row.rank}.", style = Schmubble.type.label, color = c.fgMuted, modifier = Modifier.width(24.dp))
+                            Avatar(graph, row.user.avatar, row.user.displayName, size = 32.dp)
+                        }
+                    },
+                    trailing = { Text(row.score.toString(), style = Schmubble.type.score, color = c.medal(medal)) },
+                )
+            }
+        }
+    }
+}
+
+/** Score, medal and personal best of a played level, with a little show. */
+@Composable
+private fun LevelResult(score: Int, medal: Medal, newBest: Boolean) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val medalIn = remember(score, medal) { Animatable(0f) }
+    var shown by remember(score) { mutableStateOf(0) }
+    LaunchedEffect(score, medal) {
+        shown = score
+        delay(450)
+        medalIn.animateTo(1f, Motion.bouncy())
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(140.dp), contentAlignment = Alignment.Center) {
+            if (medal != Medal.None) Burst(medal to score, Modifier.fillMaxSize(), colors = listOf(c.medal(medal), c.gold, c.primaryInk, c.tileEdge))
+            Box(
+                Modifier
+                    .size(84.dp)
+                    .graphicsLayer {
+                        scaleX = medalIn.value
+                        scaleY = medalIn.value
+                        rotationZ = (1f - medalIn.value) * -40f
+                    }
+                    .clip(CircleShape)
+                    .background(c.medal(medal).copy(alpha = 0.16f))
+                    .border(2.dp, c.medal(medal), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 40.dp, color = c.medal(medal))
+            }
+        }
+        Text(t.points(countUp(shown, 900)), style = Schmubble.type.pageTitle)
+        Text(if (medal == Medal.None) t.noMedal else t.earned(medal), style = Schmubble.type.bodyStrong, color = if (medal == Medal.None) c.fgMuted else c.medal(medal))
+        if (newBest) Badge(t.newBest, tone = Tone.Primary)
+    }
+}
+
+/**
+ * The points of the move being built on a scale up to the best possible
+ * move, with a mark for every medal and one for the best so far, like
+ * website/src/game/MedalTrack.tsx.
+ */
+@Composable
+private fun MedalTrack(level: Level, score: Int?, best: Int?) {
+    val c = Schmubble.colors
+    val th = level.thresholds
+    val max = th.champion.coerceAtLeast(1)
+    val shown = score ?: 0
+    val medals = listOf(Medal.Bronze to th.bronze, Medal.Silver to th.silver, Medal.Gold to th.gold, Medal.Champion to th.champion)
+    val reached = medals.lastOrNull { shown >= it.second }?.first
+    fun at(points: Int) = (points.toFloat() / max).coerceIn(0f, 1f)
+    val fill by animateFloatAsState(at(shown), tween(300, easing = Motion.Ease), label = "track")
+    val fillColor by animateColorAsState(if (reached != null) c.medal(reached) else c.fgSubtle.copy(alpha = 0.5f), Motion.tween(), label = "trackColor")
+
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        val width = maxWidth
+        Column {
+            Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.surface2)) {
+                    Box(Modifier.fillMaxWidth(fill).fillMaxHeight().clip(CircleShape).background(fillColor))
+                }
+                if (best != null && best > 0) {
+                    Box(
+                        Modifier
+                            .offset(x = width * at(best) - 1.dp)
+                            .width(2.dp)
+                            .height(16.dp)
+                            .clip(CircleShape)
+                            .background(c.fg),
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(32.dp)) {
+                for ((medal, points) in medals) {
+                    val center = if (medal == Medal.Champion) width - 10.dp else width * at(points)
+                    val earned = shown >= points
+                    Column(
+                        Modifier.width(40.dp).offset(x = center - 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        val pop by animateFloatAsState(if (earned) 1.2f else 1f, Motion.bouncy(), label = "medalPop")
+                        Icon(
+                            if (medal == Medal.Champion) Icons.Crown else Icons.Medal,
+                            Modifier.graphicsLayer { scaleX = pop; scaleY = pop },
+                            size = 16.dp,
+                            color = if (earned) c.medal(medal) else c.fgSubtle.copy(alpha = 0.6f),
+                        )
+                        Text(points.toString(), style = Schmubble.type.caption.copy(fontSize = 11.sp, lineHeight = 13.sp), color = c.fgMuted)
+                    }
+                }
+            }
+        }
+    }
+}

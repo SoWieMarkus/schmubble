@@ -25,6 +25,8 @@ import sowiemark.us.schmubble.game.Bots
 import sowiemark.us.schmubble.game.Campaign
 import sowiemark.us.schmubble.game.LevelSync
 import sowiemark.us.schmubble.game.OfflineGames
+import sowiemark.us.schmubble.online.OnlineGames
+import sowiemark.us.schmubble.online.Realtime
 import sowiemark.us.schmubble.sync.Syncer
 
 /** The objects of the app, created once by the platform. */
@@ -53,6 +55,8 @@ class AppGraph(
     val account = Account(database, secrets, httpClient, defaultServerUrl)
     val levelSync = LevelSync(database)
     val sync = Syncer(account, content, levelSync, httpClient, scope)
+    val online = OnlineGames(account, languages, core)
+    val realtime = Realtime(account, httpClient, scope)
 
     private val prepareLock = Mutex()
     private var prepared = false

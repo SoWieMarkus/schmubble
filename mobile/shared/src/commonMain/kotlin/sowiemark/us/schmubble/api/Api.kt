@@ -120,11 +120,11 @@ class ApiException(val status: Int, val code: String, message: String) : Excepti
  * takes effect without a new client.
  */
 class SchmubbleApi(
-    private val client: HttpClient,
+    internal val client: HttpClient,
     baseUrl: String,
-    private val token: () -> String? = { null },
+    internal val token: () -> String? = { null },
 ) {
-    private val api = baseUrl.trimEnd('/') + "/api/v1"
+    internal val api = baseUrl.trimEnd('/') + "/api/v1"
 
     suspend fun authConfig(): AuthConfig = get("/auth/config", AuthConfig.serializer())
 
@@ -148,7 +148,7 @@ class SchmubbleApi(
     suspend fun scores(since: String?): ScoreChanges =
         get("/levels/scores", ScoreChanges.serializer()) { since?.let { parameter("since", it) } }
 
-    private suspend fun <T> get(path: String, serializer: KSerializer<T>, block: HttpRequestBuilder.() -> Unit = {}): T {
+    internal suspend fun <T> get(path: String, serializer: KSerializer<T>, block: HttpRequestBuilder.() -> Unit = {}): T {
         val response = client.get(api + path) {
             authorize()
             block()
@@ -156,7 +156,13 @@ class SchmubbleApi(
         return json.decodeFromString(serializer, check(response).bodyAsText())
     }
 
-    private suspend fun <B, T> post(path: String, body: B, bodySerializer: KSerializer<B>, serializer: KSerializer<T>): T {
+    /** POST without a body. */
+    internal suspend fun <T> post(path: String, serializer: KSerializer<T>): T {
+        val response = client.post(api + path) { authorize() }
+        return json.decodeFromString(serializer, check(response).bodyAsText())
+    }
+
+    internal suspend fun <B, T> post(path: String, body: B, bodySerializer: KSerializer<B>, serializer: KSerializer<T>): T {
         val response = client.post(api + path) {
             authorize()
             contentType(ContentType.Application.Json)
@@ -165,7 +171,7 @@ class SchmubbleApi(
         return json.decodeFromString(serializer, check(response).bodyAsText())
     }
 
-    private fun HttpRequestBuilder.authorize() {
+    internal fun HttpRequestBuilder.authorize() {
         token()?.let { header(HttpHeaders.Authorization, "Bearer $it") }
     }
 
@@ -179,7 +185,7 @@ class SchmubbleApi(
         )
     }
 
-    private companion object {
+    internal companion object {
         val json = Json {
             ignoreUnknownKeys = true
             // Optional fields are left out instead of sent as null.

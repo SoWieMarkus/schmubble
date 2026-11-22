@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"github.com/SoWieMarkus/schmubble/assets/languages"
 )
 
 type wsEvent struct {
@@ -55,6 +57,7 @@ func expect(t *testing.T, ctx context.Context, conn *websocket.Conn, eventType s
 type gameState struct {
 	ID              int64  `json:"id"`
 	State           string `json:"state"`
+	DictionaryID    string `json:"dictionaryId"`
 	Version         int64  `json:"version"`
 	MyPlayerID      int64  `json:"myPlayerId"`
 	CurrentPlayerID *int64 `json:"currentPlayerId"`
@@ -112,6 +115,9 @@ func TestRealtimeGameFlow(t *testing.T) {
 	var g gameState
 	if code := alice.do("POST", gamePath+"/accept", "", &g); code != http.StatusOK || g.State != "in_progress" {
 		t.Fatalf("accept invitation: %d %s", code, g.State)
+	}
+	if en, _ := languages.GetLanguage("en"); g.DictionaryID != en.DictionaryID {
+		t.Fatalf("game dictionary %q, want the current one %q", g.DictionaryID, en.DictionaryID)
 	}
 	expect(t, ctx, bobWS, "game.started")
 

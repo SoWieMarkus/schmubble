@@ -2514,6 +2514,7 @@ const docTemplate = `{
                 "bagCount",
                 "board",
                 "createdAt",
+                "dictionaryId",
                 "id",
                 "language",
                 "myPlayerId",
@@ -2541,6 +2542,11 @@ const docTemplate = `{
                 "currentPlayerId": {
                     "description": "Player on turn while the game is in progress.",
                     "type": "integer"
+                },
+                "dictionaryId": {
+                    "description": "Content id of the dictionary the game is played with, see\nGET /content/manifest. Apps check moves locally with it.",
+                    "type": "string",
+                    "example": "088a1b860e19eeb2"
                 },
                 "finishedAt": {
                     "type": "string"

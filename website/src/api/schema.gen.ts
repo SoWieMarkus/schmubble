@@ -2742,6 +2742,12 @@ export interface components {
       creatorPlayerId?: number
       /** @description Player on turn while the game is in progress. */
       currentPlayerId?: number
+      /**
+       * @description Content id of the dictionary the game is played with, see
+       *     GET /content/manifest. Apps check moves locally with it.
+       * @example 088a1b860e19eeb2
+       */
+      dictionaryId: string
       finishedAt?: string
       /** @example 1 */
       id: number

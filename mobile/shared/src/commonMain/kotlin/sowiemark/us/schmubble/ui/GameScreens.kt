@@ -362,18 +362,24 @@ fun GameScreen(viewModel: GameViewModel) {
         JokerPicker(state.alphabet, onPick = { l -> viewModel.update { it.chooseJoker(l) } }, onDismiss = { viewModel.update { it.cancelJoker() } })
     }
     state.exchange?.let { chosen ->
-        AlertDialog(
-            onDismissRequest = viewModel::closeExchange,
-            title = { Text("Exchange tiles") },
-            text = {
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    builder.rack.forEachIndexed { index, tile ->
-                        TileView(tile, 40.dp, Modifier.clickable { viewModel.toggleExchange(index) }, selected = index in chosen)
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = viewModel::exchange, enabled = chosen.isNotEmpty()) { Text("Exchange ${chosen.size}") } },
-            dismissButton = { TextButton(onClick = viewModel::closeExchange) { Text("Cancel") } },
-        )
+        ExchangeDialog(builder.rack, chosen, viewModel::toggleExchange, viewModel::exchange, viewModel::closeExchange)
     }
+}
+
+/** Lets the player choose the rack tiles to swap with the bag. */
+@Composable
+fun ExchangeDialog(rack: List<Tile>, chosen: Set<Int>, onToggle: (Int) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Exchange tiles") },
+        text = {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                rack.forEachIndexed { index, tile ->
+                    TileView(tile, 40.dp, Modifier.clickable { onToggle(index) }, selected = index in chosen)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = chosen.isNotEmpty()) { Text("Exchange ${chosen.size}") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

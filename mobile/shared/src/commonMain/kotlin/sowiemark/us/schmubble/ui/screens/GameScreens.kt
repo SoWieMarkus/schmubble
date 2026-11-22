@@ -10,6 +10,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -515,7 +519,7 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: () -> Unit, 
                 },
             )
         },
-        above = { MedalTrack(level, summary.best?.score ?: 0) },
+        panelTop = { MedalTrack(level, score = state.preview?.takeIf { it.valid }?.score, best = summary.best?.score) },
         status = { StatusLine(status, tone) },
         actions = {
             RecallOrShuffle(builder, true, viewModel::update)
@@ -594,27 +598,59 @@ private fun LevelResult(score: Int, medal: Medal, newBest: Boolean) {
     }
 }
 
+/**
+ * The points of the move being built on a scale up to the best possible
+ * move, with a mark for every medal and one for the best so far, like
+ * website/src/game/MedalTrack.tsx.
+ */
 @Composable
-private fun MedalTrack(level: Level, best: Int) {
+private fun MedalTrack(level: Level, score: Int?, best: Int?) {
     val c = Schmubble.colors
     val th = level.thresholds
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((medal, points) in listOf(Medal.Bronze to th.bronze, Medal.Silver to th.silver, Medal.Gold to th.gold, Medal.Champion to th.champion)) {
-            val reached = best >= points
-            val background by animateColorAsState(if (reached) c.medal(medal).copy(alpha = 0.18f) else c.surface, Motion.tween(), label = "medal")
-            Row(
-                Modifier
-                    .weight(1f)
-                    .clip(Radii.Md)
-                    .background(background)
-                    .border(1.dp, if (reached) c.medal(medal).copy(alpha = 0.6f) else c.line, Radii.Md)
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(if (medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 14.dp, color = if (reached) c.medal(medal) else c.fgSubtle)
-                Spacer(Modifier.width(4.dp))
-                Text(points.toString(), style = Schmubble.type.caption.copy(fontWeight = FontWeight.SemiBold), color = if (reached) c.fg else c.fgMuted)
+    val max = th.champion.coerceAtLeast(1)
+    val shown = score ?: 0
+    val medals = listOf(Medal.Bronze to th.bronze, Medal.Silver to th.silver, Medal.Gold to th.gold, Medal.Champion to th.champion)
+    val reached = medals.lastOrNull { shown >= it.second }?.first
+    fun at(points: Int) = (points.toFloat() / max).coerceIn(0f, 1f)
+    val fill by animateFloatAsState(at(shown), tween(300, easing = Motion.Ease), label = "track")
+    val fillColor by animateColorAsState(if (reached != null) c.medal(reached) else c.fgSubtle.copy(alpha = 0.5f), Motion.tween(), label = "trackColor")
+
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        val width = maxWidth
+        Column {
+            Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.surface2)) {
+                    Box(Modifier.fillMaxWidth(fill).fillMaxHeight().clip(CircleShape).background(fillColor))
+                }
+                if (best != null && best > 0) {
+                    Box(
+                        Modifier
+                            .offset(x = width * at(best) - 1.dp)
+                            .width(2.dp)
+                            .height(16.dp)
+                            .clip(CircleShape)
+                            .background(c.fg),
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(32.dp)) {
+                for ((medal, points) in medals) {
+                    val center = if (medal == Medal.Champion) width - 10.dp else width * at(points)
+                    val earned = shown >= points
+                    Column(
+                        Modifier.width(40.dp).offset(x = center - 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        val pop by animateFloatAsState(if (earned) 1.2f else 1f, Motion.bouncy(), label = "medalPop")
+                        Icon(
+                            if (medal == Medal.Champion) Icons.Crown else Icons.Medal,
+                            Modifier.graphicsLayer { scaleX = pop; scaleY = pop },
+                            size = 16.dp,
+                            color = if (earned) c.medal(medal) else c.fgSubtle.copy(alpha = 0.6f),
+                        )
+                        Text(points.toString(), style = Schmubble.type.caption.copy(fontSize = 11.sp, lineHeight = 13.sp), color = c.fgMuted)
+                    }
+                }
             }
         }
     }

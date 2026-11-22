@@ -79,6 +79,8 @@ fun GamePlay(
     highlighted: Set<Cell> = emptySet(),
     animateIncoming: Boolean = false,
     above: @Composable ColumnScope.() -> Unit = {},
+    /** Drawn at the top of the panel below the board, above the status line. */
+    panelTop: @Composable () -> Unit = {},
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val t = LocalTexts.current
@@ -187,6 +189,7 @@ fun GamePlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    panelTop()
                     Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) { status() }
                     if (showRack) {
                         Rack(builder, rack, drag, enabled = interactive, onTap = { index -> currentChange { it.selectRack(index) } })

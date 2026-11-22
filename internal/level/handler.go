@@ -20,6 +20,8 @@ func NewHandler(service *Service) *Handler {
 
 // Mount registers the routes. All of them need a logged in user.
 func (h *Handler) Mount(r chi.Router) {
+	r.Post("/levels/sync", h.sync)
+	r.Get("/levels/scores", h.scores)
 	r.Route("/levels/{language}", func(r chi.Router) {
 		r.Get("/", h.list)
 		r.Route("/{number}", func(r chi.Router) {
@@ -183,6 +185,73 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, toAttemptResponse(a))
+}
+
+// sync records levels played offline. Every attempt is checked again with
+// the dictionary the client used, as long as that dictionary is current or
+// was replaced less than 90 days ago. Each attempt gets its own result.
+//
+//	@Summary	Sync levels played offline
+//	@Tags		levels
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		SyncBody	true	"attempts played offline"
+//	@Success	200		{object}	httpx.ListDoc{items=[]SyncResultResponse}
+//	@Failure	400		{object}	httpx.Problem
+//	@Router		/levels/sync [post]
+func (h *Handler) sync(w http.ResponseWriter, r *http.Request) {
+	body, err := httpx.Decode[SyncBody](w, r)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	attempts := make([]OfflineAttempt, len(body.Attempts))
+	for i, a := range body.Attempts {
+		attempts[i] = OfflineAttempt{
+			ID:           a.ID,
+			Language:     a.Language,
+			Level:        a.Level,
+			PositionID:   a.PositionID,
+			DictionaryID: a.DictionaryID,
+			Placements:   toInputs(a.Placements),
+			PlayedAt:     a.PlayedAt,
+		}
+	}
+	results, err := h.service.Sync(r.Context(), auth.CurrentUser(r).UserID, attempts)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	items := make([]SyncResultResponse, len(results))
+	for i, res := range results {
+		items[i] = toSyncResultResponse(res)
+	}
+	httpx.JSON(w, http.StatusOK, httpx.List[SyncResultResponse]{Items: items})
+}
+
+// scores returns the best moves of the logged in user in every language
+// that changed after since, oldest change first. Without since it returns
+// all of them. Request again with the returned cursor while more is true.
+//
+//	@Summary	Best scores changed since
+//	@Tags		levels
+//	@Produce	json
+//	@Param		since	query		string	false	"RFC 3339 time, the cursor of the previous response"
+//	@Success	200		{object}	ScoreChangesResponse
+//	@Failure	400		{object}	httpx.Problem
+//	@Router		/levels/scores [get]
+func (h *Handler) scores(w http.ResponseWriter, r *http.Request) {
+	since, err := httpx.QueryTime(r, "since")
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	page, err := h.service.ScoresSince(r.Context(), auth.CurrentUser(r).UserID, since)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toScoreChangesResponse(page))
 }
 
 func toInputs(body []game.PlacementBody) []game.PlacementInput {

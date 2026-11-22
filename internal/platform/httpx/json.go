@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
@@ -204,6 +205,20 @@ func QueryInt(r *http.Request, name string, def, minimum, maximum int64) (int64,
 	v, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || v < minimum || v > maximum {
 		return 0, BadRequest("invalid_query", fmt.Sprintf("%s must be an integer between %d and %d", name, minimum, maximum))
+	}
+	return v, nil
+}
+
+// QueryTime parses an optional RFC 3339 time query parameter. It returns
+// the zero time when the parameter is missing.
+func QueryTime(r *http.Request, name string) (time.Time, error) {
+	raw := r.URL.Query().Get(name)
+	if raw == "" {
+		return time.Time{}, nil
+	}
+	v, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return time.Time{}, BadRequest("invalid_query", name+" must be an RFC 3339 time")
 	}
 	return v, nil
 }

@@ -12,12 +12,13 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 ├── api/openapi/          generated OpenAPI spec (swag), served at /api/docs
 ├── internal/
 │   ├── app/              config, wiring, router, health checks, background jobs, shutdown
-│   ├── auth/             accounts, argon2id passwords, server side sessions, RequireUser
+│   ├── auth/             accounts, argon2id passwords, server side sessions (cookie or bearer token), RequireUser
 │   ├── user/             public profiles, user search, profile changes
 │   ├── friend/           friend requests and friendships
 │   ├── game/             games, invitations, moves, previews; adapters to the pkg/match rules
 │   ├── bot/              bot worker: picks moves with pkg/solver at three levels
-│   ├── level/            single player levels: serves assets/levels, checks moves, keeps best scores
+│   ├── level/            single player levels: serves assets/levels, checks moves, keeps best scores, syncs offline attempts
+│   ├── content/          content manifest and files apps keep offline (dictionaries, letters, levels, bots), by content id
 │   ├── realtime/         websocket hub: presence, friend and game events
 │   ├── meta/             languages (letters, scores, flags) and avatars
 │   ├── domain/           business errors with stable codes, mapped to HTTP status codes

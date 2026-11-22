@@ -166,7 +166,7 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 	var st *state
 	now := s.now()
 	err = s.repo.inTx(ctx, func(q *store.Queries) error {
-		id, err := s.repo.create(ctx, q, lang.Code, layout.Encode(), creatorID, seats, now)
+		id, err := s.repo.create(ctx, q, lang, layout.Encode(), creatorID, seats, now)
 		if err != nil {
 			return err
 		}

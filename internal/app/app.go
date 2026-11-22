@@ -18,6 +18,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/auth"
 	"github.com/SoWieMarkus/schmubble/internal/bot"
+	"github.com/SoWieMarkus/schmubble/internal/content"
 	"github.com/SoWieMarkus/schmubble/internal/friend"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/level"
@@ -179,6 +180,11 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 	gameService.SetBotScheduler(botWorker)
 	authService.SetBeforeDelete(gameService.LeaveAll)
 
+	contentHandler, err := content.NewHandler()
+	if err != nil {
+		return components{}, fmt.Errorf("content manifest: %w", err)
+	}
+
 	router, err := newRouter(routerConfig{
 		version:           version,
 		publicOrigin:      cfg.PublicOrigin(),
@@ -194,6 +200,7 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		level:    level.NewHandler(level.NewService(level.NewRepository(st))),
 		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st))),
 		meta:     meta.NewHandler(),
+		content:  contentHandler,
 		realtime: realtime.NewHandler(hub, cfg.PublicURL.Host),
 	})
 	if err != nil {

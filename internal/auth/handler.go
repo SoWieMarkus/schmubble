@@ -50,6 +50,8 @@ func (h *Handler) Mount(r chi.Router) {
 			}
 			r.Post("/login", h.login)
 			r.Post("/register", h.register)
+			r.Post("/token", h.loginToken)
+			r.Post("/token/register", h.registerToken)
 		})
 	})
 }
@@ -131,6 +133,62 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusCreated, ToMeResponse(issued.Identity))
 }
 
+// loginToken checks the credentials and returns a session token, for apps
+// that cannot keep cookies. Send it as "Authorization: Bearer <token>". The
+// session slides like a cookie session and shows up in the session list.
+//
+//	@Summary	Log in with a token
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		CredentialsBody	true	"credentials"
+//	@Success	200		{object}	TokenResponse
+//	@Failure	400		{object}	httpx.Problem
+//	@Failure	401		{object}	httpx.Problem
+//	@Failure	429		{object}	httpx.Problem
+//	@Router		/auth/token [post]
+func (h *Handler) loginToken(w http.ResponseWriter, r *http.Request) {
+	body, err := httpx.Decode[CredentialsBody](w, r)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	issued, err := h.service.Login(r.Context(), body.Username, body.Password, clientInfo(r))
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toTokenResponse(issued))
+}
+
+// registerToken creates an account and returns a session token, see
+// loginToken.
+//
+//	@Summary	Register with a token
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		RegisterBody	true	"new account"
+//	@Success	201		{object}	TokenResponse
+//	@Failure	400		{object}	httpx.Problem
+//	@Failure	403		{object}	httpx.Problem
+//	@Failure	409		{object}	httpx.Problem
+//	@Failure	429		{object}	httpx.Problem
+//	@Router		/auth/token/register [post]
+func (h *Handler) registerToken(w http.ResponseWriter, r *http.Request) {
+	body, err := httpx.Decode[RegisterBody](w, r)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	issued, err := h.service.Register(r.Context(), Registration(body), clientInfo(r))
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, toTokenResponse(issued))
+}
+
 // logout ends the current session. It succeeds without a session too.
 //
 //	@Summary	Log out
@@ -138,13 +196,16 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 //	@Success	204
 //	@Router		/auth/logout [post]
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
-	if cookie, err := r.Cookie(h.cookieName()); err == nil {
-		if err := h.service.Logout(r.Context(), cookie.Value); err != nil {
+	token, bearer := h.sessionToken(r)
+	if token != "" {
+		if err := h.service.Logout(r.Context(), token); err != nil {
 			httpx.Error(w, r, err)
 			return
 		}
 	}
-	h.clearSessionCookie(w)
+	if !bearer {
+		h.clearSessionCookie(w)
+	}
 	httpx.NoContent(w)
 }
 

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/pkg/content"
@@ -55,7 +56,22 @@ type archive struct {
 	cache []*language.Language
 }
 
-var defaultArchive = newArchive(mustSub(archiveFS, ArchiveDir))
+var activeArchive atomic.Pointer[archive]
+
+func init() {
+	activeArchive.Store(newArchive(mustSub(archiveFS, ArchiveDir)))
+}
+
+func currentArchive() *archive { return activeArchive.Load() }
+
+// UseArchive replaces the archive with fsys, laid out like ArchiveDir, until
+// restore is called. It is meant for tests of other packages that need
+// replaced dictionaries; such tests must not run in parallel with each
+// other.
+func UseArchive(fsys fs.FS) (restore func()) {
+	previous := activeArchive.Swap(newArchive(fsys))
+	return func() { activeArchive.Store(previous) }
+}
 
 func newArchive(fsys fs.FS) *archive { return &archive{fsys: fsys} }
 
@@ -131,7 +147,7 @@ func (a *archive) language(current *language.Language, id string) (*language.Lan
 
 // Archive lists the replaced dictionaries of every language.
 func Archive() ([]ArchivedDictionary, error) {
-	index, err := defaultArchive.entries()
+	index, err := currentArchive().entries()
 	return slices.Clone(index), err
 }
 
@@ -147,13 +163,30 @@ func GetLanguageWithDictionary(code language.Code, id string) (*language.Languag
 	if id == current.DictionaryID {
 		return current, nil
 	}
-	return defaultArchive.language(current, id)
+	return currentArchive().language(current, id)
+}
+
+// DictionaryData returns the encoded dictionary of a language with id: the
+// current one or one of the archive.
+func DictionaryData(code language.Code, id string) ([]byte, error) {
+	current, err := GetLanguage(code)
+	if err != nil {
+		return nil, err
+	}
+	if id == current.DictionaryID {
+		return Dictionary(code)
+	}
+	entry, err := currentArchive().find(code, id)
+	if err != nil {
+		return nil, err
+	}
+	return fs.ReadFile(currentArchive().fsys, entry.File())
 }
 
 // Superseded returns when the dictionary id of a language was replaced. ok
 // is false for the current dictionary and for unknown ids.
 func Superseded(code language.Code, id string) (at time.Time, ok bool) {
-	entry, err := defaultArchive.find(code, id)
+	entry, err := currentArchive().find(code, id)
 	if err != nil {
 		return time.Time{}, false
 	}

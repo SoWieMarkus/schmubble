@@ -15,6 +15,7 @@ import (
 	// Registers the generated OpenAPI spec with swag.
 	_ "github.com/SoWieMarkus/schmubble/api/openapi"
 	"github.com/SoWieMarkus/schmubble/internal/auth"
+	"github.com/SoWieMarkus/schmubble/internal/content"
 	"github.com/SoWieMarkus/schmubble/internal/friend"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/level"
@@ -39,6 +40,7 @@ type handlers struct {
 	level    *level.Handler
 	skin     *skin.Handler
 	meta     *meta.Handler
+	content  *content.Handler
 	realtime *realtime.Handler
 }
 
@@ -96,6 +98,7 @@ func newRouter(cfg routerConfig, db pinger, m *metrics.Metrics, h handlers) (htt
 			r.Use(middleware.Timeout(15 * time.Second))
 			h.auth.Mount(r)
 			h.meta.Mount(r)
+			h.content.Mount(r)
 
 			r.Group(func(r chi.Router) {
 				r.Use(h.auth.RequireUser)

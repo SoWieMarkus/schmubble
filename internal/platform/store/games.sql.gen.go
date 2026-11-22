@@ -12,21 +12,23 @@ import (
 )
 
 const createGame = `-- name: CreateGame :one
-INSERT INTO games (language, board, created_by, created_at, updated_at)
-VALUES (?1, ?2, ?3, ?4, ?4)
-RETURNING id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at
+INSERT INTO games (language, dictionary, board, created_by, created_at, updated_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+RETURNING id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary
 `
 
 type CreateGameParams struct {
-	Language  string
-	Board     string
-	CreatedBy *int64
-	Now       time.Time
+	Language   string
+	Dictionary string
+	Board      string
+	CreatedBy  *int64
+	Now        time.Time
 }
 
 func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, error) {
 	row := q.db.QueryRowContext(ctx, createGame,
 		arg.Language,
+		arg.Dictionary,
 		arg.Board,
 		arg.CreatedBy,
 		arg.Now,
@@ -46,6 +48,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 		&i.StartedAt,
 		&i.TurnStartedAt,
 		&i.FinishedAt,
+		&i.Dictionary,
 	)
 	return i, err
 }
@@ -126,7 +129,7 @@ func (q *Queries) CreateMove(ctx context.Context, arg CreateMoveParams) error {
 }
 
 const getGame = `-- name: GetGame :one
-SELECT id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at FROM games WHERE id = ?
+SELECT id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary FROM games WHERE id = ?
 `
 
 func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
@@ -146,6 +149,7 @@ func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
 		&i.StartedAt,
 		&i.TurnStartedAt,
 		&i.FinishedAt,
+		&i.Dictionary,
 	)
 	return i, err
 }
@@ -269,7 +273,7 @@ func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlay
 }
 
 const listGamesOfUser = `-- name: ListGamesOfUser :many
-SELECT g.id, g.language, g.board, g.bag, g.state, g.current_turn_order, g.created_by, g.version, g.created_at, g.updated_at, g.started_at, g.turn_started_at, g.finished_at
+SELECT g.id, g.language, g.board, g.bag, g.state, g.current_turn_order, g.created_by, g.version, g.created_at, g.updated_at, g.started_at, g.turn_started_at, g.finished_at, g.dictionary
 FROM games g
 JOIN game_players p ON p.game_id = g.id
 WHERE p.user_id = ?1
@@ -321,6 +325,7 @@ func (q *Queries) ListGamesOfUser(ctx context.Context, arg ListGamesOfUserParams
 			&i.StartedAt,
 			&i.TurnStartedAt,
 			&i.FinishedAt,
+			&i.Dictionary,
 		); err != nil {
 			return nil, err
 		}

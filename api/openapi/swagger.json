@@ -425,6 +425,114 @@
                 }
             }
         },
+        "/auth/token": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Log in with a token",
+                "parameters": [
+                    {
+                        "description": "credentials",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.CredentialsBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.TokenResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/token/register": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Register with a token",
+                "parameters": [
+                    {
+                        "description": "new account",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.RegisterBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/auth.TokenResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/avatars": {
             "get": {
                 "produces": [
@@ -581,6 +689,188 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/content/bots/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "Bot roster",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "content id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/content/dictionaries/{language}/{id}": {
+            "get": {
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "Dictionary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "content id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/content/levels/{language}/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "Levels file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "content id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/content/manifest": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "Content manifest",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/content.ManifestResponse"
+                        }
+                    },
+                    "304": {
+                        "description": "not modified (If-None-Match)"
+                    }
+                }
+            }
+        },
+        "/content/meta/{language}/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "Language tiles",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "content id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
                     },
                     "404": {
                         "description": "Not Found",
@@ -1200,6 +1490,93 @@
                 }
             }
         },
+        "/levels/scores": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "levels"
+                ],
+                "summary": "Best scores changed since",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "RFC 3339 time, the cursor of the previous response",
+                        "name": "since",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/level.ScoreChangesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/levels/sync": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "levels"
+                ],
+                "summary": "Sync levels played offline",
+                "parameters": [
+                    {
+                        "description": "attempts played offline",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/level.SyncBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/level.SyncResultResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/levels/{language}": {
             "get": {
                 "produces": [
@@ -1788,6 +2165,118 @@
                 },
                 "userAgent": {
                     "type": "string"
+                }
+            }
+        },
+        "auth.TokenResponse": {
+            "type": "object",
+            "required": [
+                "expiresAt",
+                "token",
+                "user"
+            ],
+            "properties": {
+                "expiresAt": {
+                    "description": "When the session ends unless it is used. Every use moves it further.",
+                    "type": "string"
+                },
+                "token": {
+                    "description": "Session token, send it as \"Authorization: Bearer \u003ctoken\u003e\".",
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/auth.MeResponse"
+                }
+            }
+        },
+        "content.FileResponse": {
+            "type": "object",
+            "required": [
+                "id",
+                "size",
+                "url"
+            ],
+            "properties": {
+                "id": {
+                    "description": "Content id of the file.",
+                    "type": "string",
+                    "example": "088a1b860e19eeb2"
+                },
+                "size": {
+                    "type": "integer",
+                    "example": 1523409
+                },
+                "url": {
+                    "description": "Path of the file below /api/v1.",
+                    "type": "string",
+                    "example": "/content/dictionaries/de/088a1b860e19eeb2"
+                }
+            }
+        },
+        "content.LanguageContentResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "dictionary",
+                "meta"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "dictionary": {
+                    "description": "The dictionary in the binary DAWG format of pkg/language.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/content.FileResponse"
+                        }
+                    ]
+                },
+                "levels": {
+                    "description": "The single player levels as JSON. Missing for languages without levels.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/content.FileResponse"
+                        }
+                    ]
+                },
+                "meta": {
+                    "description": "Alphabet, letter scores, tile distribution and jokers as JSON.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/content.FileResponse"
+                        }
+                    ]
+                }
+            }
+        },
+        "content.ManifestResponse": {
+            "type": "object",
+            "required": [
+                "bots",
+                "languages",
+                "minCoreVersion"
+            ],
+            "properties": {
+                "bots": {
+                    "description": "The roster of bots as JSON.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/content.FileResponse"
+                        }
+                    ]
+                },
+                "languages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/content.LanguageContentResponse"
+                    }
+                },
+                "minCoreVersion": {
+                    "description": "Apps with an older core must not use these files.",
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },
@@ -2878,6 +3367,178 @@
                 },
                 "user": {
                     "$ref": "#/definitions/user.SummaryResponse"
+                }
+            }
+        },
+        "level.ScoreChangeResponse": {
+            "type": "object",
+            "required": [
+                "best",
+                "changedAt",
+                "language",
+                "level"
+            ],
+            "properties": {
+                "best": {
+                    "$ref": "#/definitions/level.BestResponse"
+                },
+                "changedAt": {
+                    "type": "string"
+                },
+                "language": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "level": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "level.ScoreChangesResponse": {
+            "type": "object",
+            "required": [
+                "cursor",
+                "items",
+                "more"
+            ],
+            "properties": {
+                "cursor": {
+                    "description": "Pass as since of the next request. Equals since when nothing changed.",
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/level.ScoreChangeResponse"
+                    }
+                },
+                "more": {
+                    "description": "Whether more changes are waiting, request again with cursor.",
+                    "type": "boolean"
+                }
+            }
+        },
+        "level.SyncAttemptBody": {
+            "type": "object",
+            "required": [
+                "dictionaryId",
+                "id",
+                "language",
+                "level",
+                "placements",
+                "playedAt",
+                "positionId"
+            ],
+            "properties": {
+                "dictionaryId": {
+                    "description": "Content id of the dictionary the client checked the move with.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "example": "088a1b860e19eeb2"
+                },
+                "id": {
+                    "description": "Chosen by the client, unique per attempt. An attempt sent twice is\ncounted once.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "example": "0193a1f0-7c4e-7d2a-9f3b-1c2d3e4f5a6b"
+                },
+                "language": {
+                    "type": "string",
+                    "maxLength": 8,
+                    "example": "de"
+                },
+                "level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 1
+                },
+                "placements": {
+                    "type": "array",
+                    "maxItems": 7,
+                    "items": {
+                        "$ref": "#/definitions/game.PlacementBody"
+                    }
+                },
+                "playedAt": {
+                    "description": "When the move was made, by the clock of the device.",
+                    "type": "string"
+                },
+                "positionId": {
+                    "description": "Content id of the position the client played (positionId of the level).",
+                    "type": "string",
+                    "maxLength": 64,
+                    "example": "801785a48b15fb97"
+                }
+            }
+        },
+        "level.SyncBody": {
+            "type": "object",
+            "required": [
+                "attempts"
+            ],
+            "properties": {
+                "attempts": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                        "$ref": "#/definitions/level.SyncAttemptBody"
+                    }
+                }
+            }
+        },
+        "level.SyncResultResponse": {
+            "type": "object",
+            "required": [
+                "id",
+                "medal",
+                "score",
+                "status"
+            ],
+            "properties": {
+                "best": {
+                    "description": "The best move of the player in the level after the attempt.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/level.BestResponse"
+                        }
+                    ]
+                },
+                "code": {
+                    "description": "Why the attempt was rejected: a placement code or one of\nlanguage_not_found, level_not_found, position_changed,\ndictionary_unknown, dictionary_expired, invalid_played_at.",
+                    "type": "string",
+                    "example": "dictionary_expired"
+                },
+                "id": {
+                    "description": "The id the client gave the attempt.",
+                    "type": "string"
+                },
+                "medal": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "bronze",
+                        "silver",
+                        "gold",
+                        "champion"
+                    ]
+                },
+                "score": {
+                    "description": "Score and medal of the move as computed by the server.",
+                    "type": "integer",
+                    "example": 27
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "accepted",
+                        "duplicate",
+                        "rejected"
+                    ]
+                },
+                "word": {
+                    "description": "The word that made the move invalid, for invalid_word.",
+                    "type": "string"
                 }
             }
         },

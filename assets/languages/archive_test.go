@@ -35,7 +35,7 @@ func TestPublishedArchive(t *testing.T) {
 		if e.SupersededAt.IsZero() {
 			t.Errorf("%s: missing supersededAt", e.File())
 		}
-		raw, err := fs.ReadFile(defaultArchive.fsys, e.File())
+		raw, err := fs.ReadFile(currentArchive().fsys, e.File())
 		if err != nil {
 			t.Errorf("%s: %v", e.File(), err)
 			continue

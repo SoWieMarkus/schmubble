@@ -2,7 +2,9 @@ package tiles
 
 import (
 	"fmt"
+	"maps"
 	"math/rand"
+	"slices"
 
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
@@ -10,9 +12,13 @@ import (
 // Collection of tiles remaining to be drawn
 type Bag []Tile
 
+// NewBagFromLanguage fills a bag with every tile of the language: the
+// letters in ascending order, then the jokers. The order does not depend on
+// map iteration, so shuffling with the same seed always gives the same bag.
 func NewBagFromLanguage(language *language.Language) (*Bag, error) {
 	tiles := []Tile{}
-	for letter, count := range language.LetterDistribution {
+	for _, letter := range slices.Sorted(maps.Keys(language.LetterDistribution)) {
+		count := language.LetterDistribution[letter]
 		score, exists := language.LetterScores[letter]
 		if !exists {
 			score = 0

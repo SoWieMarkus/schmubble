@@ -26,7 +26,7 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 │       ├── store/        SQLite: goose migrations, SQL queries, sqlc generated code, transactions
 │       ├── httpx/        JSON decoding and validation, problem+json errors
 │       └── metrics/      Prometheus metrics
-├── mobile/core/          Go core of the mobile apps (gomobile): rules, solver, bots and offline games as a JSON API
+├── mobile/               Kotlin Multiplatform app (Android), with its Go core in mobile/core (gomobile), see mobile/README.md
 ├── website/              React 19, Vite, Tailwind 4, TanStack Query, react-router, i18next (de, en), three.js
 ├── deploy/               Dockerfiles for the backend (context: repository root) and the website (nginx)
 ├── dev/                  Docker Compose stack: app, Prometheus, Grafana

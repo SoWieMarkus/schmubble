@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -51,6 +52,9 @@ import sowiemark.us.schmubble.game.Encoding
 import sowiemark.us.schmubble.game.LevelSummary
 import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.game.MoveBuilder
+import sowiemark.us.schmubble.api.RankingDto
+import sowiemark.us.schmubble.api.levelFriends
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
 
 // Level list.
 
@@ -81,16 +85,17 @@ class CampaignViewModel(private val graph: AppGraph) : ViewModel() {
 
 @Composable
 fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Campaign", style = MaterialTheme.typography.headlineSmall)
+        Text(t.campaign, style = MaterialTheme.typography.headlineSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (language in state.languages) {
                 FilterChip(selected = language == state.language, onClick = { viewModel.select(language) }, label = { Text(language.uppercase()) })
             }
         }
         val medals = state.levels.count { it.medal != Medal.None }
-        Text("$medals of ${state.levels.size} levels with a medal", style = MaterialTheme.typography.bodyMedium)
+        Text(t.medalsOf(medals, state.levels.size), style = MaterialTheme.typography.bodyMedium)
         LazyVerticalGrid(columns = GridCells.Adaptive(64.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.levels) { summary ->
                 LevelCell(summary) { state.language?.let { onLevel(it, summary.level.number) } }
@@ -127,10 +132,12 @@ data class LevelState(
     val preview: PreviewResult? = null,
     val result: AttemptResult.Played? = null,
     val hasNext: Boolean = false,
+    /** The best moves of the player's friends, null while logged out or not loaded. */
+    val ranking: List<RankingDto>? = null,
 )
 
 @OptIn(FlowPreview::class)
-class LevelViewModel(private val graph: AppGraph, language: String, number: Int) : ViewModel() {
+class LevelViewModel(private val graph: AppGraph, private val language: String, private val number: Int) : ViewModel() {
     private val _state = MutableStateFlow(LevelState(language = language))
     val state: StateFlow<LevelState> = _state
 
@@ -158,6 +165,17 @@ class LevelViewModel(private val graph: AppGraph, language: String, number: Int)
 
     fun update(change: (MoveBuilder) -> MoveBuilder) = _state.update { it.copy(builder = change(it.builder), result = null) }
 
+    /** Loads the ranking among friends; the server knows a move once it is synced. */
+    fun loadRanking() {
+        if (graph.account.user == null) return
+        viewModelScope.launch {
+            graph.call({}) {
+                val ranking = graph.account.api().levelFriends(language, number)
+                _state.update { it.copy(ranking = ranking) }
+            }
+        }
+    }
+
     fun play() {
         val s = _state.value
         val level = s.summary?.level ?: return
@@ -178,7 +196,8 @@ class LevelViewModel(private val graph: AppGraph, language: String, number: Int)
 }
 
 @Composable
-fun LevelScreen(viewModel: LevelViewModel, onNext: () -> Unit, onBack: () -> Unit) {
+fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: () -> Unit, onBack: () -> Unit) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val summary = state.summary ?: return
     val level = summary.level
@@ -186,8 +205,8 @@ fun LevelScreen(viewModel: LevelViewModel, onNext: () -> Unit, onBack: () -> Uni
     val builder = state.builder
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Level ${level.number}", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            summary.best?.let { Text("Best ${it.score}", color = medalColor(it.medal), fontWeight = FontWeight.SemiBold) }
+            Text(t.levelTitle(level.number), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            summary.best?.let { Text(t.best(it.score), color = medalColor(it.medal), fontWeight = FontWeight.SemiBold) }
         }
         MedalTrack(level, summary.best?.score ?: 0)
         BoardView(
@@ -199,30 +218,42 @@ fun LevelScreen(viewModel: LevelViewModel, onNext: () -> Unit, onBack: () -> Uni
         RackView(builder.rack, builder.draft, builder.selected, onTileClick = { i -> viewModel.update { it.selectRack(i) } })
         PreviewLine(state.preview)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { viewModel.update { it.recall() } }, enabled = !builder.draft.isEmpty) { Text("Recall") }
-            OutlinedButton(onClick = { viewModel.update { it.shuffle() } }) { Text("Shuffle") }
+            OutlinedButton(onClick = { viewModel.update { it.recall() } }, enabled = !builder.draft.isEmpty) { Text(t.recall) }
+            OutlinedButton(onClick = { viewModel.update { it.shuffle() } }) { Text(t.shuffle) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = viewModel::play, enabled = state.preview?.valid == true) { Text("Play") }
+            Button(onClick = viewModel::play, enabled = state.preview?.valid == true) { Text(t.play) }
         }
         state.result?.let { result ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${result.score} points", style = MaterialTheme.typography.titleLarge)
+                    Text(t.points(result.score), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        if (result.medal == Medal.None) "No medal yet" else "${result.medal.name} medal",
+                        if (result.medal == Medal.None) t.noMedal else t.earned(result.medal),
                         color = medalColor(result.medal),
                         fontWeight = FontWeight.SemiBold,
                     )
-                    if (result.newBest) Text("New best!")
+                    if (result.newBest) Text(t.newBest)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onBack) { Text("Levels") }
-                        if (state.hasNext) Button(onClick = onNext) { Text("Next level") }
+                        OutlinedButton(onClick = onBack) { Text(t.levels) }
+                        if (state.hasNext) Button(onClick = onNext) { Text(t.nextLevel) }
                     }
                 }
             }
         }
         if (builder.pendingJoker != null) {
             JokerPicker(state.alphabet, onPick = { l -> viewModel.update { it.chooseJoker(l) } }, onDismiss = { viewModel.update { it.cancelJoker() } })
+        }
+        state.ranking?.let { ranking ->
+            Text(t.friendsRanking, style = MaterialTheme.typography.titleMedium)
+            if (ranking.none { !it.me }) Text(t.friendsEmpty, style = MaterialTheme.typography.bodySmall)
+            for (row in ranking) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${row.rank}.", modifier = Modifier.width(28.dp))
+                    Avatar(graph, row.user.avatar, row.user.displayName, size = 32.dp)
+                    Text(if (row.me) t.you else row.user.displayName, fontWeight = if (row.me) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                    Text("${row.score}", color = medalColor(Medal.entries.firstOrNull { m -> m.name.equals(row.medal, ignoreCase = true) } ?: Medal.None), fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -240,7 +271,7 @@ private fun MedalTrack(level: Level, best: Int) {
                     .padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("${medal.name} $points", style = MaterialTheme.typography.labelMedium, color = if (reached) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${LocalTexts.current.medal(medal)} $points", style = MaterialTheme.typography.labelMedium, color = if (reached) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -248,10 +279,11 @@ private fun MedalTrack(level: Level, best: Int) {
 
 @Composable
 fun PreviewLine(preview: PreviewResult?) {
+    val t = LocalTexts.current
     val text = when {
-        preview == null -> "Tap a tile, then a cell."
-        preview.valid -> "${preview.score} points: " + preview.words.joinToString { it.word }
-        else -> preview.error?.let(::moveErrorText) ?: "Invalid move"
+        preview == null -> t.tapHint
+        preview.valid -> t.previewScore(preview.score, preview.words.joinToString { it.word })
+        else -> preview.error?.let { t.moveError(it.code, it.word) } ?: t.invalidMove
     }
     Text(
         text,

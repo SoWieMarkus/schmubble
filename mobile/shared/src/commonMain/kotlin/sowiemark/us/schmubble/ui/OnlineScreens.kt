@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +39,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
-import sowiemark.us.schmubble.api.ApiException
 import sowiemark.us.schmubble.api.BotDto
 import sowiemark.us.schmubble.api.FriendDto
 import sowiemark.us.schmubble.api.GameDto
@@ -60,31 +58,17 @@ import sowiemark.us.schmubble.game.MoveBuilder
 import sowiemark.us.schmubble.online.OnlineGames
 import sowiemark.us.schmubble.online.OnlineMoveResult
 import sowiemark.us.schmubble.online.RealtimeEvent
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
+import sowiemark.us.schmubble.ui.i18n.Message
+import sowiemark.us.schmubble.ui.i18n.Texts
 
-/** Runs a server call; a 401 ends the session, other failures become a message. */
-private suspend fun AppGraph.call(onError: (String) -> Unit, block: suspend () -> Unit) {
-    try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: ApiException) {
-        if (e.unauthorized) account.expire()
-        onError(e.message ?: "The server answered with an error.")
-    } catch (e: Exception) {
-        onError("The server cannot be reached.")
-    }
-}
-
-private fun opponents(players: List<PlayerDto>, me: Long): String =
-    players.filter { it.id != me }.joinToString(", ") { it.name }
-
-private fun status(game: GameSummaryDto): String {
+private fun status(t: Texts, game: GameSummaryDto): String {
     val current = game.players.firstOrNull { it.id == game.currentPlayerId }
     return when (game.state) {
-        GameStates.WAITING -> if (game.invited) "Invitation from ${game.players.firstOrNull { it.id == game.creatorPlayerId }?.name ?: "a friend"}" else "Waiting for players"
-        GameStates.IN_PROGRESS -> if (game.myTurn) "Your turn" else "${current?.name ?: "Somebody"} is on turn"
-        GameStates.COMPLETED -> if (game.me?.won == true) "Won" else "Finished"
-        else -> "Cancelled"
+        GameStates.WAITING -> if (game.invited) t.invitedBy(game.players.firstOrNull { it.id == game.creatorPlayerId }?.name ?: t.somebody) else t.waitingPlayers
+        GameStates.IN_PROGRESS -> if (game.myTurn) t.yourTurn else t.onTurn(current?.name ?: t.somebody)
+        GameStates.COMPLETED -> if (game.me?.won == true) t.won else t.finished
+        else -> t.cancelled
     }
 }
 
@@ -94,7 +78,7 @@ data class OnlineGamesState(
     val loading: Boolean = true,
     val active: List<GameSummaryDto> = emptyList(),
     val finished: List<GameSummaryDto> = emptyList(),
-    val error: String? = null,
+    val error: Message? = null,
 )
 
 class OnlineGamesViewModel(private val graph: AppGraph) : ViewModel() {
@@ -131,22 +115,23 @@ class OnlineGamesViewModel(private val graph: AppGraph) : ViewModel() {
 
 @Composable
 fun OnlineGamesScreen(viewModel: OnlineGamesViewModel, onNewGame: () -> Unit, onGame: (Long) -> Unit) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Online games", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            Button(onClick = onNewGame) { Text("New game") }
+            Text(t.onlineGames, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            Button(onClick = onNewGame) { Text(t.newOnlineGame) }
         }
         if (state.loading) CircularProgressIndicator()
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.error?.let { Text(it(t), color = MaterialTheme.colorScheme.error) }
         if (!state.loading && state.active.isEmpty() && state.finished.isEmpty()) {
-            Text("No games yet. Play against friends and bots, the server keeps the game while you are away.")
+            Text(t.noOnlineGames)
         }
         // Games waiting for the player first.
         val active = state.active.sortedByDescending { it.myTurn || it.invited }
         for (game in active) GameRow(game, onGame, viewModel)
         if (state.finished.isNotEmpty()) {
-            Text("Finished", style = MaterialTheme.typography.titleMedium)
+            Text(t.finished, style = MaterialTheme.typography.titleMedium)
             for (game in state.finished) GameRow(game, onGame, viewModel)
         }
     }
@@ -154,17 +139,18 @@ fun OnlineGamesScreen(viewModel: OnlineGamesViewModel, onNewGame: () -> Unit, on
 
 @Composable
 private fun GameRow(game: GameSummaryDto, onGame: (Long) -> Unit, viewModel: OnlineGamesViewModel) {
+    val t = LocalTexts.current
     Card(Modifier.fillMaxWidth().clickable { onGame(game.id) }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(game.players.joinToString(" · ") { "${if (it.id == game.myPlayerId) "You" else it.name} ${it.score}" }, fontWeight = FontWeight.SemiBold)
+            Text(game.players.joinToString(" · ") { "${if (it.id == game.myPlayerId) t.you else it.name} ${it.score}" }, fontWeight = FontWeight.SemiBold)
             Text(
-                "${game.language.uppercase()} · ${status(game)}",
+                "${t.languageName(game.language)} · ${status(t, game)}",
                 color = if (game.myTurn || game.invited) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (game.invited) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { viewModel.accept(game.id) }) { Text("Accept") }
-                    OutlinedButton(onClick = { viewModel.decline(game.id) }) { Text("Decline") }
+                    Button(onClick = { viewModel.accept(game.id) }) { Text(t.accept) }
+                    OutlinedButton(onClick = { viewModel.decline(game.id) }) { Text(t.decline) }
                 }
             }
         }
@@ -183,7 +169,7 @@ data class NewOnlineGameState(
     val chosenFriends: List<Long> = emptyList(),
     val chosenBots: List<String> = emptyList(),
     val busy: Boolean = false,
-    val error: String? = null,
+    val error: Message? = null,
 ) {
     val opponents: Int get() = chosenFriends.size + chosenBots.size
 }
@@ -239,18 +225,19 @@ class NewOnlineGameViewModel(private val graph: AppGraph) : ViewModel() {
 
 @Composable
 fun NewOnlineGameScreen(viewModel: NewOnlineGameViewModel, onStarted: (Long) -> Unit) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("New online game", style = MaterialTheme.typography.headlineSmall)
-        Text("Language", style = MaterialTheme.typography.titleSmall)
+        Text(t.newOnlineGame, style = MaterialTheme.typography.headlineSmall)
+        Text(t.language, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (code in state.languages) {
-                FilterChip(selected = code == state.language, onClick = { viewModel.language(code) }, label = { Text(code.uppercase()) })
+                FilterChip(selected = code == state.language, onClick = { viewModel.language(code) }, label = { Text(t.languageName(code)) })
             }
         }
-        Text("Opponents (up to three)", style = MaterialTheme.typography.titleSmall)
+        Text(t.opponents, style = MaterialTheme.typography.titleSmall)
         if (state.friends.isNotEmpty()) {
-            Text("Friends get an invitation, the game starts when all of them accepted.", style = MaterialTheme.typography.bodySmall)
+            Text(t.friendsInviteHint, style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (friend in state.friends) {
                     FilterChip(
@@ -263,24 +250,24 @@ fun NewOnlineGameScreen(viewModel: NewOnlineGameViewModel, onStarted: (Long) -> 
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (bot in state.bots) {
-                FilterChip(selected = bot.id in state.chosenBots, onClick = { viewModel.toggleBot(bot.id) }, label = { Text("${bot.name} (${bot.level})") })
+                FilterChip(selected = bot.id in state.chosenBots, onClick = { viewModel.toggleBot(bot.id) }, label = { Text("${bot.name} (${t.botLevel(bot.level)})") })
             }
         }
-        Text("Board", style = MaterialTheme.typography.titleSmall)
+        Text(t.board, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (preset in state.presets) {
                 Column(Modifier.width(96.dp).clickable { viewModel.preset(preset.name) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     BoardView(BoardLayout(preset.layout), emptyMap(), Draft(), showLabels = false)
-                    FilterChip(selected = preset.name == state.preset, onClick = { viewModel.preset(preset.name) }, label = { Text(preset.name) })
+                    FilterChip(selected = preset.name == state.preset, onClick = { viewModel.preset(preset.name) }, label = { Text(t.boardName(preset.name)) })
                 }
             }
         }
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.error?.let { Text(it(t), color = MaterialTheme.colorScheme.error) }
         Button(
             onClick = { viewModel.start(onStarted) },
             enabled = state.opponents > 0 && state.language != null && !state.busy,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Start") }
+        ) { Text(t.start) }
     }
 }
 
@@ -292,7 +279,7 @@ data class OnlineGameUiState(
     val builder: MoveBuilder = MoveBuilder(emptyList()),
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
-    val message: String? = null,
+    val message: Message? = null,
     val busy: Boolean = false,
     /** Rack indices chosen in the exchange dialog, null while it is closed. */
     val exchange: Set<Int>? = null,
@@ -392,8 +379,8 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
                         show(result.game, graph.online.moves(gameId))
                     }
                     is OnlineMoveResult.Rejected -> {
-                        val known = moveErrorText(result.error)
-                        _state.update { it.copy(message = if (result.error.code in GENERIC_CODES) result.message else known) }
+                        val error = result.error
+                        _state.update { it.copy(message = { if (error.code.isEmpty()) result.message else moveError(error.code, error.word) }) }
                         if (result.error.code == "game_changed") load()
                     }
                 }
@@ -402,25 +389,22 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
         }
     }
 
-    private companion object {
-        /** Codes moveErrorText does not know; the server's text says more. */
-        val GENERIC_CODES = setOf("game_changed", "player_inactive", "")
-    }
 }
 
 @Composable
 fun OnlineGameScreen(viewModel: OnlineGameViewModel) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game ?: return run {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
+            state.message?.let { Text(it(t), color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
         }
     }
     val tiles: Map<Cell, sowiemark.us.schmubble.game.Tile> = OnlineGames.tiles(game.board.tiles)
     val lastMove = game.lastMove?.placements?.map { Cell(it.row, it.column) }?.toSet().orEmpty()
     val myTurn = game.myTurn
     val builder = state.builder
-    val names = game.players.associate { it.id to if (it.id == game.myPlayerId) "You" else it.name }
+    val names = game.players.associate { it.id to if (it.id == game.myPlayerId) t.you else it.name }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -441,37 +425,37 @@ fun OnlineGameScreen(viewModel: OnlineGameViewModel) {
             highlighted = lastMove,
             onCellClick = if (myTurn) ({ cell -> viewModel.update { it.tapCell(cell, occupied = cell in tiles) } }) else null,
         )
-        Text("${game.bagCount} tiles in the bag · ${game.language.uppercase()}", style = MaterialTheme.typography.bodySmall)
-        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text("${t.bag(game.bagCount)} · ${t.languageName(game.language)}", style = MaterialTheme.typography.bodySmall)
+        state.message?.let { Text(it(t), color = MaterialTheme.colorScheme.error) }
 
         when (game.state) {
             GameStates.WAITING -> WaitingRoom(game, names, viewModel)
             GameStates.IN_PROGRESS -> {
                 RackView(builder.rack, builder.draft, builder.selected, onTileClick = { i -> if (myTurn) viewModel.update { it.selectRack(i) } })
-                if (myTurn) PreviewLine(state.preview) else Text("Waiting for ${names[game.currentPlayerId] ?: "the others"} …")
+                if (myTurn) PreviewLine(state.preview) else Text(t.waitingFor(names[game.currentPlayerId] ?: t.somebody))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = viewModel::play, enabled = myTurn && !state.busy && state.preview?.valid == true) { Text("Play") }
-                    OutlinedButton(onClick = { viewModel.update { it.recall() } }, enabled = myTurn && !builder.draft.isEmpty) { Text("Recall") }
-                    OutlinedButton(onClick = { viewModel.update { it.shuffle() } }) { Text("Shuffle") }
-                    OutlinedButton(onClick = viewModel::openExchange, enabled = myTurn && !state.busy) { Text("Exchange") }
-                    OutlinedButton(onClick = viewModel::pass, enabled = myTurn && !state.busy) { Text("Pass") }
-                    TextButton(onClick = viewModel::forfeit, enabled = !state.busy && game.me?.active == true) { Text("Give up") }
+                    Button(onClick = viewModel::play, enabled = myTurn && !state.busy && state.preview?.valid == true) { Text(t.play) }
+                    OutlinedButton(onClick = { viewModel.update { it.recall() } }, enabled = myTurn && !builder.draft.isEmpty) { Text(t.recall) }
+                    OutlinedButton(onClick = { viewModel.update { it.shuffle() } }) { Text(t.shuffle) }
+                    OutlinedButton(onClick = viewModel::openExchange, enabled = myTurn && !state.busy) { Text(t.exchange) }
+                    OutlinedButton(onClick = viewModel::pass, enabled = myTurn && !state.busy) { Text(t.pass) }
+                    TextButton(onClick = viewModel::forfeit, enabled = !state.busy && game.me?.active == true) { Text(t.forfeit) }
                 }
             }
             else -> Card(Modifier.fillMaxWidth()) {
                 val text = when {
-                    game.state == GameStates.ABANDONED -> "The game was cancelled"
-                    game.me?.won == true -> "You won!"
-                    else -> "Game over, ${game.players.filter { it.won }.joinToString { names.getValue(it.id) }} won"
+                    game.state == GameStates.ABANDONED -> t.cancelled
+                    game.me?.won == true -> t.resultWon
+                    else -> t.resultLost(game.players.filter { it.won }.joinToString { names.getValue(it.id) })
                 }
                 Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(16.dp))
             }
         }
 
         if (state.moves.isNotEmpty()) {
-            Text("Moves", style = MaterialTheme.typography.titleMedium)
+            Text(t.history, style = MaterialTheme.typography.titleMedium)
             for (move in state.moves.asReversed()) {
-                Text("${names[move.playerId] ?: "?"}: ${moveText(move)}", style = MaterialTheme.typography.bodyMedium)
+                Text("${names[move.playerId] ?: "?"}: ${moveText(t, move)}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -486,34 +470,31 @@ fun OnlineGameScreen(viewModel: OnlineGameViewModel) {
 
 @Composable
 private fun WaitingRoom(game: GameDto, names: Map<Long, String>, viewModel: OnlineGameViewModel) {
+    val t = LocalTexts.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Waiting for players", style = MaterialTheme.typography.titleMedium)
-            Text("The game starts when everybody accepted.", style = MaterialTheme.typography.bodySmall)
+            Text(t.waitingPlayers, style = MaterialTheme.typography.titleMedium)
+            Text(t.waitingPlayersHint, style = MaterialTheme.typography.bodySmall)
             for (player in game.players) {
-                val status = when (player.inviteStatus) {
-                    InviteStatus.PENDING -> "invited"
-                    InviteStatus.DECLINED -> "declined"
-                    else -> "ready"
-                }
+                val status = t.inviteStatus(player.inviteStatus)
                 Text("${names.getValue(player.id)} · $status")
             }
             val me = game.me
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (me?.inviteStatus == InviteStatus.PENDING) {
-                    Button(onClick = viewModel::accept) { Text("Accept") }
-                    OutlinedButton(onClick = viewModel::decline) { Text("Decline") }
+                    Button(onClick = viewModel::accept) { Text(t.accept) }
+                    OutlinedButton(onClick = viewModel::decline) { Text(t.decline) }
                 }
-                if (game.creatorPlayerId == game.myPlayerId) OutlinedButton(onClick = viewModel::cancel) { Text("Cancel game") }
+                if (game.creatorPlayerId == game.myPlayerId) OutlinedButton(onClick = viewModel::cancel) { Text(t.cancelGame) }
             }
         }
     }
 }
 
-private fun moveText(move: MoveDto): String = when (move.type) {
-    MoveTypes.PLACE -> move.words.joinToString { it.word } + " +${move.score}"
-    MoveTypes.EXCHANGE -> "exchanged ${move.exchangedCount} tiles"
-    MoveTypes.PASS -> "passed"
-    MoveTypes.FORFEIT -> "gave up"
+private fun moveText(t: Texts, move: MoveDto): String = when (move.type) {
+    MoveTypes.PLACE -> t.movePlace(move.words.joinToString { it.word }, move.score)
+    MoveTypes.EXCHANGE -> t.moveExchange(move.exchangedCount)
+    MoveTypes.PASS -> t.movePass
+    MoveTypes.FORFEIT -> t.moveForfeit
     else -> move.type
 }

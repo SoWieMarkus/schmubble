@@ -59,12 +59,15 @@ import sowiemark.us.schmubble.game.Encoding
 import sowiemark.us.schmubble.game.MoveBuilder
 import sowiemark.us.schmubble.game.OfflineGame
 import sowiemark.us.schmubble.game.Tile
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
+import sowiemark.us.schmubble.ui.i18n.Message
+import sowiemark.us.schmubble.ui.i18n.Texts
 
 private const val HUMAN = 1L
 
 /** Name of a player: "You" for the human, the persona of a bot otherwise. */
-private fun playerName(game: OfflineGame, player: GamePlayer, bots: Map<String, Bot>): String {
-    if (player.id == HUMAN) return "You"
+private fun playerName(t: Texts, game: OfflineGame, player: GamePlayer, bots: Map<String, Bot>): String {
+    if (player.id == HUMAN) return t.you
     val botId = game.botIds.getOrNull((player.id - 2).toInt())
     return bots[botId]?.name ?: player.bot.orEmpty()
 }
@@ -90,31 +93,32 @@ class GamesViewModel(private val graph: AppGraph) : ViewModel() {
 
 @Composable
 fun GamesScreen(viewModel: GamesViewModel, onNewGame: () -> Unit, onGame: (Long) -> Unit) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Games against bots", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            Button(onClick = onNewGame) { Text("New game") }
+            Text(t.gamesOffline, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            Button(onClick = onNewGame) { Text(t.newGame) }
         }
-        if (state.games.isEmpty()) Text("No games yet. They are played on this device, also without a connection.")
+        if (state.games.isEmpty()) Text(t.noGamesOffline)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.games, key = { it.id }) { game ->
                 val view = game.state.view
                 Card(Modifier.fillMaxWidth().clickable { onGame(game.id) }) {
                     Column(Modifier.padding(12.dp)) {
                         Text(
-                            view.players.joinToString(" · ") { "${playerName(game, it, state.bots)} ${it.score}" },
+                            view.players.joinToString(" · ") { "${playerName(t, game, it, state.bots)} ${it.score}" },
                             fontWeight = FontWeight.SemiBold,
                         )
                         val status = when {
-                            game.finished && view.players.firstOrNull { it.id == HUMAN }?.won == true -> "Won"
-                            game.finished -> "Finished"
-                            view.currentPlayer?.id == HUMAN -> "Your turn"
-                            else -> "Bots are thinking"
+                            game.finished && view.players.firstOrNull { it.id == HUMAN }?.won == true -> t.won
+                            game.finished -> t.finished
+                            view.currentPlayer?.id == HUMAN -> t.yourTurn
+                            else -> t.botsThinking
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${game.language.uppercase()} · ${game.preset} · $status", modifier = Modifier.weight(1f))
-                            if (game.finished) TextButton(onClick = { viewModel.delete(game.id) }) { Text("Delete") }
+                            Text("${t.languageName(game.language)} · ${t.boardName(game.preset)} · $status", modifier = Modifier.weight(1f))
+                            if (game.finished) TextButton(onClick = { viewModel.delete(game.id) }) { Text(t.delete) }
                         }
                     }
                 }
@@ -175,22 +179,23 @@ class NewGameViewModel(private val graph: AppGraph) : ViewModel() {
 
 @Composable
 fun NewGameScreen(viewModel: NewGameViewModel, onStarted: (Long) -> Unit) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("New game", style = MaterialTheme.typography.headlineSmall)
-        Text("Language", style = MaterialTheme.typography.titleSmall)
+        Text(t.newGame, style = MaterialTheme.typography.headlineSmall)
+        Text(t.language, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (code in state.languages) {
-                FilterChip(selected = code == state.language, onClick = { viewModel.language(code) }, label = { Text(code.uppercase()) })
+                FilterChip(selected = code == state.language, onClick = { viewModel.language(code) }, label = { Text(t.languageName(code)) })
             }
         }
-        Text("Opponents (up to three)", style = MaterialTheme.typography.titleSmall)
+        Text(t.opponents, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (bot in state.bots) {
-                FilterChip(selected = bot.id in state.chosen, onClick = { viewModel.toggle(bot) }, label = { Text("${bot.name} (${bot.level})") })
+                FilterChip(selected = bot.id in state.chosen, onClick = { viewModel.toggle(bot) }, label = { Text("${bot.name} (${t.botLevel(bot.level)})") })
             }
         }
-        Text("Board", style = MaterialTheme.typography.titleSmall)
+        Text(t.board, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (preset in state.presets) {
                 Column(
@@ -198,12 +203,12 @@ fun NewGameScreen(viewModel: NewGameViewModel, onStarted: (Long) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     BoardView(BoardLayout(preset.layout), emptyMap(), Draft(), showLabels = false)
-                    FilterChip(selected = preset.name == state.preset, onClick = { viewModel.preset(preset.name) }, label = { Text(preset.name) })
+                    FilterChip(selected = preset.name == state.preset, onClick = { viewModel.preset(preset.name) }, label = { Text(t.boardName(preset.name)) })
                 }
             }
         }
         Button(onClick = { viewModel.start(onStarted) }, enabled = state.chosen.isNotEmpty() && state.language != null, modifier = Modifier.fillMaxWidth()) {
-            Text("Start")
+            Text(t.start)
         }
     }
 }
@@ -216,7 +221,7 @@ data class GameUiState(
     val builder: MoveBuilder = MoveBuilder(emptyList()),
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
-    val message: String? = null,
+    val message: Message? = null,
     val botThinking: Boolean = false,
     /** Rack indices chosen in the exchange dialog, null while it is closed. */
     val exchange: Set<Int>? = null,
@@ -275,7 +280,7 @@ class GameViewModel(private val graph: AppGraph, private val gameId: Long) : Vie
         viewModelScope.launch {
             val result = graph.games.play(game, request)
             if (result.error != null) {
-                _state.update { it.copy(message = moveErrorText(result.error)) }
+                _state.update { it.copy(message = { moveError(result.error.code, result.error.word) }) }
                 return@launch
             }
             show(game.copy(state = result.state))
@@ -310,6 +315,7 @@ class GameViewModel(private val graph: AppGraph, private val gameId: Long) : Vie
 
 @Composable
 fun GameScreen(viewModel: GameViewModel) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game ?: return
     val view = game.state.view
@@ -323,7 +329,7 @@ fun GameScreen(viewModel: GameViewModel) {
             for (player in view.players) {
                 val current = view.currentPlayer?.id == player.id
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(playerName(game, player, state.bots), fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
+                    Text(playerName(t, game, player, state.bots), fontWeight = if (current) FontWeight.Bold else FontWeight.Normal)
                     Text("${player.score}", style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -337,24 +343,24 @@ fun GameScreen(viewModel: GameViewModel) {
             highlighted = lastMove,
             onCellClick = if (myTurn) ({ cell -> viewModel.update { it.tapCell(cell, occupied = cell in tiles) } }) else null,
         )
-        Text("${Encoding.tiles(view.bag).size} tiles in the bag", style = MaterialTheme.typography.bodySmall)
+        Text(t.bag(Encoding.tiles(view.bag).size), style = MaterialTheme.typography.bodySmall)
         if (!view.inProgress) {
             val me = view.players.first { it.id == HUMAN }
             Card(Modifier.fillMaxWidth()) {
-                Text(if (me.won) "You won!" else "Game over", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(16.dp))
+                Text(if (me.won) t.resultWon else t.gameOver, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(16.dp))
             }
             return@Column
         }
         RackView(builder.rack, builder.draft, builder.selected, onTileClick = { i -> if (myTurn) viewModel.update { it.selectRack(i) } })
-        if (myTurn) PreviewLine(state.preview) else Text("Waiting for the bots …")
-        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (myTurn) PreviewLine(state.preview) else Text(t.waitingBots)
+        state.message?.let { Text(it(t), color = MaterialTheme.colorScheme.error) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = viewModel::play, enabled = myTurn && state.preview?.valid == true) { Text("Play") }
-            OutlinedButton(onClick = { viewModel.update { it.recall() } }, enabled = myTurn && !builder.draft.isEmpty) { Text("Recall") }
-            OutlinedButton(onClick = { viewModel.update { it.shuffle() } }, enabled = myTurn) { Text("Shuffle") }
-            OutlinedButton(onClick = viewModel::openExchange, enabled = myTurn) { Text("Exchange") }
-            OutlinedButton(onClick = viewModel::pass, enabled = myTurn) { Text("Pass") }
-            TextButton(onClick = viewModel::forfeit) { Text("Give up") }
+            Button(onClick = viewModel::play, enabled = myTurn && state.preview?.valid == true) { Text(t.play) }
+            OutlinedButton(onClick = { viewModel.update { it.recall() } }, enabled = myTurn && !builder.draft.isEmpty) { Text(t.recall) }
+            OutlinedButton(onClick = { viewModel.update { it.shuffle() } }, enabled = myTurn) { Text(t.shuffle) }
+            OutlinedButton(onClick = viewModel::openExchange, enabled = myTurn) { Text(t.exchange) }
+            OutlinedButton(onClick = viewModel::pass, enabled = myTurn) { Text(t.pass) }
+            TextButton(onClick = viewModel::forfeit) { Text(t.forfeit) }
         }
     }
 
@@ -369,9 +375,10 @@ fun GameScreen(viewModel: GameViewModel) {
 /** Lets the player choose the rack tiles to swap with the bag. */
 @Composable
 fun ExchangeDialog(rack: List<Tile>, chosen: Set<Int>, onToggle: (Int) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTexts.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Exchange tiles") },
+        title = { Text(t.exchangeTitle) },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 rack.forEachIndexed { index, tile ->
@@ -379,7 +386,7 @@ fun ExchangeDialog(rack: List<Tile>, chosen: Set<Int>, onToggle: (Int) -> Unit, 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = chosen.isNotEmpty()) { Text("Exchange ${chosen.size}") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = chosen.isNotEmpty()) { Text(t.exchangeConfirm(chosen.size)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t.cancel) } },
     )
 }

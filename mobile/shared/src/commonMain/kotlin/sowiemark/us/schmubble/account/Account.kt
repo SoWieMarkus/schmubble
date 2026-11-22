@@ -48,6 +48,16 @@ class Account(
 
     val user: User? get() = (state.value as? AccountState.LoggedIn)?.user
 
+    private val _language = MutableStateFlow(settings.get(UI_LANGUAGE).executeAsOneOrNull())
+
+    /** The language the player chose for the app, null for the one of the system. */
+    val language: StateFlow<String?> = _language
+
+    fun setLanguage(code: String?) {
+        if (code == null) settings.remove(UI_LANGUAGE) else settings.put(UI_LANGUAGE, code)
+        _language.value = code
+    }
+
     /** The server without /api/v1, like https://schmubble.example. */
     val serverUrl: String get() = settings.get(SERVER_URL).executeAsOneOrNull() ?: defaultServerUrl
 
@@ -75,6 +85,16 @@ class Account(
         forget(expired = false)
     }
 
+    /** Keeps the account after the player changed it, for example the profile or the skin. */
+    suspend fun updated(user: User) = withContext(Dispatchers.IO) {
+        if (this@Account.user == null) return@withContext
+        settings.put(USER, json.encodeToString(User.serializer(), user))
+        _state.value = AccountState.LoggedIn(user)
+    }
+
+    /** The account was deleted on the server. */
+    suspend fun deleted() = forget(expired = false)
+
     /** The server rejected the token: the session ended, for example on another device. */
     suspend fun expire() = forget(expired = true)
 
@@ -101,5 +121,6 @@ class Account(
         const val TOKEN = "session_token"
         const val USER = "account_user"
         const val SERVER_URL = "server_url"
+        const val UI_LANGUAGE = "ui_language"
     }
 }

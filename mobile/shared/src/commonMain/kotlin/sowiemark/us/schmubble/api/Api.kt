@@ -6,11 +6,14 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.KSerializer
@@ -164,6 +167,28 @@ class SchmubbleApi(
 
     internal suspend fun <B, T> post(path: String, body: B, bodySerializer: KSerializer<B>, serializer: KSerializer<T>): T {
         val response = client.post(api + path) {
+            authorize()
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(bodySerializer, body))
+        }
+        return json.decodeFromString(serializer, check(response).bodyAsText())
+    }
+
+    /** A request whose answer has no body (204), with an optional JSON body. */
+    internal suspend fun <B> send(method: HttpMethod, path: String, body: B? = null, bodySerializer: KSerializer<B>? = null) {
+        val response = client.request(api + path) {
+            this.method = method
+            authorize()
+            if (body != null && bodySerializer != null) {
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(bodySerializer, body))
+            }
+        }
+        check(response)
+    }
+
+    internal suspend fun <B, T> put(path: String, body: B, bodySerializer: KSerializer<B>, serializer: KSerializer<T>): T {
+        val response = client.put(api + path) {
             authorize()
             contentType(ContentType.Application.Json)
             setBody(json.encodeToString(bodySerializer, body))

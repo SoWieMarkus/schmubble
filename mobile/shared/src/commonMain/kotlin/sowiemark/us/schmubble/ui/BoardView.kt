@@ -33,6 +33,7 @@ import sowiemark.us.schmubble.game.Cell
 import sowiemark.us.schmubble.game.Draft
 import sowiemark.us.schmubble.game.Premium
 import sowiemark.us.schmubble.game.Tile
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
 
 private fun premiumLabel(premium: Premium): String = when (premium) {
     Premium.Start -> "★"
@@ -156,7 +157,7 @@ fun RackView(rack: List<Tile>, draft: Draft, selected: Int?, onTileClick: (Int) 
 fun JokerPicker(alphabet: List<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choose a letter for the blank tile") },
+        title = { Text(LocalTexts.current.jokerTitle) },
         text = {
             LazyVerticalGrid(columns = GridCells.Adaptive(44.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(alphabet) { letter ->
@@ -165,6 +166,6 @@ fun JokerPicker(alphabet: List<String>, onPick: (String) -> Unit, onDismiss: () 
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(LocalTexts.current.cancel) } },
     )
 }

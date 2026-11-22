@@ -34,16 +34,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.account.AccountState
-import sowiemark.us.schmubble.api.ApiException
 import sowiemark.us.schmubble.sync.SyncProblem
 import sowiemark.us.schmubble.sync.SyncStatus
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
+import sowiemark.us.schmubble.ui.i18n.Message
+import sowiemark.us.schmubble.ui.i18n.Texts
 import kotlin.time.Clock
 
 enum class AccountMode { SignIn, Register }
@@ -55,7 +56,7 @@ data class AccountUiState(
     val displayName: String = "",
     val serverUrl: String = "",
     val busy: Boolean = false,
-    val error: String? = null,
+    val error: Message? = null,
     /** Asks before logging out while this many moves are not synced. */
     val confirmSignOut: Long? = null,
 )
@@ -70,10 +71,10 @@ class AccountViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun submit() {
         val s = _state.value
-        val problem = when {
-            s.username.isBlank() || s.password.isEmpty() -> "Enter your username and password."
-            s.mode == AccountMode.Register && s.username.trim().length < 3 -> "The username needs at least 3 characters."
-            s.mode == AccountMode.Register && s.password.length < 8 -> "The password needs at least 8 characters."
+        val problem: Message? = when {
+            s.username.isBlank() || s.password.isEmpty() -> ({ enterCredentials })
+            s.mode == AccountMode.Register && s.username.trim().length < 3 -> ({ usernameHint })
+            s.mode == AccountMode.Register && s.password.length < 8 -> ({ passwordHint })
             else -> null
         }
         if (problem != null) {
@@ -112,23 +113,15 @@ class AccountViewModel(private val graph: AppGraph) : ViewModel() {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
-            val error = try {
-                block()
-                null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiException) {
-                e.message
-            } catch (e: Exception) {
-                "The server cannot be reached."
-            }
-            _state.update { it.copy(busy = false, error = error) }
+            graph.call({ e -> _state.update { it.copy(error = e) } }) { block() }
+            _state.update { it.copy(busy = false) }
         }
     }
 }
 
 @Composable
 fun AccountScreen(viewModel: AccountViewModel) {
+    val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val account by viewModel.account.collectAsStateWithLifecycle()
     val sync by viewModel.sync.collectAsStateWithLifecycle()
@@ -144,59 +137,56 @@ fun AccountScreen(viewModel: AccountViewModel) {
     state.confirmSignOut?.let { pending ->
         AlertDialog(
             onDismissRequest = viewModel::dismissSignOut,
-            title = { Text("Log out?") },
-            text = { Text("$pending level ${if (pending == 1L) "move has" else "moves have"} not reached the server yet and will be lost.") },
-            confirmButton = { TextButton(onClick = { viewModel.signOut(force = true) }) { Text("Log out") } },
-            dismissButton = { TextButton(onClick = viewModel::dismissSignOut) { Text("Cancel") } },
+            title = { Text(t.logoutTitle) },
+            text = { Text(t.logoutLoses(pending)) },
+            confirmButton = { TextButton(onClick = { viewModel.signOut(force = true) }) { Text(t.logout) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissSignOut) { Text(t.cancel) } },
         )
     }
 }
 
 @Composable
 private fun SignedIn(account: AccountState.LoggedIn, sync: SyncStatus, state: AccountUiState, viewModel: AccountViewModel) {
+    val t = LocalTexts.current
     Text(account.user.displayName, style = MaterialTheme.typography.headlineMedium)
-    Text("@${account.user.username} on ${state.serverUrl}", style = MaterialTheme.typography.bodyMedium)
-    Text(
-        "Your level medals sync with this account, also the ones you play offline.",
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(syncSummary(sync, loggedIn = true), style = MaterialTheme.typography.bodyMedium)
+    Text(t.signedInAs(account.user.username, state.serverUrl), style = MaterialTheme.typography.bodyMedium)
+    Text(t.syncIntro, style = MaterialTheme.typography.bodyMedium)
+    Text(syncSummary(t, sync, loggedIn = true), style = MaterialTheme.typography.bodyMedium)
     if (sync.rejected.isNotEmpty()) {
         Text(
-            "The server did not count ${sync.rejected.values.sum()} moves: ${sync.rejected.keys.joinToString()}",
+            t.rejected(sync.rejected.values.sum(), sync.rejected.keys.joinToString()),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
         )
     }
-    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    state.error?.let { Text(it(t), color = MaterialTheme.colorScheme.error) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = viewModel::syncNow, enabled = !state.busy && !sync.running) { Text("Sync now") }
-        OutlinedButton(onClick = { viewModel.signOut() }, enabled = !state.busy) { Text("Log out") }
+        Button(onClick = viewModel::syncNow, enabled = !state.busy && !sync.running) { Text(t.syncNow) }
+        OutlinedButton(onClick = { viewModel.signOut() }, enabled = !state.busy) { Text(t.logout) }
         if (state.busy || sync.running) CircularProgressIndicator(Modifier.size(24.dp))
     }
 }
 
 @Composable
 private fun SignInForm(account: AccountState.LoggedOut, state: AccountUiState, viewModel: AccountViewModel) {
-    Text("Account", style = MaterialTheme.typography.headlineMedium)
-    Text(
-        "Everything works without an account. With one, your level medals reach your other devices and the website.",
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    if (account.expired) Text("Your session ended, please log in again.", color = MaterialTheme.colorScheme.error)
+    val t = LocalTexts.current
+    Text(t.account, style = MaterialTheme.typography.headlineMedium)
+    Text(t.accountIntro, style = MaterialTheme.typography.bodyMedium)
+    if (account.expired) Text(t.sessionEndedLogin, color = MaterialTheme.colorScheme.error)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         AccountMode.entries.forEachIndexed { index, mode ->
             SegmentedButton(
                 selected = state.mode == mode,
                 onClick = { viewModel.edit { it.copy(mode = mode) } },
                 shape = SegmentedButtonDefaults.itemShape(index, AccountMode.entries.size),
-            ) { Text(if (mode == AccountMode.SignIn) "Log in" else "Register") }
+            ) { Text(if (mode == AccountMode.SignIn) t.login else t.register) }
         }
     }
     OutlinedTextField(
         value = state.username,
         onValueChange = { v -> viewModel.edit { it.copy(username = v) } },
-        label = { Text("Username") },
+        label = { Text(t.username) },
+        supportingText = if (state.mode == AccountMode.Register) ({ Text(t.usernameHint) }) else null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
@@ -205,7 +195,7 @@ private fun SignInForm(account: AccountState.LoggedOut, state: AccountUiState, v
         OutlinedTextField(
             value = state.displayName,
             onValueChange = { v -> viewModel.edit { it.copy(displayName = v) } },
-            label = { Text("Display name (optional)") },
+            label = { Text(t.displayNameOptional) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -213,7 +203,8 @@ private fun SignInForm(account: AccountState.LoggedOut, state: AccountUiState, v
     OutlinedTextField(
         value = state.password,
         onValueChange = { v -> viewModel.edit { it.copy(password = v) } },
-        label = { Text("Password") },
+        label = { Text(t.password) },
+        supportingText = if (state.mode == AccountMode.Register) ({ Text(t.passwordHint) }) else null,
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
@@ -222,15 +213,15 @@ private fun SignInForm(account: AccountState.LoggedOut, state: AccountUiState, v
     OutlinedTextField(
         value = state.serverUrl,
         onValueChange = { v -> viewModel.edit { it.copy(serverUrl = v) } },
-        label = { Text("Server") },
+        label = { Text(t.server) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth(),
     )
-    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    state.error?.let { Text(it(t), color = MaterialTheme.colorScheme.error) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Button(onClick = viewModel::submit, enabled = !state.busy) {
-            Text(if (state.mode == AccountMode.SignIn) "Log in" else "Create account")
+            Text(if (state.mode == AccountMode.SignIn) t.login else t.createAccount)
         }
         if (state.busy) CircularProgressIndicator(Modifier.size(24.dp))
     }
@@ -238,42 +229,33 @@ private fun SignInForm(account: AccountState.LoggedOut, state: AccountUiState, v
 
 /** The account card of the home screen. */
 @Composable
-fun AccountCard(account: AccountState, sync: SyncStatus, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AccountCard(graph: AppGraph, account: AccountState, sync: SyncStatus, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val t = LocalTexts.current
     Card(modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            when (account) {
-                is AccountState.LoggedIn -> Text(account.user.displayName, style = MaterialTheme.typography.titleMedium)
-                is AccountState.LoggedOut -> Text(
-                    if (account.expired) "Session ended, log in again" else "Log in to keep your medals on every device",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (account is AccountState.LoggedIn) Avatar(graph, account.user.avatar, account.user.displayName)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when (account) {
+                    is AccountState.LoggedIn -> Text(account.user.displayName, style = MaterialTheme.typography.titleMedium)
+                    is AccountState.LoggedOut -> Text(if (account.expired) t.sessionEnded else t.loginPrompt, style = MaterialTheme.typography.titleMedium)
+                }
+                Text(syncSummary(t, sync, loggedIn = account is AccountState.LoggedIn), style = MaterialTheme.typography.bodySmall)
             }
-            Text(syncSummary(sync, loggedIn = account is AccountState.LoggedIn), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 /** One line about the state of the sync. */
-fun syncSummary(sync: SyncStatus, loggedIn: Boolean): String {
-    val waiting = if (sync.pending > 0) " · ${sync.pending} ${if (sync.pending == 1L) "move waits" else "moves wait"} for the sync" else ""
+fun syncSummary(t: Texts, sync: SyncStatus, loggedIn: Boolean): String {
+    val waiting = if (sync.pending > 0) " · " + t.waitingMoves(sync.pending) else ""
     val state = when {
-        sync.running -> "Syncing …"
-        sync.problem == SyncProblem.Offline -> "Offline"
-        sync.problem == SyncProblem.UpdateRequired -> "Update the app to get new levels"
-        sync.problem == SyncProblem.SessionExpired -> "Not synced, the session ended"
-        sync.problem == SyncProblem.Failed -> "Sync failed: ${sync.message.orEmpty()}"
-        sync.lastSynced != null -> "Synced ${ago(sync.lastSynced)}"
-        else -> "Not synced yet"
+        sync.running -> t.syncing
+        sync.problem == SyncProblem.Offline -> t.offline
+        sync.problem == SyncProblem.UpdateRequired -> t.updateRequired
+        sync.problem == SyncProblem.SessionExpired -> t.notSyncedSessionEnded
+        sync.problem == SyncProblem.Failed -> t.syncFailed(sync.message.orEmpty())
+        sync.lastSynced != null -> t.synced(t.ago((Clock.System.now() - sync.lastSynced).inWholeMinutes))
+        else -> t.notSyncedYet
     }
     return if (loggedIn) state + waiting else state
-}
-
-private fun ago(at: kotlin.time.Instant): String {
-    val minutes = (Clock.System.now() - at).inWholeMinutes
-    return when {
-        minutes < 1 -> "just now"
-        minutes < 60 -> "$minutes min ago"
-        minutes < 24 * 60 -> "${minutes / 60} h ago"
-        else -> "${minutes / (24 * 60)} d ago"
-    }
 }

@@ -87,6 +87,13 @@ class AppGraph(
         sync.syncNow()
     }
 
+    /** After the account was deleted: forgets it and its level progress. */
+    suspend fun accountDeleted() {
+        account.deleted()
+        levelSync.reset()
+        sync.refreshPending()
+    }
+
     /** Logs out and forgets the level progress of the account. */
     suspend fun signOut() {
         account.logout()

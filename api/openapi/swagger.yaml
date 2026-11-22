@@ -708,6 +708,253 @@ definitions:
     - title
     - type
     type: object
+  level.AttemptResponse:
+    properties:
+      best:
+        $ref: '#/definitions/level.BestResponse'
+      medal:
+        enum:
+        - none
+        - bronze
+        - silver
+        - gold
+        - champion
+        type: string
+      newBest:
+        description: Whether the move beat the previous best.
+        type: boolean
+      score:
+        example: 27
+        type: integer
+      words:
+        items:
+          $ref: '#/definitions/game.Word'
+        type: array
+    required:
+    - best
+    - medal
+    - newBest
+    - score
+    - words
+    type: object
+  level.BestResponse:
+    properties:
+      achievedAt:
+        type: string
+      attempts:
+        example: 3
+        type: integer
+      medal:
+        enum:
+        - none
+        - bronze
+        - silver
+        - gold
+        - champion
+        type: string
+      placements:
+        description: The move that reached the score.
+        items:
+          $ref: '#/definitions/level.LevelTileResponse'
+        type: array
+      score:
+        example: 31
+        type: integer
+    required:
+    - achievedAt
+    - attempts
+    - medal
+    - placements
+    - score
+    type: object
+  level.LevelBoardResponse:
+    properties:
+      height:
+        example: 15
+        type: integer
+      layout:
+        description: One string per row, one character per cell, as in BoardResponse.
+        items:
+          type: string
+        type: array
+      tiles:
+        items:
+          $ref: '#/definitions/level.LevelTileResponse'
+        type: array
+      width:
+        example: 15
+        type: integer
+    required:
+    - height
+    - layout
+    - tiles
+    - width
+    type: object
+  level.LevelResponse:
+    properties:
+      best:
+        allOf:
+        - $ref: '#/definitions/level.BestResponse'
+        description: The player's best move. Missing when the level was not played
+          yet.
+      board:
+        $ref: '#/definitions/level.LevelBoardResponse'
+      language:
+        example: de
+        type: string
+      medal:
+        description: Medal of the best move, "none" when not played or below bronze.
+        enum:
+        - none
+        - bronze
+        - silver
+        - gold
+        - champion
+        type: string
+      moves:
+        description: Number of different legal moves.
+        example: 203
+        type: integer
+      number:
+        example: 1
+        type: integer
+      preset:
+        description: Board preset the layout comes from.
+        example: default
+        type: string
+      rack:
+        items:
+          $ref: '#/definitions/game.TileResponse'
+        type: array
+      thresholds:
+        $ref: '#/definitions/level.ThresholdsResponse'
+    required:
+    - board
+    - language
+    - medal
+    - moves
+    - number
+    - preset
+    - rack
+    - thresholds
+    type: object
+  level.LevelSummaryResponse:
+    properties:
+      best:
+        allOf:
+        - $ref: '#/definitions/level.BestResponse'
+        description: The player's best move. Missing when the level was not played
+          yet.
+      language:
+        example: de
+        type: string
+      medal:
+        description: Medal of the best move, "none" when not played or below bronze.
+        enum:
+        - none
+        - bronze
+        - silver
+        - gold
+        - champion
+        type: string
+      moves:
+        description: Number of different legal moves.
+        example: 203
+        type: integer
+      number:
+        example: 1
+        type: integer
+      preset:
+        description: Board preset the layout comes from.
+        example: default
+        type: string
+      thresholds:
+        $ref: '#/definitions/level.ThresholdsResponse'
+    required:
+    - language
+    - medal
+    - moves
+    - number
+    - preset
+    - thresholds
+    type: object
+  level.LevelTileResponse:
+    properties:
+      column:
+        example: 7
+        type: integer
+      isJoker:
+        example: false
+        type: boolean
+      letter:
+        example: A
+        type: string
+      row:
+        example: 7
+        type: integer
+      score:
+        example: 1
+        type: integer
+    required:
+    - column
+    - isJoker
+    - letter
+    - row
+    - score
+    type: object
+  level.RankingResponse:
+    properties:
+      achievedAt:
+        type: string
+      me:
+        description: Whether this row is the logged in user.
+        type: boolean
+      medal:
+        enum:
+        - none
+        - bronze
+        - silver
+        - gold
+        - champion
+        type: string
+      rank:
+        description: 1 for the best score. Equal scores share a rank.
+        example: 1
+        type: integer
+      score:
+        example: 31
+        type: integer
+      user:
+        $ref: '#/definitions/user.SummaryResponse'
+    required:
+    - achievedAt
+    - me
+    - medal
+    - rank
+    - score
+    - user
+    type: object
+  level.ThresholdsResponse:
+    properties:
+      bronze:
+        example: 8
+        type: integer
+      champion:
+        description: Score of the best possible move.
+        example: 44
+        type: integer
+      gold:
+        example: 22
+        type: integer
+      silver:
+        example: 14
+        type: integer
+    required:
+    - bronze
+    - champion
+    - gold
+    - silver
+    type: object
   meta.AvatarResponse:
     properties:
       name:
@@ -1720,6 +1967,191 @@ paths:
       summary: Language flag
       tags:
       - meta
+  /levels/{language}:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/level.LevelSummaryResponse'
+                  type: array
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Levels
+      tags:
+      - levels
+  /levels/{language}/{number}:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: level number
+        in: path
+        name: number
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/level.LevelResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Level
+      tags:
+      - levels
+  /levels/{language}/{number}/attempts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: level number
+        in: path
+        name: number
+        required: true
+        type: integer
+      - description: tiles to place
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.PreviewBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/level.AttemptResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "422":
+          description: invalid placement, the code tells why
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Play a level
+      tags:
+      - levels
+  /levels/{language}/{number}/friends:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: level number
+        in: path
+        name: number
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/level.RankingResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Level ranking among friends
+      tags:
+      - levels
+  /levels/{language}/{number}/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: level number
+        in: path
+        name: number
+        required: true
+        type: integer
+      - description: tiles to place
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.PreviewBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.PreviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Preview a move in a level
+      tags:
+      - levels
   /skins/{name}:
     get:
       parameters:

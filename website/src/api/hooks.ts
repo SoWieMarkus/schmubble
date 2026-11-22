@@ -11,6 +11,10 @@ import type {
   Game,
   GameSummary,
   Language,
+  Level,
+  LevelAttempt,
+  LevelRanking,
+  LevelSummary,
   List,
   Locale,
   Me,
@@ -40,6 +44,11 @@ export const keys = {
   gameList: (filter: 'active' | 'finished') => ['games', 'list', filter] as const,
   game: (id: number) => ['games', 'detail', id] as const,
   moves: (id: number) => ['games', 'moves', id] as const,
+  levels: ['levels'] as const,
+  levelList: (language: string) => ['levels', 'list', language] as const,
+  level: (language: string, number: number) => ['levels', 'detail', language, number] as const,
+  levelFriends: (language: string, number: number) =>
+    ['levels', 'friends', language, number] as const,
 }
 
 // ------------------------------------------------------------------- auth --
@@ -349,4 +358,65 @@ export function usePlay(id: number) {
 
 export function previewMove(id: number, placements: Placement[], signal?: AbortSignal) {
   return api<Preview>(`/games/${id}/preview`, { method: 'POST', body: { placements }, signal })
+}
+
+// ----------------------------------------------------------------- levels --
+
+/** Single player levels of a language with my best move in each. */
+export function useLevels(language: string) {
+  return useQuery({
+    queryKey: keys.levelList(language),
+    queryFn: () => api<List<LevelSummary>>(`/levels/${encodeURIComponent(language)}`),
+    select: (d) => d.items,
+    enabled: language !== '',
+  })
+}
+
+export function useLevel(language: string, number: number) {
+  return useQuery({
+    queryKey: keys.level(language, number),
+    queryFn: () => api<Level>(`/levels/${encodeURIComponent(language)}/${number}`),
+  })
+}
+
+/** Plays a move in a level. The response carries the medal and my new best. */
+export function useLevelAttempt(language: string, number: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (placements: Placement[]) =>
+      api<LevelAttempt>(`/levels/${encodeURIComponent(language)}/${number}/attempts`, {
+        method: 'POST',
+        body: { placements },
+      }),
+    onSuccess: (attempt) => {
+      qc.setQueryData<Level>(keys.level(language, number), (old) =>
+        old ? { ...old, best: attempt.best, medal: attempt.best.medal } : old,
+      )
+      void qc.invalidateQueries({ queryKey: keys.levelList(language) })
+      void qc.invalidateQueries({ queryKey: keys.levelFriends(language, number) })
+    },
+  })
+}
+
+/** My best score and those of my friends in a level, best first. */
+export function useLevelFriends(language: string, number: number) {
+  return useQuery({
+    queryKey: keys.levelFriends(language, number),
+    queryFn: () =>
+      api<List<LevelRanking>>(`/levels/${encodeURIComponent(language)}/${number}/friends`),
+    select: (d) => d.items,
+  })
+}
+
+export function previewLevelMove(
+  language: string,
+  number: number,
+  placements: Placement[],
+  signal?: AbortSignal,
+) {
+  return api<Preview>(`/levels/${encodeURIComponent(language)}/${number}/preview`, {
+    method: 'POST',
+    body: { placements },
+    signal,
+  })
 }

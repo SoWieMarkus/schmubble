@@ -1459,12 +1459,7 @@ export interface paths {
         }
         cookie?: never
       }
-      /** @description tiles to place */
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['game.PreviewBody']
-        }
-      }
+      requestBody: components['requestBodies']['game.PreviewBody']
       responses: {
         /** @description OK */
         200: {
@@ -1579,6 +1574,318 @@ export interface paths {
     }
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/levels/{language}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Levels */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.ListDoc'] & {
+              items?: components['schemas']['level.LevelSummaryResponse'][]
+            }
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/levels/{language}/{number}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Level */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /** @description level number */
+          number: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['level.LevelResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/levels/{language}/{number}/attempts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Play a level */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /** @description level number */
+          number: number
+        }
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['game.PreviewBody']
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['level.AttemptResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description invalid placement, the code tells why */
+        422: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/levels/{language}/{number}/friends': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Level ranking among friends */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /** @description level number */
+          number: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.ListDoc'] & {
+              items?: components['schemas']['level.RankingResponse'][]
+            }
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/levels/{language}/{number}/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Preview a move in a level */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /** @description level number */
+          number: number
+        }
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['game.PreviewBody']
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['game.PreviewResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
     delete?: never
     options?: never
     head?: never
@@ -2116,6 +2423,126 @@ export interface components {
       /** @example about:blank */
       type: string
     }
+    'level.AttemptResponse': {
+      best: components['schemas']['level.BestResponse']
+      /** @enum {string} */
+      medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
+      /** @description Whether the move beat the previous best. */
+      newBest: boolean
+      /** @example 27 */
+      score: number
+      words: components['schemas']['game.Word'][]
+    }
+    'level.BestResponse': {
+      achievedAt: string
+      /** @example 3 */
+      attempts: number
+      /** @enum {string} */
+      medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
+      /** @description The move that reached the score. */
+      placements: components['schemas']['level.LevelTileResponse'][]
+      /** @example 31 */
+      score: number
+    }
+    'level.LevelBoardResponse': {
+      /** @example 15 */
+      height: number
+      /** @description One string per row, one character per cell, as in BoardResponse. */
+      layout: string[]
+      tiles: components['schemas']['level.LevelTileResponse'][]
+      /** @example 15 */
+      width: number
+    }
+    'level.LevelResponse': {
+      /** @description The player's best move. Missing when the level was not played yet. */
+      best?: components['schemas']['level.BestResponse']
+      board: components['schemas']['level.LevelBoardResponse']
+      /** @example de */
+      language: string
+      /**
+       * @description Medal of the best move, "none" when not played or below bronze.
+       * @enum {string}
+       */
+      medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
+      /**
+       * @description Number of different legal moves.
+       * @example 203
+       */
+      moves: number
+      /** @example 1 */
+      number: number
+      /**
+       * @description Board preset the layout comes from.
+       * @example default
+       */
+      preset: string
+      rack: components['schemas']['game.TileResponse'][]
+      thresholds: components['schemas']['level.ThresholdsResponse']
+    }
+    'level.LevelSummaryResponse': {
+      /** @description The player's best move. Missing when the level was not played yet. */
+      best?: components['schemas']['level.BestResponse']
+      /** @example de */
+      language: string
+      /**
+       * @description Medal of the best move, "none" when not played or below bronze.
+       * @enum {string}
+       */
+      medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
+      /**
+       * @description Number of different legal moves.
+       * @example 203
+       */
+      moves: number
+      /** @example 1 */
+      number: number
+      /**
+       * @description Board preset the layout comes from.
+       * @example default
+       */
+      preset: string
+      thresholds: components['schemas']['level.ThresholdsResponse']
+    }
+    'level.LevelTileResponse': {
+      /** @example 7 */
+      column: number
+      /** @example false */
+      isJoker: boolean
+      /** @example A */
+      letter: string
+      /** @example 7 */
+      row: number
+      /** @example 1 */
+      score: number
+    }
+    'level.RankingResponse': {
+      achievedAt: string
+      /** @description Whether this row is the logged in user. */
+      me: boolean
+      /** @enum {string} */
+      medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
+      /**
+       * @description 1 for the best score. Equal scores share a rank.
+       * @example 1
+       */
+      rank: number
+      /** @example 31 */
+      score: number
+      user: components['schemas']['user.SummaryResponse']
+    }
+    'level.ThresholdsResponse': {
+      /** @example 8 */
+      bronze: number
+      /**
+       * @description Score of the best possible move.
+       * @example 44
+       */
+      champion: number
+      /** @example 22 */
+      gold: number
+      /** @example 14 */
+      silver: number
+    }
     'meta.AvatarResponse': {
       /** @example chester */
       name: string
@@ -2259,7 +2686,14 @@ export interface components {
   }
   responses: never
   parameters: never
-  requestBodies: never
+  requestBodies: {
+    /** @description tiles to place */
+    'game.PreviewBody': {
+      content: {
+        'application/json': components['schemas']['game.PreviewBody']
+      }
+    }
+  }
   headers: never
   pathItems: never
 }

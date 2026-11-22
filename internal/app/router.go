@@ -17,6 +17,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/auth"
 	"github.com/SoWieMarkus/schmubble/internal/friend"
 	"github.com/SoWieMarkus/schmubble/internal/game"
+	"github.com/SoWieMarkus/schmubble/internal/level"
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
@@ -35,6 +36,7 @@ type handlers struct {
 	user     *user.Handler
 	friend   *friend.Handler
 	game     *game.Handler
+	level    *level.Handler
 	skin     *skin.Handler
 	meta     *meta.Handler
 	realtime *realtime.Handler
@@ -101,6 +103,7 @@ func newRouter(cfg routerConfig, db pinger, m *metrics.Metrics, h handlers) (htt
 				h.user.Mount(r)
 				h.friend.Mount(r)
 				h.game.Mount(r)
+				h.level.Mount(r)
 				h.skin.Mount(r)
 			})
 		})

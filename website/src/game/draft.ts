@@ -129,11 +129,11 @@ function isDraft(value: unknown): value is Draft {
   )
 }
 
-function storageKey(gameId: number) {
-  return `draft:${gameId}`
+function storageKey(id: number | string) {
+  return `draft:${id}`
 }
 
-function load(gameId: number, rack: Tile[]): Draft {
+function load(gameId: number | string, rack: Tile[]): Draft {
   try {
     const raw = localStorage.getItem(storageKey(gameId))
     if (raw) {
@@ -148,10 +148,10 @@ function load(gameId: number, rack: Tile[]): Draft {
 }
 
 /**
- * The draft of a game, restored from and saved to localStorage so a half
- * built move survives reloads. It starts over whenever the rack changes.
+ * The draft of a game or level, restored from and saved to localStorage so a
+ * half built move survives reloads. It starts over whenever the rack changes.
  */
-export function useDraft(gameId: number, rack: Tile[]) {
+export function useDraft(gameId: number | string, rack: Tile[]) {
   const [draft, dispatch] = useReducer(draftReducer, undefined, () => load(gameId, rack))
   const signature = rackSignature(rack)
 

@@ -12,6 +12,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/engine"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
@@ -49,6 +50,16 @@ type PlacementInput struct {
 
 // toPlacements builds pkg placements with the scores of the game language.
 func (st *state) toPlacements(input []PlacementInput) ([]board.TilePlacement, error) {
+	return toPlacements(st.lang, input)
+}
+
+// letter parses a single letter of the game alphabet, case insensitive.
+func (st *state) letter(s string) (rune, bool) {
+	return parseLetter(st.lang, s)
+}
+
+// toPlacements builds pkg placements with the scores of lang.
+func toPlacements(lang *language.Language, input []PlacementInput) ([]board.TilePlacement, error) {
 	if len(input) == 0 {
 		return nil, &domain.InvalidMove{Code: CodeNoTiles}
 	}
@@ -57,11 +68,11 @@ func (st *state) toPlacements(input []PlacementInput) ([]board.TilePlacement, er
 	}
 	placements := make([]board.TilePlacement, len(input))
 	for i, in := range input {
-		letter, ok := st.letter(in.Letter)
+		letter, ok := parseLetter(lang, in.Letter)
 		if !ok {
 			return nil, &domain.InvalidMove{Code: CodeUnknownLetter}
 		}
-		tile := tiles.NewTile(letter, st.lang.LetterScores[letter])
+		tile := tiles.NewTile(letter, lang.LetterScores[letter])
 		if in.IsJoker {
 			tile = tiles.Tile{Letter: letter, Score: 0, IsJoker: true}
 		}
@@ -73,14 +84,14 @@ func (st *state) toPlacements(input []PlacementInput) ([]board.TilePlacement, er
 	return placements, nil
 }
 
-// letter parses a single letter of the game alphabet, case insensitive.
-func (st *state) letter(s string) (rune, bool) {
+// parseLetter parses a single letter of the alphabet of lang, case insensitive.
+func parseLetter(lang *language.Language, s string) (rune, bool) {
 	s = strings.ToUpper(s)
 	if utf8.RuneCountInString(s) != 1 {
 		return 0, false
 	}
 	r, _ := utf8.DecodeRuneInString(s)
-	for _, a := range st.lang.Alphabet {
+	for _, a := range lang.Alphabet {
 		if a == r {
 			return r, true
 		}
@@ -150,6 +161,37 @@ func (st *state) evaluate(p *player, input []PlacementInput) ([]board.TilePlacem
 		return nil, nil, placementError(err)
 	}
 	return placements, result, nil
+}
+
+// Evaluate checks a placement of tiles from rack on b, which already holds
+// every tile played before, and scores it. It applies the same rules and
+// error codes as a move in a game, without a game around it. Rule violations
+// are *domain.InvalidMove errors.
+func Evaluate(lang *language.Language, b *board.Board, rack tiles.Rack, input []PlacementInput) ([]board.TilePlacement, *board.Result, error) {
+	placements, err := toPlacements(lang, input)
+	if err != nil {
+		return nil, nil, err
+	}
+	placed := make([]tiles.Tile, len(placements))
+	for i, pl := range placements {
+		placed[i] = pl.Tile
+	}
+	if err := checkRack(rack, placed); err != nil {
+		return nil, nil, err
+	}
+	if err := checkCells(b, placements); err != nil {
+		return nil, nil, err
+	}
+	result, err := engine.NewProcessor(b, lang).Process(placements)
+	if err != nil {
+		return nil, nil, placementError(err)
+	}
+	return placements, result, nil
+}
+
+// WordsOf lists the words of a result, main word first.
+func WordsOf(r *board.Result) []Word {
+	return wordsOf(r)
 }
 
 // placementError maps errors of pkg/engine and pkg/schmubble to codes.

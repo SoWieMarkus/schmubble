@@ -49,6 +49,17 @@ type GamePlayer struct {
 	BotID           *string
 }
 
+type LevelScore struct {
+	UserID     int64
+	Language   string
+	Level      int64
+	Score      int64
+	Placements string
+	Attempts   int64
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Move struct {
 	ID           int64
 	GameID       int64

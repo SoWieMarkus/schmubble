@@ -93,6 +93,11 @@ var (
 	ErrNoTilesToExchange    = &Error{Kind: KindInvalid, Code: "no_tiles", Message: "choose at least one tile"}
 )
 
+// Single player levels.
+var (
+	ErrLevelNotFound = &Error{Kind: KindNotFound, Code: "level_not_found", Message: "level does not exist"}
+)
+
 // InvalidMove is returned when a placement breaks the rules. Code is one of
 // the placement codes of the game package, Word is set for invalid_word.
 type InvalidMove struct {

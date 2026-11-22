@@ -1,5 +1,6 @@
 // Package languages embeds the languages of the game: the JSON description
-// of their tiles (<code>.json) and their dictionaries.
+// of their tiles (<code>.json), their current dictionaries and the archive
+// of replaced dictionaries (see Archive).
 package languages
 
 import (
@@ -25,6 +26,9 @@ var germanDictionary []byte
 
 //go:embed flags/*.jpg
 var flagsFS embed.FS
+
+//go:embed dictionaries/archive
+var archiveFS embed.FS
 
 var languages = map[language.Code]*language.Language{}
 

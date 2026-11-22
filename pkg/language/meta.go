@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"unicode/utf8"
+
+	"github.com/SoWieMarkus/schmubble/pkg/content"
 )
 
 // Meta describes the tiles of a language: its alphabet, the points and
@@ -64,7 +66,8 @@ func ParseMeta(data []byte) (*Meta, error) {
 }
 
 // New builds a language from its JSON description and its encoded
-// dictionary (see DAWG.MarshalBinary).
+// dictionary (see DAWG.MarshalBinary). DictionaryID is set to the content id
+// of the encoded dictionary.
 func New(meta, dictionary []byte) (*Language, error) {
 	m, err := ParseMeta(meta)
 	if err != nil {
@@ -74,7 +77,9 @@ func New(meta, dictionary []byte) (*Language, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load dictionary of %s: %w", m.Code, err)
 	}
-	return m.Language(dict), nil
+	lang := m.Language(dict)
+	lang.DictionaryID = content.ID(dictionary)
+	return lang, nil
 }
 
 // Language builds the language described by m with dict as its dictionary.

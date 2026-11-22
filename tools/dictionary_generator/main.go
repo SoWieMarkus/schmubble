@@ -2,14 +2,20 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
+	"time"
 
+	"github.com/SoWieMarkus/schmubble/assets/languages"
+	"github.com/SoWieMarkus/schmubble/pkg/content"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
@@ -122,12 +128,74 @@ func processWordsFile(wordsFilePath string, outputDirectory string) error {
 	baseName := strings.TrimSuffix(filepath.Base(wordsFilePath), wordsExtension)
 	outputPath := filepath.Join(outputDirectory, baseName+dictExtension)
 
+	// Keep the dictionary that is replaced, moves played with it stay valid
+	if err := archiveReplaced(outputPath, baseName, dictContent); err != nil {
+		return fmt.Errorf("failed to archive the replaced dictionary: %w", err)
+	}
+
 	// Save to file
-	slog.Info("Saving to .dawg file", "file", outputPath, "bytes", len(dictContent))
+	slog.Info("Saving to .dawg file", "file", outputPath, "bytes", len(dictContent), "id", content.ID(dictContent))
 	if err := os.WriteFile(outputPath, dictContent, 0644); err != nil {
 		return fmt.Errorf("failed to save dictionary: %w", err)
 	}
 
+	return nil
+}
+
+// archiveReplaced copies the dictionary at path into the archive when the new
+// content differs from it, and lists it in the archive index with today as
+// the day it was superseded.
+func archiveReplaced(path, code string, newContent []byte) error {
+	old, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	oldID := content.ID(old)
+	if oldID == content.ID(newContent) {
+		slog.Info("Dictionary unchanged", "language", code, "id", oldID)
+		return nil
+	}
+
+	archiveDirectory := filepath.Join(filepath.Dir(path), "archive")
+	indexPath := filepath.Join(archiveDirectory, languages.ArchiveIndex)
+	index := []languages.ArchivedDictionary{}
+	raw, err := os.ReadFile(indexPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err == nil {
+		if err := json.Unmarshal(raw, &index); err != nil {
+			return fmt.Errorf("read %s: %w", indexPath, err)
+		}
+	}
+
+	entry := languages.ArchivedDictionary{
+		Language:     language.Code(code),
+		ID:           oldID,
+		SupersededAt: time.Now().UTC().Truncate(24 * time.Hour),
+	}
+	if slices.ContainsFunc(index, func(a languages.ArchivedDictionary) bool { return a.Language == entry.Language && a.ID == entry.ID }) {
+		return nil
+	}
+	if err := os.MkdirAll(archiveDirectory, 0755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(archiveDirectory, entry.File()), old, 0644); err != nil {
+		return err
+	}
+	index = append(index, entry)
+	raw, err = json.MarshalIndent(index, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(indexPath, append(raw, '\n'), 0644); err != nil {
+		return err
+	}
+	slog.Info("Archived the replaced dictionary", "language", code, "id", oldID)
+	slog.Warn("The dictionary changed: rerate the levels with `go run ./tools/level_generator -rerate -language " + code + "`")
 	return nil
 }
 

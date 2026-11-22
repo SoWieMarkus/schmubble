@@ -14,7 +14,9 @@
         "champion": 30
       },
       "moves": 225,
-      "seed": 4606554222260226777
+      "seed": 4606554222260226777,
+      "positionId": "801785a48b15fb97",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 2,
@@ -29,7 +31,9 @@
         "champion": 40
       },
       "moves": 233,
-      "seed": 6346037244572081021
+      "seed": 6346037244572081021,
+      "positionId": "a702b85ebb05e08d",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 3,
@@ -44,7 +48,9 @@
         "champion": 28
       },
       "moves": 189,
-      "seed": 8461008888295302514
+      "seed": 8461008888295302514,
+      "positionId": "b1bdaca3dff2f97a",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 4,
@@ -59,7 +65,9 @@
         "champion": 28
       },
       "moves": 324,
-      "seed": 7450465293223130939
+      "seed": 7450465293223130939,
+      "positionId": "f9e97e1e50084517",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 5,
@@ -74,7 +82,9 @@
         "champion": 72
       },
       "moves": 346,
-      "seed": 2021708563278654730
+      "seed": 2021708563278654730,
+      "positionId": "8d8dc39bd92e033a",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 6,
@@ -89,7 +99,9 @@
         "champion": 40
       },
       "moves": 405,
-      "seed": 7384918748774972209
+      "seed": 7384918748774972209,
+      "positionId": "ee0a00df01f95f70",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 7,
@@ -104,7 +116,9 @@
         "champion": 40
       },
       "moves": 671,
-      "seed": 3230563743489231571
+      "seed": 3230563743489231571,
+      "positionId": "61683e6b7b1001c3",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 8,
@@ -119,7 +133,9 @@
         "champion": 24
       },
       "moves": 225,
-      "seed": 5808696571204273972
+      "seed": 5808696571204273972,
+      "positionId": "8f64b9e45eaeea16",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 9,
@@ -134,7 +150,9 @@
         "champion": 40
       },
       "moves": 117,
-      "seed": 3080141171883590040
+      "seed": 3080141171883590040,
+      "positionId": "711c91925f8184b8",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 10,
@@ -149,7 +167,9 @@
         "champion": 22
       },
       "moves": 191,
-      "seed": 1008352147687760593
+      "seed": 1008352147687760593,
+      "positionId": "98fb8c2231815a99",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 11,
@@ -164,7 +184,9 @@
         "champion": 39
       },
       "moves": 455,
-      "seed": 1100961243803753479
+      "seed": 1100961243803753479,
+      "positionId": "cc0a4b365e92325c",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 12,
@@ -179,7 +201,9 @@
         "champion": 30
       },
       "moves": 221,
-      "seed": 3969385164090134105
+      "seed": 3969385164090134105,
+      "positionId": "636ea3d1b0b4bc0b",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 13,
@@ -194,7 +218,9 @@
         "champion": 52
       },
       "moves": 3823,
-      "seed": 5619315505489680335
+      "seed": 5619315505489680335,
+      "positionId": "5d47b86d010502df",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 14,
@@ -209,7 +235,9 @@
         "champion": 22
       },
       "moves": 74,
-      "seed": 1926474190658982413
+      "seed": 1926474190658982413,
+      "positionId": "fcde8d303251812c",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 15,
@@ -224,7 +252,9 @@
         "champion": 31
       },
       "moves": 266,
-      "seed": 6931088014625579663
+      "seed": 6931088014625579663,
+      "positionId": "e0c55dd480e40dcb",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 16,
@@ -239,7 +269,9 @@
         "champion": 52
       },
       "moves": 476,
-      "seed": 8103922696318022378
+      "seed": 8103922696318022378,
+      "positionId": "748dcb4f8c11cfc0",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 17,
@@ -254,7 +286,9 @@
         "champion": 94
       },
       "moves": 4757,
-      "seed": 1817388165415243440
+      "seed": 1817388165415243440,
+      "positionId": "8b56dc23b84f0122",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 18,
@@ -269,7 +303,9 @@
         "champion": 27
       },
       "moves": 432,
-      "seed": 177778572203692553
+      "seed": 177778572203692553,
+      "positionId": "3576690d96fc6ee7",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 19,
@@ -284,7 +320,9 @@
         "champion": 34
       },
       "moves": 261,
-      "seed": 7076428106804437733
+      "seed": 7076428106804437733,
+      "positionId": "15f29af0ba1cf2c2",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 20,
@@ -299,7 +337,9 @@
         "champion": 45
       },
       "moves": 418,
-      "seed": 6070644851024374296
+      "seed": 6070644851024374296,
+      "positionId": "aee51977d61fdc0f",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 21,
@@ -314,7 +354,9 @@
         "champion": 32
       },
       "moves": 267,
-      "seed": 1719244365495347296
+      "seed": 1719244365495347296,
+      "positionId": "c7a77a2e76937cce",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 22,
@@ -329,7 +371,9 @@
         "champion": 53
       },
       "moves": 393,
-      "seed": 7487507978816380892
+      "seed": 7487507978816380892,
+      "positionId": "1c60bfb5e508ed8f",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 23,
@@ -344,7 +388,9 @@
         "champion": 26
       },
       "moves": 93,
-      "seed": 6451421795833493886
+      "seed": 6451421795833493886,
+      "positionId": "eb52c6c9a780c30c",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 24,
@@ -359,7 +405,9 @@
         "champion": 32
       },
       "moves": 1548,
-      "seed": 8904112227726522335
+      "seed": 8904112227726522335,
+      "positionId": "57b3d7511ee99b0f",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 25,
@@ -374,7 +422,9 @@
         "champion": 38
       },
       "moves": 530,
-      "seed": 8940346416297469526
+      "seed": 8940346416297469526,
+      "positionId": "54bc5d667b2bf0b9",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 26,
@@ -389,7 +439,9 @@
         "champion": 54
       },
       "moves": 304,
-      "seed": 4760493519302596346
+      "seed": 4760493519302596346,
+      "positionId": "46075d954b91b18e",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 27,
@@ -404,7 +456,9 @@
         "champion": 38
       },
       "moves": 313,
-      "seed": 338347772281718721
+      "seed": 338347772281718721,
+      "positionId": "98da8dffd433e4b9",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 28,
@@ -419,7 +473,9 @@
         "champion": 44
       },
       "moves": 378,
-      "seed": 6800508008488021951
+      "seed": 6800508008488021951,
+      "positionId": "8b62e21ea7f2cd56",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 29,
@@ -434,7 +490,9 @@
         "champion": 22
       },
       "moves": 163,
-      "seed": 6520829706708297711
+      "seed": 6520829706708297711,
+      "positionId": "a43415124489116d",
+      "dictionaryId": "d38af24010c4d0a0"
     },
     {
       "number": 30,
@@ -449,7 +507,9 @@
         "champion": 29
       },
       "moves": 113,
-      "seed": 3138913357118240854
+      "seed": 3138913357118240854,
+      "positionId": "b5b7caa758cc1736",
+      "dictionaryId": "d38af24010c4d0a0"
     }
   ]
 }

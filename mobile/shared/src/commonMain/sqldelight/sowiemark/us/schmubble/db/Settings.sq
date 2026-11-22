@@ -1,0 +1,16 @@
+-- Small values of the app: the server, the logged in user, the owner of the
+-- level progress and the cursor of the score sync. The session token is not
+-- kept here but in the secret store of the platform.
+CREATE TABLE app_setting (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+get:
+SELECT value FROM app_setting WHERE key = ?;
+
+put:
+INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?);
+
+remove:
+DELETE FROM app_setting WHERE key = ?;

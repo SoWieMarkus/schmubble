@@ -21,7 +21,7 @@ data class LanguageInfo(val code: String, val dictionaryId: String, val levels: 
 data class DiagnosticsState(
     val coreVersion: Int = 0,
     val languages: List<LanguageInfo> = emptyList(),
-    val serverUrl: String = "http://10.0.2.2:8080",
+    val serverUrl: String = "",
     val busy: Boolean = false,
     /** Results of the checks, newest first. */
     val log: List<String> = emptyList(),
@@ -33,7 +33,7 @@ data class DiagnosticsState(
  * offline and measure the solver.
  */
 class DiagnosticsViewModel(private val graph: AppGraph) : ViewModel() {
-    private val _state = MutableStateFlow(DiagnosticsState(coreVersion = graph.core.version))
+    private val _state = MutableStateFlow(DiagnosticsState(coreVersion = graph.core.version, serverUrl = graph.account.serverUrl))
     val state: StateFlow<DiagnosticsState> = _state
 
     init {

@@ -2,8 +2,17 @@ package sowiemark.us.schmubble
 
 import app.cash.sqldelight.db.SqlDriver
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okio.FileSystem
 import okio.Path
+import sowiemark.us.schmubble.account.Account
+import sowiemark.us.schmubble.account.SecretStore
+import sowiemark.us.schmubble.api.User
 import sowiemark.us.schmubble.content.BundledContent
 import sowiemark.us.schmubble.content.ContentRegistry
 import sowiemark.us.schmubble.content.ContentStore
@@ -14,7 +23,9 @@ import sowiemark.us.schmubble.core.NativeCore
 import sowiemark.us.schmubble.db.SchmubbleDatabase
 import sowiemark.us.schmubble.game.Bots
 import sowiemark.us.schmubble.game.Campaign
+import sowiemark.us.schmubble.game.LevelSync
 import sowiemark.us.schmubble.game.OfflineGames
+import sowiemark.us.schmubble.sync.Syncer
 
 /** The objects of the app, created once by the platform. */
 class AppGraph(
@@ -24,7 +35,13 @@ class AppGraph(
     contentDirectory: Path,
     bundled: BundledContent,
     val httpClient: HttpClient,
+    secrets: SecretStore,
+    /** The server the app talks to unless the player picks another one. */
+    defaultServerUrl: String,
 ) {
+    /** Lives as long as the app: background syncs. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     val core = GameCore(native)
     val database = SchmubbleDatabase(driver)
     val content = ContentRegistry(database, ContentStore(fileSystem, contentDirectory), bundled, core.version)
@@ -33,13 +50,43 @@ class AppGraph(
     val bots = Bots(content)
     val campaign = Campaign(database, languages, levels, core)
     val games = OfflineGames(database, languages, core)
+    val account = Account(database, secrets, httpClient, defaultServerUrl)
+    val levelSync = LevelSync(database)
+    val sync = Syncer(account, content, levelSync, httpClient, scope)
+
+    private val prepareLock = Mutex()
+    private var prepared = false
+
+    /** Called once when the app starts: prepares the content, then syncs with the server. */
+    fun start() {
+        scope.launch {
+            prepareContent()
+            sync.syncNow()
+        }
+    }
 
     /**
      * Installs the bundled content and removes files nothing refers to
      * anymore: running games and unsynced attempts keep their dictionary.
+     * Runs once per start, screens may call it before they read content.
      */
-    suspend fun prepareContent() {
+    suspend fun prepareContent() = prepareLock.withLock {
+        if (prepared) return@withLock
         content.installBundled()
         content.collectGarbage(games.runningDictionaries() + campaign.pendingDictionaries())
+        prepared = true
+    }
+
+    /** After a login or registration: the level progress on the device becomes the user's and syncs. */
+    suspend fun signedIn(user: User) {
+        levelSync.adopt(user.id)
+        sync.syncNow()
+    }
+
+    /** Logs out and forgets the level progress of the account. */
+    suspend fun signOut() {
+        account.logout()
+        levelSync.reset()
+        sync.refreshPending()
     }
 }

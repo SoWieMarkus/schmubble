@@ -57,6 +57,20 @@ Both rerun only when their Go sources or assets change.
   one to three bots of the roster (`assets/bots`, seasonal bots only in
   their season), stored with the core's state JSON. A game keeps the
   dictionary it started with.
+- **Account** (`account/Account.kt`): login and registration with
+  `POST /auth/token(/register)`. The session token is encrypted with a key
+  of the Android keystore (`KeystoreSecretStore`), the user and the server
+  are settings in the database. Everything offline works without an account.
+- **LevelSync** (`game/LevelSync.kt`): pushes the unsynced attempts
+  (`POST /levels/sync`, 100 per request), then pulls the best moves changed
+  since the last cursor (`GET /levels/scores`) and merges them by maximum,
+  of equal scores the earlier move. Rejected attempts keep their local best.
+  The progress belongs to one account: progress played without an account
+  becomes the account's at the first login, another account starts empty,
+  logging out forgets it (after a last sync, or the player confirms).
+- **Syncer** (`sync/Syncer.kt`): one sync at a time, content first and then
+  the levels while logged in. It runs on start, after every level move and
+  on demand; offline it just reports so. A 401 ends the session.
 - **AppGraph.prepareContent** installs the bundled content and deletes
   replaced files that neither running games nor unsynced attempts need.
 
@@ -67,5 +81,10 @@ preview, medals), Home → Games against bots → New game (language, opponents,
 board) → Game (bots move by themselves), and Diagnostics (installed content,
 content sync against a server, solver and bot game runs on the device;
 `http://10.0.2.2:8080` is the host of the emulator, see `make backend`).
+
+The app talks to `https://schmubble.sowiemark.us` unless `schmubble.serverUrl`
+is set in `local.properties`, for example `http://10.0.2.2:8080` for the
+backend of `make backend` on the emulator. The
+account screen can change the server while logged out.
 
 Texts are English for now; translations follow with the online features.

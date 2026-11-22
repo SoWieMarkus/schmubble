@@ -5,6 +5,9 @@ bin/
 data/
 .env
 
+# Go core of the apps, built by make mobile-core
+mobile/build/
+
 # Test and coverage output
 coverage.out
 *.test

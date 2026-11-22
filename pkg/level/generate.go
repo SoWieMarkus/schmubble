@@ -98,7 +98,7 @@ func Generate(lang *language.Language, opts Options, seed int64) (*Level, error)
 		if len(moves) == 0 {
 			return nil, fmt.Errorf("%w: no move in the opening", ErrRejected)
 		}
-		sortBestFirst(moves)
+		solver.SortBestFirst(moves)
 		top := max(1, int(float64(len(moves))*opts.OpeningTop))
 		move := moves[rng.IntN(top)]
 		if err := b.SetTile(move.Placements...); err != nil {
@@ -230,14 +230,6 @@ func sortedBag(lang *language.Language) tiles.Bag {
 		return cmp.Or(cmp.Compare(a.Letter, b.Letter), cmp.Compare(a.Score, b.Score))
 	})
 	return *bag
-}
-
-// sortBestFirst orders moves by score and then by their encoding, so the
-// order does not depend on the order the solver found them in.
-func sortBestFirst(moves []solver.SolverResult) {
-	slices.SortStableFunc(moves, func(a, b solver.SolverResult) int {
-		return cmp.Or(cmp.Compare(b.Score, a.Score), cmp.Compare(a.String(), b.String()))
-	})
 }
 
 // rackTile is the tile on the rack a placed tile comes from: a joker is

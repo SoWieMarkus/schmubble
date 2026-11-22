@@ -51,9 +51,7 @@ func Decide(turn Turn, rng *rand.Rand) rules.MoveInput {
 	if len(results) == 0 {
 		return fallback(turn)
 	}
-	slices.SortStableFunc(results, func(a, b solver.SolverResult) int {
-		return cmp.Or(cmp.Compare(b.Score, a.Score), cmp.Compare(a.String(), b.String()))
-	})
+	solver.SortBestFirst(results)
 	return place(results[pick(turn.Level, len(results), rng)])
 }
 

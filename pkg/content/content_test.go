@@ -18,7 +18,9 @@ func TestIDOf(t *testing.T) {
 	if IDOf("ab", "c") == IDOf("a", "bc") {
 		t.Fatal("parts must be separated")
 	}
-	if IDOf("a", "b") != IDOf("a", "b") {
-		t.Fatal("ids must be stable")
+	// Each part ends with a zero byte: SHA-256 of "a", 0, "b", 0 starts with
+	// 8fb20ef63ced4145.
+	if got := IDOf("a", "b"); got != "8fb20ef63ced4145" {
+		t.Fatalf("unexpected id %s", got)
 	}
 }

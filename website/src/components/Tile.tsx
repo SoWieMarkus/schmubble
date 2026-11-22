@@ -136,30 +136,15 @@ export function TileWord({
   word,
   scores,
   className,
-  float = false,
 }: {
   word: string
   scores?: Record<string, number>
   className?: string
-  float?: boolean
 }) {
   return (
     <span className={cn('inline-flex gap-[0.08em]', className)} aria-label={word} role="img">
-      {letters(word).map(({ letter: l, id }, i) => (
-        <Tile
-          key={id}
-          letter={l.toUpperCase()}
-          score={scores?.[l.toUpperCase()]}
-          className={float ? 'animate-float' : undefined}
-          style={
-            float
-              ? ({
-                  animationDelay: `${i * 0.18}s`,
-                  '--tilt': `${((i * 37) % 7) - 3}deg`,
-                } as CSSProperties)
-              : undefined
-          }
-        />
+      {letters(word).map(({ letter: l, id }) => (
+        <Tile key={id} letter={l.toUpperCase()} score={scores?.[l.toUpperCase()]} />
       ))}
     </span>
   )

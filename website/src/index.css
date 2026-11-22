@@ -218,21 +218,6 @@
   padding-top: env(safe-area-inset-top);
 }
 
-/* A slow, gentle bob for decorative tiles. */
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(var(--tilt, 0deg));
-  }
-  50% {
-    transform: translateY(-6px) rotate(var(--tilt, 0deg));
-  }
-}
-
-@utility animate-float {
-  animation: float 4.5s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

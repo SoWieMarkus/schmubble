@@ -18,7 +18,6 @@ import { Button, EmptyState, FullPageSpinner } from './components/ui'
 import { setLocale } from './i18n'
 import { Login, Register } from './pages/Auth'
 import Dashboard from './pages/Dashboard'
-import Landing from './pages/Landing'
 
 // Pages besides the dashboard load on demand.
 const Friends = lazy(() => import('./pages/Friends'))
@@ -103,7 +102,8 @@ function NotFound() {
 }
 
 const router = createBrowserRouter([
-  { index: true, element: <Landing /> },
+  // No landing page: the login sends logged in users on to their games.
+  { index: true, element: <Navigate to="/login" replace /> },
   { path: '/login', element: <Login /> },
   { path: '/register', element: <Register /> },
   {

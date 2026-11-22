@@ -20,6 +20,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
@@ -66,19 +67,6 @@ type Opponent struct {
 	UserID int64
 	// Id of a bot of the roster (assets/bots).
 	Bot string
-}
-
-// TileInput identifies a tile on the rack.
-type TileInput struct {
-	Letter  string
-	IsJoker bool
-}
-
-// MoveInput is a move a player makes.
-type MoveInput struct {
-	Type       schmubble.MoveType
-	Placements []PlacementInput
-	Exchange   []TileInput
 }
 
 // Preview is the result of checking a placement without playing it.
@@ -293,7 +281,7 @@ func (s *Service) Preview(ctx context.Context, userID, gameID int64, input []Pla
 	if err != nil {
 		return Preview{}, err
 	}
-	return Preview{Valid: true, Score: result.Score, Words: wordsOf(result)}, nil
+	return Preview{Valid: true, Score: result.Score, Words: rules.WordsOf(result)}, nil
 }
 
 // View loads a game as seen by userID.
@@ -502,7 +490,7 @@ func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) er
 		}
 		m = st.addMove(p, input.Type, board.EncodeTilePlacements(placements), now)
 		m.row.Score = int64(result.Score)
-		m.words = wordsOf(result)
+		m.words = rules.WordsOf(result)
 	case schmubble.MoveTypeExchange:
 		exchange, err := st.exchangeTiles(p, input.Exchange)
 		if err != nil {
@@ -523,28 +511,16 @@ func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) er
 
 // exchangeTiles checks the tiles a player wants to swap.
 func (st *state) exchangeTiles(p *player, input []TileInput) ([]tiles.Tile, error) {
-	if len(input) == 0 {
+	exchange, err := rules.ExchangeTiles(st.lang, p.rack, len(st.bag), input)
+	switch {
+	case errors.Is(err, rules.ErrNoTilesToExchange):
 		return nil, domain.ErrNoTilesToExchange
-	}
-	exchange := make([]tiles.Tile, len(input))
-	for i, in := range input {
-		if in.IsJoker {
-			exchange[i] = tiles.Joker()
-			continue
-		}
-		letter, ok := st.letter(in.Letter)
-		if !ok {
-			return nil, &domain.InvalidMove{Code: CodeUnknownLetter}
-		}
-		exchange[i] = tiles.NewTile(letter, st.lang.LetterScores[letter])
-	}
-	if err := checkRack(p.rack, exchange); err != nil {
+	case errors.Is(err, rules.ErrTileNotInRack):
 		return nil, domain.ErrTileNotInRack
-	}
-	if len(exchange) >= len(st.bag) {
+	case errors.Is(err, rules.ErrExchangeNotPossible):
 		return nil, domain.ErrExchangeNotPossible
 	}
-	return exchange, nil
+	return exchange, err
 }
 
 // finishOrAdvance ends the game when the rules say so, otherwise it passes
@@ -595,7 +571,7 @@ func applyError(err error) error {
 	case errors.Is(err, schmubble.ErrTileNotInRack):
 		return domain.ErrTileNotInRack
 	}
-	return placementError(err)
+	return rules.PlacementError(err)
 }
 
 func cryptoSeed() int64 {

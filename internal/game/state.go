@@ -10,18 +10,19 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
+	"github.com/SoWieMarkus/schmubble/pkg/bot"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
 // BotLevel is the strength of a bot player.
-type BotLevel string
+type BotLevel = bot.Level
 
 const (
-	BotEasy   BotLevel = "easy"
-	BotMedium BotLevel = "medium"
-	BotHard   BotLevel = "hard"
+	BotEasy   = bot.Easy
+	BotMedium = bot.Medium
+	BotHard   = bot.Hard
 )
 
 const (
@@ -52,12 +53,6 @@ type player struct {
 type move struct {
 	row   store.Move
 	words []Word
-}
-
-// Word is a word formed by a move together with its points.
-type Word struct {
-	Word  string `json:"word"`
-	Score int    `json:"score"`
 }
 
 func (p *player) isBot() bool { return p.row.BotLevel != nil }

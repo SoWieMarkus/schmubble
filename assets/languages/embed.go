@@ -1,4 +1,5 @@
-// assets/languages/language.go
+// Package languages embeds the languages of the game: the JSON description
+// of their tiles (<code>.json) and their dictionaries.
 package languages
 
 import (
@@ -9,6 +10,12 @@ import (
 )
 
 var ErrLanguageNotFound = errors.New("language not found")
+
+//go:embed en.json
+var englishMeta []byte
+
+//go:embed de.json
+var germanMeta []byte
 
 //go:embed dictionaries/en.dawg
 var englishDictionary []byte
@@ -22,63 +29,46 @@ var flagsFS embed.FS
 var languages = map[language.Code]*language.Language{}
 
 func init() {
-	// Initialize English
-	englishWords, err := language.Load(englishDictionary)
-	if err != nil {
-		panic("failed to load English dictionary: " + err.Error())
+	for _, l := range []struct {
+		code       language.Code
+		meta, dict []byte
+	}{
+		{language.EN, englishMeta, englishDictionary},
+		{language.DE, germanMeta, germanDictionary},
+	} {
+		lang, err := language.New(l.meta, l.dict)
+		if err != nil {
+			panic("failed to load language " + string(l.code) + ": " + err.Error())
+		}
+		if lang.Code != l.code {
+			panic("language file " + string(l.code) + " describes " + string(lang.Code))
+		}
+		languages[l.code] = lang
 	}
+}
 
-	languages[language.EN] = &language.Language{
-		Code:     language.EN,
-		Alphabet: []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
-		LetterScores: map[rune]int{
-			'A': 1, 'B': 3, 'C': 3, 'D': 2, 'E': 1,
-			'F': 4, 'G': 2, 'H': 4, 'I': 1, 'J': 8,
-			'K': 5, 'L': 1, 'M': 3, 'N': 1, 'O': 1,
-			'P': 3, 'Q': 10, 'R': 1, 'S': 1, 'T': 1,
-			'U': 1, 'V': 4, 'W': 4, 'X': 8, 'Y': 4,
-			'Z': 10,
-		},
-		LetterDistribution: map[rune]int{
-			'A': 9, 'B': 2, 'C': 2, 'D': 4, 'E': 12,
-			'F': 2, 'G': 3, 'H': 2, 'I': 9, 'J': 1,
-			'K': 1, 'L': 4, 'M': 2, 'N': 6, 'O': 8,
-			'P': 2, 'Q': 1, 'R': 6, 'S': 4, 'T': 6,
-			'U': 4, 'V': 2, 'W': 2, 'X': 1, 'Y': 2,
-			'Z': 1,
-		},
-		Joker:      2,
-		Dictionary: englishWords,
+// Meta returns the JSON description of a language (alphabet, scores, tile
+// distribution, jokers), see language.Meta.
+func Meta(code language.Code) ([]byte, error) {
+	switch code {
+	case language.EN:
+		return englishMeta, nil
+	case language.DE:
+		return germanMeta, nil
 	}
+	return nil, ErrLanguageNotFound
+}
 
-	// Initialize German
-	germanWords, err := language.Load(germanDictionary)
-	if err != nil {
-		panic("failed to load German dictionary: " + err.Error())
+// Dictionary returns the encoded dictionary of a language, see
+// language.Load.
+func Dictionary(code language.Code) ([]byte, error) {
+	switch code {
+	case language.EN:
+		return englishDictionary, nil
+	case language.DE:
+		return germanDictionary, nil
 	}
-
-	languages[language.DE] = &language.Language{
-		Code:     language.DE,
-		Alphabet: []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"),
-		LetterScores: map[rune]int{
-			'A': 1, 'B': 3, 'C': 4, 'D': 1, 'E': 1,
-			'F': 4, 'G': 2, 'H': 2, 'I': 1, 'J': 6,
-			'K': 4, 'L': 2, 'M': 3, 'N': 1, 'O': 2,
-			'P': 4, 'Q': 10, 'R': 1, 'S': 1, 'T': 1,
-			'U': 1, 'V': 6, 'W': 3, 'X': 8, 'Y': 10,
-			'Z': 3, 'Ä': 6, 'Ö': 8, 'Ü': 6,
-		},
-		LetterDistribution: map[rune]int{
-			'A': 5, 'B': 2, 'C': 2, 'D': 4, 'E': 15,
-			'F': 2, 'G': 3, 'H': 4, 'I': 6, 'J': 1,
-			'K': 2, 'L': 3, 'M': 4, 'N': 9, 'O': 3,
-			'P': 1, 'Q': 1, 'R': 6, 'S': 7, 'T': 6,
-			'U': 6, 'V': 1, 'W': 1, 'X': 1, 'Y': 1,
-			'Z': 1, 'Ä': 1, 'Ö': 1, 'Ü': 1,
-		},
-		Joker:      2,
-		Dictionary: germanWords,
-	}
+	return nil, ErrLanguageNotFound
 }
 
 func GetLanguage(code language.Code) (*language.Language, error) {

@@ -6,7 +6,11 @@
 // language.
 package domain
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
+)
 
 // Kind classifies an error for the transport layer.
 type Kind int
@@ -99,15 +103,5 @@ var (
 )
 
 // InvalidMove is returned when a placement breaks the rules. Code is one of
-// the placement codes of the game package, Word is set for invalid_word.
-type InvalidMove struct {
-	Code string
-	Word string
-}
-
-func (e *InvalidMove) Error() string {
-	if e.Word != "" {
-		return "invalid move: " + e.Code + " (" + e.Word + ")"
-	}
-	return "invalid move: " + e.Code
-}
+// the placement codes of pkg/rules, Word is set for invalid_word.
+type InvalidMove = rules.InvalidMove

@@ -1,4 +1,4 @@
-package schmubble
+package match
 
 import (
 	"reflect"
@@ -153,25 +153,25 @@ func TestGame_Start(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &language.Language{})
-			err := schmubble.Start()
+			m := New(tt.game, tt.players, nil, &language.Language{})
+			err := m.Start()
 
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
 
-			if schmubble.Game.GetState() != tt.expectedState {
-				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.Game.GetState())
+			if m.Game.GetState() != tt.expectedState {
+				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, m.Game.GetState())
 			}
 
-			for i := range schmubble.Players {
-				if !reflect.DeepEqual(schmubble.Players[i], tt.expectedPlayers[i]) {
-					t.Errorf("Expected player at index %d: %v, got: %v", i, tt.expectedPlayers[i], schmubble.Players[i])
+			for i := range m.Players {
+				if !reflect.DeepEqual(m.Players[i], tt.expectedPlayers[i]) {
+					t.Errorf("Expected player at index %d: %v, got: %v", i, tt.expectedPlayers[i], m.Players[i])
 				}
 			}
 
-			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
-				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
+			if !reflect.DeepEqual(m.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, m.Game.GetBag())
 			}
 		})
 	}
@@ -241,14 +241,14 @@ func TestSchmubble_GetCurrentPlayer(t *testing.T) {
 			game := &game{
 				currentPlayerIndex: tt.currentIndex,
 			}
-			schmubble := NewSchmubbleGame(game, tt.players, nil, &language.Language{})
+			m := New(game, tt.players, nil, &language.Language{})
 
 			defer func() {
 				if r := recover(); (r != nil) != tt.expectPanic {
 					t.Errorf("Did not expect panic, but got one: %v", r)
 				}
 			}()
-			player := schmubble.GetCurrentPlayer()
+			player := m.GetCurrentPlayer()
 			if !reflect.DeepEqual(player, tt.expectedPlayer) {
 				t.Errorf("Expected player: %v, got: %v", tt.expectedPlayer, player)
 			}
@@ -296,8 +296,8 @@ func TestSchmubble_amountOfActivePlayers(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&game{}, tt.players, nil, &language.Language{})
-			activeCount := schmubble.amountOfActivePlayers()
+			m := New(&game{}, tt.players, nil, &language.Language{})
+			activeCount := m.amountOfActivePlayers()
 			if activeCount != tt.expectedActive {
 				t.Errorf("Expected active players: %d, got: %d", tt.expectedActive, activeCount)
 			}
@@ -354,8 +354,8 @@ func TestSchmubble_checkFinishByEmptyRack(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&game{bag: tt.bag}, tt.players, nil, &language.Language{})
-			err := schmubble.checkFinishByEmptyRack()
+			m := New(&game{bag: tt.bag}, tt.players, nil, &language.Language{})
+			err := m.checkFinishByEmptyRack()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
@@ -458,8 +458,8 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(&game{}, tt.players, tt.moves, &language.Language{})
-			err := schmubble.checkFinishByConsecutivePasses()
+			m := New(&game{}, tt.players, tt.moves, &language.Language{})
+			err := m.checkFinishByConsecutivePasses()
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
@@ -469,10 +469,10 @@ func TestSchmubble_checkFinishByConsecutivePasses(t *testing.T) {
 
 func TestSchmubble_GetID(t *testing.T) {
 	gameID := int64(42)
-	schmubble := NewSchmubbleGame(&game{id: gameID}, []Player{}, nil, &language.Language{})
+	m := New(&game{id: gameID}, []Player{}, nil, &language.Language{})
 
-	if schmubble.GetID() != gameID {
-		t.Errorf("Expected game ID: %d, got: %d", gameID, schmubble.GetID())
+	if m.GetID() != gameID {
+		t.Errorf("Expected game ID: %d, got: %d", gameID, m.GetID())
 	}
 }
 
@@ -574,8 +574,8 @@ func TestSchmubble_loadBoard(t *testing.T) {
 				board: *defaultBoard,
 			}
 
-			schmubble := NewSchmubbleGame(game, []Player{}, tt.moves, &language.Language{})
-			loadedBoard := schmubble.loadBoard()
+			m := New(game, []Player{}, tt.moves, &language.Language{})
+			loadedBoard := m.loadBoard()
 
 			for _, expectedPlacement := range tt.expectedTiles {
 				cell := loadedBoard.GetCell(expectedPlacement.Coordinate)
@@ -702,8 +702,8 @@ func TestSchmubble_GetResult(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, &language.Language{})
-			result := schmubble.GetResult()
+			m := New(tt.game, tt.players, nil, &language.Language{})
+			result := m.GetResult()
 			if !reflect.DeepEqual(result, tt.expectedResult) {
 				t.Errorf("Expected result: %v, got: %v", tt.expectedResult, result)
 			}
@@ -835,15 +835,15 @@ func TestSchmubble_Finish(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, tt.moves, &language.Language{})
+			m := New(tt.game, tt.players, tt.moves, &language.Language{})
 
-			if err := schmubble.Finish(); !testlib.CompareErrors(err, tt.expectError) {
+			if err := m.Finish(); !testlib.CompareErrors(err, tt.expectError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectError, err)
 			}
-			if schmubble.Game.GetState() != tt.expectedState {
-				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, schmubble.Game.GetState())
+			if m.Game.GetState() != tt.expectedState {
+				t.Errorf("Expected game state: %v, got: %v", tt.expectedState, m.Game.GetState())
 			}
-			for _, p := range schmubble.Players {
+			for _, p := range m.Players {
 				expected, ok := tt.expectedScores[p.GetID()]
 				if ok && p.GetScore() != expected {
 					t.Errorf("Expected score %d for player %d, got %d", expected, p.GetID(), p.GetScore())
@@ -1163,9 +1163,9 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 				bag:   tt.initialBag,
 				board: *boardOfGame,
 			}
-			schmubble := NewSchmubbleGame(game, []Player{tt.player}, nil, language)
+			m := New(game, []Player{tt.player}, nil, language)
 
-			err = schmubble.applyPlaceMove(tt.player, tt.move)
+			err = m.applyPlaceMove(tt.player, tt.move)
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
@@ -1173,8 +1173,8 @@ func TestSchmubble_applyPlaceMove(t *testing.T) {
 			if !reflect.DeepEqual(tt.player.GetRack(), tt.expectedRack) {
 				t.Errorf("Expected rack: %v, got: %v", tt.expectedRack, tt.player.GetRack())
 			}
-			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
-				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
+			if !reflect.DeepEqual(m.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, m.Game.GetBag())
 			}
 		})
 	}
@@ -1308,9 +1308,9 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 			game := &game{
 				bag: tt.initialBag,
 			}
-			schmubble := NewSchmubbleGame(game, []Player{tt.player}, nil, &language.Language{})
+			m := New(game, []Player{tt.player}, nil, &language.Language{})
 
-			err := schmubble.applyExchangeMove(tt.player, tt.move)
+			err := m.applyExchangeMove(tt.player, tt.move)
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
@@ -1318,8 +1318,8 @@ func TestSchmubble_applyExchangeMove(t *testing.T) {
 			if !reflect.DeepEqual(tt.player.GetRack(), tt.expectedRack) {
 				t.Errorf("Expected rack: %v, got: %v", tt.expectedRack, tt.player.GetRack())
 			}
-			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
-				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
+			if !reflect.DeepEqual(m.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, m.Game.GetBag())
 			}
 		})
 	}
@@ -1397,8 +1397,8 @@ func TestSchmubble_Validate(t *testing.T) {
 			game := &game{
 				board: *defaultBoard,
 			}
-			schmubble := NewSchmubbleGame(game, []Player{}, nil, language)
-			result, err := schmubble.Validate(tt.tiles)
+			m := New(game, []Player{}, nil, language)
+			result, err := m.Validate(tt.tiles)
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
@@ -1676,17 +1676,17 @@ func TestSchmubble_ApplyMove(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			schmubble := NewSchmubbleGame(tt.game, tt.players, nil, language)
-			err := schmubble.ApplyMove(tt.playerID, tt.isBot, tt.move)
+			m := New(tt.game, tt.players, nil, language)
+			err := m.ApplyMove(tt.playerID, tt.isBot, tt.move)
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
 			}
-			if !reflect.DeepEqual(schmubble.Game.GetBag(), tt.expectedBag) {
-				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, schmubble.Game.GetBag())
+			if !reflect.DeepEqual(m.Game.GetBag(), tt.expectedBag) {
+				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, m.Game.GetBag())
 			}
 			for i := range tt.players {
-				if !reflect.DeepEqual(schmubble.Players[i], tt.expectedPlayers[i]) {
-					t.Errorf("Expected player %d: %v, got: %v", i, tt.expectedPlayers[i], schmubble.Players[i])
+				if !reflect.DeepEqual(m.Players[i], tt.expectedPlayers[i]) {
+					t.Errorf("Expected player %d: %v, got: %v", i, tt.expectedPlayers[i], m.Players[i])
 				}
 			}
 			if !reflect.DeepEqual(tt.players, tt.expectedPlayers) {

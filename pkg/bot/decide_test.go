@@ -4,7 +4,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -33,10 +33,10 @@ func TestFallback(t *testing.T) {
 	t.Parallel()
 	rack := tiles.Rack{tiles.NewTile('Q', 10), tiles.Joker(), tiles.NewTile('E', 1), tiles.NewTile('X', 8)}
 	in := fallback(Turn{Rack: rack, BagCount: 3})
-	if in.Type != schmubble.MoveTypeExchange || len(in.Exchange) != 2 || in.Exchange[0].Letter != "Q" || in.Exchange[1].Letter != "X" {
+	if in.Type != match.MoveTypeExchange || len(in.Exchange) != 2 || in.Exchange[0].Letter != "Q" || in.Exchange[1].Letter != "X" {
 		t.Fatalf("expected to swap Q and X, got %+v", in)
 	}
-	if in := fallback(Turn{Rack: rack, BagCount: 1}); in.Type != schmubble.MoveTypePass {
+	if in := fallback(Turn{Rack: rack, BagCount: 1}); in.Type != match.MoveTypePass {
 		t.Fatalf("expected a pass with an almost empty bag, got %+v", in)
 	}
 }

@@ -5,7 +5,7 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 ## Layout
 
 ```
-├── pkg/                  game engine: board, tiles, rules (schmubble), solver, single player levels
+├── pkg/                  game engine: board, tiles, rules (match), solver, single player levels
 ├── assets/               embedded languages and dictionaries, avatars, skins, levels
 ├── tools/                board builder, dictionary generator, level generator, solver example
 ├── cmd/schmubble/        main.go: API annotations for swag, calls app.Run
@@ -15,7 +15,7 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 │   ├── auth/             accounts, argon2id passwords, server side sessions, RequireUser
 │   ├── user/             public profiles, user search, profile changes
 │   ├── friend/           friend requests and friendships
-│   ├── game/             games, invitations, moves, previews; adapters to the pkg/schmubble rules
+│   ├── game/             games, invitations, moves, previews; adapters to the pkg/match rules
 │   ├── bot/              bot worker: picks moves with pkg/solver at three levels
 │   ├── level/            single player levels: serves assets/levels, checks moves, keeps best scores
 │   ├── realtime/         websocket hub: presence, friend and game events
@@ -59,7 +59,7 @@ Configuration comes from environment variables, see `.env.example`.
 
 - A game has 2 to 4 seats: the creator, invited friends and bots (`easy`, `medium`, `hard`). It starts once every invitation is answered. With fewer than two players left it is abandoned.
 - The board is chosen from the presets in `pkg/board/boards` (`GET /boards`, `board` on `POST /games`, the classic board when empty). Each game stores its layout, so later changes to a preset leave running games alone.
-- The rules run in `pkg/schmubble`. The game package stores state in the pkg encodings: board layout, bag and racks, and moves as payload strings. Tiles on the board are replayed from the place moves.
+- The rules run in `pkg/match`. The game package stores state in the pkg encodings: board layout, bag and racks, and moves as payload strings. Tiles on the board are replayed from the place moves.
 - `POST /games/{id}/preview` checks and scores a placement without playing it. Invalid placements answer `200` with `valid: false` and a code such as `not_connected` or `invalid_word`.
 - Forfeiting works at any time, every other move only on your turn.
 - Bots think outside of transactions and play with an optimistic version check. Games waiting for a bot are resumed when the server starts.

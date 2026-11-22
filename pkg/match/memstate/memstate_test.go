@@ -10,9 +10,9 @@ import (
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/bot"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
+	"github.com/SoWieMarkus/schmubble/pkg/match/memstate"
 	"github.com/SoWieMarkus/schmubble/pkg/rules"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble/memstate"
 )
 
 func newGame(t *testing.T, code language.Code, seats ...memstate.Seat) (*memstate.Game, *language.Language) {
@@ -57,7 +57,7 @@ func TestBotsPlayWholeGame(t *testing.T) {
 			g, lang := newGame(t, code, memstate.Seat{Bot: bot.Hard}, memstate.Seat{Bot: bot.Medium}, memstate.Seat{Bot: bot.Easy})
 			rng := rand.New(rand.NewPCG(1, 2))
 			placed := 0
-			for turn := 0; g.State == schmubble.GameStateInProgress; turn++ {
+			for turn := 0; g.State == match.GameStateInProgress; turn++ {
 				if turn > 400 {
 					t.Fatal("game did not end after 400 turns")
 				}
@@ -70,7 +70,7 @@ func TestBotsPlayWholeGame(t *testing.T) {
 				if err != nil {
 					t.Fatalf("bot move rejected: %v (%+v)", err, input)
 				}
-				if m.Type == schmubble.MoveTypePlace {
+				if m.Type == match.MoveTypePlace {
 					placed++
 					if m.Score <= 0 || len(m.Words) == 0 {
 						t.Fatalf("place move without score or words: %+v", m)
@@ -78,7 +78,7 @@ func TestBotsPlayWholeGame(t *testing.T) {
 				}
 				g = roundTrip(t, g)
 			}
-			if g.State != schmubble.GameStateCompleted {
+			if g.State != match.GameStateCompleted {
 				t.Fatalf("expected a completed game, got %s", g.State)
 			}
 			winners := 0
@@ -102,15 +102,15 @@ func TestInvalidMoveLeavesGameUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = g.Play(lang, 1, rules.MoveInput{Type: schmubble.MoveTypePlace, Placements: []rules.PlacementInput{{Row: 0, Column: 0, Letter: "ß"}}})
+	_, err = g.Play(lang, 1, rules.MoveInput{Type: match.MoveTypePlace, Placements: []rules.PlacementInput{{Row: 0, Column: 0, Letter: "ß"}}})
 	var invalid *rules.InvalidMove
 	if !errors.As(err, &invalid) || invalid.Code != rules.CodeUnknownLetter {
 		t.Fatalf("expected unknown_letter, got %v", err)
 	}
-	if _, err := g.Play(lang, 2, rules.MoveInput{Type: schmubble.MoveTypePass}); !errors.Is(err, memstate.ErrNotYourTurn) {
+	if _, err := g.Play(lang, 2, rules.MoveInput{Type: match.MoveTypePass}); !errors.Is(err, memstate.ErrNotYourTurn) {
 		t.Fatalf("expected not your turn, got %v", err)
 	}
-	if _, err := g.Play(lang, 1, rules.MoveInput{Type: schmubble.MoveTypeExchange}); !errors.Is(err, rules.ErrNoTilesToExchange) {
+	if _, err := g.Play(lang, 1, rules.MoveInput{Type: match.MoveTypeExchange}); !errors.Is(err, rules.ErrNoTilesToExchange) {
 		t.Fatalf("expected no tiles to exchange, got %v", err)
 	}
 
@@ -127,10 +127,10 @@ func TestForfeitEndsTwoPlayerGame(t *testing.T) {
 	t.Parallel()
 	g, lang := newGame(t, language.EN, memstate.Seat{}, memstate.Seat{Bot: bot.Easy})
 	// The bot is not on turn, a forfeit is allowed anyway.
-	if _, err := g.Play(lang, 2, rules.MoveInput{Type: schmubble.MoveTypeForfeit}); err != nil {
+	if _, err := g.Play(lang, 2, rules.MoveInput{Type: match.MoveTypeForfeit}); err != nil {
 		t.Fatal(err)
 	}
-	if g.State != schmubble.GameStateCompleted || !g.Player(1).Won || g.Player(2).Active {
+	if g.State != match.GameStateCompleted || !g.Player(1).Won || g.Player(2).Active {
 		t.Fatalf("expected the human to win after the forfeit, got %+v", g)
 	}
 }

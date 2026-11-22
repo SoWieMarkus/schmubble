@@ -11,7 +11,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -201,10 +201,10 @@ func TestGameWithBotsStartsRightAway(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := f.view(me, id)
-	if g.State != string(schmubble.GameStateInProgress) || len(g.Players) != 3 {
+	if g.State != string(match.GameStateInProgress) || len(g.Players) != 3 {
 		t.Fatalf("expected a running game with three players, got %s with %d", g.State, len(g.Players))
 	}
-	if len(g.Rack) != schmubble.RackSize || g.BagCount != 100-3*schmubble.RackSize {
+	if len(g.Rack) != match.RackSize || g.BagCount != 100-3*match.RackSize {
 		t.Fatalf("expected a full rack and 79 tiles in the bag, got %d and %d", len(g.Rack), g.BagCount)
 	}
 	if g.CurrentPlayerID == nil || *g.CurrentPlayerID != g.MyPlayerID {
@@ -214,7 +214,7 @@ func TestGameWithBotsStartsRightAway(t *testing.T) {
 		t.Fatalf("expected the default board, got %+v", g.Board)
 	}
 	for _, p := range g.Players[1:] {
-		if p.Bot == "" || p.User != nil || p.RackCount != schmubble.RackSize {
+		if p.Bot == "" || p.User != nil || p.RackCount != match.RackSize {
 			t.Fatalf("unexpected bot player %+v", p)
 		}
 	}
@@ -235,7 +235,7 @@ func TestInvitations(t *testing.T) {
 	if got := f.rec.recipient[EventInvited]; len(got) != 2 {
 		t.Fatalf("anna and ben must be invited, got %v", got)
 	}
-	if g := f.view(anna, id); g.State != string(schmubble.GameStateWaitingForPlayers) || len(g.Rack) != 0 {
+	if g := f.view(anna, id); g.State != string(match.GameStateWaitingForPlayers) || len(g.Rack) != 0 {
 		t.Fatalf("game must wait for answers, got %s", g.State)
 	}
 	if err := f.svc.Decline(f.ctx, me, id); !errors.Is(err, domain.ErrInviteNotPending) {
@@ -256,7 +256,7 @@ func TestInvitations(t *testing.T) {
 	}
 
 	g := f.view(me, id)
-	if g.State != string(schmubble.GameStateInProgress) {
+	if g.State != string(match.GameStateInProgress) {
 		t.Fatalf("game must start once everybody answered, got %s", g.State)
 	}
 	if g.Players[2].Active || g.Players[2].RackCount != 0 || g.BagCount != 102-3*7 {
@@ -285,7 +285,7 @@ func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 	if err := f.svc.Decline(f.ctx, anna, id); err != nil {
 		t.Fatal(err)
 	}
-	if g := f.view(me, id); g.State != string(schmubble.GameStateAbandoned) || g.FinishedAt == nil {
+	if g := f.view(me, id); g.State != string(match.GameStateAbandoned) || g.FinishedAt == nil {
 		t.Fatalf("expected an abandoned game, got %s", g.State)
 	}
 
@@ -299,7 +299,7 @@ func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 	if err := f.svc.Cancel(f.ctx, me, id); err != nil {
 		t.Fatal(err)
 	}
-	if g := f.view(anna, id); g.State != string(schmubble.GameStateAbandoned) {
+	if g := f.view(anna, id); g.State != string(match.GameStateAbandoned) {
 		t.Fatalf("expected a cancelled game, got %s", g.State)
 	}
 }
@@ -372,16 +372,16 @@ func TestPlayMoves(t *testing.T) {
 	me, anna, id := startDuel(f)
 	f.setRack(id, me, word("HAUSNE*"))
 
-	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: schmubble.MoveTypePass}); !errors.Is(err, domain.ErrNotYourTurn) {
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: match.MoveTypePass}); !errors.Is(err, domain.ErrNotYourTurn) {
 		t.Fatalf("anna is not on turn: %v", err)
 	}
 	var invalid *domain.InvalidMove
-	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePlace, Placements: row(0, 0, "HAUS")}); !errors.As(err, &invalid) || invalid.Code != CodeNotConnected {
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypePlace, Placements: row(0, 0, "HAUS")}); !errors.As(err, &invalid) || invalid.Code != CodeNotConnected {
 		t.Fatalf("expected not connected, got %v", err)
 	}
 
 	before := f.view(me, id)
-	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePlace, Placements: row(7, 7, "HAUS")}); err != nil {
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypePlace, Placements: row(7, 7, "HAUS")}); err != nil {
 		t.Fatal(err)
 	}
 	g := f.view(me, id)
@@ -401,7 +401,7 @@ func TestPlayMoves(t *testing.T) {
 	// Anna swaps two tiles. Others only learn how many.
 	annaRack := f.view(anna, id).Rack
 	swap := []TileInput{{Letter: annaRack[0].Letter, IsJoker: annaRack[0].IsJoker}, {Letter: annaRack[1].Letter, IsJoker: annaRack[1].IsJoker}}
-	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: schmubble.MoveTypeExchange, Exchange: swap}); err != nil {
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: match.MoveTypeExchange, Exchange: swap}); err != nil {
 		t.Fatal(err)
 	}
 	g = f.view(me, id)
@@ -409,10 +409,10 @@ func TestPlayMoves(t *testing.T) {
 		t.Fatalf("unexpected exchange %+v", g.LastMove)
 	}
 
-	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypeExchange, Exchange: []TileInput{{Letter: "Q"}}}); !errors.Is(err, domain.ErrTileNotInRack) {
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypeExchange, Exchange: []TileInput{{Letter: "Q"}}}); !errors.Is(err, domain.ErrTileNotInRack) {
 		t.Fatalf("swapping a tile I do not have: %v", err)
 	}
-	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePass}); err != nil {
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypePass}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -430,22 +430,22 @@ func TestForfeitOutOfTurnEndsGame(t *testing.T) {
 	f := newFixture(t, everyoneIsFriends{})
 	me, anna, id := startDuel(f)
 	f.setRack(id, me, word("HAUSNE*"))
-	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypePlace, Placements: row(7, 7, "HAUS")}); err != nil {
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypePlace, Placements: row(7, 7, "HAUS")}); err != nil {
 		t.Fatal(err)
 	}
 
 	// Anna is on turn, but markus gives up.
-	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: schmubble.MoveTypeForfeit}); err != nil {
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypeForfeit}); err != nil {
 		t.Fatal(err)
 	}
 	g := f.view(anna, id)
-	if g.State != string(schmubble.GameStateCompleted) || !g.Players[1].Won || g.Players[0].Won || g.Players[0].Active {
+	if g.State != string(match.GameStateCompleted) || !g.Players[1].Won || g.Players[0].Won || g.Players[0].Active {
 		t.Fatalf("anna must win after markus forfeits: %+v", g.Players)
 	}
 	if g.Players[0].FinalAdjustment != 0 {
 		t.Fatalf("no rack settlement after a forfeit, got %d", g.Players[0].FinalAdjustment)
 	}
-	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: schmubble.MoveTypePass}); !errors.Is(err, domain.ErrGameNotInProgress) {
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: match.MoveTypePass}); !errors.Is(err, domain.ErrGameNotInProgress) {
 		t.Fatalf("finished game: %v", err)
 	}
 	if kinds := f.rec.kinds(); kinds[len(kinds)-1] != EventFinished {
@@ -459,13 +459,13 @@ func TestConsecutivePassesEndGameWithSettlement(t *testing.T) {
 	me, anna, id := startDuel(f)
 	for range 2 {
 		for _, u := range []int64{me, anna} {
-			if err := f.svc.Play(f.ctx, u, id, MoveInput{Type: schmubble.MoveTypePass}); err != nil {
+			if err := f.svc.Play(f.ctx, u, id, MoveInput{Type: match.MoveTypePass}); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
 	g := f.view(me, id)
-	if g.State != string(schmubble.GameStateCompleted) {
+	if g.State != string(match.GameStateCompleted) {
 		t.Fatalf("four passes end a duel, got %s", g.State)
 	}
 	for _, p := range g.Players {
@@ -491,13 +491,13 @@ func TestLeaveAll(t *testing.T) {
 	if err := f.svc.LeaveAll(f.ctx, me); err != nil {
 		t.Fatal(err)
 	}
-	if g := f.view(anna, running); g.State != string(schmubble.GameStateCompleted) || !g.Players[1].Won {
+	if g := f.view(anna, running); g.State != string(match.GameStateCompleted) || !g.Players[1].Won {
 		t.Fatalf("running game must be forfeited: %s", g.State)
 	}
-	if g := f.view(anna, waitingOwn); g.State != string(schmubble.GameStateAbandoned) {
+	if g := f.view(anna, waitingOwn); g.State != string(match.GameStateAbandoned) {
 		t.Fatalf("own waiting game must be cancelled: %s", g.State)
 	}
-	if g := f.view(anna, invitedTo); g.State != string(schmubble.GameStateInProgress) || g.Players[1].InviteStatus != inviteDeclined {
+	if g := f.view(anna, invitedTo); g.State != string(match.GameStateInProgress) || g.Players[1].InviteStatus != inviteDeclined {
 		t.Fatalf("invitation must be declined and the game start with the bot: %s %+v", g.State, g.Players[1])
 	}
 

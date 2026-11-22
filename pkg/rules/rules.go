@@ -14,7 +14,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/engine"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -74,7 +74,7 @@ type TileInput struct {
 
 // MoveInput is a move a player makes.
 type MoveInput struct {
-	Type       schmubble.MoveType
+	Type       match.MoveType
 	Placements []PlacementInput
 	Exchange   []TileInput
 }
@@ -94,7 +94,7 @@ func ToPlacements(lang *language.Language, input []PlacementInput) ([]board.Tile
 	if len(input) == 0 {
 		return nil, &InvalidMove{Code: CodeNoTiles}
 	}
-	if len(input) > schmubble.RackSize {
+	if len(input) > match.RackSize {
 		return nil, &InvalidMove{Code: CodeTooManyTiles}
 	}
 	placements := make([]board.TilePlacement, len(input))
@@ -232,18 +232,18 @@ func WordsOf(r *board.Result) []Word {
 	return words
 }
 
-// PlacementError maps errors of pkg/engine and pkg/schmubble to an
+// PlacementError maps errors of pkg/engine and pkg/match to an
 // *InvalidMove. An *InvalidMove passes through unchanged, any other error
 // becomes CodeInvalidPlacing.
 func PlacementError(err error) error {
 	switch {
-	case errors.Is(err, schmubble.ErrNoTilesToPlace), errors.Is(err, engine.ErrProcessorNoTilesToPlace):
+	case errors.Is(err, match.ErrNoTilesToPlace), errors.Is(err, engine.ErrProcessorNoTilesToPlace):
 		return &InvalidMove{Code: CodeNoTiles}
-	case errors.Is(err, schmubble.ErrTooManyTilesToPlace):
+	case errors.Is(err, match.ErrTooManyTilesToPlace):
 		return &InvalidMove{Code: CodeTooManyTiles}
-	case errors.Is(err, schmubble.ErrInvalidJokerTile):
+	case errors.Is(err, match.ErrInvalidJokerTile):
 		return &InvalidMove{Code: CodeInvalidJoker}
-	case errors.Is(err, schmubble.ErrTileNotInRack):
+	case errors.Is(err, match.ErrTileNotInRack):
 		return &InvalidMove{Code: CodeTileNotInRack}
 	case errors.Is(err, engine.ErrValidatorPlacementsNotAligned):
 		return &InvalidMove{Code: CodeNotInLine}

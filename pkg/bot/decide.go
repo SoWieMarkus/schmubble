@@ -12,8 +12,8 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/rules"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/solver"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
@@ -60,7 +60,7 @@ func Decide(turn Turn, rng *rand.Rand) rules.MoveInput {
 // Pass is the move of last resort, for example when a chosen move turns out
 // invalid.
 func Pass() rules.MoveInput {
-	return rules.MoveInput{Type: schmubble.MoveTypePass}
+	return rules.MoveInput{Type: match.MoveTypePass}
 }
 
 // pick returns the index of the chosen move in a list sorted best first.
@@ -79,7 +79,7 @@ func pick(level Level, n int, rng *rand.Rand) int {
 }
 
 func place(r solver.SolverResult) rules.MoveInput {
-	input := rules.MoveInput{Type: schmubble.MoveTypePlace}
+	input := rules.MoveInput{Type: match.MoveTypePlace}
 	for _, p := range r.Placements {
 		input.Placements = append(input.Placements, rules.PlacementInput{
 			Row:     p.Coordinate.Row,
@@ -106,7 +106,7 @@ func fallback(turn Turn) rules.MoveInput {
 		return Pass()
 	}
 	slices.SortStableFunc(candidates, func(a, b tiles.Tile) int { return cmp.Compare(b.Score, a.Score) })
-	input := rules.MoveInput{Type: schmubble.MoveTypeExchange}
+	input := rules.MoveInput{Type: match.MoveTypeExchange}
 	for _, t := range candidates[:n] {
 		input.Exchange = append(input.Exchange, rules.TileInput{Letter: string(t.Letter)})
 	}

@@ -2,7 +2,7 @@
 // database around it. The state is a plain value that marshals to JSON, so a
 // client can store it between moves and hand it back later.
 //
-// It drives the same rule engine (pkg/schmubble) and move checks (pkg/rules)
+// It drives the same rule engine (pkg/match) and move checks (pkg/rules)
 // as the server. The mobile app uses it for offline games against bots.
 package memstate
 
@@ -13,8 +13,8 @@ import (
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/bot"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/rules"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -59,9 +59,9 @@ func (p *Player) IsBot() bool { return p.Bot != "" }
 
 // Move is one move made in a game.
 type Move struct {
-	Turn     int                `json:"turn"`
-	PlayerID int64              `json:"playerId"`
-	Type     schmubble.MoveType `json:"type"`
+	Turn     int            `json:"turn"`
+	PlayerID int64          `json:"playerId"`
+	Type     match.MoveType `json:"type"`
 	// Encoded placements for place, encoded tiles for exchange, empty else.
 	Payload string       `json:"payload"`
 	Score   int          `json:"score"`
@@ -72,18 +72,18 @@ type Move struct {
 type Game struct {
 	Language language.Code `json:"language"`
 	// The empty board, see board.Board.Encode.
-	Layout  string              `json:"layout"`
-	Bag     string              `json:"bag"`
-	State   schmubble.GameState `json:"state"`
-	Current int                 `json:"current"`
-	Players []*Player           `json:"players"`
-	Moves   []*Move             `json:"moves"`
+	Layout  string          `json:"layout"`
+	Bag     string          `json:"bag"`
+	State   match.GameState `json:"state"`
+	Current int             `json:"current"`
+	Players []*Player       `json:"players"`
+	Moves   []*Move         `json:"moves"`
 }
 
 // New starts a game on layout with a bag shuffled by seed. Players get the
 // ids 1 to n in the order of seats, which is also their turn order.
 func New(lang *language.Language, layout *board.Board, seats []Seat, seed int64) (*Game, error) {
-	if len(seats) < schmubble.MinRequiredPlayers {
+	if len(seats) < match.MinRequiredPlayers {
 		return nil, ErrNotEnoughPlayers
 	}
 	if len(seats) > MaxPlayers {
@@ -98,7 +98,7 @@ func New(lang *language.Language, layout *board.Board, seats []Seat, seed int64)
 		Language: lang.Code,
 		Layout:   layout.Encode(),
 		Bag:      bag.Encode(),
-		State:    schmubble.GameStateWaitingForPlayers,
+		State:    match.GameStateWaitingForPlayers,
 		Players:  make([]*Player, len(seats)),
 		Moves:    []*Move{},
 	}
@@ -128,7 +128,7 @@ func (g *Game) Player(id int64) *Player {
 
 // CurrentPlayer returns the player on turn while the game is in progress.
 func (g *Game) CurrentPlayer() *Player {
-	if g.State != schmubble.GameStateInProgress {
+	if g.State != match.GameStateInProgress {
 		return nil
 	}
 	for _, p := range g.Players {
@@ -151,7 +151,7 @@ func replay(layout string, moves []*Move) (*board.Board, error) {
 		return nil, fmt.Errorf("invalid layout: %w", err)
 	}
 	for _, m := range moves {
-		if m.Type != schmubble.MoveTypePlace {
+		if m.Type != match.MoveTypePlace {
 			continue
 		}
 		placements, err := board.DecodeTilePlacements(m.Payload)
@@ -228,7 +228,7 @@ type run struct {
 	game    *Game
 	lang    *language.Language
 	bag     tiles.Bag
-	state   schmubble.GameState
+	state   match.GameState
 	current int
 	players []*runPlayer
 	moves   []*Move
@@ -288,7 +288,7 @@ func (r *run) player(id int64) *runPlayer {
 }
 
 func (r *run) currentPlayer() *runPlayer {
-	if r.state != schmubble.GameStateInProgress {
+	if r.state != match.GameStateInProgress {
 		return nil
 	}
 	for _, p := range r.players {
@@ -303,20 +303,20 @@ func (r *run) board() (*board.Board, error) {
 	return replay(r.game.Layout, r.moves)
 }
 
-func (r *run) engine() *schmubble.Schmubble {
-	players := make([]schmubble.Player, len(r.players))
+func (r *run) engine() *match.Match {
+	players := make([]match.Player, len(r.players))
 	for i, p := range r.players {
 		players[i] = &playerAdapter{p}
 	}
-	moves := make([]schmubble.Move, len(r.moves))
+	moves := make([]match.Move, len(r.moves))
 	for i, m := range r.moves {
 		moves[i] = &moveAdapter{m}
 	}
-	return schmubble.NewSchmubbleGame(&gameAdapter{r}, players, moves, r.lang)
+	return match.New(&gameAdapter{r}, players, moves, r.lang)
 }
 
 func (r *run) play(playerID int64, input rules.MoveInput) (*Move, error) {
-	if r.state != schmubble.GameStateInProgress {
+	if r.state != match.GameStateInProgress {
 		return nil, ErrGameNotInProgress
 	}
 	p := r.player(playerID)
@@ -329,7 +329,7 @@ func (r *run) play(playerID int64, input rules.MoveInput) (*Move, error) {
 
 	// The engine only knows forfeits on turn, a forfeit out of turn is
 	// handled here.
-	if input.Type == schmubble.MoveTypeForfeit && r.currentPlayer() != p {
+	if input.Type == match.MoveTypeForfeit && r.currentPlayer() != p {
 		p.Active = false
 		m := &Move{Turn: len(r.moves), PlayerID: p.ID, Type: input.Type, Words: []rules.Word{}}
 		r.moves = append(r.moves, m)
@@ -341,7 +341,7 @@ func (r *run) play(playerID int64, input rules.MoveInput) (*Move, error) {
 
 	m := &Move{PlayerID: p.ID, Type: input.Type, Words: []rules.Word{}}
 	switch input.Type {
-	case schmubble.MoveTypePlace:
+	case match.MoveTypePlace:
 		b, err := r.board()
 		if err != nil {
 			return nil, err
@@ -353,13 +353,13 @@ func (r *run) play(playerID int64, input rules.MoveInput) (*Move, error) {
 		m.Payload = board.EncodeTilePlacements(placements)
 		m.Score = result.Score
 		m.Words = rules.WordsOf(result)
-	case schmubble.MoveTypeExchange:
+	case match.MoveTypeExchange:
 		exchange, err := rules.ExchangeTiles(r.lang, p.rack, len(r.bag), input.Exchange)
 		if err != nil {
 			return nil, err
 		}
 		m.Payload = tiles.EncodeTiles(exchange)
-	case schmubble.MoveTypePass, schmubble.MoveTypeForfeit:
+	case match.MoveTypePass, match.MoveTypeForfeit:
 	default:
 		return nil, ErrUnknownMoveType
 	}
@@ -380,7 +380,7 @@ func (r *run) finishOrAdvance(advance bool) error {
 		before[p.ID] = p.Score
 	}
 	err := eng.Finish()
-	if errors.Is(err, schmubble.ErrGameCanNotBeFinished) {
+	if errors.Is(err, match.ErrGameCanNotBeFinished) {
 		if cur := r.currentPlayer(); advance || cur == nil || !cur.Active {
 			eng.Next()
 		}
@@ -405,15 +405,15 @@ func (r *run) finishOrAdvance(advance bool) error {
 // applyError maps errors of ApplyMove that the checks before did not catch.
 func applyError(err error) error {
 	switch {
-	case errors.Is(err, schmubble.ErrNotPlayersTurn):
+	case errors.Is(err, match.ErrNotPlayersTurn):
 		return ErrNotYourTurn
-	case errors.Is(err, schmubble.ErrInvalidState):
+	case errors.Is(err, match.ErrInvalidState):
 		return ErrGameNotInProgress
-	case errors.Is(err, schmubble.ErrNoTilesToExchangeAvailable):
+	case errors.Is(err, match.ErrNoTilesToExchangeAvailable):
 		return rules.ErrExchangeNotPossible
-	case errors.Is(err, schmubble.ErrNoTilesToExchangeProvided):
+	case errors.Is(err, match.ErrNoTilesToExchangeProvided):
 		return rules.ErrNoTilesToExchange
-	case errors.Is(err, schmubble.ErrTileNotInRack):
+	case errors.Is(err, match.ErrTileNotInRack):
 		return rules.ErrTileNotInRack
 	}
 	return rules.PlacementError(err)
@@ -433,10 +433,10 @@ func (a *gameAdapter) GetBoard() *board.Board {
 	}
 	return b
 }
-func (a *gameAdapter) GetState() schmubble.GameState  { return a.r.state }
-func (a *gameAdapter) SetState(s schmubble.GameState) { a.r.state = s }
-func (a *gameAdapter) GetCurrentPlayerIndex() int     { return a.r.current }
-func (a *gameAdapter) SetCurrentPlayerIndex(i int)    { a.r.current = i }
+func (a *gameAdapter) GetState() match.GameState   { return a.r.state }
+func (a *gameAdapter) SetState(s match.GameState)  { a.r.state = s }
+func (a *gameAdapter) GetCurrentPlayerIndex() int  { return a.r.current }
+func (a *gameAdapter) SetCurrentPlayerIndex(i int) { a.r.current = i }
 
 type playerAdapter struct{ p *runPlayer }
 
@@ -455,7 +455,7 @@ func (a *playerAdapter) AddScore(points int)     { a.p.Score += points }
 
 type moveAdapter struct{ m *Move }
 
-func (a *moveAdapter) GetType() schmubble.MoveType { return a.m.Type }
-func (a *moveAdapter) GetPayload() string          { return a.m.Payload }
-func (a *moveAdapter) GetTurnNumber() int          { return a.m.Turn }
-func (a *moveAdapter) SetTurnNumber(n int)         { a.m.Turn = n }
+func (a *moveAdapter) GetType() match.MoveType { return a.m.Type }
+func (a *moveAdapter) GetPayload() string      { return a.m.Payload }
+func (a *moveAdapter) GetTurnNumber() int      { return a.m.Turn }
+func (a *moveAdapter) SetTurnNumber(n int)     { a.m.Turn = n }

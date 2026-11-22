@@ -15,7 +15,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -84,7 +84,7 @@ func TestFullGameAgainstBots(t *testing.T) {
 					t.Fatal(err)
 				}
 				g := v.Response()
-				if g.State != string(schmubble.GameStateInProgress) {
+				if g.State != string(match.GameStateInProgress) {
 					break
 				}
 				start := time.Now()
@@ -121,7 +121,7 @@ func TestFullGameAgainstBots(t *testing.T) {
 					placed++
 				}
 			}
-			if g.State != string(schmubble.GameStateCompleted) || winners == 0 || placed < 10 {
+			if g.State != string(match.GameStateCompleted) || winners == 0 || placed < 10 {
 				t.Fatalf("expected a completed game with winners and many words, got %s, %d winners, %d placements", g.State, winners, placed)
 			}
 			t.Logf("%s: %d moves, %d placements, bag %d, slowest turn %v, scores %v", lang, len(moves), placed, g.BagCount, slowest, scores(g))

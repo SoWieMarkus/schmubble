@@ -7,7 +7,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/assets/skins"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
-	"github.com/SoWieMarkus/schmubble/pkg/schmubble"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -221,8 +221,8 @@ func toMoveResponse(m *move) MoveResponse {
 	if r.Words == nil {
 		r.Words = []Word{}
 	}
-	switch schmubble.MoveType(m.row.Type) {
-	case schmubble.MoveTypePlace:
+	switch match.MoveType(m.row.Type) {
+	case match.MoveTypePlace:
 		placements, _ := board.DecodeTilePlacements(m.row.Payload)
 		for _, p := range placements {
 			r.Placements = append(r.Placements, BoardTileResponse{
@@ -230,7 +230,7 @@ func toMoveResponse(m *move) MoveResponse {
 				TileResponse: toTileResponse(p.Tile), TurnNumber: r.TurnNumber,
 			})
 		}
-	case schmubble.MoveTypeExchange:
+	case match.MoveTypeExchange:
 		exchanged, _ := tiles.DecodeTiles(m.row.Payload)
 		r.ExchangedCount = len(exchanged)
 	}
@@ -314,7 +314,7 @@ func (v *View) Response() GameResponse {
 		BagCount: len(v.st.bag),
 	}
 	for _, m := range v.st.moves {
-		if m.row.Type == string(schmubble.MoveTypePlace) {
+		if m.row.Type == string(match.MoveTypePlace) {
 			r.Board.Tiles = append(r.Board.Tiles, toMoveResponse(m).Placements...)
 		}
 	}

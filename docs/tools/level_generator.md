@@ -44,7 +44,7 @@ cd tools/level_generator && go run . -language de -count 20
 
 ## Publishing
 
-New levels are always appended. Existing ones are never renumbered and their positions never change: the server stores the best score of each player by language and level number, and offline clients send the `positionId` along with their moves.
+New levels are always appended. After adding levels, update the golden results of the solver with `go test ./pkg/solver -run TestSolverGolden -update`: the test solves every level and fails for positions it does not know. Existing ones are never renumbered and their positions never change: the server stores the best score of each player by language and level number, and offline clients send the `positionId` along with their moves.
 
 ## After a dictionary change
 

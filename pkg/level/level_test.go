@@ -96,7 +96,7 @@ func TestGenerate(t *testing.T) {
 		t.Fatalf("expected %d moves, solved %d", lvl.Moves, len(moves))
 	}
 	// The best move must be playable by the rules engine and reach champion.
-	sortBestFirst(moves)
+	solver.SortBestFirst(moves)
 	result, err := engine.NewProcessor(b, lang).Process(moves[0].Placements)
 	if err != nil {
 		t.Fatalf("best move rejected by the engine: %v", err)

@@ -9,7 +9,7 @@ SWAG := go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION)
 # otherwise look for it next to the compose file.
 COMPOSE := docker compose -f dev/docker-compose.yml $(if $(wildcard .env),--env-file .env)
 
-.PHONY: help up down logs install generate fmt lint test cover tidy backend website build clean
+.PHONY: help up down logs install generate fmt lint test cover tidy backend website build mobile-core mobile-core-android mobile-core-ios clean
 
 ## up: build and start the stack (app on :3000, grafana on :3001, prometheus on :9090)
 up:
@@ -77,6 +77,19 @@ build:
 	CGO_ENABLED=0 go build -trimpath -o bin/schmubble ./cmd/schmubble
 	cd website && npm run build
 
+## mobile-core: build the Go core of the apps for Android and iOS into mobile/build
+mobile-core: mobile-core-android mobile-core-ios
+
+## mobile-core-android: build mobile/build/schmubble-core.aar (needs the Android SDK with NDK, ANDROID_HOME set)
+mobile-core-android:
+	mkdir -p mobile/build
+	go tool gomobile bind -target=android -androidapi 24 -javapkg dev.schmubble -trimpath -o mobile/build/schmubble-core.aar ./mobile/core
+
+## mobile-core-ios: build mobile/build/SchmubbleCore.xcframework (needs macOS with Xcode)
+mobile-core-ios:
+	mkdir -p mobile/build
+	go tool gomobile bind -target=ios,iossimulator -prefix Schmubble -trimpath -o mobile/build/SchmubbleCore.xcframework ./mobile/core
+
 ## clean: remove build output and local data
 clean:
-	rm -rf bin .data website/dist coverage.out
+	rm -rf bin .data website/dist coverage.out mobile/build

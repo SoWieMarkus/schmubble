@@ -34,6 +34,8 @@ kotlin {
             api(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)
             api(libs.okio)
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

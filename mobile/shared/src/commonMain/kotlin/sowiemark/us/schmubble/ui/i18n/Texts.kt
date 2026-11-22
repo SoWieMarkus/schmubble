@@ -1,0 +1,198 @@
+package sowiemark.us.schmubble.ui.i18n
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import sowiemark.us.schmubble.game.Medal
+
+/**
+ * The texts of the app in one language. The wording follows the website
+ * (website/src/i18n); every language implements every text, the compiler
+ * checks it.
+ */
+interface Texts {
+    val code: String
+
+    // Common.
+    val cancel: String
+    val save: String
+    val saved: String
+    val loading: String
+    val network: String
+    val generic: String
+    val you: String
+    val online: String
+    fun languageName(code: String): String
+    fun points(count: Int): String
+    fun ago(minutes: Long): String
+
+    // Home.
+    val tagline: String
+    val playOnline: String
+    val playOffline: String
+    val campaign: String
+    val friends: String
+    val profile: String
+    val settings: String
+    val diagnostics: String
+
+    // Account and sync.
+    val loginPrompt: String
+    val sessionEnded: String
+    val sessionEndedLogin: String
+    val syncing: String
+    val offline: String
+    val updateRequired: String
+    val notSyncedSessionEnded: String
+    fun syncFailed(message: String): String
+    fun synced(ago: String): String
+    val notSyncedYet: String
+    fun waitingMoves(count: Long): String
+    val account: String
+    val accountIntro: String
+    val login: String
+    val register: String
+    val username: String
+    val usernameHint: String
+    val displayName: String
+    val displayNameOptional: String
+    val password: String
+    val passwordHint: String
+    val server: String
+    val createAccount: String
+    val enterCredentials: String
+    fun signedInAs(username: String, server: String): String
+    val syncIntro: String
+    fun rejected(count: Int, codes: String): String
+    val syncNow: String
+    val logout: String
+    val logoutTitle: String
+    fun logoutLoses(count: Long): String
+
+    // Campaign.
+    fun medalsOf(count: Int, total: Int): String
+    fun levelTitle(number: Int): String
+    fun best(score: Int): String
+    fun medal(medal: Medal): String
+    val newBest: String
+    val noMedal: String
+    fun earned(medal: Medal): String
+    val levels: String
+    val nextLevel: String
+    val friendsRanking: String
+    val friendsEmpty: String
+
+    // Building a move.
+    val tapHint: String
+    fun previewScore(score: Int, words: String): String
+    val invalidMove: String
+    val play: String
+    val recall: String
+    val shuffle: String
+    val exchange: String
+    val exchangeTitle: String
+    fun exchangeConfirm(count: Int): String
+    val pass: String
+    val forfeit: String
+    val jokerTitle: String
+    fun bag(count: Int): String
+    fun moveError(code: String, word: String?): String
+
+    // Games.
+    val newGame: String
+    val language: String
+    val opponents: String
+    val board: String
+    fun boardName(preset: String): String
+    fun botLevel(level: String): String
+    val start: String
+    val gamesOffline: String
+    val noGamesOffline: String
+    val delete: String
+    val won: String
+    val finished: String
+    val yourTurn: String
+    val botsThinking: String
+    val waitingBots: String
+    val resultWon: String
+    val gameOver: String
+    val onlineGames: String
+    val noOnlineGames: String
+    val newOnlineGame: String
+    val friendsInviteHint: String
+    val accept: String
+    val decline: String
+    fun invitedBy(name: String): String
+    val waitingPlayers: String
+    val waitingPlayersHint: String
+    fun onTurn(name: String): String
+    val cancelled: String
+    fun inviteStatus(status: String): String
+    val cancelGame: String
+    fun waitingFor(name: String): String
+    fun resultLost(names: String): String
+    val history: String
+    fun movePlace(words: String, score: Int): String
+    fun moveExchange(count: Int): String
+    val movePass: String
+    val moveForfeit: String
+    val somebody: String
+
+    // Friends.
+    val search: String
+    val searchHint: String
+    val noResults: String
+    val add: String
+    val requested: String
+    val acceptRequest: String
+    val withdraw: String
+    val removeFriend: String
+    fun removeConfirm(name: String): String
+    val incoming: String
+    val outgoing: String
+    val friendList: String
+    val noFriends: String
+    val noFriendsHint: String
+    fun requestSent(name: String): String
+    fun nowFriends(name: String): String
+
+    // Profile.
+    fun member(date: String): String
+    val statsFinished: String
+    val statsWon: String
+    val statsBestGame: String
+    val statsBestMove: String
+    val noBestMove: String
+    val skins: String
+    val skinLocked: String
+    val skinDefault: String
+    val relationFriends: String
+    val relationIncoming: String
+    val relationOutgoing: String
+
+    // Settings.
+    val avatar: String
+    val uiLanguage: String
+    val systemLanguage: String
+    val currentPassword: String
+    val newPassword: String
+    val changePassword: String
+    val passwordChanged: String
+    val sessions: String
+    val thisDevice: String
+    fun lastSeen(time: String): String
+    val revoke: String
+    val danger: String
+    val dangerHint: String
+    val deleteConfirm: String
+    val deleteAccount: String
+
+    /** Text for an error code of the server, [fallback] (its own text) for unknown codes. */
+    fun error(code: String, fallback: String?): String
+}
+
+val LocalTexts = staticCompositionLocalOf<Texts> { EnglishTexts }
+
+/** The texts for a language code, English for unknown ones. */
+fun textsFor(code: String): Texts = if (code == "de") GermanTexts else EnglishTexts
+
+/** A message of a view model, put into words when it is shown in the current language. */
+typealias Message = Texts.() -> String

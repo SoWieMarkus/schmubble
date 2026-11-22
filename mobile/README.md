@@ -79,6 +79,15 @@ Both rerun only when their Go sources or assets change.
   bearer token, open while a screen listens and reconnecting with a growing
   pause. Events only say what changed, the screens refetch; after every
   (re)connect they refetch everything.
+- **Friends, profiles and settings** (`api/Social.kt`, `ui/SocialScreens.kt`):
+  friend search and requests (live over the websocket), profiles with stats
+  and skins, the ranking of a level among friends, and the account settings
+  (display name, avatar, password, logged in devices, deleting the account).
+  Avatars and skin images load with Coil through the Ktor client.
+- **Texts** (`ui/i18n`): German and English, worded like the website. Every
+  language implements the `Texts` interface, so a missing text does not
+  compile. The language follows the system unless the player picks one in
+  the settings, which also becomes the language of the account.
 - **AppGraph.prepareContent** installs the bundled content and deletes
   replaced files that neither running games nor unsynced attempts need.
 
@@ -93,6 +102,9 @@ Both rerun only when their Go sources or assets change.
   preview, history).
 - Play against bots offline → New game (language, opponents, board) → Game
   (bots move by themselves).
+- Friends: search, requests, friends → Profile (stats, relation; the own one
+  with skins).
+- Settings: language, profile and avatar, password, devices, delete account.
 - Diagnostics: installed content, content sync, solver and bot game runs on
   the device.
 
@@ -101,4 +113,4 @@ is set in `local.properties`, for example `http://10.0.2.2:8080` for the
 backend of `make backend` on the emulator. The
 account screen can change the server while logged out.
 
-Texts are English for now; translations follow.
+The diagnostics screen stays English, it is a tool for development.

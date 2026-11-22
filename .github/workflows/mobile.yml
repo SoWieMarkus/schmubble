@@ -1,0 +1,91 @@
+name: Mobile
+
+# Builds the app and tests its shared code. The Android build binds the Go
+# core (pkg/, mobile/core) with gomobile and bundles the content snapshot
+# (assets/), so changes there run this workflow too.
+
+on:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "pkg/**"
+      - "assets/**"
+      - "internal/content/**"
+      - "tools/content_snapshot/**"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/mobile.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "pkg/**"
+      - "assets/**"
+      - "internal/content/**"
+      - "tools/content_snapshot/**"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/mobile.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      # Caches Gradle and checks that the wrapper jar is genuine. The runner
+      # brings the Android SDK with an NDK, which gomobile needs.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Test
+        run: ./gradlew :shared:testAndroidHostTest
+      - name: Build
+        run: ./gradlew :androidApp:assembleDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mobile-test-reports
+          path: mobile/shared/build/reports/tests/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: schmubble-debug-apk
+          path: mobile/androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+  # Prepared, but off until the iOS app exists: set the repository variable
+  # MOBILE_IOS_ENABLED to "true" (Settings → Secrets and variables → Actions
+  # → Variables) to run it. Until then it is skipped and costs no macOS
+  # minutes.
+  ios:
+    name: iOS
+    if: vars.MOBILE_IOS_ENABLED == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      # Checks that the Go core binds for iOS.
+      - name: Go core
+        run: make mobile-core-ios
+      # Once the iOS target exists:
+      # - uses: actions/setup-java (temurin 21) and gradle/actions/setup-gradle
+      # - run: ./gradlew :shared:iosSimulatorArm64Test (in mobile/)
+      # - run: xcodebuild -project mobile/iosApp/iosApp.xcodeproj -scheme iosApp
+      #        -destination 'generic/platform=iOS Simulator' build

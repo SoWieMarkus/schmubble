@@ -34,6 +34,28 @@ The Gradle build runs two Go steps of its own:
 
 Both rerun only when their Go sources or assets change.
 
+## CI and releases
+
+- `.github/workflows/mobile.yml` tests the shared code and builds the debug
+  APK on every change of `mobile/`, `pkg/`, `assets/` and the content
+  snapshot. Its iOS job is prepared but skipped: it runs once the repository
+  variable `MOBILE_IOS_ENABLED` is `true` and only binds the Go core for iOS
+  until the iOS app exists.
+- `.github/workflows/mobile-release.yml` builds the signed APK and app bundle.
+  A tag `mobile-v<version>` (for example `mobile-v0.2.0`) makes a GitHub
+  release with both; a manual run keeps them as artifacts. The version name
+  comes from the tag, the version code counts up with every run.
+- Signing needs the repository secrets `ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+  An upload key is made once with
+  `keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`
+  and stored as `base64 -w0 upload.jks`. Keep the keystore safe: the Play
+  Store only takes updates signed with it.
+- Locally, `./gradlew :androidApp:assembleRelease` builds an unsigned
+  release; with `SCHMUBBLE_KEYSTORE_FILE`, `SCHMUBBLE_KEYSTORE_PASSWORD`,
+  `SCHMUBBLE_KEY_ALIAS` and `SCHMUBBLE_KEY_PASSWORD` set it signs, like the
+  workflow does.
+
 ## How the pieces fit
 
 - **GameCore** (`shared/.../core`): typed Kotlin access to the Go core.

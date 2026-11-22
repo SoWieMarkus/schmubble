@@ -131,8 +131,23 @@ android {
         applicationId = "sowiemark.us.schmubble"
         minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = libs.versions.androidTargetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        // Release builds get both from the release workflow.
+        versionCode = providers.gradleProperty("schmubble.versionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("schmubble.versionName").orNull ?: "0.1.0"
+    }
+
+    // The upload key of the release workflow, from the environment. Without
+    // it release builds stay unsigned, for example on a developer machine.
+    val keystore = providers.environmentVariable("SCHMUBBLE_KEYSTORE_FILE").orNull
+    if (keystore != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = providers.environmentVariable("SCHMUBBLE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("SCHMUBBLE_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("SCHMUBBLE_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
@@ -144,7 +159,9 @@ android {
             resValue("string", "default_server_url", serverUrl)
         }
         release {
+            // The Go core and kotlinx.serialization would need keep rules first.
             isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
             resValue("string", "default_server_url", serverUrl)
         }
     }

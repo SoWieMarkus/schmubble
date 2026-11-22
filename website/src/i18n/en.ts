@@ -29,27 +29,6 @@ const en = {
     toStart: 'Go to the start page',
     languages: { de: 'German', en: 'English' },
   },
-  landing: {
-    title: 'Words, played slowly.',
-    lead: 'Lay tiles on the board whenever you have a minute. Your friends answer when they have one. No timers, no pressure, just good words.',
-    start: 'Start playing',
-    login: 'Log in',
-    toGames: 'To your games',
-    features: {
-      async: {
-        title: 'Play at your own pace',
-        text: 'Every game runs asynchronously. Make a move on the train, the next one after dinner.',
-      },
-      friends: {
-        title: 'Friends and bots',
-        text: 'Invite up to three friends, or warm up against bots in three levels.',
-      },
-      preview: {
-        title: 'Know before you play',
-        text: 'See instantly whether a word exists and how many points it brings.',
-      },
-    },
-  },
   auth: {
     loginTitle: 'Welcome back',
     registerTitle: 'Create your account',

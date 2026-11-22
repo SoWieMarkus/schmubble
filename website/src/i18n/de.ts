@@ -30,27 +30,6 @@ const de: Translation = {
     toStart: 'Zur Startseite',
     languages: { de: 'Deutsch', en: 'Englisch' },
   },
-  landing: {
-    title: 'Wörter, ganz in Ruhe.',
-    lead: 'Leg Steine aufs Brett, wann immer du eine Minute hast. Deine Freunde antworten, wenn sie eine haben. Keine Uhr, kein Druck, nur gute Wörter.',
-    start: 'Jetzt spielen',
-    login: 'Anmelden',
-    toGames: 'Zu deinen Spielen',
-    features: {
-      async: {
-        title: 'Spiel in deinem Tempo',
-        text: 'Jede Partie läuft asynchron. Ein Zug in der Bahn, der nächste nach dem Abendessen.',
-      },
-      friends: {
-        title: 'Freunde und Bots',
-        text: 'Lade bis zu drei Freunde ein oder wärm dich gegen Bots in drei Stufen auf.',
-      },
-      preview: {
-        title: 'Vorher wissen, was es bringt',
-        text: 'Sieh sofort, ob ein Wort existiert und wie viele Punkte es bringt.',
-      },
-    },
-  },
   auth: {
     loginTitle: 'Willkommen zurück',
     registerTitle: 'Konto erstellen',

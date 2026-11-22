@@ -263,6 +263,11 @@ definitions:
     - BotHard
   game.CreateGameBody:
     properties:
+      board:
+        description: Board preset from GET /boards, the default board when empty.
+        example: diamond
+        maxLength: 32
+        type: string
       language:
         example: de
         maxLength: 8
@@ -710,6 +715,32 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  meta.BoardPresetResponse:
+    properties:
+      height:
+        example: 15
+        type: integer
+      id:
+        description: Name to pass as board when creating a game.
+        example: diamond
+        type: string
+      layout:
+        description: |-
+          One string per row, one character per cell: '#' no cell, '.' plain,
+          'S' start, '1' double letter, '2' triple letter, '3' double word,
+          '4' triple word.
+        items:
+          type: string
+        type: array
+      width:
+        example: 15
+        type: integer
+    required:
+    - height
+    - id
+    - layout
+    - width
     type: object
   meta.BotResponse:
     properties:
@@ -1242,6 +1273,25 @@ paths:
       summary: Avatar image
       tags:
       - meta
+  /boards:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/meta.BoardPresetResponse'
+                  type: array
+              type: object
+      summary: Boards
+      tags:
+      - meta
   /bots:
     get:
       produces:
@@ -1395,7 +1445,7 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: language and opponents
+      - description: language, board and opponents
         in: body
         name: body
         required: true

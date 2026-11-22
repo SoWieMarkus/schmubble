@@ -70,7 +70,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 //	@Tags		games
 //	@Accept		json
 //	@Produce	json
-//	@Param		body	body		CreateGameBody	true	"language and opponents"
+//	@Param		body	body		CreateGameBody	true	"language, board and opponents"
 //	@Success	201		{object}	CreateGameResponse
 //	@Failure	400		{object}	httpx.Problem
 //	@Failure	403		{object}	httpx.Problem
@@ -90,7 +90,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		}
 		opponents[i] = Opponent(o)
 	}
-	id, err := h.service.Create(r.Context(), auth.CurrentUser(r).UserID, body.Language, opponents)
+	id, err := h.service.Create(r.Context(), auth.CurrentUser(r).UserID, body.Language, body.Board, opponents)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return

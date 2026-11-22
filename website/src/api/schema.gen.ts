@@ -684,6 +684,44 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/boards': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Boards */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.ListDoc'] & {
+              items?: components['schemas']['meta.BoardPresetResponse'][]
+            }
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/bots': {
     parameters: {
       query?: never
@@ -1008,7 +1046,7 @@ export interface paths {
         path?: never
         cookie?: never
       }
-      /** @description language and opponents */
+      /** @description language, board and opponents */
       requestBody: {
         content: {
           'application/json': components['schemas']['game.CreateGameBody']
@@ -1859,6 +1897,11 @@ export interface components {
     /** @enum {string} */
     'game.BotLevel': 'easy' | 'medium' | 'hard'
     'game.CreateGameBody': {
+      /**
+       * @description Board preset from GET /boards, the default board when empty.
+       * @example diamond
+       */
+      board?: string
       /** @example de */
       language: string
       opponents: components['schemas']['game.OpponentBody'][]
@@ -2076,6 +2119,23 @@ export interface components {
     'meta.AvatarResponse': {
       /** @example chester */
       name: string
+    }
+    'meta.BoardPresetResponse': {
+      /** @example 15 */
+      height: number
+      /**
+       * @description Name to pass as board when creating a game.
+       * @example diamond
+       */
+      id: string
+      /**
+       * @description One string per row, one character per cell: '#' no cell, '.' plain,
+       *     'S' start, '1' double letter, '2' triple letter, '3' double word,
+       *     '4' triple word.
+       */
+      layout: string[]
+      /** @example 15 */
+      width: number
     }
     'meta.BotResponse': {
       /** @example pip */

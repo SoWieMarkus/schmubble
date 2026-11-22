@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import { useBots, useCreateGame, useFriends, useLanguages } from '@/api/hooks'
+import { useBoards, useBots, useCreateGame, useFriends, useLanguages } from '@/api/hooks'
 import type { BotPersona, UserSummary } from '@/api/types'
 import { currentLocale, errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { flagUrl } from '@/lib/urls'
 
 import { BotAvatar, UserAvatar } from './Avatar'
+import { BoardPicker } from './BoardPicker'
 import { ResponsiveDialog } from './Dialog'
 import { Button } from './ui'
 
@@ -29,9 +30,11 @@ export function NewGameDialog({
   const languages = useLanguages()
   const friends = useFriends()
   const bots = useBots()
+  const boards = useBoards()
   const create = useCreateGame()
   const [language, setLanguage] = useState<string>(currentLocale())
   const [opponents, setOpponents] = useState<Opponent[]>([])
+  const [board, setBoard] = useState('default')
 
   const full = opponents.length >= maxOpponents
   const isChosen = (id: number) => opponents.some((o) => o.kind === 'friend' && o.user.id === id)
@@ -57,6 +60,7 @@ export function NewGameDialog({
     create.mutate(
       {
         language,
+        board,
         opponents: opponents.map((o) =>
           o.kind === 'friend' ? { userId: o.user.id } : { bot: o.bot.id },
         ),
@@ -118,6 +122,13 @@ export function NewGameDialog({
             ))}
           </div>
         </section>
+
+        {boards.data && boards.data.length > 1 && (
+          <section>
+            <h3 className="mb-2 text-sm font-semibold">{t('newGame.board')}</h3>
+            <BoardPicker boards={boards.data} value={board} onChange={setBoard} />
+          </section>
+        )}
 
         <section>
           <h3 className="text-sm font-semibold">

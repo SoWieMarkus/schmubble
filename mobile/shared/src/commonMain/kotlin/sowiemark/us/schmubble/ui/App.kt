@@ -49,6 +49,12 @@ import sowiemark.us.schmubble.AppGraph
 
 @Serializable private data object AccountRoute
 
+@Serializable private data object OnlineGamesRoute
+
+@Serializable private data object NewOnlineGameRoute
+
+@Serializable private data class OnlineGameRoute(val id: Long)
+
 /** Entry point of the shared UI. */
 @Composable
 fun App(graph: AppGraph) {
@@ -62,6 +68,7 @@ fun App(graph: AppGraph) {
                         onAccount = { nav.navigate(AccountRoute) },
                         onCampaign = { nav.navigate(CampaignRoute) },
                         onGames = { nav.navigate(GamesRoute) },
+                        onOnline = { nav.navigate(if (graph.account.user != null) OnlineGamesRoute else AccountRoute) },
                         onDiagnostics = { nav.navigate(DiagnosticsRoute) },
                     )
                 }
@@ -95,6 +102,20 @@ fun App(graph: AppGraph) {
                     val id = entry.toRoute<GameRoute>().id
                     GameScreen(viewModel(key = "game-$id") { GameViewModel(graph, id) })
                 }
+                composable<OnlineGamesRoute> { entry ->
+                    val vm = viewModel { OnlineGamesViewModel(graph) }
+                    LaunchedEffect(entry) { vm.refresh() }
+                    OnlineGamesScreen(vm, onNewGame = { nav.navigate(NewOnlineGameRoute) }, onGame = { nav.navigate(OnlineGameRoute(it)) })
+                }
+                composable<NewOnlineGameRoute> {
+                    NewOnlineGameScreen(viewModel { NewOnlineGameViewModel(graph) }) { id ->
+                        nav.navigate(OnlineGameRoute(id)) { popUpTo<OnlineGamesRoute>() }
+                    }
+                }
+                composable<OnlineGameRoute> { entry ->
+                    val id = entry.toRoute<OnlineGameRoute>().id
+                    OnlineGameScreen(viewModel(key = "online-$id") { OnlineGameViewModel(graph, id) })
+                }
                 composable<AccountRoute> {
                     AccountScreen(viewModel { AccountViewModel(graph) })
                 }
@@ -107,7 +128,14 @@ fun App(graph: AppGraph) {
 }
 
 @Composable
-private fun HomeScreen(graph: AppGraph, onAccount: () -> Unit, onCampaign: () -> Unit, onGames: () -> Unit, onDiagnostics: () -> Unit) {
+private fun HomeScreen(
+    graph: AppGraph,
+    onAccount: () -> Unit,
+    onCampaign: () -> Unit,
+    onGames: () -> Unit,
+    onOnline: () -> Unit,
+    onDiagnostics: () -> Unit,
+) {
     val account by graph.account.state.collectAsStateWithLifecycle()
     val sync by graph.sync.status.collectAsStateWithLifecycle()
     Column(
@@ -116,10 +144,11 @@ private fun HomeScreen(graph: AppGraph, onAccount: () -> Unit, onCampaign: () ->
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("schmubble", style = MaterialTheme.typography.displaySmall)
-        Text("Works offline: the campaign and games against bots.", style = MaterialTheme.typography.bodyMedium)
+        Text("The campaign and games against bots also work offline.", style = MaterialTheme.typography.bodyMedium)
         AccountCard(account, sync, onClick = onAccount)
         Button(onClick = onCampaign, modifier = Modifier.fillMaxWidth()) { Text("Campaign") }
-        Button(onClick = onGames, modifier = Modifier.fillMaxWidth()) { Text("Play against bots") }
+        Button(onClick = onOnline, modifier = Modifier.fillMaxWidth()) { Text("Play online") }
+        Button(onClick = onGames, modifier = Modifier.fillMaxWidth()) { Text("Play against bots offline") }
         TextButton(onClick = onDiagnostics) { Text("Diagnostics") }
     }
 }

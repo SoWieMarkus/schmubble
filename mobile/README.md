@@ -71,20 +71,34 @@ Both rerun only when their Go sources or assets change.
 - **Syncer** (`sync/Syncer.kt`): one sync at a time, content first and then
   the levels while logged in. It runs on start, after every level move and
   on demand; offline it just reports so. A 401 ends the session.
+- **OnlineGames** (`online/OnlineGames.kt`): games on the server against
+  friends and bots (`/games`). The server judges every move; the draft is
+  scored locally with the dictionary of the game (`dictionaryId` of the
+  game) while it is installed, through `POST /games/{id}/preview` otherwise.
+- **Realtime** (`online/Realtime.kt`): the websocket `/api/v1/ws` with the
+  bearer token, open while a screen listens and reconnecting with a growing
+  pause. Events only say what changed, the screens refetch; after every
+  (re)connect they refetch everything.
 - **AppGraph.prepareContent** installs the bundled content and deletes
   replaced files that neither running games nor unsynced attempts need.
 
 ## Screens
 
-Home → Campaign (levels per language with medals) → Level (board, rack, live
-preview, medals), Home → Games against bots → New game (language, opponents,
-board) → Game (bots move by themselves), and Diagnostics (installed content,
-content sync against a server, solver and bot game runs on the device;
-`http://10.0.2.2:8080` is the host of the emulator, see `make backend`).
+- Home: account card with the state of the sync.
+- Account: log in, register, server, sync now, log out.
+- Campaign: levels per language with medals → Level: board, rack, live
+  preview, medals.
+- Play online: games and invitations, updated live → New online game
+  (language, friends and bots, board) → Game (waiting room, board, rack,
+  preview, history).
+- Play against bots offline → New game (language, opponents, board) → Game
+  (bots move by themselves).
+- Diagnostics: installed content, content sync, solver and bot game runs on
+  the device.
 
 The app talks to `https://schmubble.sowiemark.us` unless `schmubble.serverUrl`
 is set in `local.properties`, for example `http://10.0.2.2:8080` for the
 backend of `make backend` on the emulator. The
 account screen can change the server while logged out.
 
-Texts are English for now; translations follow with the online features.
+Texts are English for now; translations follow.

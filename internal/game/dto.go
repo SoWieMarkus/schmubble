@@ -129,7 +129,10 @@ type MoveResponse struct {
 type GameResponse struct {
 	ID       int64  `json:"id"       example:"1"`
 	Language string `json:"language" example:"de"`
-	State    string `json:"state"    enums:"waiting_for_players,in_progress,abandoned,completed"`
+	// Content id of the dictionary the game is played with, see
+	// GET /content/manifest. Apps check moves locally with it.
+	DictionaryID string `json:"dictionaryId" example:"088a1b860e19eeb2"`
+	State        string `json:"state"    enums:"waiting_for_players,in_progress,abandoned,completed"`
 	// Changes with every update. Compare it with websocket events.
 	Version       int64            `json:"version" example:"4"`
 	CreatedAt     time.Time        `json:"createdAt"`
@@ -293,6 +296,7 @@ func (v *View) Response() GameResponse {
 	r := GameResponse{
 		ID:              g.ID,
 		Language:        g.Language,
+		DictionaryID:    v.st.lang.DictionaryID,
 		State:           g.State,
 		Version:         g.Version,
 		CreatedAt:       g.CreatedAt,

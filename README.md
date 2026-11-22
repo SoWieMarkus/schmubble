@@ -83,6 +83,6 @@ Run them from their own folder, they work relative to it:
 
 ```bash
 cd tools/board_builder && go run .         # web editor for custom boards on :8080
-cd tools/dictionary_generator && go run .  # compiles assets/words/*.words into the dictionaries
+cd tools/dictionary_generator && go run .  # compiles assets/words/*.words into binary DAWG dictionaries
 cd tools/solver_example && go run .        # prints the best moves for a sample rack
 ```

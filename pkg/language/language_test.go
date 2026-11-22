@@ -6,16 +6,14 @@ import (
 
 func createMockLanguage() Language {
 	words := []string{"AB", "ABC", "ABC", "ABCDE"}
-	trie := NewTrie()
-	for _, word := range words {
-		if err := trie.Insert(word); err != nil {
-			panic(err)
-		}
+	dictionary, err := NewDAWG(words...)
+	if err != nil {
+		panic(err)
 	}
 
 	return Language{
-		Code: EN,
-		Trie: &trie,
+		Code:       EN,
+		Dictionary: dictionary,
 		Alphabet: []rune{
 			'A', 'B', 'C', 'D', 'E', 'Ö', 'Ü', 'Ä',
 		},

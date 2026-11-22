@@ -18,14 +18,14 @@ type Language struct {
 	LetterDistribution map[rune]int `json:"letter_distribution"`
 	// Number of blank tiles (jokers) in the game
 	Joker int `json:"joker"`
-	// Trie data structure for efficient word lookup in the language
-	Trie *Trie `json:"-"` // Don't serialize trie
+	// Dictionary of all valid words, stored as a DAWG for compact and fast lookup
+	Dictionary *DAWG `json:"-"` // Don't serialize the dictionary
 }
 
 func (l *Language) HasWord(word string) bool {
-	return l.Trie.HasWord(word)
+	return l.Dictionary.HasWord(word)
 }
 
 func (l *Language) HasPrefix(word string) bool {
-	return l.Trie.HasPrefix(word)
+	return l.Dictionary.HasPrefix(word)
 }

@@ -32,15 +32,12 @@ func TestProcessor_NewProcessor(t *testing.T) {
 
 func TestProcessor_Process(t *testing.T) {
 	boardString := ".###.\n.....\n..S..\n.....\n.###."
-	trie := language.NewTrie()
-	if err := trie.Insert("ABC"); err != nil {
-		t.Fatalf("Failed to insert word into trie: %v", err)
-	}
-	if err := trie.Insert("CD"); err != nil {
-		t.Fatalf("Failed to insert word into trie: %v", err)
+	dictionary, err := language.NewDAWG("ABC", "CD")
+	if err != nil {
+		t.Fatalf("Failed to build dictionary: %v", err)
 	}
 	mockLanguage := &language.Language{
-		Trie: &trie,
+		Dictionary: dictionary,
 	}
 
 	tests := []struct {

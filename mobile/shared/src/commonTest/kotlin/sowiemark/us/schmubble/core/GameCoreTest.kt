@@ -18,6 +18,7 @@ class GameCoreTest {
         var lastState = ""
 
         override fun coreVersion() = 1L
+        override fun boardPresets() = """[{"name":"default","layout":"S"}]"""
         override fun loadLanguage(meta: ByteArray, dictionary: ByteArray) = "dict"
         override fun isLoaded(dictionaryId: String) = true
         override fun unloadLanguage(dictionaryId: String) {}

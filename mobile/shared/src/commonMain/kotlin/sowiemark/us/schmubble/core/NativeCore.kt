@@ -8,6 +8,9 @@ package sowiemark.us.schmubble.core
 interface NativeCore {
     fun coreVersion(): Long
 
+    /** The board presets as a JSON array of {name, layout}. */
+    fun boardPresets(): String
+
     /** Loads a language from its letters file and dictionary, returns the dictionary id. */
     fun loadLanguage(meta: ByteArray, dictionary: ByteArray): String
 

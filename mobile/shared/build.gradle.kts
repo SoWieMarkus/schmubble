@@ -28,6 +28,8 @@ kotlin {
             api(libs.androidx.lifecycle.runtime.compose)
             api(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.androidx.navigation.compose)
             api(libs.ktor.client.core)
             api(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)

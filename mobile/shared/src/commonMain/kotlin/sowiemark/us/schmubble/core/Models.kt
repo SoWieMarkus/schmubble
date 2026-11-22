@@ -14,6 +14,10 @@ data class Placement(
     val isJoker: Boolean = false,
 )
 
+/** A board a game can be played on. */
+@Serializable
+data class BoardPreset(val name: String, val layout: String)
+
 @Serializable
 data class Word(val word: String, val score: Int)
 

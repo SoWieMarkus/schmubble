@@ -12,6 +12,9 @@ import sowiemark.us.schmubble.content.Levels
 import sowiemark.us.schmubble.core.GameCore
 import sowiemark.us.schmubble.core.NativeCore
 import sowiemark.us.schmubble.db.SchmubbleDatabase
+import sowiemark.us.schmubble.game.Bots
+import sowiemark.us.schmubble.game.Campaign
+import sowiemark.us.schmubble.game.OfflineGames
 
 /** The objects of the app, created once by the platform. */
 class AppGraph(
@@ -27,4 +30,16 @@ class AppGraph(
     val content = ContentRegistry(database, ContentStore(fileSystem, contentDirectory), bundled, core.version)
     val languages = Languages(content, core)
     val levels = Levels(content)
+    val bots = Bots(content)
+    val campaign = Campaign(database, languages, levels, core)
+    val games = OfflineGames(database, languages, core)
+
+    /**
+     * Installs the bundled content and removes files nothing refers to
+     * anymore: running games and unsynced attempts keep their dictionary.
+     */
+    suspend fun prepareContent() {
+        content.installBundled()
+        content.collectGarbage(games.runningDictionaries() + campaign.pendingDictionaries())
+    }
 }

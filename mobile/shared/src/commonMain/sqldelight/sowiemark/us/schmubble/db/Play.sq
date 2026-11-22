@@ -1,0 +1,94 @@
+-- Games against bots, played on the device only. The state is the JSON of
+-- the Go core (memstate.Game); the game keeps the dictionary it started with.
+CREATE TABLE offline_game (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    language TEXT NOT NULL,
+    dictionary_id TEXT NOT NULL,
+    preset TEXT NOT NULL,
+    -- Ids of the bot personas in seat order after the human (seat 1), comma separated.
+    bots TEXT NOT NULL,
+    state TEXT NOT NULL,
+    finished INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+-- Moves played in single player levels. They wait here until they are
+-- synced to the server (POST /levels/sync), each with an id of its own.
+CREATE TABLE level_attempt (
+    attempt_id TEXT NOT NULL PRIMARY KEY,
+    language TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    position_id TEXT NOT NULL,
+    dictionary_id TEXT NOT NULL,
+    -- The move as a JSON list of placements.
+    placements TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    played_at INTEGER NOT NULL,
+    synced INTEGER NOT NULL DEFAULT 0
+);
+
+-- The best move per level on this device: the highest score, of equal
+-- scores the one played first. Merged with the server by maximum.
+CREATE TABLE level_best (
+    language TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    score INTEGER NOT NULL,
+    placements TEXT NOT NULL,
+    played_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL,
+    PRIMARY KEY (language, level)
+);
+
+createGame:
+INSERT INTO offline_game (language, dictionary_id, preset, bots, state, finished, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+lastGameId:
+SELECT last_insert_rowid();
+
+game:
+SELECT * FROM offline_game WHERE id = ?;
+
+games:
+SELECT * FROM offline_game ORDER BY finished, updated_at DESC;
+
+saveGame:
+UPDATE offline_game SET state = ?, finished = ?, updated_at = ? WHERE id = ?;
+
+deleteGame:
+DELETE FROM offline_game WHERE id = ?;
+
+runningGameDictionaries:
+SELECT DISTINCT dictionary_id FROM offline_game WHERE finished = 0;
+
+recordAttempt:
+INSERT INTO level_attempt (attempt_id, language, level, position_id, dictionary_id, placements, score, played_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+unsyncedAttemptDictionaries:
+SELECT DISTINCT dictionary_id FROM level_attempt WHERE synced = 0;
+
+unsyncedAttempts:
+SELECT * FROM level_attempt WHERE synced = 0 ORDER BY played_at;
+
+-- Records a move as the best of its level unless a better one exists: the
+-- higher score, of equal scores the one played first. Android 8 ships
+-- SQLite 3.18 without UPSERT, so it takes two statements in a transaction.
+ensureBest:
+INSERT OR IGNORE INTO level_best (language, level, score, placements, played_at, attempts)
+VALUES (:language, :level, :score, :placements, :played_at, 0);
+
+updateBest:
+UPDATE level_best
+SET attempts   = attempts + 1,
+    placements = CASE WHEN :score > score OR (:score = score AND :played_at < played_at) THEN :placements ELSE placements END,
+    played_at  = CASE WHEN :score > score OR (:score = score AND :played_at < played_at) THEN :played_at ELSE played_at END,
+    score      = MAX(score, :score)
+WHERE language = :language AND level = :level;
+
+best:
+SELECT * FROM level_best WHERE language = ? AND level = ?;
+
+bests:
+SELECT * FROM level_best WHERE language = ?;

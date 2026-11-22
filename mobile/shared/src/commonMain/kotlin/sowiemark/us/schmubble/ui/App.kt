@@ -16,20 +16,100 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import kotlinx.serialization.Serializable
+import sowiemark.us.schmubble.AppGraph
 
-/** Entry point of the shared UI. For now it is the diagnostics screen of the app skeleton. */
+@Serializable private data object HomeRoute
+
+@Serializable private data object CampaignRoute
+
+@Serializable private data class LevelRoute(val language: String, val number: Int)
+
+@Serializable private data object GamesRoute
+
+@Serializable private data object NewGameRoute
+
+@Serializable private data class GameRoute(val id: Long)
+
+@Serializable private data object DiagnosticsRoute
+
+/** Entry point of the shared UI. */
 @Composable
-fun App(viewModel: DiagnosticsViewModel) {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            DiagnosticsScreen(viewModel)
+fun App(graph: AppGraph) {
+    SchmubbleTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            val nav = rememberNavController()
+            NavHost(nav, startDestination = HomeRoute, modifier = Modifier.safeDrawingPadding()) {
+                composable<HomeRoute> {
+                    HomeScreen(
+                        onCampaign = { nav.navigate(CampaignRoute) },
+                        onGames = { nav.navigate(GamesRoute) },
+                        onDiagnostics = { nav.navigate(DiagnosticsRoute) },
+                    )
+                }
+                composable<CampaignRoute> { entry ->
+                    val vm = viewModel { CampaignViewModel(graph) }
+                    // Played levels change their medals.
+                    LaunchedEffect(entry) { vm.refresh() }
+                    CampaignScreen(vm, onLevel = { language, number -> nav.navigate(LevelRoute(language, number)) })
+                }
+                composable<LevelRoute> { entry ->
+                    val route = entry.toRoute<LevelRoute>()
+                    val vm = viewModel(key = "${route.language}-${route.number}") { LevelViewModel(graph, route.language, route.number) }
+                    LevelScreen(
+                        vm,
+                        onNext = {
+                            nav.navigate(LevelRoute(route.language, route.number + 1)) { popUpTo<CampaignRoute>() }
+                        },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
+                composable<GamesRoute> {
+                    GamesScreen(viewModel { GamesViewModel(graph) }, onNewGame = { nav.navigate(NewGameRoute) }, onGame = { nav.navigate(GameRoute(it)) })
+                }
+                composable<NewGameRoute> {
+                    NewGameScreen(viewModel { NewGameViewModel(graph) }) { id ->
+                        nav.navigate(GameRoute(id)) { popUpTo<GamesRoute>() }
+                    }
+                }
+                composable<GameRoute> { entry ->
+                    val id = entry.toRoute<GameRoute>().id
+                    GameScreen(viewModel(key = "game-$id") { GameViewModel(graph, id) })
+                }
+                composable<DiagnosticsRoute> {
+                    DiagnosticsScreen(viewModel { DiagnosticsViewModel(graph) })
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun HomeScreen(onCampaign: () -> Unit, onGames: () -> Unit, onDiagnostics: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("schmubble", style = MaterialTheme.typography.displaySmall)
+        Text("Works offline: the campaign and games against bots.", style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onCampaign, modifier = Modifier.fillMaxWidth()) { Text("Campaign") }
+        Button(onClick = onGames, modifier = Modifier.fillMaxWidth()) { Text("Play against bots") }
+        TextButton(onClick = onDiagnostics) { Text("Diagnostics") }
     }
 }
 
@@ -37,7 +117,7 @@ fun App(viewModel: DiagnosticsViewModel) {
 private fun DiagnosticsScreen(viewModel: DiagnosticsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("schmubble", style = MaterialTheme.typography.headlineMedium)

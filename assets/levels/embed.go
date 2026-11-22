@@ -29,6 +29,8 @@ var files embed.FS
 
 var byLanguage = map[string][]level.Level{}
 
+var rawByLanguage = map[string][]byte{}
+
 func init() {
 	entries, err := fs.Glob(files, "*.json")
 	if err != nil {
@@ -47,6 +49,7 @@ func init() {
 			panic(fmt.Sprintf("levels %s: language %q does not match the file name", name, f.Language))
 		}
 		byLanguage[f.Language] = f.Levels
+		rawByLanguage[f.Language] = raw
 	}
 }
 
@@ -62,6 +65,13 @@ func Parse(raw []byte) (File, error) {
 		}
 	}
 	return f, nil
+}
+
+// Raw returns the level file of a language as embedded, for clients that
+// keep the levels offline. ok is false for languages without levels.
+func Raw(code string) (raw []byte, ok bool) {
+	raw, ok = rawByLanguage[code]
+	return raw, ok
 }
 
 // List returns the levels of a language in order. It is empty for languages

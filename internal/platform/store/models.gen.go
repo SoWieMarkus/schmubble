@@ -31,6 +31,7 @@ type Game struct {
 	StartedAt        *time.Time
 	TurnStartedAt    *time.Time
 	FinishedAt       *time.Time
+	Dictionary       string
 }
 
 type GamePlayer struct {
@@ -49,6 +50,16 @@ type GamePlayer struct {
 	BotID           *string
 }
 
+type LevelAttempt struct {
+	AttemptID  string
+	UserID     int64
+	Language   string
+	Level      int64
+	Score      int64
+	PlayedAt   time.Time
+	ReceivedAt time.Time
+}
+
 type LevelScore struct {
 	UserID     int64
 	Language   string
@@ -58,6 +69,8 @@ type LevelScore struct {
 	Attempts   int64
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	PlayedAt   time.Time
+	ChangedAt  time.Time
 }
 
 type Move struct {

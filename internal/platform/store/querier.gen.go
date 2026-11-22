@@ -15,6 +15,8 @@ type Querier interface {
 	CreateFriendRequest(ctx context.Context, arg CreateFriendRequestParams) (Friendship, error)
 	CreateGame(ctx context.Context, arg CreateGameParams) (Game, error)
 	CreateGamePlayer(ctx context.Context, arg CreateGamePlayerParams) (GamePlayer, error)
+	// Remembers a synced attempt. Affects no row when it was synced before.
+	CreateLevelAttempt(ctx context.Context, arg CreateLevelAttemptParams) (int64, error)
 	CreateMove(ctx context.Context, arg CreateMoveParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
@@ -45,14 +47,18 @@ type Querier interface {
 	// In progress games where a bot is on turn, used to resume bots on start.
 	ListGamesWaitingForBot(ctx context.Context) ([]int64, error)
 	// The best moves of a user and their accepted friends in a level, best
-	// first. Of equal scores the one reached earlier comes first.
+	// first. Of equal scores the one played earlier comes first.
 	ListLevelLeaderboard(ctx context.Context, arg ListLevelLeaderboardParams) ([]ListLevelLeaderboardRow, error)
 	ListLevelScores(ctx context.Context, arg ListLevelScoresParams) ([]LevelScore, error)
+	// The scores of a user in every language that changed after a point in time,
+	// oldest change first.
+	ListLevelScoresChangedSince(ctx context.Context, arg ListLevelScoresChangedSinceParams) ([]LevelScore, error)
 	ListMoves(ctx context.Context, gameID int64) ([]Move, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
 	ListUsersByIDs(ctx context.Context, ids []int64) ([]User, error)
-	// Counts the attempt and keeps the better of the stored and the new move.
+	// Counts the attempt and keeps the better of the stored and the new move:
+	// the higher score, of equal scores the one played first.
 	RecordLevelScore(ctx context.Context, arg RecordLevelScoreParams) (LevelScore, error)
 	// Prefix search on username and display name, case insensitive.
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]User, error)

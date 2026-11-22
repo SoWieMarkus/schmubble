@@ -143,7 +143,14 @@ func (s *Service) Submit(ctx context.Context, userID int64, code string, number 
 	if err != nil {
 		return Attempt{}, err
 	}
-	before, after, err := s.repo.Record(ctx, userID, code, number, result.Score, board.EncodeTilePlacements(placements), s.now())
+	now := s.now()
+	before, after, err := s.repo.Record(ctx, userID, Played{
+		Language:   code,
+		Level:      number,
+		Score:      result.Score,
+		Placements: board.EncodeTilePlacements(placements),
+		PlayedAt:   now,
+	}, now)
 	if err != nil {
 		return Attempt{}, err
 	}

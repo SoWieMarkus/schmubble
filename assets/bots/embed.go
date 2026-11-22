@@ -27,6 +27,12 @@ var rosterJSON []byte
 //go:embed images
 var imagesFS embed.FS
 
+// RosterJSON returns bots.json as embedded, for clients that keep the
+// roster offline.
+func RosterJSON() []byte {
+	return rosterJSON
+}
+
 // Season is a recurring yearly window in which a bot can be invited. From
 // and To are "MM-DD", both inclusive. A window may wrap the new year
 // ("12-20" to "01-06").

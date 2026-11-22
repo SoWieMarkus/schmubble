@@ -438,12 +438,7 @@ export interface paths {
         path?: never
         cookie?: never
       }
-      /** @description credentials */
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['auth.CredentialsBody']
-        }
-      }
+      requestBody: components['requestBodies']['auth.CredentialsBody']
       responses: {
         /** @description OK */
         200: {
@@ -540,12 +535,7 @@ export interface paths {
         path?: never
         cookie?: never
       }
-      /** @description new account */
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['auth.RegisterBody']
-        }
-      }
+      requestBody: components['requestBodies']['auth.RegisterBody']
       responses: {
         /** @description Created */
         201: {
@@ -554,6 +544,141 @@ export interface paths {
           }
           content: {
             'application/json': components['schemas']['auth.MeResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Too Many Requests */
+        429: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/token': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Log in with a token */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['auth.CredentialsBody']
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['auth.TokenResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Too Many Requests */
+        429: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/token/register': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Register with a token */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['auth.RegisterBody']
+      responses: {
+        /** @description Created */
+        201: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['auth.TokenResponse']
           }
         }
         /** @description Bad Request */
@@ -796,6 +921,256 @@ export interface paths {
             'image/svg+xml': components['schemas']['httpx.Problem']
             'image/jpeg': components['schemas']['httpx.Problem']
             'image/png': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/content/bots/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Bot roster */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /** @description content id */
+          id: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': string
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/content/dictionaries/{language}/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Dictionary */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /** @description content id */
+          id: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/octet-stream': string
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/octet-stream': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/content/levels/{language}/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Levels file */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /** @description content id */
+          id: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': string
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/content/manifest': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Content manifest */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['content.ManifestResponse']
+          }
+        }
+        /** @description not modified (If-None-Match) */
+        304: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/content/meta/{language}/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Language tiles */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /** @description content id */
+          id: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': string
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
           }
         }
       }
@@ -1580,6 +1955,106 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/levels/scores': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Best scores changed since */
+    get: {
+      parameters: {
+        query?: {
+          /** @description RFC 3339 time, the cursor of the previous response */
+          since?: string
+        }
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['level.ScoreChangesResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/levels/sync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Sync levels played offline */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      /** @description attempts played offline */
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['level.SyncBody']
+        }
+      }
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.ListDoc'] & {
+              items?: components['schemas']['level.SyncResultResponse'][]
+            }
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/levels/{language}': {
     parameters: {
       query?: never
@@ -2142,6 +2617,47 @@ export interface components {
       lastSeenAt: string
       userAgent: string
     }
+    'auth.TokenResponse': {
+      /** @description When the session ends unless it is used. Every use moves it further. */
+      expiresAt: string
+      /** @description Session token, send it as "Authorization: Bearer <token>". */
+      token: string
+      user: components['schemas']['auth.MeResponse']
+    }
+    'content.FileResponse': {
+      /**
+       * @description Content id of the file.
+       * @example 088a1b860e19eeb2
+       */
+      id: string
+      /** @example 1523409 */
+      size: number
+      /**
+       * @description Path of the file below /api/v1.
+       * @example /content/dictionaries/de/088a1b860e19eeb2
+       */
+      url: string
+    }
+    'content.LanguageContentResponse': {
+      /** @example de */
+      code: string
+      /** @description The dictionary in the binary DAWG format of pkg/language. */
+      dictionary: components['schemas']['content.FileResponse']
+      /** @description The single player levels as JSON. Missing for languages without levels. */
+      levels?: components['schemas']['content.FileResponse']
+      /** @description Alphabet, letter scores, tile distribution and jokers as JSON. */
+      meta: components['schemas']['content.FileResponse']
+    }
+    'content.ManifestResponse': {
+      /** @description The roster of bots as JSON. */
+      bots: components['schemas']['content.FileResponse']
+      languages: components['schemas']['content.LanguageContentResponse'][]
+      /**
+       * @description Apps with an older core must not use these files.
+       * @example 1
+       */
+      minCoreVersion: number
+    }
     'friend.FriendResponse': {
       online: boolean
       /** @description When the request was accepted. */
@@ -2530,6 +3046,73 @@ export interface components {
       score: number
       user: components['schemas']['user.SummaryResponse']
     }
+    'level.ScoreChangeResponse': {
+      best: components['schemas']['level.BestResponse']
+      changedAt: string
+      /** @example de */
+      language: string
+      /** @example 1 */
+      level: number
+    }
+    'level.ScoreChangesResponse': {
+      /** @description Pass as since of the next request. Equals since when nothing changed. */
+      cursor: string
+      items: components['schemas']['level.ScoreChangeResponse'][]
+      /** @description Whether more changes are waiting, request again with cursor. */
+      more: boolean
+    }
+    'level.SyncAttemptBody': {
+      /**
+       * @description Content id of the dictionary the client checked the move with.
+       * @example 088a1b860e19eeb2
+       */
+      dictionaryId: string
+      /**
+       * @description Chosen by the client, unique per attempt. An attempt sent twice is
+       *     counted once.
+       * @example 0193a1f0-7c4e-7d2a-9f3b-1c2d3e4f5a6b
+       */
+      id: string
+      /** @example de */
+      language: string
+      /** @example 1 */
+      level: number
+      placements: components['schemas']['game.PlacementBody'][]
+      /** @description When the move was made, by the clock of the device. */
+      playedAt: string
+      /**
+       * @description Content id of the position the client played (positionId of the level).
+       * @example 801785a48b15fb97
+       */
+      positionId: string
+    }
+    'level.SyncBody': {
+      attempts: components['schemas']['level.SyncAttemptBody'][]
+    }
+    'level.SyncResultResponse': {
+      /** @description The best move of the player in the level after the attempt. */
+      best?: components['schemas']['level.BestResponse']
+      /**
+       * @description Why the attempt was rejected: a placement code or one of
+       *     language_not_found, level_not_found, position_changed,
+       *     dictionary_unknown, dictionary_expired, invalid_played_at.
+       * @example dictionary_expired
+       */
+      code?: string
+      /** @description The id the client gave the attempt. */
+      id: string
+      /** @enum {string} */
+      medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
+      /**
+       * @description Score and medal of the move as computed by the server.
+       * @example 27
+       */
+      score: number
+      /** @enum {string} */
+      status: 'accepted' | 'duplicate' | 'rejected'
+      /** @description The word that made the move invalid, for invalid_word. */
+      word?: string
+    }
     'level.ThresholdsResponse': {
       /** @example 8 */
       bronze: number
@@ -2691,6 +3274,18 @@ export interface components {
     'game.PreviewBody': {
       content: {
         'application/json': components['schemas']['game.PreviewBody']
+      }
+    }
+    /** @description credentials */
+    'auth.CredentialsBody': {
+      content: {
+        'application/json': components['schemas']['auth.CredentialsBody']
+      }
+    }
+    /** @description new account */
+    'auth.RegisterBody': {
+      content: {
+        'application/json': components['schemas']['auth.RegisterBody']
       }
     }
   }

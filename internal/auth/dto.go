@@ -40,6 +40,14 @@ type MeResponse struct {
 	CreatedAt   time.Time `json:"createdAt"`
 }
 
+type TokenResponse struct {
+	// Session token, send it as "Authorization: Bearer <token>".
+	Token string `json:"token"`
+	// When the session ends unless it is used. Every use moves it further.
+	ExpiresAt time.Time  `json:"expiresAt"`
+	User      MeResponse `json:"user"`
+}
+
 type SessionResponse struct {
 	ID         int64     `json:"id"`
 	UserAgent  string    `json:"userAgent"`
@@ -48,6 +56,10 @@ type SessionResponse struct {
 	LastSeenAt time.Time `json:"lastSeenAt"`
 	// Current marks the session of this request.
 	Current bool `json:"current"`
+}
+
+func toTokenResponse(issued Issued) TokenResponse {
+	return TokenResponse{Token: issued.Token, ExpiresAt: issued.ExpiresAt, User: ToMeResponse(issued.Identity)}
 }
 
 // ToMeResponse is exported for the user package, which returns the updated

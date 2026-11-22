@@ -128,6 +128,81 @@ definitions:
     - lastSeenAt
     - userAgent
     type: object
+  auth.TokenResponse:
+    properties:
+      expiresAt:
+        description: When the session ends unless it is used. Every use moves it further.
+        type: string
+      token:
+        description: 'Session token, send it as "Authorization: Bearer <token>".'
+        type: string
+      user:
+        $ref: '#/definitions/auth.MeResponse'
+    required:
+    - expiresAt
+    - token
+    - user
+    type: object
+  content.FileResponse:
+    properties:
+      id:
+        description: Content id of the file.
+        example: 088a1b860e19eeb2
+        type: string
+      size:
+        example: 1523409
+        type: integer
+      url:
+        description: Path of the file below /api/v1.
+        example: /content/dictionaries/de/088a1b860e19eeb2
+        type: string
+    required:
+    - id
+    - size
+    - url
+    type: object
+  content.LanguageContentResponse:
+    properties:
+      code:
+        example: de
+        type: string
+      dictionary:
+        allOf:
+        - $ref: '#/definitions/content.FileResponse'
+        description: The dictionary in the binary DAWG format of pkg/language.
+      levels:
+        allOf:
+        - $ref: '#/definitions/content.FileResponse'
+        description: The single player levels as JSON. Missing for languages without
+          levels.
+      meta:
+        allOf:
+        - $ref: '#/definitions/content.FileResponse'
+        description: Alphabet, letter scores, tile distribution and jokers as JSON.
+    required:
+    - code
+    - dictionary
+    - meta
+    type: object
+  content.ManifestResponse:
+    properties:
+      bots:
+        allOf:
+        - $ref: '#/definitions/content.FileResponse'
+        description: The roster of bots as JSON.
+      languages:
+        items:
+          $ref: '#/definitions/content.LanguageContentResponse'
+        type: array
+      minCoreVersion:
+        description: Apps with an older core must not use these files.
+        example: 1
+        type: integer
+    required:
+    - bots
+    - languages
+    - minCoreVersion
+    type: object
   friend.FriendResponse:
     properties:
       online:
@@ -934,6 +1009,140 @@ definitions:
     - score
     - user
     type: object
+  level.ScoreChangeResponse:
+    properties:
+      best:
+        $ref: '#/definitions/level.BestResponse'
+      changedAt:
+        type: string
+      language:
+        example: de
+        type: string
+      level:
+        example: 1
+        type: integer
+    required:
+    - best
+    - changedAt
+    - language
+    - level
+    type: object
+  level.ScoreChangesResponse:
+    properties:
+      cursor:
+        description: Pass as since of the next request. Equals since when nothing
+          changed.
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/level.ScoreChangeResponse'
+        type: array
+      more:
+        description: Whether more changes are waiting, request again with cursor.
+        type: boolean
+    required:
+    - cursor
+    - items
+    - more
+    type: object
+  level.SyncAttemptBody:
+    properties:
+      dictionaryId:
+        description: Content id of the dictionary the client checked the move with.
+        example: 088a1b860e19eeb2
+        maxLength: 64
+        type: string
+      id:
+        description: |-
+          Chosen by the client, unique per attempt. An attempt sent twice is
+          counted once.
+        example: 0193a1f0-7c4e-7d2a-9f3b-1c2d3e4f5a6b
+        maxLength: 64
+        type: string
+      language:
+        example: de
+        maxLength: 8
+        type: string
+      level:
+        example: 1
+        minimum: 1
+        type: integer
+      placements:
+        items:
+          $ref: '#/definitions/game.PlacementBody'
+        maxItems: 7
+        type: array
+      playedAt:
+        description: When the move was made, by the clock of the device.
+        type: string
+      positionId:
+        description: Content id of the position the client played (positionId of the
+          level).
+        example: 801785a48b15fb97
+        maxLength: 64
+        type: string
+    required:
+    - dictionaryId
+    - id
+    - language
+    - level
+    - placements
+    - playedAt
+    - positionId
+    type: object
+  level.SyncBody:
+    properties:
+      attempts:
+        items:
+          $ref: '#/definitions/level.SyncAttemptBody'
+        maxItems: 100
+        type: array
+    required:
+    - attempts
+    type: object
+  level.SyncResultResponse:
+    properties:
+      best:
+        allOf:
+        - $ref: '#/definitions/level.BestResponse'
+        description: The best move of the player in the level after the attempt.
+      code:
+        description: |-
+          Why the attempt was rejected: a placement code or one of
+          language_not_found, level_not_found, position_changed,
+          dictionary_unknown, dictionary_expired, invalid_played_at.
+        example: dictionary_expired
+        type: string
+      id:
+        description: The id the client gave the attempt.
+        type: string
+      medal:
+        enum:
+        - none
+        - bronze
+        - silver
+        - gold
+        - champion
+        type: string
+      score:
+        description: Score and medal of the move as computed by the server.
+        example: 27
+        type: integer
+      status:
+        enum:
+        - accepted
+        - duplicate
+        - rejected
+        type: string
+      word:
+        description: The word that made the move invalid, for invalid_word.
+        type: string
+    required:
+    - id
+    - medal
+    - score
+    - status
+    type: object
   level.ThresholdsResponse:
     properties:
       bronze:
@@ -1481,6 +1690,76 @@ paths:
       summary: Register
       tags:
       - auth
+  /auth/token:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.CredentialsBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.TokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Log in with a token
+      tags:
+      - auth
+  /auth/token/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: new account
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RegisterBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/auth.TokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Register with a token
+      tags:
+      - auth
   /avatars:
     get:
       produces:
@@ -1580,6 +1859,126 @@ paths:
       summary: Bot avatar
       tags:
       - meta
+  /content/bots/{id}:
+    get:
+      parameters:
+      - description: content id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Bot roster
+      tags:
+      - content
+  /content/dictionaries/{language}/{id}:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: content id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Dictionary
+      tags:
+      - content
+  /content/levels/{language}/{id}:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: content id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Levels file
+      tags:
+      - content
+  /content/manifest:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/content.ManifestResponse'
+        "304":
+          description: not modified (If-None-Match)
+      summary: Content manifest
+      tags:
+      - content
+  /content/meta/{language}/{id}:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: content id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Language tiles
+      tags:
+      - content
   /friends:
     get:
       produces:
@@ -2150,6 +2549,59 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Preview a move in a level
+      tags:
+      - levels
+  /levels/scores:
+    get:
+      parameters:
+      - description: RFC 3339 time, the cursor of the previous response
+        in: query
+        name: since
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/level.ScoreChangesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Best scores changed since
+      tags:
+      - levels
+  /levels/sync:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: attempts played offline
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/level.SyncBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/level.SyncResultResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Sync levels played offline
       tags:
       - levels
   /skins/{name}:

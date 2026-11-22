@@ -3,7 +3,9 @@ package game
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
@@ -36,8 +38,16 @@ type newPlayer struct {
 	accepted bool
 }
 
-func (r *repository) create(ctx context.Context, q *store.Queries, lang language.Code, layout string, createdBy int64, seats []newPlayer, now time.Time) (int64, error) {
-	g, err := q.CreateGame(ctx, store.CreateGameParams{Language: string(lang), Board: layout, CreatedBy: &createdBy, Now: now})
+// create stores a new game. It is played with the current dictionary of
+// lang until it ends.
+func (r *repository) create(ctx context.Context, q *store.Queries, lang *language.Language, layout string, createdBy int64, seats []newPlayer, now time.Time) (int64, error) {
+	g, err := q.CreateGame(ctx, store.CreateGameParams{
+		Language:   string(lang.Code),
+		Dictionary: lang.DictionaryID,
+		Board:      layout,
+		CreatedBy:  &createdBy,
+		Now:        now,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("create game: %w", err)
 	}
@@ -66,6 +76,30 @@ func (r *repository) create(ctx context.Context, q *store.Queries, lang language
 	return g.ID, nil
 }
 
+// gameLanguage returns the language of g with the dictionary the game is
+// played with. Games without a dictionary id predate dictionary ids and use
+// the current dictionary, as do games whose dictionary is no longer in the
+// archive.
+func gameLanguage(g store.Game) (*language.Language, error) {
+	code := language.Code(g.Language)
+	if g.Dictionary == "" {
+		lang, err := languages.GetLanguage(code)
+		if err != nil {
+			return nil, fmt.Errorf("game %d: %w", g.ID, err)
+		}
+		return lang, nil
+	}
+	lang, err := languages.GetLanguageWithDictionary(code, g.Dictionary)
+	if errors.Is(err, languages.ErrDictionaryNotFound) {
+		slog.Warn("dictionary of game not found, using the current one", "game", g.ID, "dictionary", g.Dictionary)
+		lang, err = languages.GetLanguage(code)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("game %d: %w", g.ID, err)
+	}
+	return lang, nil
+}
+
 // load reads a game with players, users and moves.
 func (r *repository) load(ctx context.Context, q *store.Queries, id int64) (*state, error) {
 	g, err := q.GetGame(ctx, id)
@@ -75,9 +109,9 @@ func (r *repository) load(ctx context.Context, q *store.Queries, id int64) (*sta
 	if err != nil {
 		return nil, fmt.Errorf("get game: %w", err)
 	}
-	lang, err := languages.GetLanguage(language.Code(g.Language))
+	lang, err := gameLanguage(g)
 	if err != nil {
-		return nil, fmt.Errorf("game %d: %w", id, err)
+		return nil, err
 	}
 	bag, err := tiles.DecodeBag(g.Bag)
 	if err != nil {

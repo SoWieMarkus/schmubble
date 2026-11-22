@@ -152,3 +152,14 @@ func TestNewRejectsPlayerCount(t *testing.T) {
 		t.Fatalf("expected too many players, got %v", err)
 	}
 }
+
+func TestSameSeedSameGame(t *testing.T) {
+	t.Parallel()
+	for range 5 {
+		a, _ := newGame(t, language.DE, memstate.Seat{}, memstate.Seat{Bot: bot.Hard})
+		b, _ := newGame(t, language.DE, memstate.Seat{}, memstate.Seat{Bot: bot.Hard})
+		if a.Bag != b.Bag || a.Players[0].Rack != b.Players[0].Rack {
+			t.Fatal("the same seed must deal the same tiles")
+		}
+	}
+}

@@ -1,0 +1,52 @@
+-- Content files the app has installed: dictionaries, letters, levels and
+-- bots, by the content id the server gives them (see /content/manifest).
+-- Exactly one file per kind and language is active; older ones are kept
+-- while games or unsent level attempts still refer to them.
+CREATE TABLE content_file (
+    kind TEXT NOT NULL,
+    -- Empty for files without a language (bots).
+    language TEXT NOT NULL,
+    id TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    active INTEGER NOT NULL DEFAULT 0,
+    installed_at INTEGER NOT NULL,
+    PRIMARY KEY (kind, language, id)
+);
+
+-- Small values the content registry remembers, like the id of the bundled
+-- manifest it applied last.
+CREATE TABLE content_setting (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+installed:
+SELECT * FROM content_file WHERE kind = ? AND language = ? AND id = ?;
+
+active:
+SELECT * FROM content_file WHERE kind = ? AND language = ? AND active = 1;
+
+allActive:
+SELECT * FROM content_file WHERE active = 1 ORDER BY kind, language;
+
+inactive:
+SELECT * FROM content_file WHERE active = 0;
+
+install:
+INSERT OR IGNORE INTO content_file (kind, language, id, size, active, installed_at)
+VALUES (?, ?, ?, ?, 0, ?);
+
+deactivate:
+UPDATE content_file SET active = 0 WHERE kind = ? AND language = ?;
+
+activate:
+UPDATE content_file SET active = 1 WHERE kind = ? AND language = ? AND id = ?;
+
+remove:
+DELETE FROM content_file WHERE kind = ? AND language = ? AND id = ?;
+
+setting:
+SELECT value FROM content_setting WHERE key = ?;
+
+putSetting:
+INSERT OR REPLACE INTO content_setting (key, value) VALUES (?, ?);

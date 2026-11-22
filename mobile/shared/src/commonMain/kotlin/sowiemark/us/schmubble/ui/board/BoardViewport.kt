@@ -52,8 +52,9 @@ data class BoardGeometry(val rows: Int, val columns: Int) {
 /**
  * Zoom and pan of the board. The board (in pixels at zoom 1, [content])
  * is scaled by [scale] and moved by [offset] inside the viewport ([size]).
- * Zoom is free between the whole board ([fit]) and [MAX_ZOOM] times that;
- * a pinch can go a little beyond and springs back.
+ * There are two zoom levels, like on the website: the whole board ([fit])
+ * and [FOCUS_ZOOM] times that. Pinch, double tap and placing a tile switch
+ * between them; panning beyond the edges springs back.
  */
 @Stable
 class BoardViewport {
@@ -71,8 +72,6 @@ class BoardViewport {
     val fit: Float
         get() = if (size.width <= 0f || content.width <= 0f) 1f else min(size.width / content.width, size.height / content.height)
 
-    val minScale: Float get() = fit
-    val maxScale: Float get() = fit * MAX_ZOOM
     val zoomedIn: Boolean get() = scale > fit * 1.08f
 
     /** Called with the size of the viewport and the board; the first time shows the whole board. */
@@ -110,14 +109,9 @@ class BoardViewport {
         this.offset = clamp(scale, offset)
     }
 
-    /** One step of a pinch or a pan: zoom by [zoom] around [centroid] and move by [pan]. */
-    fun transform(zoom: Float, pan: Offset, centroid: Offset) {
-        val target = (scale * zoom).coerceIn(minScale * 0.8f, maxScale * 1.25f)
-        val real = target / scale
-        val moved = (offset - centroid) * real + centroid + pan
-        scale = target
-        // Within the limits the board follows the fingers; beyond them it resists.
-        offset = rubber(target, moved)
+    /** Moves the board with a finger; beyond the edges it resists. */
+    fun pan(delta: Offset) {
+        offset = rubber(scale, offset + delta)
     }
 
     private fun rubber(scale: Float, offset: Offset): Offset {
@@ -125,20 +119,8 @@ class BoardViewport {
         return clamped + (offset - clamped) * 0.35f
     }
 
-    /** The scale a pinch ends at: back into the limits. */
-    fun settledScale(): Float = when {
-        scale < minScale * 1.1f -> minScale
-        scale > maxScale -> maxScale
-        else -> scale
-    }
-
-    /** Animates back into the limits after a gesture, flinging with [velocity] when there is one. */
+    /** Springs back into the edges after a pan, flinging with [velocity] when there is one. */
     suspend fun settle(velocity: Velocity = Velocity.Zero) = coroutineScope {
-        val targetScale = settledScale()
-        if (abs(targetScale - scale) > 0.0001f) {
-            animateTo(targetScale, offset, focus = null)
-            return@coroutineScope
-        }
         if (abs(velocity.x) + abs(velocity.y) > 300f) {
             val animatable = Animatable(offset, Offset.VectorConverter)
             animatable.animateDecay(Offset(velocity.x, velocity.y), exponentialDecay(frictionMultiplier = 1.6f)) {
@@ -187,7 +169,6 @@ class BoardViewport {
     }
 
     companion object {
-        const val MAX_ZOOM = 2.5f
         const val FOCUS_ZOOM = 1.8f
     }
 }

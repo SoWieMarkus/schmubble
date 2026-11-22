@@ -138,8 +138,8 @@ private fun premiumLabel(premium: Premium, language: String): String = when (pre
 }
 
 /**
- * The board with its tiles. One finger pans, two fingers pinch, a double
- * tap zooms; draft tiles can be dragged to another cell or off the board.
+ * The board with its tiles. One finger pans; a pinch or a double tap
+ * switches between the whole board and the zoomed in one; draft tiles can be dragged to another cell or off the board.
  */
 @Composable
 fun Board(
@@ -218,6 +218,9 @@ fun Board(
                     // Otherwise pan, pinch or tap.
                     var moved = false
                     var pinched = false
+                    // A pinch only switches between the two zoom levels, once per gesture.
+                    var pinch = 1f
+                    var switched = false
                     var travel = Offset.Zero
                     tracker.resetTracking()
                     tracker.addPosition(down.uptimeMillis, down.position)
@@ -228,23 +231,39 @@ fun Board(
                         if (pressed.size >= 2) {
                             pinched = true
                             moved = true
-                            viewport.transform(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
                             event.changes.forEach { it.consume() }
+                            if (switched) continue
+                            pinch *= event.calculateZoom()
+                            when {
+                                pinch > PINCH_STEP && !viewport.zoomedIn -> {
+                                    switched = true
+                                    val centroid = event.calculateCentroid()
+                                    settle = scope.launch { viewport.toggleZoom(centroid) }
+                                }
+                                pinch < 1 / PINCH_STEP && viewport.zoomedIn -> {
+                                    switched = true
+                                    settle = scope.launch { viewport.showAll() }
+                                }
+                                // Fingers that neither spread nor close pan the board.
+                                else -> viewport.pan(event.calculatePan())
+                            }
                         } else {
                             val change = pressed.first()
                             val delta = change.positionChange()
                             travel += delta
                             if (!moved && travel.getDistance() > viewConfiguration.touchSlop) moved = true
                             if (moved) {
-                                viewport.transform(1f, delta, Offset.Zero)
+                                viewport.pan(delta)
                                 change.consume()
                             }
                             tracker.addPosition(change.uptimeMillis, change.position)
                         }
                     }
                     if (moved) {
-                        val velocity = if (pinched) Velocity.Zero else tracker.calculateVelocity()
-                        settle = scope.launch { viewport.settle(velocity) }
+                        if (!switched) {
+                            val velocity = if (pinched) Velocity.Zero else tracker.calculateVelocity()
+                            settle = scope.launch { viewport.settle(velocity) }
+                        }
                         return@awaitEachGesture
                     }
                     val now = currentEvent.changes.firstOrNull()?.uptimeMillis ?: down.uptimeMillis
@@ -366,6 +385,9 @@ private fun DrawScope.drawStar(center: Offset, radius: Float, color: Color) {
 }
 
 private val TileSize = BoardGeometry.CELL.dp
+
+/** Spreading or closing the fingers by this factor switches the zoom level. */
+private const val PINCH_STEP = 1.15f
 
 @Composable
 private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Boolean, incomingIndex: Int, glowKey: Any) {

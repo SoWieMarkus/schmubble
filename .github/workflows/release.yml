@@ -36,6 +36,8 @@ jobs:
               - 'api/**'
               - 'cmd/**'
               - 'internal/**'
+              - 'pkg/**'
+              - 'assets/**'
               - 'go.mod'
               - 'go.sum'
               - 'deploy/backend.Dockerfile*'

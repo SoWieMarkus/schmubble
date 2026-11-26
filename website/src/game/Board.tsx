@@ -117,11 +117,14 @@ function Positioned({
   col,
   children,
   className,
+  z = row + 1,
 }: {
   row: number
   col: number
   children: ReactNode
   className?: string
+  /** Lower rows lie in front: their tiles cover the edge of the tile above. */
+  z?: number
 }) {
   const o = cellOrigin(row, col)
   return (
@@ -129,7 +132,7 @@ function Positioned({
       // Flex, not inline: an inline tile would sit on the text baseline of the
       // 44px line and drop below the cell.
       className={cn('absolute flex', className)}
-      style={{ left: o.x, top: o.y, width: CELL, height: CELL, fontSize: CELL }}
+      style={{ left: o.x, top: o.y, width: CELL, height: CELL, fontSize: CELL, zIndex: z }}
     >
       {children}
     </div>
@@ -249,7 +252,7 @@ export function Board({
         {draft.map((d) => {
           const source: DragSource = { kind: 'board', key: d.key }
           return (
-            <Positioned key={d.key} row={d.row} col={d.col} className="z-10">
+            <Positioned key={d.key} row={d.row} col={d.col}>
               <div
                 {...bind(source, d.tile)}
                 data-draggable
@@ -270,7 +273,12 @@ export function Board({
         })}
 
         {badgeAt && badge && (
-          <Positioned row={badgeAt.row} col={badgeAt.col} className="pointer-events-none z-20">
+          <Positioned
+            row={badgeAt.row}
+            col={badgeAt.col}
+            z={layout.rows + 1}
+            className="pointer-events-none"
+          >
             <div
               className="absolute -top-[0.32em] -right-[0.32em] origin-bottom-left"
               style={{ fontSize: 13 / Math.max(view.scale, 0.5) }}

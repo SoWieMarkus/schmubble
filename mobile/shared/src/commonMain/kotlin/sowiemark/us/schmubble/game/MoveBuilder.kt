@@ -100,6 +100,23 @@ data class MoveBuilder(
 
     fun cancelJoker(): MoveBuilder = copy(pendingJoker = null)
 
+    /**
+     * Lays [placements] out as the draft, each with a matching tile of the
+     * rack, for example the best move of a level again. Null when the rack
+     * lacks a tile of them.
+     */
+    fun withPlacements(placements: List<sowiemark.us.schmubble.core.Placement>): MoveBuilder? {
+        var draft = Draft()
+        for (p in placements) {
+            val index = rack.indices.firstOrNull { i ->
+                !draft.uses(i) && if (p.isJoker) rack[i].isBlankJoker else !rack[i].isJoker && rack[i].letter.equals(p.letter, ignoreCase = true)
+            } ?: return null
+            val tile = if (p.isJoker) Tile(p.letter, 0, isJoker = true) else rack[index]
+            draft = draft.place(index, Cell(p.row, p.column), tile)
+        }
+        return copy(draft = draft, selected = null, pendingJoker = null)
+    }
+
     /** Takes every draft tile back; they keep their places in the rack. */
     fun recall(): MoveBuilder = copy(draft = Draft(), selected = null, pendingJoker = null)
 

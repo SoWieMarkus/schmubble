@@ -59,7 +59,10 @@ data class LevelState(
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
     val result: AttemptResult.Played? = null,
-    val hasNext: Boolean = false,
+    /** The words of the best move, to show it with its score. */
+    val bestWords: List<String> = emptyList(),
+    /** The level to go on with: the next one without a medal, else simply the next; null after the last. */
+    val next: Int? = null,
     /** The best moves of the player's friends, null while logged out or not loaded. */
     val ranking: List<RankingDto>? = null,
 )
@@ -71,15 +74,17 @@ class LevelViewModel(private val graph: AppGraph, private val language: String, 
 
     init {
         viewModelScope.launch {
-            val summary = graph.campaign.level(language, number) ?: return@launch
+            val levels = graph.campaign.levels(language)
+            val summary = levels.firstOrNull { it.level.number == number } ?: return@launch
             _state.update {
                 it.copy(
                     summary = summary,
                     builder = MoveBuilder(Encoding.tiles(summary.level.rack)),
                     alphabet = graph.languages.alphabet(language),
-                    hasNext = graph.levels.list(language).any { l -> l.number == number + 1 },
+                    next = next(levels),
                 )
             }
+            summary.best?.let { loadBestWords(summary.level, it.placements) }
         }
         // Score the draft while it is built, like the website does.
         viewModelScope.launch {
@@ -92,6 +97,23 @@ class LevelViewModel(private val graph: AppGraph, private val language: String, 
     }
 
     fun update(change: (MoveBuilder) -> MoveBuilder) = _state.update { it.copy(builder = change(it.builder), result = null) }
+
+    /** The next level without a medal after this one, else the next one. */
+    private fun next(levels: List<LevelSummary>): Int? =
+        levels.firstOrNull { it.level.number > number && it.medal == Medal.None }?.level?.number
+            ?: levels.firstOrNull { it.level.number == number + 1 }?.level?.number
+
+    /** The words of the best move; the store keeps its tiles only. */
+    private suspend fun loadBestWords(level: Level, placements: List<sowiemark.us.schmubble.core.Placement>) {
+        val words = graph.campaign.preview(language, level, placements).words.map { it.word }
+        _state.update { it.copy(bestWords = words) }
+    }
+
+    /** Lays the best move out on the board again, to look at it or to play it once more. */
+    fun showBest() {
+        val best = _state.value.summary?.best ?: return
+        _state.update { s -> s.builder.withPlacements(best.placements)?.let { s.copy(builder = it, result = null) } ?: s }
+    }
 
     /** Loads the ranking among friends; the server knows a move once it is synced. */
     fun loadRanking() {
@@ -110,8 +132,17 @@ class LevelViewModel(private val graph: AppGraph, private val language: String, 
         viewModelScope.launch {
             when (val result = graph.campaign.play(s.language, level, s.builder.draft.toPlacements())) {
                 is AttemptResult.Played -> {
+                    val words = s.preview?.words?.map { w -> w.word }.orEmpty()
+                    val levels = graph.campaign.levels(s.language)
                     _state.update {
-                        it.copy(result = result, summary = it.summary?.copy(best = result.best), builder = it.builder.recall(), preview = null)
+                        it.copy(
+                            result = result,
+                            summary = it.summary?.copy(best = result.best),
+                            bestWords = if (result.newBest && words.isNotEmpty()) words else it.bestWords,
+                            next = next(levels),
+                            builder = it.builder.recall(),
+                            preview = null,
+                        )
                     }
                     // The move goes to the server right away when it can.
                     graph.sync.refreshPending()

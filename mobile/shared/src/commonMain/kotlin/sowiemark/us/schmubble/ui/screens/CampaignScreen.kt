@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -36,8 +37,6 @@ import sowiemark.us.schmubble.game.LevelSummary
 import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.ui.CampaignViewModel
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
-import sowiemark.us.schmubble.ui.kit.Button
-import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.Icon
 import sowiemark.us.schmubble.ui.kit.Icons
 import sowiemark.us.schmubble.ui.kit.PageTitle
@@ -59,11 +58,16 @@ fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val language = state.language
     val medals = state.levels.count { it.medal != Medal.None }
-    val next = state.levels.firstOrNull { it.medal == Medal.None } ?: state.levels.lastOrNull()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(76.dp),
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = TabBarHeight + 32.dp),
+        // Room for the tab bar and the navigation bar of the system below it.
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = TabBarHeight + 32.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+        ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -73,15 +77,6 @@ fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit)
                 if (state.levels.isNotEmpty()) ProgressBar(medals.toFloat() / state.levels.size)
                 if (state.languages.size > 1 && language != null) {
                     Segmented(state.languages.map { it to t.languageName(it) }, language, viewModel::select)
-                }
-                if (next != null && language != null) {
-                    Button(
-                        t.continueLevel(next.level.number),
-                        { onLevel(language, next.level.number) },
-                        Modifier.fillMaxWidth(),
-                        size = ButtonSize.Lg,
-                        icon = Icons.Gamepad2,
-                    )
                 }
             }
         }

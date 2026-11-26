@@ -18,6 +18,19 @@ class MoveBuilderTest {
     }
 
     @Test
+    fun laysOutPlacementsWithTheTilesOfTheRack() {
+        val placements = listOf(
+            sowiemark.us.schmubble.core.Placement(7, 7, "h"),
+            sowiemark.us.schmubble.core.Placement(7, 8, "E", isJoker = true),
+        )
+        val b = MoveBuilder(rack).withPlacements(placements)!!
+        assertEquals(Tile("H", 2), b.draft.at(Cell(7, 7))?.tile)
+        assertEquals(Tile("E", 0, isJoker = true), b.draft.at(Cell(7, 8))?.tile)
+        assertEquals(listOf(1), b.free)
+        assertNull(MoveBuilder(rack).withPlacements(listOf(sowiemark.us.schmubble.core.Placement(7, 7, "Z"))))
+    }
+
+    @Test
     fun ignoresOccupiedCellsAndTakesDraftTilesBack() {
         val b = MoveBuilder(rack).selectRack(0)
         assertEquals(b, b.tapCell(Cell(7, 7), occupied = true))

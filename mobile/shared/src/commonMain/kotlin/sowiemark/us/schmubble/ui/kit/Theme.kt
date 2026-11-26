@@ -216,6 +216,10 @@ object Motion {
     const val Normal = 260
     const val Slow = 420
 
+    /** Pages that slide over each other: a gentle start, so a slow first frame does not jump, and a long settle. */
+    val PageEase = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+    const val Page = 360
+
     fun <T> tween(duration: Int = Normal, delay: Int = 0) = tween<T>(duration, delay, Ease)
     fun <T> bouncy() = spring<T>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
     fun <T> snappy() = spring<T>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)

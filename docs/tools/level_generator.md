@@ -21,6 +21,26 @@ Every level also stores two content ids (the first 16 hex digits of a SHA-256, s
 - `positionId` names the position: board, tiles on it and rack. It never changes.
 - `dictionaryId` names the dictionary `moves` and `thresholds` were computed with.
 
+## Blocked words
+
+A level shows its board to every player and its best move as the solution, so neither may contain slurs, violence, sexual or drug words, even when the dictionary knows them. `assets/levels/blocklist/<language>.txt` lists parts of such words: a word is blocked when it contains an entry, an entry starting with `^` blocks only words starting with it, one starting with `=` only the word itself. A position with a blocked word on the board or in any move with the champion score is rejected like any other bad position. Blocking too much only costs another attempt, so the lists are generous.
+
+No list catches everything. After generating, read the new levels with the audit tool, which prints the words on the board and of the best moves and marks blocked ones with `!`:
+
+```bash
+go run ./tools/level_audit -language de -from 31
+```
+
+Add whatever slipped through to the blocklist, reset the level file and generate again with the same seed. `TestLevelsAvoidBlockedWords` in `assets/levels` keeps published levels in line with the lists.
+
+When a published level turns out to show such a word, give it a new position under the same number:
+
+```bash
+go run ./tools/level_generator -language de -replace 6,13
+```
+
+Its `positionId` changes, so the server rejects attempts still played on the old position. Best scores of players stay stored by number, so their medals may no longer fit the new position: use it only when that is acceptable.
+
 ## Usage
 
 ```bash

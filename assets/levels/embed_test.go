@@ -2,11 +2,14 @@ package levels
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/level"
+	"github.com/SoWieMarkus/schmubble/pkg/solver"
 )
 
 func TestPublishedLevels(t *testing.T) {
@@ -54,6 +57,43 @@ func TestLevelsMatchDictionary(t *testing.T) {
 		}
 		if stale > 0 {
 			t.Errorf("%s: %d levels were rated with another dictionary than %s, run the level generator with -rerate", code, stale, lang.DictionaryID)
+		}
+	}
+}
+
+// TestLevelsAvoidBlockedWords checks the words on the board and the words
+// of the best moves of every level against blocklist/<code>.txt.
+func TestLevelsAvoidBlockedWords(t *testing.T) {
+	for _, code := range languages.GetAvailableLanguageCodes() {
+		raw, err := os.ReadFile(filepath.Join("blocklist", string(code)+".txt"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		blocklist := level.ParseBlocklist(string(raw))
+		lang, err := languages.GetLanguage(code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range List(string(code)) {
+			b, rack, err := l.Position()
+			if err != nil {
+				t.Fatal(err)
+			}
+			words := level.Words(b, nil)
+			for _, m := range solver.NewSolver(b, lang).Solve(rack) {
+				if m.Score == l.Thresholds.Champion {
+					words = append(words, level.Words(b, m.Placements)...)
+				}
+			}
+			blocked := []string{}
+			for _, w := range words {
+				if _, ok := blocklist.Blocked(w); ok {
+					blocked = append(blocked, w)
+				}
+			}
+			if len(blocked) > 0 {
+				t.Errorf("%s level %d shows blocked words %v", code, l.Number, blocked)
+			}
 		}
 	}
 }

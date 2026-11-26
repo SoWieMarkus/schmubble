@@ -43,6 +43,9 @@ type Options struct {
 	BronzePercentile float64
 	SilverPercentile float64
 	GoldPercentile   float64
+	// Words on the board and words of the best moves must not contain any
+	// of these. Empty allows every word of the dictionary.
+	Blocklist Blocklist
 }
 
 // DefaultOptions are tuned to give levels with plenty of moves and medals
@@ -133,6 +136,9 @@ func Generate(lang *language.Language, opts Options, seed int64) (*Level, error)
 	if err != nil {
 		return nil, err
 	}
+	if err := checkWords(b, moves, thresholds.Champion, opts.Blocklist); err != nil {
+		return nil, err
+	}
 
 	l := &Level{
 		Preset:       preset,
@@ -212,6 +218,27 @@ func Rate(scores []int, opts Options) (Thresholds, error) {
 		return Thresholds{}, fmt.Errorf("%w: thresholds %+v do not differ", ErrRejected, t)
 	}
 	return t, nil
+}
+
+// checkWords rejects the position when a word on the board or a word of a
+// best move is blocked: the board is shown to every player, and the best
+// move is shown as the solution.
+func checkWords(b *board.Board, moves []solver.SolverResult, champion int, blocklist Blocklist) error {
+	if len(blocklist) == 0 {
+		return nil
+	}
+	words := Words(b, nil)
+	for _, m := range moves {
+		if m.Score == champion {
+			words = append(words, Words(b, m.Placements)...)
+		}
+	}
+	for _, w := range words {
+		if entry, blocked := blocklist.Blocked(w); blocked {
+			return fmt.Errorf("%w: %s contains blocked %s", ErrRejected, w, entry)
+		}
+	}
+	return nil
 }
 
 // percentile returns the score below which roughly share q of the sorted

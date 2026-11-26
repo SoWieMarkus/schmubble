@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,6 +33,7 @@ func main() {
 	presets := flag.String("presets", "", "comma separated board presets to pick from, empty for all")
 	maxAttempts := flag.Int("max-attempts", 0, "give up after this many rejected positions, 0 means 50 per level")
 	dryRun := flag.Bool("dry-run", false, "print the levels without saving them")
+	replace := flag.String("replace", "", "comma separated numbers of published levels to give a new position instead of adding levels, scores of players on them become meaningless")
 	rerate := flag.Bool("rerate", false, "solve the published levels again with the current dictionary and update their thresholds instead of adding levels")
 	flag.IntVar(&defaults.MinTurns, "min-turns", defaults.MinTurns, "fewest moves of the simulated opening")
 	flag.IntVar(&defaults.MaxTurns, "max-turns", defaults.MaxTurns, "most moves of the simulated opening")
@@ -61,13 +63,28 @@ func main() {
 		}
 		return
 	}
-	if err := run(*code, *count, *seed, *maxAttempts, *dryRun, defaults); err != nil {
+	var numbers []int
+	if *replace != "" {
+		for _, s := range strings.Split(*replace, ",") {
+			n, err := strconv.Atoi(strings.TrimSpace(s))
+			if err != nil {
+				slog.Error("invalid level number", "value", s)
+				os.Exit(1)
+			}
+			numbers = append(numbers, n)
+		}
+		*count = len(numbers)
+		*maxAttempts = *count * 50
+	}
+	if err := run(*code, *count, numbers, *seed, *maxAttempts, *dryRun, defaults); err != nil {
 		slog.Error("level generation failed", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(code string, count int, seed int64, maxAttempts int, dryRun bool, opts level.Options) error {
+// run adds count new levels, or with replace gives the published levels of
+// those numbers new positions.
+func run(code string, count int, replace []int, seed int64, maxAttempts int, dryRun bool, opts level.Options) error {
 	lang, err := languages.GetLanguage(language.Code(code))
 	if err != nil {
 		return fmt.Errorf("language %q: %w", code, err)
@@ -80,9 +97,17 @@ func run(code string, count int, seed int64, maxAttempts int, dryRun bool, opts 
 	if err != nil {
 		return err
 	}
+	if opts.Blocklist, err = loadBlocklist(path, code); err != nil {
+		return err
+	}
 	known := map[int64]bool{}
 	for _, l := range file.Levels {
 		known[l.Seed] = true
+	}
+	for _, n := range replace {
+		if n < 1 || n > len(file.Levels) {
+			return fmt.Errorf("level %d does not exist", n)
+		}
 	}
 
 	slog.Info("generating levels", "language", code, "count", count, "seed", seed, "existing", len(file.Levels))
@@ -107,8 +132,13 @@ func run(code string, count int, seed int64, maxAttempts int, dryRun bool, opts 
 			return err
 		}
 		known[attempt] = true
-		lvl.Number = len(file.Levels) + 1
-		file.Levels = append(file.Levels, *lvl)
+		if replace != nil {
+			lvl.Number = replace[added]
+			file.Levels[lvl.Number-1] = *lvl
+		} else {
+			lvl.Number = len(file.Levels) + 1
+			file.Levels = append(file.Levels, *lvl)
+		}
 		added++
 		slog.Info("level", "number", lvl.Number, "preset", lvl.Preset, "moves", lvl.Moves,
 			"bronze", lvl.Thresholds.Bronze, "silver", lvl.Thresholds.Silver,
@@ -176,6 +206,16 @@ func levelFile(code string) (string, error) {
 		return "", errors.New("cannot locate the tool directory")
 	}
 	return filepath.Join(filepath.Dir(current), "..", "..", "assets", "levels", code+".json"), nil
+}
+
+// loadBlocklist reads assets/levels/blocklist/<code>.txt next to the level
+// file. Every language needs one, so no level slips out unchecked.
+func loadBlocklist(levelPath, code string) (level.Blocklist, error) {
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(levelPath), "blocklist", code+".txt"))
+	if err != nil {
+		return nil, fmt.Errorf("blocklist: %w", err)
+	}
+	return level.ParseBlocklist(string(raw)), nil
 }
 
 func load(path, code string) (levels.File, error) {

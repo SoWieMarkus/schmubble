@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
 )
 
 // queueSize bounds the games waiting for a bot. Games that do not fit are
@@ -142,13 +142,13 @@ func (w *Worker) PlayTurn(ctx context.Context, gameID int64) error {
 	w.metrics.BotThinking(string(turn.Level), time.Since(start))
 
 	err = w.games.PlayBot(ctx, turn, input)
-	var invalid *domain.InvalidMove
+	var invalid *rules.InvalidMove
 	switch {
-	case errors.Is(err, domain.ErrGameChanged):
+	case errors.Is(err, game.ErrChanged):
 		// Somebody forfeited or the game ended while the bot was thinking.
 		w.Schedule(gameID)
 		return nil
-	case errors.As(err, &invalid) || errors.Is(err, domain.ErrExchangeNotPossible):
+	case errors.As(err, &invalid) || errors.Is(err, game.ErrExchangeNotPossible):
 		slog.WarnContext(ctx, "bot chose an invalid move, passing", "game_id", gameID, "error", err)
 		return w.games.PlayBot(ctx, turn, pass())
 	}

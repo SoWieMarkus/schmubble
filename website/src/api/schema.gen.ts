@@ -2929,12 +2929,12 @@ export interface components {
       items: unknown[]
     }
     'httpx.Problem': {
-      /** @example username_taken */
+      /** @example name_taken */
       code: string
-      /** @example this username is already taken */
+      /** @example this name is already taken */
       detail: string
       errors?: components['schemas']['httpx.FieldError'][]
-      /** @example /api/v1/auth/register */
+      /** @example /api/v1/items */
       instance: string
       /** @description RequestID correlates the response with server logs. */
       requestId?: string

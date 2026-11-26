@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
@@ -24,7 +23,7 @@ func NewRepository(st *store.Store) *SQLRepository {
 func (r *SQLRepository) UpdateSkin(ctx context.Context, userID int64, name string) (user.User, error) {
 	u, err := r.st.UpdateUserSkin(ctx, store.UpdateUserSkinParams{ID: userID, Skin: name})
 	if store.IsNotFound(err) {
-		return user.User{}, domain.ErrUserNotFound
+		return user.User{}, user.ErrNotFound
 	}
 	if err != nil {
 		return user.User{}, fmt.Errorf("update skin: %w", err)

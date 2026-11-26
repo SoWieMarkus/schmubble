@@ -13,9 +13,11 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+
 	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
+	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
@@ -75,7 +77,7 @@ type Preview struct {
 	Score int
 	Words []Word
 	// Set when Valid is false.
-	Error *domain.InvalidMove
+	Error *rules.InvalidMove
 }
 
 type Service struct {
@@ -112,20 +114,20 @@ func (s *Service) SetBotScheduler(b BotScheduler) { s.bots = b }
 func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName string, opponents []Opponent) (int64, error) {
 	lang, err := languages.GetLanguage(language.Code(code))
 	if err != nil {
-		return 0, domain.ErrLanguageNotFound
+		return 0, meta.ErrLanguageNotFound
 	}
 	if boardName == "" {
 		boardName = board.DefaultPreset
 	}
 	layout, err := board.Preset(boardName)
 	if err != nil {
-		return 0, domain.Invalid("unknown_board", "this board does not exist")
+		return 0, apperr.Invalid("unknown_board", "this board does not exist")
 	}
 	if len(opponents) == 0 {
-		return 0, domain.ErrNotEnoughPlayers
+		return 0, ErrNotEnoughPlayers
 	}
 	if len(opponents)+1 > MaxPlayers {
-		return 0, domain.ErrTooManyPlayers
+		return 0, ErrTooManyPlayers
 	}
 	seats := []newPlayer{{userID: &creatorID, accepted: true}}
 	seen := map[int64]bool{creatorID: true}
@@ -135,13 +137,13 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 		if o.UserID == 0 {
 			b, ok := bots.Get(o.Bot)
 			if !ok {
-				return 0, domain.Invalid("unknown_bot", "this bot does not exist")
+				return 0, apperr.Invalid("unknown_bot", "this bot does not exist")
 			}
 			if !b.AvailableAt(s.now()) {
-				return 0, domain.Invalid("bot_unavailable", "this bot can not be invited at the moment")
+				return 0, apperr.Invalid("bot_unavailable", "this bot can not be invited at the moment")
 			}
 			if seenBots[b.ID] {
-				return 0, domain.ErrDuplicatePlayer
+				return 0, ErrDuplicatePlayer
 			}
 			seenBots[b.ID] = true
 			level, id := BotLevel(b.Level), b.ID
@@ -149,7 +151,7 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 			continue
 		}
 		if seen[o.UserID] {
-			return 0, domain.ErrDuplicatePlayer
+			return 0, ErrDuplicatePlayer
 		}
 		seen[o.UserID] = true
 		ok, err := s.friends.AreFriends(ctx, creatorID, o.UserID)
@@ -157,7 +159,7 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 			return 0, err
 		}
 		if !ok {
-			return 0, domain.ErrInviteNotFriend
+			return 0, ErrInviteNotFriend
 		}
 		id := o.UserID
 		seats = append(seats, newPlayer{userID: &id})
@@ -206,13 +208,13 @@ func (s *Service) answer(ctx context.Context, userID, gameID int64, accept bool)
 	return s.change(ctx, gameID, func(st *state, now time.Time) (Event, error) {
 		p := st.playerByUser(userID)
 		if p == nil {
-			return Event{}, domain.ErrNotAPlayer
+			return Event{}, ErrNotAPlayer
 		}
 		if st.game.State != string(match.GameStateWaitingForPlayers) {
-			return Event{}, domain.ErrGameNotWaiting
+			return Event{}, ErrNotWaiting
 		}
 		if p.row.InviteStatus != invitePending {
-			return Event{}, domain.ErrInviteNotPending
+			return Event{}, ErrInviteNotPending
 		}
 		if accept {
 			p.row.InviteStatus = inviteAccepted
@@ -232,13 +234,13 @@ func (s *Service) Cancel(ctx context.Context, userID, gameID int64) error {
 	return s.change(ctx, gameID, func(st *state, now time.Time) (Event, error) {
 		p := st.playerByUser(userID)
 		if p == nil {
-			return Event{}, domain.ErrNotAPlayer
+			return Event{}, ErrNotAPlayer
 		}
 		if st.game.CreatedBy == nil || *st.game.CreatedBy != userID {
-			return Event{}, domain.ErrOnlyCreatorCanCancel
+			return Event{}, ErrOnlyCreatorCanCancel
 		}
 		if st.game.State != string(match.GameStateWaitingForPlayers) {
-			return Event{}, domain.ErrGameNotWaiting
+			return Event{}, ErrNotWaiting
 		}
 		st.game.State = string(match.GameStateAbandoned)
 		st.game.FinishedAt = &now
@@ -251,7 +253,7 @@ func (s *Service) Play(ctx context.Context, userID, gameID int64, input MoveInpu
 	return s.change(ctx, gameID, func(st *state, now time.Time) (Event, error) {
 		p := st.playerByUser(userID)
 		if p == nil {
-			return Event{}, domain.ErrNotAPlayer
+			return Event{}, ErrNotAPlayer
 		}
 		if err := s.apply(st, p, input, now); err != nil {
 			return Event{}, err
@@ -268,13 +270,13 @@ func (s *Service) Preview(ctx context.Context, userID, gameID int64, input []Pla
 	}
 	p := st.playerByUser(userID)
 	if p == nil {
-		return Preview{}, domain.ErrNotAPlayer
+		return Preview{}, ErrNotAPlayer
 	}
 	if st.game.State != string(match.GameStateInProgress) {
-		return Preview{}, domain.ErrGameNotInProgress
+		return Preview{}, ErrNotInProgress
 	}
 	_, result, err := st.evaluate(p, input)
-	var invalid *domain.InvalidMove
+	var invalid *rules.InvalidMove
 	if errors.As(err, &invalid) {
 		return Preview{Valid: false, Words: []Word{}, Error: invalid}, nil
 	}
@@ -292,7 +294,7 @@ func (s *Service) View(ctx context.Context, userID, gameID int64) (*View, error)
 	}
 	p := st.playerByUser(userID)
 	if p == nil {
-		return nil, domain.ErrNotAPlayer
+		return nil, ErrNotAPlayer
 	}
 	return &View{st: st, me: p}, nil
 }
@@ -334,7 +336,7 @@ func (s *Service) LeaveAll(ctx context.Context, userID int64) error {
 		err := s.change(ctx, id, func(st *state, now time.Time) (Event, error) {
 			p := st.playerByUser(userID)
 			if p == nil {
-				return Event{}, domain.ErrNotAPlayer
+				return Event{}, ErrNotAPlayer
 			}
 			switch st.game.State {
 			case string(match.GameStateWaitingForPlayers):
@@ -461,10 +463,10 @@ func (s *Service) start(st *state, now time.Time) error {
 // apply makes a move of player p and advances the game.
 func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) error {
 	if st.game.State != string(match.GameStateInProgress) {
-		return domain.ErrGameNotInProgress
+		return ErrNotInProgress
 	}
 	if !p.active() {
-		return domain.ErrPlayerInactive
+		return ErrPlayerInactive
 	}
 
 	// A player may give up at any time, not only on their turn. The engine
@@ -477,7 +479,7 @@ func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) er
 		return s.finishOrAdvance(st, now, false)
 	}
 	if st.current() != p {
-		return domain.ErrNotYourTurn
+		return ErrNotYourTurn
 	}
 
 	eng := st.engine()
@@ -500,7 +502,7 @@ func (s *Service) apply(st *state, p *player, input MoveInput, now time.Time) er
 	case match.MoveTypePass, match.MoveTypeForfeit:
 		m = st.addMove(p, input.Type, "", now)
 	default:
-		return domain.Invalid("unknown_move_type", "move type must be place, exchange, pass or forfeit")
+		return apperr.Invalid("unknown_move_type", "move type must be place, exchange, pass or forfeit")
 	}
 	if err := eng.ApplyMove(p.row.ID, p.isBot(), &moveAdapter{m}); err != nil {
 		return applyError(err)
@@ -514,11 +516,11 @@ func (st *state) exchangeTiles(p *player, input []TileInput) ([]tiles.Tile, erro
 	exchange, err := rules.ExchangeTiles(st.lang, p.rack, len(st.bag), input)
 	switch {
 	case errors.Is(err, rules.ErrNoTilesToExchange):
-		return nil, domain.ErrNoTilesToExchange
+		return nil, ErrNoTilesToExchange
 	case errors.Is(err, rules.ErrTileNotInRack):
-		return nil, domain.ErrTileNotInRack
+		return nil, ErrTileNotInRack
 	case errors.Is(err, rules.ErrExchangeNotPossible):
-		return nil, domain.ErrExchangeNotPossible
+		return nil, ErrExchangeNotPossible
 	}
 	return exchange, err
 }
@@ -561,15 +563,15 @@ func (s *Service) finishOrAdvance(st *state, now time.Time, advance bool) error 
 func applyError(err error) error {
 	switch {
 	case errors.Is(err, match.ErrNotPlayersTurn):
-		return domain.ErrNotYourTurn
+		return ErrNotYourTurn
 	case errors.Is(err, match.ErrInvalidState):
-		return domain.ErrGameNotInProgress
+		return ErrNotInProgress
 	case errors.Is(err, match.ErrNoTilesToExchangeAvailable):
-		return domain.ErrExchangeNotPossible
+		return ErrExchangeNotPossible
 	case errors.Is(err, match.ErrNoTilesToExchangeProvided):
-		return domain.ErrNoTilesToExchange
+		return ErrNoTilesToExchange
 	case errors.Is(err, match.ErrTileNotInRack):
-		return domain.ErrTileNotInRack
+		return ErrTileNotInRack
 	}
 	return rules.PlacementError(err)
 }

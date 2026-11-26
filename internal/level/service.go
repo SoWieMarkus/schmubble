@@ -14,12 +14,13 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/assets/levels"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/game"
+	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	pkglevel "github.com/SoWieMarkus/schmubble/pkg/level"
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -121,7 +122,7 @@ func (s *Service) Preview(_ context.Context, code string, number int, input []ga
 		return game.Preview{}, err
 	}
 	_, result, err := game.Evaluate(lang, b, rack, input)
-	var invalid *domain.InvalidMove
+	var invalid *rules.InvalidMove
 	if errors.As(err, &invalid) {
 		return game.Preview{Valid: false, Words: []game.Word{}, Error: invalid}, nil
 	}
@@ -132,7 +133,7 @@ func (s *Service) Preview(_ context.Context, code string, number int, input []ga
 }
 
 // Submit plays a move in a level and records it when it beats the best move
-// of userID. Invalid moves are *domain.InvalidMove errors and do not count
+// of userID. Invalid moves are *rules.InvalidMove errors and do not count
 // as an attempt.
 func (s *Service) Submit(ctx context.Context, userID int64, code string, number int, input []game.PlacementInput) (Attempt, error) {
 	l, lang, b, rack, err := load(code, number)
@@ -196,7 +197,7 @@ func (s *Service) Friends(ctx context.Context, userID int64, code string, number
 func lookupLanguage(code string) (*language.Language, error) {
 	lang, err := languages.GetLanguage(language.Code(code))
 	if err != nil {
-		return nil, domain.ErrLanguageNotFound
+		return nil, meta.ErrLanguageNotFound
 	}
 	return lang, nil
 }
@@ -209,7 +210,7 @@ func load(code string, number int) (pkglevel.Level, *language.Language, *board.B
 	}
 	l, err := levels.Get(code, number)
 	if err != nil {
-		return pkglevel.Level{}, nil, nil, nil, domain.ErrLevelNotFound
+		return pkglevel.Level{}, nil, nil, nil, ErrNotFound
 	}
 	b, rack, err := l.Position()
 	if err != nil {

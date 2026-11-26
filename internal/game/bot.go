@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
@@ -50,11 +49,11 @@ func (s *Service) BotTurn(ctx context.Context, gameID int64) (*BotTurn, error) {
 func (s *Service) PlayBot(ctx context.Context, turn *BotTurn, input MoveInput) error {
 	return s.change(ctx, turn.GameID, func(st *state, now time.Time) (Event, error) {
 		if st.game.Version != turn.Version {
-			return Event{}, domain.ErrGameChanged
+			return Event{}, ErrChanged
 		}
 		p := st.playerByID(turn.PlayerID)
 		if p == nil || !p.isBot() {
-			return Event{}, domain.ErrNotAPlayer
+			return Event{}, ErrNotAPlayer
 		}
 		if err := s.apply(st, p, input, now); err != nil {
 			return Event{}, err

@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -91,7 +91,7 @@ func TestFullGameAgainstBots(t *testing.T) {
 				if *g.CurrentPlayerID == g.MyPlayerID {
 					input := Decide(humanTurn(t, g), rng)
 					err := games.Play(ctx, me, id, input)
-					var invalid *domain.InvalidMove
+					var invalid *rules.InvalidMove
 					if errors.As(err, &invalid) {
 						t.Fatalf("solver move rejected: %v (%+v)", err, input)
 					}

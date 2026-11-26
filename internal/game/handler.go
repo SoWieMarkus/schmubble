@@ -6,9 +6,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/schmubble/internal/auth"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
-	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
 )
 
@@ -85,7 +86,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	opponents := make([]Opponent, len(body.Opponents))
 	for i, o := range body.Opponents {
 		if (o.UserID == 0) == (o.Bot == "") {
-			httpx.Error(w, r, domain.Invalid("invalid_opponent", "every opponent needs either a userId or a bot"))
+			httpx.Error(w, r, apperr.Invalid("invalid_opponent", "every opponent needs either a userId or a bot"))
 			return
 		}
 		opponents[i] = Opponent(o)

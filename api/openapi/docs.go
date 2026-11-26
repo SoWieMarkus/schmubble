@@ -3047,11 +3047,11 @@ const docTemplate = `{
             "properties": {
                 "code": {
                     "type": "string",
-                    "example": "username_taken"
+                    "example": "name_taken"
                 },
                 "detail": {
                     "type": "string",
-                    "example": "this username is already taken"
+                    "example": "this name is already taken"
                 },
                 "errors": {
                     "type": "array",
@@ -3061,7 +3061,7 @@ const docTemplate = `{
                 },
                 "instance": {
                     "type": "string",
-                    "example": "/api/v1/auth/register"
+                    "example": "/api/v1/items"
                 },
                 "requestId": {
                     "description": "RequestID correlates the response with server logs.",

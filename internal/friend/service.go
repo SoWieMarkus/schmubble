@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
@@ -107,7 +106,7 @@ func (s *Service) SendRequest(ctx context.Context, from user.User, username stri
 		return "", err
 	}
 	if to.ID == from.ID {
-		return "", domain.ErrFriendSelf
+		return "", ErrSelf
 	}
 	existing, found, err := s.repo.Get(ctx, from.ID, to.ID)
 	if err != nil {
@@ -116,9 +115,9 @@ func (s *Service) SendRequest(ctx context.Context, from user.User, username stri
 	if found {
 		switch {
 		case existing.Status == statusAccepted:
-			return "", domain.ErrAlreadyFriends
+			return "", ErrAlreadyFriends
 		case existing.RequestedBy == from.ID:
-			return "", domain.ErrFriendRequestExists
+			return "", ErrRequestExists
 		default:
 			if err := s.Accept(ctx, from, to.ID); err != nil {
 				return "", err

@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 )
 
@@ -93,7 +92,7 @@ func (s *Service) RegistrationEnabled() bool {
 // Register creates an account and logs it in.
 func (s *Service) Register(ctx context.Context, reg Registration, client ClientInfo) (Issued, error) {
 	if !s.cfg.RegistrationEnabled {
-		return Issued{}, domain.ErrRegistrationClosed
+		return Issued{}, ErrRegistrationClosed
 	}
 	username := strings.TrimSpace(reg.Username)
 	displayName := strings.TrimSpace(reg.DisplayName)
@@ -129,7 +128,7 @@ func (s *Service) Login(ctx context.Context, username, password string, client C
 		// which usernames exist.
 		_, _ = verifyPassword(password, dummyHash)
 		s.metrics.Login("failure")
-		return Issued{}, domain.ErrInvalidCredentials
+		return Issued{}, ErrInvalidCredentials
 	}
 	if err != nil {
 		return Issued{}, err
@@ -140,7 +139,7 @@ func (s *Service) Login(ctx context.Context, username, password string, client C
 	}
 	if !ok {
 		s.metrics.Login("failure")
-		return Issued{}, domain.ErrInvalidCredentials
+		return Issued{}, ErrInvalidCredentials
 	}
 	s.metrics.Login("success")
 	return s.issue(ctx, user, client)
@@ -169,7 +168,7 @@ func (s *Service) issue(ctx context.Context, user User, client ClientInfo) (Issu
 // otherwise.
 func (s *Service) Authenticate(ctx context.Context, token string) (Identity, time.Time, error) {
 	if token == "" {
-		return Identity{}, time.Time{}, domain.ErrUnauthenticated
+		return Identity{}, time.Time{}, ErrUnauthenticated
 	}
 	now := s.now()
 	session, user, err := s.repo.SessionByTokenHash(ctx, hashToken(token), now)
@@ -236,7 +235,7 @@ func (s *Service) PurgeExpiredSessions(ctx context.Context) (int64, error) {
 func (s *Service) checkPassword(ctx context.Context, userID int64, password string) error {
 	user, err := s.repo.UserByID(ctx, userID)
 	if errors.Is(err, errUserNotFound) {
-		return domain.ErrUnauthenticated
+		return ErrUnauthenticated
 	}
 	if err != nil {
 		return err
@@ -246,7 +245,7 @@ func (s *Service) checkPassword(ctx context.Context, userID int64, password stri
 		return fmt.Errorf("verify password: %w", err)
 	}
 	if !ok {
-		return domain.ErrWrongPassword
+		return ErrWrongPassword
 	}
 	return nil
 }

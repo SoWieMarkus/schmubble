@@ -6,8 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
-	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
+	"github.com/SoWieMarkus/gokit/httpx"
 )
 
 type contextKey struct{}
@@ -32,11 +31,11 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token, bearer := h.sessionToken(r)
 		if token == "" {
-			httpx.Error(w, r, domain.ErrUnauthenticated)
+			httpx.Error(w, r, ErrUnauthenticated)
 			return
 		}
 		identity, extended, err := h.service.Authenticate(r.Context(), token)
-		if errors.Is(err, domain.ErrUnauthenticated) && !bearer {
+		if errors.Is(err, ErrUnauthenticated) && !bearer {
 			h.clearSessionCookie(w)
 		}
 		if err != nil {

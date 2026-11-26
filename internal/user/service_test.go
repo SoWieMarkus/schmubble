@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 )
@@ -55,7 +54,7 @@ func TestProfileRelations(t *testing.T) {
 			t.Errorf("%s: expected %s, got %s", username, want, p.Relation)
 		}
 	}
-	if _, err := s.Profile(ctx, me.ID, "ghost"); !errors.Is(err, domain.ErrUserNotFound) {
+	if _, err := s.Profile(ctx, me.ID, "ghost"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected not found, got %v", err)
 	}
 }
@@ -97,7 +96,7 @@ func TestUpdateProfile(t *testing.T) {
 	if u.DisplayName != "Markus" || u.Avatar != "chester" || u.Locale != "de" {
 		t.Fatalf("unexpected profile %+v", u)
 	}
-	if _, err := s.UpdateProfile(ctx, me.ID, ProfileChange{DisplayName: "x", Avatar: "../secret", Locale: "de"}); !errors.Is(err, domain.ErrUnknownAvatar) {
+	if _, err := s.UpdateProfile(ctx, me.ID, ProfileChange{DisplayName: "x", Avatar: "../secret", Locale: "de"}); !errors.Is(err, ErrUnknownAvatar) {
 		t.Fatalf("expected unknown avatar, got %v", err)
 	}
 	if _, err := s.UpdateProfile(ctx, me.ID, ProfileChange{DisplayName: "  ", Avatar: "default", Locale: "de"}); err == nil {

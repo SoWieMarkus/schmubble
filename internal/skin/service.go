@@ -10,7 +10,6 @@ import (
 	"slices"
 
 	"github.com/SoWieMarkus/schmubble/assets/skins"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
 
@@ -58,7 +57,7 @@ func (s *Service) List(ctx context.Context, userID int64) ([]Skin, error) {
 // Select makes name the skin of the user.
 func (s *Service) Select(ctx context.Context, userID int64, name string) (user.User, error) {
 	if !skins.Exists(name) {
-		return user.User{}, domain.ErrUnknownSkin
+		return user.User{}, ErrUnknown
 	}
 	if name != skins.DefaultSkin {
 		owned, err := s.unlocked(ctx, userID)
@@ -66,7 +65,7 @@ func (s *Service) Select(ctx context.Context, userID int64, name string) (user.U
 			return user.User{}, err
 		}
 		if !slices.Contains(owned, name) {
-			return user.User{}, domain.ErrSkinLocked
+			return user.User{}, ErrLocked
 		}
 	}
 	return s.repo.UpdateSkin(ctx, userID, name)

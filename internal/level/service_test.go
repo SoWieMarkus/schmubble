@@ -8,14 +8,15 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/friend"
 	"github.com/SoWieMarkus/schmubble/internal/game"
+	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	pkglevel "github.com/SoWieMarkus/schmubble/pkg/level"
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
 	"github.com/SoWieMarkus/schmubble/pkg/solver"
 )
 
@@ -95,7 +96,7 @@ func TestPlayLevel(t *testing.T) {
 
 	// Invalid moves are rejected and not counted.
 	_, err = s.Submit(ctx, me.ID, "de", 1, []game.PlacementInput{{Row: 0, Column: 0, Letter: "Q"}})
-	var invalid *domain.InvalidMove
+	var invalid *rules.InvalidMove
 	if !errors.As(err, &invalid) {
 		t.Fatalf("expected an invalid move, got %v", err)
 	}
@@ -125,13 +126,13 @@ func TestUnknownLevel(t *testing.T) {
 	s := NewService(NewRepository(st))
 	me := storetest.User(t, st, "anna")
 
-	if _, err := s.Get(ctx, me.ID, "de", 100000); !errors.Is(err, domain.ErrLevelNotFound) {
+	if _, err := s.Get(ctx, me.ID, "de", 100000); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected level not found, got %v", err)
 	}
-	if _, err := s.List(ctx, me.ID, "xx"); !errors.Is(err, domain.ErrLanguageNotFound) {
+	if _, err := s.List(ctx, me.ID, "xx"); !errors.Is(err, meta.ErrLanguageNotFound) {
 		t.Fatalf("expected language not found, got %v", err)
 	}
-	if _, err := s.Submit(ctx, me.ID, "xx", 1, nil); !errors.Is(err, domain.ErrLanguageNotFound) {
+	if _, err := s.Submit(ctx, me.ID, "xx", 1, nil); !errors.Is(err, meta.ErrLanguageNotFound) {
 		t.Fatalf("expected language not found, got %v", err)
 	}
 }
@@ -204,7 +205,7 @@ func TestFriendsRanking(t *testing.T) {
 		t.Fatalf("expected a shared first place, ben first as he was earlier: %+v", ranking)
 	}
 
-	if _, err := s.Friends(ctx, anna.ID, "de", 100000); !errors.Is(err, domain.ErrLevelNotFound) {
+	if _, err := s.Friends(ctx, anna.ID, "de", 100000); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected level not found, got %v", err)
 	}
 }

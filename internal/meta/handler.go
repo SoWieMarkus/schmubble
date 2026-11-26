@@ -12,12 +12,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/schmubble/assets/avatars"
 	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/assets/skins"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
-	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
@@ -61,12 +61,6 @@ type BotResponse struct {
 	// True for bots that can only be invited part of the year.
 	Seasonal bool `json:"seasonal"`
 }
-
-var errBotNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "bot_not_found", Message: "this bot does not exist"}
-
-var errSkinNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "skin_not_found", Message: "this skin does not exist"}
-
-var errAvatarNotFound = &domain.Error{Kind: domain.KindNotFound, Code: "avatar_not_found", Message: "this avatar does not exist"}
 
 type Handler struct{}
 
@@ -177,7 +171,7 @@ func (h *Handler) languages(w http.ResponseWriter, _ *http.Request) {
 func (h *Handler) flag(w http.ResponseWriter, r *http.Request) {
 	data, err := languages.GetFlag(language.Code(chi.URLParam(r, "code")))
 	if errors.Is(err, languages.ErrLanguageNotFound) {
-		httpx.Error(w, r, domain.ErrLanguageNotFound)
+		httpx.Error(w, r, ErrLanguageNotFound)
 		return
 	}
 	if err != nil {

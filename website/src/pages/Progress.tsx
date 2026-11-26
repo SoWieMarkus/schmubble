@@ -28,6 +28,7 @@ const gameXP = [
   { key: 'winMedium', xp: 40 },
   { key: 'winHuman', xp: 60 },
   { key: 'winHard', xp: 80 },
+  { key: 'bingo', xp: 10 },
 ] as const
 
 function Preview({ item, size }: { item: UnlockItem; size: 'sm' | 'lg' }) {

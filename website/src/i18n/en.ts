@@ -323,6 +323,7 @@ const en = {
       winMedium: 'Win against a medium bot',
       winHuman: 'Win against a friend',
       winHard: 'Win against a hard bot',
+      bingo: 'Every bingo (all seven tiles in one move)',
     },
     howAssists: 'A win counts the strongest opponent. Games with assists give half the XP.',
     toLevels: 'Play levels',

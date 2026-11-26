@@ -327,6 +327,7 @@ const de: Translation = {
       winMedium: 'Sieg gegen einen mittleren Bot',
       winHuman: 'Sieg gegen Freunde',
       winHard: 'Sieg gegen einen schweren Bot',
+      bingo: 'Jedes Bingo (alle sieben Steine in einem Zug)',
     },
     howAssists:
       'Bei einem Sieg zählt der stärkste Gegner. Spiele mit Hilfen geben die Hälfte der EP.',

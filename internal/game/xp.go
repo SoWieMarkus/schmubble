@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
+	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
 	"github.com/SoWieMarkus/schmubble/pkg/progress"
 )
@@ -12,6 +13,21 @@ import (
 // assisted tells whether any assist was turned on for the game.
 func (st *state) assisted() bool {
 	return st.game.AssistMoveRating != 0 || st.game.AssistNoMove != 0
+}
+
+// bingos counts the moves of p that placed all tiles of a full rack.
+func (st *state) bingos(p *player) int {
+	n := 0
+	for _, m := range st.allMoves() {
+		if m.row.GamePlayerID != p.row.ID || m.row.Type != string(match.MoveTypePlace) {
+			continue
+		}
+		placements, err := board.DecodeTilePlacements(m.row.Payload)
+		if err == nil && len(placements) == board.BingoTileCount {
+			n++
+		}
+	}
+	return n
 }
 
 // awardXP pays every human player of a completed game the XP of the game
@@ -30,7 +46,7 @@ func awardXP(ctx context.Context, q *store.Queries, st *state) error {
 				opponents = append(opponents, progress.Opponent{BotLevel: string(o.botLevel())})
 			}
 		}
-		xp := int64(progress.GameXP(p.row.Won == 1, p.active(), opponents, st.assisted()))
+		xp := int64(progress.GameXP(p.row.Won == 1, p.active(), opponents, st.bingos(p), st.assisted()))
 		n, err := q.AwardGamePlayerXP(ctx, store.AwardGamePlayerXPParams{Xp: &xp, ID: p.row.ID})
 		if err != nil {
 			return fmt.Errorf("award game xp: %w", err)

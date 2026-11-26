@@ -219,7 +219,7 @@ object GermanTexts : Texts {
     override fun xpEarned(count: Int) = "+${xp(count)} für deine Medaillen"
     override fun levelOf(level: Int) = "Level $level"
     override fun unlocksAt(level: Int) = "Ab Level $level"
-    override val levelsHint = "Mit Erfahrungspunkten (EP) steigst du auf: Medaillen in den Levels (Bronze 20, Silber 40, Gold 60, Champion 100) und beendete Spiele (10, dazu 20 bis 80 für einen Sieg, je nach stärkstem Gegner; mit Hilfen die Hälfte). Neue Level schalten Skins und Avatare frei."
+    override val levelsHint = "Mit Erfahrungspunkten (EP) steigst du auf: Medaillen in den Levels (Bronze 20, Silber 40, Gold 60, Champion 100) und beendete Spiele (10, dazu 20 bis 80 für einen Sieg, je nach stärkstem Gegner, und 10 für jedes Bingo; mit Hilfen die Hälfte). Neue Level schalten Skins und Avatare frei."
     override val avatar = "Avatar"
     override val uiLanguage = "Sprache"
     override val systemLanguage = "System"

@@ -6,6 +6,8 @@ const (
 	FinishXP = 10
 	// WinHumanXP is paid for a win when the strongest opponent is a human.
 	WinHumanXP = 60
+	// BingoXP is paid for every bingo, a move that places all seven tiles of a full rack.
+	BingoXP = 10
 )
 
 // winBotXP is paid for a win against a bot, by the level of the bot.
@@ -28,13 +30,13 @@ func (o Opponent) winXP() int {
 }
 
 // GameXP is the XP a player earns with a completed game. finished is false
-// when the player gave up. A win pays by the strongest opponent. With
-// assists turned on the XP is halved.
-func GameXP(won, finished bool, opponents []Opponent, assisted bool) int {
+// when the player gave up. A win pays by the strongest opponent, and every
+// bingo of the player pays BingoXP. With assists turned on the XP is halved.
+func GameXP(won, finished bool, opponents []Opponent, bingos int, assisted bool) int {
 	if !finished {
 		return 0
 	}
-	xp := FinishXP
+	xp := FinishXP + bingos*BingoXP
 	if won {
 		best := 0
 		for _, o := range opponents {

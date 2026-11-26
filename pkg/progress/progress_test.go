@@ -47,21 +47,26 @@ func TestGameXP(t *testing.T) {
 		won       bool
 		finished  bool
 		opponents []Opponent
+		bingos    int
 		assisted  bool
 		want      int
 	}{
-		{"lost", false, true, []Opponent{hard}, false, 10},
-		{"gave up", false, false, []Opponent{hard}, false, 0},
-		{"won vs easy", true, true, []Opponent{easy}, false, 30},
-		{"won vs medium", true, true, []Opponent{medium}, false, 50},
-		{"won vs hard", true, true, []Opponent{hard}, false, 90},
-		{"won vs human", true, true, []Opponent{human}, false, 70},
-		{"strongest counts", true, true, []Opponent{easy, human, hard}, false, 90},
-		{"assisted win", true, true, []Opponent{easy}, true, 15},
-		{"assisted loss", false, true, []Opponent{easy}, true, 5},
+		{"lost", false, true, []Opponent{hard}, 0, false, 10},
+		{"gave up", false, false, []Opponent{hard}, 0, false, 0},
+		{"won vs easy", true, true, []Opponent{easy}, 0, false, 30},
+		{"won vs medium", true, true, []Opponent{medium}, 0, false, 50},
+		{"won vs hard", true, true, []Opponent{hard}, 0, false, 90},
+		{"won vs human", true, true, []Opponent{human}, 0, false, 70},
+		{"strongest counts", true, true, []Opponent{easy, human, hard}, 0, false, 90},
+		{"assisted win", true, true, []Opponent{easy}, 0, true, 15},
+		{"assisted loss", false, true, []Opponent{easy}, 0, true, 5},
+		{"bingo", false, true, []Opponent{easy}, 1, false, 20},
+		{"two bingos and a win", true, true, []Opponent{human}, 2, false, 90},
+		{"assisted bingo", false, true, []Opponent{easy}, 1, true, 10},
+		{"bingo but gave up", false, false, []Opponent{easy}, 1, false, 0},
 	}
 	for _, tt := range tests {
-		if got := GameXP(tt.won, tt.finished, tt.opponents, tt.assisted); got != tt.want {
+		if got := GameXP(tt.won, tt.finished, tt.opponents, tt.bingos, tt.assisted); got != tt.want {
 			t.Errorf("%s: GameXP = %d, want %d", tt.name, got, tt.want)
 		}
 	}

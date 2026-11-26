@@ -219,7 +219,7 @@ object EnglishTexts : Texts {
     override fun xpEarned(count: Int) = "+${xp(count)} for your medals"
     override fun levelOf(level: Int) = "Level $level"
     override fun unlocksAt(level: Int) = "Unlocks at level $level"
-    override val levelsHint = "Earn XP to level up: medals in the levels (bronze 20, silver 40, gold 60, champion 100) and completed games (10, plus 20 to 80 for a win, by the strongest opponent; half with assists). New levels unlock skins and avatars."
+    override val levelsHint = "Earn XP to level up: medals in the levels (bronze 20, silver 40, gold 60, champion 100) and completed games (10, plus 20 to 80 for a win, by the strongest opponent, and 10 for every bingo; half with assists). New levels unlock skins and avatars."
     override val avatar = "Avatar"
     override val uiLanguage = "Language"
     override val systemLanguage = "System"

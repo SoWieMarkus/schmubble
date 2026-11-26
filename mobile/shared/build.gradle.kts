@@ -63,7 +63,8 @@ kotlin {
         val frameworks = goCoreXcframework.resolve(slice).path
         target.compilations.getByName("main").cinterops.create("schmubbleCore") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/schmubbleCore.def"))
-            compilerOpts("-F$frameworks")
+            // The gomobile framework is a clang module (modules = in the .def).
+            compilerOpts("-fmodules", "-F$frameworks")
         }
         target.binaries.all {
             linkerOpts("-F$frameworks", "-framework", "SchmubbleCore", "-lresolv")

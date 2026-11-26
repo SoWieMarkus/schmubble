@@ -33,8 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.account.AccountState
 import sowiemark.us.schmubble.api.Relations
-import sowiemark.us.schmubble.api.ShopItemDto
-import sowiemark.us.schmubble.api.ShopKinds
+import sowiemark.us.schmubble.api.ProgressDto
+import sowiemark.us.schmubble.api.UnlockKinds
 import sowiemark.us.schmubble.api.SkinDto
 import sowiemark.us.schmubble.api.UserSummary
 import sowiemark.us.schmubble.api.skinUrl
@@ -218,7 +218,7 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
                     // One line: a long name ends with dots instead of breaking inside the word.
                     Text(profile.displayName, style = Schmubble.type.pageTitle.copy(fontSize = 24.sp, lineHeight = 28.sp), maxLines = 1)
                     Text("@${profile.username}", color = c.fgMuted)
-                    state.shop?.let { Text(t.coins(it.coins), style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), color = c.primaryInk) }
+                    state.progress?.let { LevelLine(it) }
                     if (profile.createdAt.isNotEmpty()) Text(t.member(day(profile.createdAt, t.code)), style = Schmubble.type.small, color = c.fgSubtle)
                 }
                 if (self && onSettings != null) IconButton(Icons.Settings, onSettings)
@@ -259,14 +259,14 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
         }
         if (self && state.skins.isNotEmpty()) {
             SectionTitle(t.skins)
-            Text(t.shopHint, style = Schmubble.type.small, color = c.fgMuted)
+            Text(t.levelsHint, style = Schmubble.type.small, color = c.fgMuted)
             // An even grid over the whole width, four skins a row.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (row in state.skins.chunked(4)) {
                     Row(Modifier.fillMaxWidth()) {
                         for (skin in row) {
-                            val price = if (skin.unlocked) null else state.shop?.item(ShopKinds.SKIN, skin.name)?.price
-                            SkinCell(graph, skin, price, selected = skin.name == profile.skin, busy = state.busy, onClick = { viewModel.selectSkin(skin) }, modifier = Modifier.weight(1f))
+                            val unlockLevel = if (skin.unlocked) null else state.progress?.item(UnlockKinds.SKIN, skin.name)?.level
+                            SkinCell(graph, skin, unlockLevel, selected = skin.name == profile.skin, busy = state.busy, onClick = { viewModel.selectSkin(skin) }, modifier = Modifier.weight(1f))
                         }
                         repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -274,24 +274,24 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
             }
         }
     }
-    BuySheet(state.buying, state.shop?.coins ?: 0, onConfirm = viewModel::buy, onDismiss = { viewModel.askBuy(null) })
 }
 
-/** Asks whether to spend coins on a skin or an avatar. */
+/** The level of the player with a bar towards the next one. */
 @Composable
-private fun BuySheet(item: ShopItemDto?, coins: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun LevelLine(progress: ProgressDto) {
     val t = LocalTexts.current
-    val name = item?.name?.replaceFirstChar { it.uppercase() } ?: ""
-    ConfirmSheet(
-        open = item != null,
-        title = t.buyTitle(name),
-        text = item?.let { t.buyText(it.price, coins) },
-        confirm = t.buy(item?.price ?: 0),
-        cancel = t.cancel,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-        danger = false,
-    )
+    val c = Schmubble.colors
+    Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            "${t.levelOf(progress.level)} · ${t.xp(progress.xp)}",
+            style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold),
+            color = c.primaryInk,
+            maxLines = 1,
+        )
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(c.surface2)) {
+            Box(Modifier.fillMaxWidth(progress.share).height(4.dp).clip(CircleShape).background(c.primaryInk))
+        }
+    }
 }
 
 @Composable
@@ -305,13 +305,13 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier, ca
 }
 
 @Composable
-private fun SkinCell(graph: AppGraph, skin: SkinDto, price: Int?, selected: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SkinCell(graph: AppGraph, skin: SkinDto, unlockLevel: Int?, selected: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val scale by animateFloatAsState(if (selected) 1.06f else 1f, Motion.bouncy(), label = "skin")
     Column(
-        // A locked skin with a price opens the question to buy it.
-        modifier.clip(Radii.Lg).clickable(enabled = (skin.unlocked || price != null) && !busy, onClick = onClick).padding(vertical = 6.dp),
+        // A locked skin tells the level that unlocks it.
+        modifier.clip(Radii.Lg).clickable(enabled = (skin.unlocked || unlockLevel != null) && !busy, onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -332,7 +332,7 @@ private fun SkinCell(graph: AppGraph, skin: SkinDto, price: Int?, selected: Bool
         }
         Text(
             when {
-                price != null -> t.coins(price)
+                unlockLevel != null -> t.levelOf(unlockLevel)
                 skin.name == "default" -> t.skinDefault
                 else -> skin.name.replaceFirstChar { it.uppercase() }
             },
@@ -468,7 +468,6 @@ fun SettingsScreen(
             error = state.message?.let { it(t) },
         )
     }
-    BuySheet(state.buying, state.shop?.coins ?: 0, onConfirm = viewModel::buy, onDismiss = { viewModel.askBuy(null) })
 }
 
 /** A device as people call it, read from the user agent of its session: "Firefox on Mac". */

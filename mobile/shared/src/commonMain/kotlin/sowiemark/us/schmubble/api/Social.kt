@@ -70,23 +70,35 @@ data class SkinDto(val name: String, val unlocked: Boolean)
 @Serializable
 data class SelectSkinBody(val skin: String)
 
-/** What a shop item changes. */
-object ShopKinds {
+/** What an unlockable item changes. */
+object UnlockKinds {
     const val SKIN = "skin"
     const val AVATAR = "avatar"
 }
 
+/** A skin or avatar that unlocks at [level]. */
 @Serializable
-data class ShopItemDto(val kind: String, val name: String, val price: Int, val owned: Boolean = false)
+data class UnlockItemDto(val kind: String, val name: String, val level: Int, val unlocked: Boolean = false)
 
-/** The coins of the logged in player and everything for sale. The default skin and avatar are free and not listed. */
+/**
+ * The XP and level of the logged in player and what each level unlocks. The default skin and avatar are available
+ * from the start and not listed. [nextLevelXp] is 0 at the highest level.
+ */
 @Serializable
-data class ShopDto(val coins: Int = 0, val items: List<ShopItemDto> = emptyList()) {
-    fun item(kind: String, name: String): ShopItemDto? = items.firstOrNull { it.kind == kind && it.name == name }
+data class ProgressDto(
+    val xp: Int = 0,
+    val level: Int = 1,
+    val levelStartXp: Int = 0,
+    val nextLevelXp: Int = 0,
+    val maxLevel: Int = 50,
+    val items: List<UnlockItemDto> = emptyList(),
+) {
+    fun item(kind: String, name: String): UnlockItemDto? = items.firstOrNull { it.kind == kind && it.name == name }
+
+    /** Share of the current level done, 0 to 1. */
+    val share: Float
+        get() = if (nextLevelXp <= levelStartXp) 1f else ((xp - levelStartXp).toFloat() / (nextLevelXp - levelStartXp)).coerceIn(0f, 1f)
 }
-
-@Serializable
-data class UnlockBody(val kind: String, val name: String)
 
 @Serializable
 data class ChangePasswordBody(val currentPassword: String, val newPassword: String)
@@ -142,11 +154,8 @@ suspend fun SchmubbleApi.skins(): List<SkinDto> = get("/account/skins", ItemList
 suspend fun SchmubbleApi.selectSkin(skin: String): User =
     put("/account/skin", SelectSkinBody(skin), SelectSkinBody.serializer(), User.serializer())
 
-suspend fun SchmubbleApi.shop(): ShopDto = get("/shop", ShopDto.serializer())
-
-/** Buys a skin or an avatar with coins, see internal/shop. Returns the shop afterwards. */
-suspend fun SchmubbleApi.unlock(kind: String, name: String): ShopDto =
-    post("/shop/unlock", UnlockBody(kind, name), UnlockBody.serializer(), ShopDto.serializer())
+/** The XP and level of the player and what each level unlocks, see internal/progress. */
+suspend fun SchmubbleApi.progress(): ProgressDto = get("/progress", ProgressDto.serializer())
 
 /** Changes the password; the server logs out all other devices. */
 suspend fun SchmubbleApi.changePassword(current: String, new: String) =

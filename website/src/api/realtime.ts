@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { api } from './client'
-import { keys } from './hooks'
+import { invalidateProgress, keys } from './hooks'
 import type { Game, UserSummary } from './types'
 
 /** Messages of GET /api/v1/ws. */
@@ -118,6 +118,7 @@ export function useRealtime() {
         case 'game.abandoned': {
           const { gameId, actorPlayerId } = e.data
           void qc.invalidateQueries({ queryKey: keys.games })
+          if (e.type === 'game.finished') invalidateProgress(qc)
           if (onGamePage(gameId)) return
           const open = { label: t('events.open'), onClick: () => void navigate(`/games/${gameId}`) }
           if (e.type === 'game.invited') toast(t('events.invited'), { action: open })

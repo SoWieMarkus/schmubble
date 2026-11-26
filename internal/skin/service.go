@@ -1,8 +1,8 @@
 // Package skin lets players pick the design on the back of their tiles.
 //
 // Whether a player may use a skin is decided in one place, the unlocked
-// function of the Service: the skins the player bought in the shop
-// (internal/shop). The default skin is free.
+// function of the Service: the skins the level of the player unlocks
+// (internal/progress). The default skin is available to everyone.
 package skin
 
 import (

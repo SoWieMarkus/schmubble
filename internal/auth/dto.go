@@ -1,6 +1,10 @@
 package auth
 
-import "time"
+import (
+	"time"
+
+	"github.com/SoWieMarkus/schmubble/pkg/progress"
+)
 
 type ConfigResponse struct {
 	RegistrationEnabled bool `json:"registrationEnabled"`
@@ -37,8 +41,10 @@ type MeResponse struct {
 	Avatar      string `json:"avatar"      example:"default"`
 	Skin        string `json:"skin"        example:"default"`
 	Locale      string `json:"locale"      example:"de" enums:"en,de"`
-	// Coins earned with medals in levels, spent in the shop.
-	Coins     int       `json:"coins"     example:"12"`
+	// Total experience points, earned with medals in levels and games.
+	XP int `json:"xp" example:"340"`
+	// Level computed from XP, see GET /progress.
+	Level     int       `json:"level"     example:"3"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -74,7 +80,8 @@ func ToMeResponse(id Identity) MeResponse {
 		Avatar:      id.Avatar,
 		Skin:        id.Skin,
 		Locale:      id.Locale,
-		Coins:       id.Coins,
+		XP:          id.XP,
+		Level:       progress.Level(id.XP).Level,
 		CreatedAt:   id.CreatedAt,
 	}
 }

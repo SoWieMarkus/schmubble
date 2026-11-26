@@ -19,6 +19,7 @@ import { ApiError } from '@/api/client'
 import { previewMove, useAssist, useGame, useLanguages, useMoves, usePlay } from '@/api/hooks'
 import type { Game, MoveBody, Tile as TileData } from '@/api/types'
 import { ResponsiveDialog } from '@/components/Dialog'
+import { XPAmount } from '@/components/LevelBadge'
 import { TileBack } from '@/components/Tile'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
 import { ActionButton } from '@/game/ActionButton'
@@ -181,6 +182,15 @@ function Play({ game }: { game: Game }) {
   const controls = finished ? (
     <div className="flex flex-col items-center gap-3 border-t border-line bg-surface px-4 pt-4 pb-4 safe-bottom">
       <div className="font-display text-2xl font-semibold">{resultText}</div>
+      {me?.xpEarned !== undefined && me.xpEarned > 0 && (
+        <Link
+          to="/progress"
+          className="inline-flex items-center gap-1.5 rounded-full bg-medal-gold/15 px-3 py-1 text-sm font-medium text-fg"
+        >
+          {t('levels.xpEarned')}
+          <XPAmount amount={me.xpEarned} />
+        </Link>
+      )}
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setHistoryOpen(true)}>
           {t('game.history')}

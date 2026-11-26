@@ -2442,14 +2442,14 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/shop': {
+  '/progress': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    /** Shop */
+    /** Progress */
     get: {
       parameters: {
         query?: never
@@ -2465,90 +2465,13 @@ export interface paths {
             [name: string]: unknown
           }
           content: {
-            'application/json': components['schemas']['shop.ShopResponse']
+            'application/json': components['schemas']['progress.ProgressResponse']
           }
         }
       }
     }
     put?: never
     post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/shop/unlock': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** Unlock item */
-    post: {
-      parameters: {
-        query?: never
-        header?: never
-        path?: never
-        cookie?: never
-      }
-      /** @description item */
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['shop.UnlockBody']
-        }
-      }
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': components['schemas']['shop.ShopResponse']
-          }
-        }
-        /** @description Bad Request */
-        400: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': components['schemas']['httpx.Problem']
-          }
-        }
-        /** @description Not Found */
-        404: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': components['schemas']['httpx.Problem']
-          }
-        }
-        /** @description Conflict */
-        409: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': components['schemas']['httpx.Problem']
-          }
-        }
-        /** @description Unprocessable Entity */
-        422: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': components['schemas']['httpx.Problem']
-          }
-        }
-      }
-    }
     delete?: never
     options?: never
     head?: never
@@ -2758,16 +2681,16 @@ export interface components {
     'auth.MeResponse': {
       /** @example default */
       avatar: string
-      /**
-       * @description Coins earned with medals in levels, spent in the shop.
-       * @example 12
-       */
-      coins: number
       createdAt: string
       /** @example Markus */
       displayName: string
       /** @example 1 */
       id: number
+      /**
+       * @description Level computed from XP, see GET /progress.
+       * @example 3
+       */
+      level: number
       /**
        * @example de
        * @enum {string}
@@ -2777,6 +2700,11 @@ export interface components {
       skin: string
       /** @example markus */
       username: string
+      /**
+       * @description Total experience points, earned with medals in levels and games.
+       * @example 340
+       */
+      xp: number
     }
     'auth.PasswordBody': {
       password: string
@@ -3108,6 +3036,12 @@ export interface components {
       /** @description The account of a human player. Missing for bots and deleted accounts. */
       user?: components['schemas']['user.SummaryResponse']
       won: boolean
+      /**
+       * @description XP the player earned with the completed game. Missing for bots and
+       *     before the game is completed.
+       * @example 30
+       */
+      xpEarned?: number
     }
     'game.PreviewBody': {
       placements: components['schemas']['game.PlacementBody'][]
@@ -3169,12 +3103,6 @@ export interface components {
     }
     'level.AttemptResponse': {
       best: components['schemas']['level.BestResponse']
-      /**
-       * @description Coins paid out because the best move reached a better medal than ever
-       *     before in this level: the coins of the new medal minus those paid before.
-       * @example 2
-       */
-      coinsEarned: number
       /** @enum {string} */
       medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
       /** @description Whether the move beat the previous best. */
@@ -3182,6 +3110,12 @@ export interface components {
       /** @example 27 */
       score: number
       words: components['schemas']['game.Word'][]
+      /**
+       * @description XP paid out because the best move reached a better medal than ever
+       *     before in this level: the XP of the new medal minus the XP paid before.
+       * @example 40
+       */
+      xpEarned: number
     }
     'level.BestResponse': {
       achievedAt: string
@@ -3333,11 +3267,6 @@ export interface components {
        * @example dictionary_expired
        */
       code?: string
-      /**
-       * @description Coins paid out because the best move reached a better medal.
-       * @example 1
-       */
-      coinsEarned: number
       /** @description The id the client gave the attempt. */
       id: string
       /** @enum {string} */
@@ -3351,6 +3280,11 @@ export interface components {
       status: 'accepted' | 'duplicate' | 'rejected'
       /** @description The word that made the move invalid, for invalid_word. */
       word?: string
+      /**
+       * @description XP paid out because the best move reached a better medal.
+       * @example 20
+       */
+      xpEarned: number
     }
     'level.ThresholdsResponse': {
       /** @example 8 */
@@ -3427,45 +3361,56 @@ export interface components {
         [key: string]: number
       }
     }
-    'shop.ItemResponse': {
+    'progress.ItemResponse': {
       /**
        * @example skin
        * @enum {string}
        */
       kind: 'skin' | 'avatar'
+      /**
+       * @description Level that unlocks the item.
+       * @example 12
+       */
+      level: number
       /**
        * @description Name of the skin (GET /skins/{name}) or avatar (GET /avatars/{name}).
        * @example wood
        */
       name: string
-      /** @description Whether the logged in user owns the item. */
-      owned: boolean
-      /**
-       * @description Price in coins.
-       * @example 10
-       */
-      price: number
+      /** @description Whether the logged in user reached that level. */
+      unlocked: boolean
     }
-    'shop.ShopResponse': {
+    'progress.ProgressResponse': {
       /**
-       * @description Coins of the logged in user, earned with medals in levels.
-       * @example 12
+       * @description Every unlockable skin and avatar by level. The default skin and avatar
+       *     are available from the start and not listed.
        */
-      coins: number
+      items: components['schemas']['progress.ItemResponse'][]
       /**
-       * @description Everything for sale, skins first, each kind by price. The default skin
-       *     and avatar are free and not listed.
+       * @description Level computed from XP.
+       * @example 3
        */
-      items: components['schemas']['shop.ItemResponse'][]
-    }
-    'shop.UnlockBody': {
+      level: number
       /**
-       * @example skin
-       * @enum {string}
+       * @description Total XP at which the current level started.
+       * @example 220
        */
-      kind: 'skin' | 'avatar'
-      /** @example wood */
-      name: string
+      levelStartXp: number
+      /**
+       * @description Highest level there is.
+       * @example 50
+       */
+      maxLevel: number
+      /**
+       * @description Total XP needed for the next level, 0 at the highest level.
+       * @example 360
+       */
+      nextLevelXp: number
+      /**
+       * @description Total XP of the logged in user.
+       * @example 340
+       */
+      xp: number
     }
     'skin.SelectSkinBody': {
       /** @example wood */

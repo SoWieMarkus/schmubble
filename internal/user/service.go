@@ -80,7 +80,7 @@ type Service struct {
 }
 
 // NewService creates the service. unlocked decides which avatars a user may
-// pick, see internal/shop.
+// pick, see internal/progress.
 func NewService(repo Repository, unlocked UnlockedFunc) *Service {
 	return &Service{repo: repo, unlocked: unlocked}
 }
@@ -132,7 +132,7 @@ func (s *Service) Search(ctx context.Context, viewerID int64, query string) ([]P
 
 // UpdateProfile changes display name, avatar and locale of the viewer.
 // currentAvatar is the avatar the viewer has now. It may be kept even when it
-// is not unlocked, so an avatar picked before avatars cost coins stays.
+// is not unlocked, so an avatar picked before it was locked stays.
 func (s *Service) UpdateProfile(ctx context.Context, userID int64, currentAvatar string, change ProfileChange) (User, error) {
 	change.DisplayName = strings.TrimSpace(change.DisplayName)
 	if change.DisplayName == "" {

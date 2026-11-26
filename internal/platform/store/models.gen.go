@@ -50,6 +50,7 @@ type GamePlayer struct {
 	FinalAdjustment int64
 	Won             int64
 	BotID           *string
+	XpEarned        *int64
 }
 
 type LevelAttempt struct {
@@ -110,13 +111,5 @@ type User struct {
 	UpdatedAt    time.Time
 	LastSeenAt   time.Time
 	Skin         string
-	Coins        int64
-}
-
-type UserUnlock struct {
-	UserID     int64
-	Kind       string
-	Name       string
-	Price      int64
-	UnlockedAt time.Time
+	Xp           int64
 }

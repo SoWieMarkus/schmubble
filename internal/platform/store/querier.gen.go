@@ -12,7 +12,9 @@ import (
 type Querier interface {
 	// Only the receiver of a pending request can accept it.
 	AcceptFriendRequest(ctx context.Context, arg AcceptFriendRequestParams) (int64, error)
-	AddUserCoins(ctx context.Context, arg AddUserCoinsParams) error
+	AddUserXP(ctx context.Context, arg AddUserXPParams) error
+	// Affects no row when the seat was paid out already.
+	AwardGamePlayerXP(ctx context.Context, arg AwardGamePlayerXPParams) (int64, error)
 	CreateFriendRequest(ctx context.Context, arg CreateFriendRequestParams) (Friendship, error)
 	CreateGame(ctx context.Context, arg CreateGameParams) (Game, error)
 	CreateGamePlayer(ctx context.Context, arg CreateGamePlayerParams) (GamePlayer, error)
@@ -21,8 +23,6 @@ type Querier interface {
 	CreateMove(ctx context.Context, arg CreateMoveParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
-	// Affects no row when the user owns the item already.
-	CreateUserUnlock(ctx context.Context, arg CreateUserUnlockParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context, now time.Time) (int64, error)
 	DeleteFriendship(ctx context.Context, arg DeleteFriendshipParams) (int64, error)
 	DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error
@@ -36,9 +36,8 @@ type Querier interface {
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserBestMove(ctx context.Context, userID *int64) (GetUserBestMoveRow, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
-	GetUserCoins(ctx context.Context, id int64) (int64, error)
 	GetUserGameStats(ctx context.Context, userID *int64) (GetUserGameStatsRow, error)
-	HasUserUnlock(ctx context.Context, arg HasUserUnlockParams) (bool, error)
+	GetUserXP(ctx context.Context, id int64) (int64, error)
 	ListActiveGameIDsOfUser(ctx context.Context, userID *int64) ([]int64, error)
 	ListFriendIDs(ctx context.Context, userID int64) ([]int64, error)
 	// Every relation of a user (friends and open requests in both directions)
@@ -51,6 +50,8 @@ type Querier interface {
 	ListGamesOfUser(ctx context.Context, arg ListGamesOfUserParams) ([]Game, error)
 	// In progress games where a bot is on turn, used to resume bots on start.
 	ListGamesWaitingForBot(ctx context.Context) ([]int64, error)
+	// Completed games with a human seat that has not been paid out yet.
+	ListGamesWithUnpaidXP(ctx context.Context, lim int64) ([]int64, error)
 	// The best moves of a user and their accepted friends in a level, best
 	// first. Of equal scores the one played earlier comes first.
 	ListLevelLeaderboard(ctx context.Context, arg ListLevelLeaderboardParams) ([]ListLevelLeaderboardRow, error)
@@ -61,9 +62,8 @@ type Querier interface {
 	ListMoves(ctx context.Context, gameID int64) ([]Move, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
-	// Scores recorded before coins existed, not paid out yet.
+	// Scores whose medal has not been paid out as XP yet.
 	ListUnrewardedLevelScores(ctx context.Context, max int64) ([]LevelScore, error)
-	ListUserUnlocks(ctx context.Context, userID int64) ([]UserUnlock, error)
 	ListUsersByIDs(ctx context.Context, ids []int64) ([]User, error)
 	// Counts the attempt and keeps the better of the stored and the new move:
 	// the higher score, of equal scores the one played first.
@@ -71,8 +71,6 @@ type Querier interface {
 	// Prefix search on username and display name, case insensitive.
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]User, error)
 	SetLevelScoreRewardedMedal(ctx context.Context, arg SetLevelScoreRewardedMedalParams) error
-	// Affects no row when the user has fewer coins than amount.
-	SpendUserCoins(ctx context.Context, arg SpendUserCoinsParams) (int64, error)
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	TouchUserLastSeen(ctx context.Context, arg TouchUserLastSeenParams) error
 	// Optimistic update: fails when somebody else changed the game meanwhile.

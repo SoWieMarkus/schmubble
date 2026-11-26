@@ -46,7 +46,7 @@ function SkinPicker({ value, onChange }: { value: string; onChange: (skin: strin
             return (
               <li key={s.name}>
                 <Link
-                  to="/shop"
+                  to="/progress"
                   aria-label={`${label} (${t('profile.skinLocked')})`}
                   title={`${label} · ${t('profile.skinLocked')}`}
                   className="relative flex rounded-md p-0.5 opacity-50 ring-2 ring-transparent ring-offset-2 ring-offset-surface grayscale transition hover:opacity-80 hover:grayscale-0"

@@ -29,8 +29,8 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
+	"github.com/SoWieMarkus/schmubble/internal/progress"
 	"github.com/SoWieMarkus/schmubble/internal/realtime"
-	"github.com/SoWieMarkus/schmubble/internal/shop"
 	"github.com/SoWieMarkus/schmubble/internal/skin"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
@@ -71,13 +71,20 @@ func Run(version string) error {
 	if err != nil {
 		return err
 	}
-	// Best moves recorded before coins existed are paid out once.
+	// Medals and games from before XP existed are paid out once.
 	n, err := c.levels.Backfill(ctx)
 	if err != nil {
-		return fmt.Errorf("pay out coins for levels: %w", err)
+		return fmt.Errorf("pay out xp for levels: %w", err)
 	}
 	if n > 0 {
-		slog.InfoContext(ctx, "paid out coins for levels", "scores", n)
+		slog.InfoContext(ctx, "paid out xp for levels", "scores", n)
+	}
+	n, err = c.games.BackfillXP(ctx)
+	if err != nil {
+		return fmt.Errorf("pay out xp for games: %w", err)
+	}
+	if n > 0 {
+		slog.InfoContext(ctx, "paid out xp for games", "games", n)
 	}
 
 	apiServer := &http.Server{
@@ -137,8 +144,8 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		RegistrationEnabled: cfg.RegistrationEnabled,
 		SessionTTL:          cfg.SessionTTL,
 	})
-	shopService := shop.NewService(shop.NewRepository(st))
-	userService := user.NewService(user.NewRepository(st), shopService.OwnedAvatars)
+	progressService := progress.NewService(progress.NewRepository(st))
+	userService := user.NewService(user.NewRepository(st), progressService.UnlockedAvatars)
 	friendService := friend.NewService(friend.NewRepository(st), m)
 	gameService := game.NewService(st, friendService, m)
 	botWorker := bot.NewWorker(gameService, m, bot.Options{
@@ -173,8 +180,8 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		friend:   friend.NewHandler(friendService),
 		game:     game.NewHandler(gameService),
 		level:    level.NewHandler(levelService),
-		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st), shopService.OwnedSkins)),
-		shop:     shop.NewHandler(shopService),
+		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st), progressService.UnlockedSkins)),
+		progress: progress.NewHandler(progressService),
 		meta:     meta.NewHandler(),
 		content:  contentHandler,
 		realtime: realtime.NewHandler(hub, cfg.PublicURL.Host),

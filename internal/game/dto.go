@@ -121,6 +121,9 @@ type PlayerResponse struct {
 	FinalAdjustment int    `json:"finalAdjustment" example:"-3"`
 	RackCount       int    `json:"rackCount" example:"7"`
 	Won             bool   `json:"won"`
+	// XP the player earned with the completed game. Missing for bots and
+	// before the game is completed.
+	XPEarned *int `json:"xpEarned,omitempty" binding:"optional" example:"30"`
 }
 
 type MoveResponse struct {
@@ -219,6 +222,10 @@ func toPlayerResponse(p *player) PlayerResponse {
 		RackCount:       len(p.rack),
 		Won:             p.row.Won == 1,
 		Skin:            skins.DefaultSkin,
+	}
+	if p.row.XpEarned != nil {
+		xp := int(*p.row.XpEarned)
+		r.XPEarned = &xp
 	}
 	if p.user != nil {
 		s := user.ToSummary(*p.user)

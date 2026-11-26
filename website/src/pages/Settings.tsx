@@ -12,7 +12,7 @@ import {
   useLogout,
   useRevokeSession,
   useSessions,
-  useShop,
+  useProgress,
   useUpdateProfile,
 } from '@/api/hooks'
 import type { Locale } from '@/api/types'
@@ -74,18 +74,20 @@ function ProfileSection() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   const avatars = useAvatars()
-  const shop = useShop()
+  const progress = useProgress()
   const update = useUpdateProfile()
   const [displayName, setDisplayName] = useState(me.displayName)
   const [avatar, setAvatar] = useState(me.avatar)
 
-  // The default and the current avatar can always be picked, others are
-  // bought in the shop. Until the shop loaded nothing is shown as locked.
+  // The default and the current avatar can always be picked, others unlock
+  // with levels. Until the progress loaded nothing is shown as locked.
+  const unlockLevel = (name: string) =>
+    progress.data?.items.find((i) => i.kind === 'avatar' && i.name === name)?.level
   const owned = (name: string) =>
     name === DEFAULT_AVATAR ||
     name === me.avatar ||
-    !shop.data ||
-    shop.data.items.some((i) => i.kind === 'avatar' && i.name === name && i.owned)
+    !progress.data ||
+    progress.data.items.some((i) => i.kind === 'avatar' && i.name === name && i.unlocked)
 
   const save = (e: FormEvent) => {
     e.preventDefault()
@@ -131,9 +133,9 @@ function ProfileSection() {
               ) : (
                 <Link
                   key={name}
-                  to="/shop"
-                  aria-label={`${name} (${t('profile.skinLocked')})`}
-                  title={t('profile.skinLocked')}
+                  to="/progress"
+                  aria-label={`${name} (${t('progress.unlocksAt', { level: unlockLevel(name) })})`}
+                  title={t('progress.unlocksAt', { level: unlockLevel(name) })}
                   className="relative size-16 overflow-hidden rounded-full opacity-50 grayscale transition hover:opacity-80 hover:grayscale-0"
                 >
                   <img src={avatarUrl(name)} alt="" className="size-full object-cover" />

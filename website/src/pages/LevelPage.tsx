@@ -13,7 +13,7 @@ import {
   useLevels,
 } from '@/api/hooks'
 import type { BoardTile, Level, LevelAttempt, LevelRanking, Medal } from '@/api/types'
-import { CoinAmount } from '@/components/Coins'
+import { XPAmount } from '@/components/LevelBadge'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { MedalBadge } from '@/components/Medal'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
@@ -78,13 +78,13 @@ function Result({
       <div className="text-sm text-fg-muted">
         {attempt.words.map((w) => `${w.word} ${w.score}`).join(' · ')}
       </div>
-      {attempt.coinsEarned > 0 && (
+      {attempt.xpEarned > 0 && (
         <Link
-          to="/shop"
+          to="/progress"
           className="inline-flex items-center gap-1.5 rounded-full bg-medal-gold/15 px-3 py-1 text-sm font-medium text-fg"
         >
-          {t('levels.coinsEarned')}
-          <CoinAmount amount={attempt.coinsEarned} />
+          {t('levels.xpEarned')}
+          <XPAmount amount={attempt.xpEarned} />
         </Link>
       )}
       <div

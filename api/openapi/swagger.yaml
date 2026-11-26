@@ -39,10 +39,6 @@ definitions:
       avatar:
         example: default
         type: string
-      coins:
-        description: Coins earned with medals in levels, spent in the shop.
-        example: 12
-        type: integer
       createdAt:
         type: string
       displayName:
@@ -50,6 +46,10 @@ definitions:
         type: string
       id:
         example: 1
+        type: integer
+      level:
+        description: Level computed from XP, see GET /progress.
+        example: 3
         type: integer
       locale:
         enum:
@@ -63,15 +63,20 @@ definitions:
       username:
         example: markus
         type: string
+      xp:
+        description: Total experience points, earned with medals in levels and games.
+        example: 340
+        type: integer
     required:
     - avatar
-    - coins
     - createdAt
     - displayName
     - id
+    - level
     - locale
     - skin
     - username
+    - xp
     type: object
   auth.PasswordBody:
     properties:
@@ -696,6 +701,12 @@ definitions:
         description: The account of a human player. Missing for bots and deleted accounts.
       won:
         type: boolean
+      xpEarned:
+        description: |-
+          XP the player earned with the completed game. Missing for bots and
+          before the game is completed.
+        example: 30
+        type: integer
     required:
     - active
     - finalAdjustment
@@ -836,12 +847,6 @@ definitions:
     properties:
       best:
         $ref: '#/definitions/level.BestResponse'
-      coinsEarned:
-        description: |-
-          Coins paid out because the best move reached a better medal than ever
-          before in this level: the coins of the new medal minus those paid before.
-        example: 2
-        type: integer
       medal:
         enum:
         - none
@@ -860,13 +865,19 @@ definitions:
         items:
           $ref: '#/definitions/game.Word'
         type: array
+      xpEarned:
+        description: |-
+          XP paid out because the best move reached a better medal than ever
+          before in this level: the XP of the new medal minus the XP paid before.
+        example: 40
+        type: integer
     required:
     - best
-    - coinsEarned
     - medal
     - newBest
     - score
     - words
+    - xpEarned
     type: object
   level.BestResponse:
     properties:
@@ -1169,10 +1180,6 @@ definitions:
           dictionary_unknown, dictionary_expired, invalid_played_at.
         example: dictionary_expired
         type: string
-      coinsEarned:
-        description: Coins paid out because the best move reached a better medal.
-        example: 1
-        type: integer
       id:
         description: The id the client gave the attempt.
         type: string
@@ -1197,12 +1204,16 @@ definitions:
       word:
         description: The word that made the move invalid, for invalid_word.
         type: string
+      xpEarned:
+        description: XP paid out because the best move reached a better medal.
+        example: 20
+        type: integer
     required:
-    - coinsEarned
     - id
     - medal
     - score
     - status
+    - xpEarned
     type: object
   level.ThresholdsResponse:
     properties:
@@ -1322,7 +1333,7 @@ definitions:
     - letterDistribution
     - letterScores
     type: object
-  shop.ItemResponse:
+  progress.ItemResponse:
     properties:
       kind:
         enum:
@@ -1330,55 +1341,59 @@ definitions:
         - avatar
         example: skin
         type: string
+      level:
+        description: Level that unlocks the item.
+        example: 12
+        type: integer
       name:
         description: Name of the skin (GET /skins/{name}) or avatar (GET /avatars/{name}).
         example: wood
         type: string
-      owned:
-        description: Whether the logged in user owns the item.
+      unlocked:
+        description: Whether the logged in user reached that level.
         type: boolean
-      price:
-        description: Price in coins.
-        example: 10
-        type: integer
     required:
     - kind
+    - level
     - name
-    - owned
-    - price
+    - unlocked
     type: object
-  shop.ShopResponse:
+  progress.ProgressResponse:
     properties:
-      coins:
-        description: Coins of the logged in user, earned with medals in levels.
-        example: 12
-        type: integer
       items:
         description: |-
-          Everything for sale, skins first, each kind by price. The default skin
-          and avatar are free and not listed.
+          Every unlockable skin and avatar by level. The default skin and avatar
+          are available from the start and not listed.
         items:
-          $ref: '#/definitions/shop.ItemResponse'
+          $ref: '#/definitions/progress.ItemResponse'
         type: array
+      level:
+        description: Level computed from XP.
+        example: 3
+        type: integer
+      levelStartXp:
+        description: Total XP at which the current level started.
+        example: 220
+        type: integer
+      maxLevel:
+        description: Highest level there is.
+        example: 50
+        type: integer
+      nextLevelXp:
+        description: Total XP needed for the next level, 0 at the highest level.
+        example: 360
+        type: integer
+      xp:
+        description: Total XP of the logged in user.
+        example: 340
+        type: integer
     required:
-    - coins
     - items
-    type: object
-  shop.UnlockBody:
-    properties:
-      kind:
-        enum:
-        - skin
-        - avatar
-        example: skin
-        type: string
-      name:
-        example: wood
-        maxLength: 64
-        type: string
-    required:
-    - kind
-    - name
+    - level
+    - levelStartXp
+    - maxLevel
+    - nextLevelXp
+    - xp
     type: object
   skin.SelectSkinBody:
     properties:
@@ -2757,7 +2772,7 @@ paths:
       summary: Sync levels played offline
       tags:
       - levels
-  /shop:
+  /progress:
     get:
       produces:
       - application/json
@@ -2765,47 +2780,10 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/shop.ShopResponse'
-      summary: Shop
+            $ref: '#/definitions/progress.ProgressResponse'
+      summary: Progress
       tags:
-      - shop
-  /shop/unlock:
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: item
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/shop.UnlockBody'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/shop.ShopResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/httpx.Problem'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/httpx.Problem'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/httpx.Problem'
-        "422":
-          description: Unprocessable Entity
-          schema:
-            $ref: '#/definitions/httpx.Problem'
-      summary: Unlock item
-      tags:
-      - shop
+      - progress
   /skins/{name}:
     get:
       parameters:

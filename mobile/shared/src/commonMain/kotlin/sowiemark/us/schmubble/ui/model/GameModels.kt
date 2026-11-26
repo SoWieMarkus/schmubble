@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.BoardPreset
 import sowiemark.us.schmubble.core.GamePlayer
 import sowiemark.us.schmubble.core.MoveRequest
@@ -69,7 +70,14 @@ data class NewGameState(
     val preset: String = "default",
     val bots: List<Bot> = emptyList(),
     val chosen: List<String> = emptyList(),
+    val assists: Assists = Assists(),
 )
+
+/**
+ * The help for the player on turn in a game with assists. Only the fields
+ * of the game's assists are set.
+ */
+data class AssistHelp(val hasMove: Boolean? = null, val bestScore: Int? = null)
 
 class NewGameViewModel(private val graph: AppGraph) : ViewModel() {
     private val _state = MutableStateFlow(NewGameState())
@@ -101,12 +109,16 @@ class NewGameViewModel(private val graph: AppGraph) : ViewModel() {
         it.copy(chosen = chosen)
     }
 
+    fun toggleMoveRating() = _state.update { it.copy(assists = it.assists.copy(moveRating = !it.assists.moveRating)) }
+
+    fun toggleNoMove() = _state.update { it.copy(assists = it.assists.copy(noMove = !it.assists.noMove)) }
+
     fun start(onStarted: (Long) -> Unit) {
         val s = _state.value
         val language = s.language ?: return
         val bots = s.chosen.mapNotNull { id -> s.bots.firstOrNull { it.id == id } }
         if (bots.isEmpty()) return
-        viewModelScope.launch { onStarted(graph.games.create(language, s.preset, bots)) }
+        viewModelScope.launch { onStarted(graph.games.create(language, s.preset, bots, s.assists)) }
     }
 }
 
@@ -118,6 +130,7 @@ data class GameUiState(
     val builder: MoveBuilder = MoveBuilder(emptyList()),
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
+    val assist: AssistHelp? = null,
     val message: Message? = null,
     val botThinking: Boolean = false,
     /** Rack indices chosen in the exchange dialog, null while it is closed. */
@@ -205,7 +218,16 @@ class GameViewModel(private val graph: AppGraph, private val gameId: Long) : Vie
     private fun show(game: OfflineGame) {
         val rack = game.state.view.players.firstOrNull { it.id == HUMAN }?.rack.orEmpty()
         _state.update {
-            it.copy(game = game, builder = MoveBuilder(Encoding.tiles(rack)), preview = null)
+            it.copy(game = game, builder = MoveBuilder(Encoding.tiles(rack)), preview = null, assist = null)
+        }
+        if (game.state.view.currentPlayer?.id != HUMAN) return
+        viewModelScope.launch {
+            val result = runCatching { graph.games.assist(game) }.getOrNull() ?: return@launch
+            val help = AssistHelp(
+                hasMove = result.hasMove.takeIf { game.assists.noMove },
+                bestScore = result.bestScore.takeIf { game.assists.moveRating },
+            )
+            _state.update { if (it.game?.state != game.state) it else it.copy(assist = help) }
         }
     }
 }

@@ -276,6 +276,33 @@ definitions:
     required:
     - relation
     type: object
+  game.AssistResponse:
+    properties:
+      bestScore:
+        description: Score of the best possible move, for the moveRating assist.
+        example: 42
+        type: integer
+      hasMove:
+        description: |-
+          Whether any word can be placed, for the noMove assist. Exchanging or
+          passing is possible either way.
+        example: true
+        type: boolean
+    type: object
+  game.AssistsBody:
+    properties:
+      moveRating:
+        description: Rate the move being built against the best possible move.
+        example: true
+        type: boolean
+      noMove:
+        description: Tell a player when no word can be placed.
+        example: false
+        type: boolean
+    required:
+    - moveRating
+    - noMove
+    type: object
   game.BoardResponse:
     properties:
       height:
@@ -343,6 +370,10 @@ definitions:
     - Hard
   game.CreateGameBody:
     properties:
+      assists:
+        allOf:
+        - $ref: '#/definitions/game.AssistsBody'
+        description: Help for every player, all off when missing.
       board:
         description: Board preset from GET /boards, the default board when empty.
         example: diamond
@@ -372,6 +403,8 @@ definitions:
     type: object
   game.GameResponse:
     properties:
+      assists:
+        $ref: '#/definitions/game.AssistsBody'
       bagCount:
         example: 64
         type: integer
@@ -430,6 +463,7 @@ definitions:
         example: 4
         type: integer
     required:
+    - assists
     - bagCount
     - board
     - createdAt
@@ -445,6 +479,8 @@ definitions:
     type: object
   game.GameSummaryResponse:
     properties:
+      assists:
+        $ref: '#/definitions/game.AssistsBody'
       createdAt:
         type: string
       creatorPlayerId:
@@ -477,6 +513,7 @@ definitions:
         example: 4
         type: integer
     required:
+    - assists
     - createdAt
     - id
     - language
@@ -2255,6 +2292,36 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Accept an invitation
+      tags:
+      - games
+  /games/{gameID}/assist:
+    get:
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.AssistResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Assists for your turn
       tags:
       - games
   /games/{gameID}/cancel:

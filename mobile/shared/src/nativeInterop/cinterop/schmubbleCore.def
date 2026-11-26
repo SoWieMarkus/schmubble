@@ -62,3 +62,9 @@ static inline NSArray<NSString*>* SchmubbleCallBotMove(NSString* dictionaryID, N
     NSString* result = SchmubbleCoreBotMove(dictionaryID, state, seed, &error);
     return SchmubbleCallResult(result, error);
 }
+
+static inline NSArray<NSString*>* SchmubbleCallAssist(NSString* dictionaryID, NSString* state) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCoreAssist(dictionaryID, state, &error);
+    return SchmubbleCallResult(result, error);
+}

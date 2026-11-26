@@ -8,6 +8,8 @@ import kotlinx.coroutines.withContext
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import sowiemark.us.schmubble.content.Languages
+import sowiemark.us.schmubble.core.AssistResult
+import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.GameCore
 import sowiemark.us.schmubble.core.GameState
 import sowiemark.us.schmubble.core.MoveRequest
@@ -30,6 +32,7 @@ data class OfflineGame(
     val botIds: List<String>,
     val state: GameState,
     val updatedAt: Long,
+    val assists: Assists = Assists(),
 ) {
     val finished: Boolean get() = !state.view.inProgress
 }
@@ -58,7 +61,7 @@ class OfflineGames(
     suspend fun game(id: Long): OfflineGame? = withContext(Dispatchers.IO) { queries.game(id).executeAsOneOrNull()?.toGame() }
 
     /** Starts a game of the human against [bots] (1 to 3). Returns its id. */
-    suspend fun create(language: String, preset: String, bots: List<Bot>): Long {
+    suspend fun create(language: String, preset: String, bots: List<Bot>, assists: Assists = Assists()): Long {
         require(bots.size in 1..3) { "a game has one to three bots" }
         val dictionary = languages.current(language)
         val seats = listOf(Seat()) + bots.map { Seat(it.level) }
@@ -66,7 +69,18 @@ class OfflineGames(
         val now = clock.now().toEpochMilliseconds()
         return withContext(Dispatchers.IO) {
             database.transactionWithResult {
-                queries.createGame(language, dictionary, preset, bots.joinToString(",") { it.id }, state.json, 0, now, now)
+                queries.createGame(
+                    language,
+                    dictionary,
+                    preset,
+                    bots.joinToString(",") { it.id },
+                    state.json,
+                    0,
+                    now,
+                    now,
+                    if (assists.moveRating) 1 else 0,
+                    if (assists.noMove) 1 else 0,
+                )
                 queries.lastGameId().executeAsOne()
             }
         }
@@ -81,6 +95,10 @@ class OfflineGames(
 
     suspend fun preview(game: OfflineGame, placements: List<Placement>): PreviewResult =
         core.previewMove(dictionary(game), game.state, placements)
+
+    /** The help for the human on turn in a game with assists, null when it has none. */
+    suspend fun assist(game: OfflineGame): AssistResult? =
+        if (game.assists.any && !game.finished) core.assist(dictionary(game), game.state) else null
 
     /** Lets the bot on turn move. Returns null when a human is on turn or the game is over. */
     suspend fun botTurn(game: OfflineGame): PlayResult? {
@@ -112,5 +130,6 @@ class OfflineGames(
         botIds = bots.split(",").filter { it.isNotEmpty() },
         state = GameState(state),
         updatedAt = updated_at,
+        assists = Assists(moveRating = assist_move_rating == 1L, noMove = assist_no_move == 1L),
     )
 }

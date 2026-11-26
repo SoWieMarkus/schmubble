@@ -61,6 +61,26 @@ data class SolveRequest(
 @Serializable
 data class SolvedMove(val placements: List<Placement>, val score: Int, val words: List<Word> = emptyList())
 
+/** The assists a game was created with, for every player, see pkg/assist. */
+@Serializable
+data class Assists(
+    /** Rate the move being built against the best possible move. */
+    val moveRating: Boolean = false,
+    /** Tell a player when no word can be placed. */
+    val noMove: Boolean = false,
+) {
+    val any: Boolean get() = moveRating || noMove
+}
+
+/** The help for the player on turn, see pkg/assist. */
+@Serializable
+data class AssistResult(
+    /** Whether any word can be placed. Exchanging or passing works either way. */
+    val hasMove: Boolean,
+    /** Score of the best placement, 0 without one. */
+    val bestScore: Int = 0,
+)
+
 @Serializable
 data class Seat(
     /** Null for the human, else easy, medium or hard. */

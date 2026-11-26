@@ -103,6 +103,13 @@ interface Texts {
     val opponents: String
     val board: String
     fun boardName(preset: String): String
+    val assists: String
+    val assistsHint: String
+    val assistMoveRating: String
+    val assistNoMove: String
+    val noWordFits: String
+    val moveRating: String
+    val bestMove: String
     fun botLevel(level: String): String
     val start: String
     val delete: String

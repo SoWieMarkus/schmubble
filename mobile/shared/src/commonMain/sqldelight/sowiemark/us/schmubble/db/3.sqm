@@ -1,0 +1,4 @@
+-- Version 4 adds the assists of offline games (see pkg/assist): rating a
+-- move against the best one and telling when no word can be placed.
+ALTER TABLE offline_game ADD COLUMN assist_move_rating INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE offline_game ADD COLUMN assist_no_move INTEGER NOT NULL DEFAULT 0;

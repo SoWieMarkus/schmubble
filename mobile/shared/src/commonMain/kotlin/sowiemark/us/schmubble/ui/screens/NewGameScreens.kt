@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.BoardPreset
 import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.BotAvatar
@@ -93,6 +94,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
                 )
             }
         }
+        AssistPicker(state.assists, viewModel::toggleMoveRating, viewModel::toggleNoMove)
         BoardPicker(state.presets, state.preset, viewModel::preset)
     }
 }
@@ -118,7 +120,20 @@ fun NewGameScreen(graph: AppGraph, viewModel: NewGameViewModel, onStarted: (Long
                 )
             }
         }
+        AssistPicker(state.assists, viewModel::toggleMoveRating, viewModel::toggleNoMove)
         BoardPicker(state.presets, state.preset, viewModel::preset)
+    }
+}
+
+/** The assists of the new game, for every player. */
+@Composable
+private fun AssistPicker(assists: Assists, onMoveRating: () -> Unit, onNoMove: () -> Unit) {
+    val t = LocalTexts.current
+    SectionTitle(t.assists)
+    Text(t.assistsHint, style = Schmubble.type.small, color = Schmubble.colors.fgMuted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chip(t.assistMoveRating, assists.moveRating, onMoveRating)
+        Chip(t.assistNoMove, assists.noMove, onNoMove)
     }
 }
 

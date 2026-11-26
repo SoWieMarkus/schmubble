@@ -34,6 +34,7 @@ class GameCoreTest {
         }
         override fun previewMove(dictionaryId: String, state: String, placements: String) = preview(dictionaryId, placements)
         override fun botMove(dictionaryId: String, state: String, seed: Long) = ""
+        override fun assist(dictionaryId: String, state: String) = """{"hasMove":true,"bestScore":42}"""
     }
 
     private val native = FakeNative()
@@ -62,6 +63,11 @@ class GameCoreTest {
         assertEquals("pass", result.move?.type)
         assertNull(result.error)
         assertEquals("""{"playerId":1,"type":"pass"}""", native.lastMove)
+    }
+
+    @Test
+    fun decodesTheAssist() = runTest {
+        assertEquals(AssistResult(hasMove = true, bestScore = 42), core.assist("dict", GameState(STATE)))
     }
 
     @Test

@@ -12,6 +12,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
+	"github.com/SoWieMarkus/schmubble/pkg/assist"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
@@ -69,7 +70,7 @@ func TestFullGameAgainstBots(t *testing.T) {
 			worker := NewWorker(games, m, Options{})
 			me := storetest.User(t, st, "markus").ID
 
-			id, err := games.Create(ctx, me, lang, "", []game.Opponent{{Bot: "quill"}, {Bot: "greta"}, {Bot: "pip"}})
+			id, err := games.Create(ctx, me, lang, "", []game.Opponent{{Bot: "quill"}, {Bot: "greta"}, {Bot: "pip"}}, assist.Options{})
 			if err != nil {
 				t.Fatal(err)
 			}

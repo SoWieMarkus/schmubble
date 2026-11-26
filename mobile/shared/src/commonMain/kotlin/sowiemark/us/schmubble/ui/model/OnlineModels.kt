@@ -21,6 +21,7 @@ import sowiemark.us.schmubble.api.InviteStatus
 import sowiemark.us.schmubble.api.MoveDto
 import sowiemark.us.schmubble.api.MoveTypes
 import sowiemark.us.schmubble.api.PlayerDto
+import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.BoardPreset
 import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.game.BoardLayout
@@ -95,6 +96,7 @@ data class NewOnlineGameState(
     val bots: List<BotDto> = emptyList(),
     val chosenFriends: List<Long> = emptyList(),
     val chosenBots: List<String> = emptyList(),
+    val assists: Assists = Assists(),
     val busy: Boolean = false,
     val error: Message? = null,
 ) {
@@ -132,6 +134,10 @@ class NewOnlineGameViewModel(private val graph: AppGraph) : ViewModel() {
         else if (it.opponents < MAX_OPPONENTS) it.copy(chosenBots = it.chosenBots + id) else it
     }
 
+    fun toggleMoveRating() = _state.update { it.copy(assists = it.assists.copy(moveRating = !it.assists.moveRating)) }
+
+    fun toggleNoMove() = _state.update { it.copy(assists = it.assists.copy(noMove = !it.assists.noMove)) }
+
     fun start(onStarted: (Long) -> Unit) {
         val s = _state.value
         val language = s.language ?: return
@@ -139,7 +145,7 @@ class NewOnlineGameViewModel(private val graph: AppGraph) : ViewModel() {
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             graph.call({ e -> _state.update { it.copy(error = e) } }) {
-                onStarted(graph.online.create(language, s.preset, s.chosenFriends, s.chosenBots))
+                onStarted(graph.online.create(language, s.preset, s.chosenFriends, s.chosenBots, s.assists))
             }
             _state.update { it.copy(busy = false) }
         }
@@ -158,6 +164,7 @@ data class OnlineGameUiState(
     val builder: MoveBuilder = MoveBuilder(emptyList()),
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
+    val assist: AssistHelp? = null,
     val message: Message? = null,
     val busy: Boolean = false,
     /** Rack indices chosen in the exchange dialog, null while it is closed. */
@@ -200,11 +207,27 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
         }
     }
 
-    private fun show(game: GameDto, moves: List<MoveDto>? = null) = _state.update {
-        val rack = OnlineGames.rack(game.rack)
-        // Another player's move keeps the draft; a new rack starts over.
-        val builder = if (it.builder.rack.sortedBy(Any::toString) == rack.sortedBy(Any::toString) && it.game != null) it.builder else MoveBuilder(rack)
-        it.copy(game = game, moves = moves ?: it.moves, builder = builder)
+    private fun show(game: GameDto, moves: List<MoveDto>? = null) {
+        _state.update {
+            val rack = OnlineGames.rack(game.rack)
+            // Another player's move keeps the draft; a new rack starts over.
+            val builder = if (it.builder.rack.sortedBy(Any::toString) == rack.sortedBy(Any::toString) && it.game != null) it.builder else MoveBuilder(rack)
+            val assist = it.assist.takeIf { _ -> it.game?.version == game.version }
+            it.copy(game = game, moves = moves ?: it.moves, builder = builder, assist = assist)
+        }
+        loadAssist(game)
+    }
+
+    /** Version of the game the help was asked for, so a refresh does not ask again. */
+    private var assistVersion = -1L
+
+    private fun loadAssist(game: GameDto) {
+        if (!game.assists.any || !game.myTurn || assistVersion == game.version) return
+        assistVersion = game.version
+        viewModelScope.launch {
+            val help = runCatching { graph.online.assist(game) }.getOrNull() ?: return@launch
+            _state.update { if (it.game?.version != game.version) it else it.copy(assist = AssistHelp(help.hasMove, help.bestScore)) }
+        }
     }
 
     fun update(change: (MoveBuilder) -> MoveBuilder) = _state.update { it.copy(builder = change(it.builder), message = null) }

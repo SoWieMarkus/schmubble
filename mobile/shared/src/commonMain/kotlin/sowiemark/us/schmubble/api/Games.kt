@@ -2,6 +2,7 @@ package sowiemark.us.schmubble.api
 
 import io.ktor.client.request.parameter
 import kotlinx.serialization.Serializable
+import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.core.Word
 
@@ -99,6 +100,7 @@ data class GameDto(
     val currentPlayerId: Long? = null,
     val myPlayerId: Long = 0,
     val creatorPlayerId: Long? = null,
+    val assists: Assists = Assists(),
     val board: BoardDto,
     val rack: List<TileDto> = emptyList(),
     val bagCount: Int = 0,
@@ -131,7 +133,16 @@ data class GameSummaryDto(
 data class OpponentBody(val userId: Long? = null, val bot: String? = null)
 
 @Serializable
-data class CreateGameBody(val language: String, val board: String? = null, val opponents: List<OpponentBody>)
+data class CreateGameBody(
+    val language: String,
+    val board: String? = null,
+    val opponents: List<OpponentBody>,
+    val assists: Assists = Assists(),
+)
+
+/** The help for my turn, see GET /games/{id}/assist. Only the fields of the game's assists are set. */
+@Serializable
+data class AssistDto(val hasMove: Boolean? = null, val bestScore: Int? = null)
 
 @Serializable
 data class CreatedGame(val id: Long)
@@ -176,6 +187,8 @@ suspend fun SchmubbleApi.play(id: Long, move: MoveBody): GameDto =
 
 suspend fun SchmubbleApi.preview(id: Long, placements: List<PlacementBody>): PreviewResult =
     post("/games/$id/preview", PreviewBody(placements), PreviewBody.serializer(), PreviewResult.serializer())
+
+suspend fun SchmubbleApi.assist(id: Long): AssistDto = get("/games/$id/assist", AssistDto.serializer())
 
 suspend fun SchmubbleApi.accept(id: Long): GameDto = post("/games/$id/accept", GameDto.serializer())
 

@@ -21,6 +21,7 @@ import (
 	"sync"
 
 	"github.com/SoWieMarkus/schmubble/mobile/core/schema"
+	"github.com/SoWieMarkus/schmubble/pkg/assist"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/bot"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
@@ -356,6 +357,33 @@ func PreviewMove(dictionaryID, state, placements string) (string, error) {
 		return "", err
 	}
 	return encode(schema.PreviewResult{Valid: true, Score: result.Score, Words: rules.WordsOf(result)})
+}
+
+// Assist returns the help for the player on turn in an offline game, as a
+// schema.AssistResult. It errors when the game is not running.
+func Assist(dictionaryID, state string) (string, error) {
+	lang, err := lookup(dictionaryID)
+	if err != nil {
+		return "", err
+	}
+	g, err := decodeGame(state)
+	if err != nil {
+		return "", err
+	}
+	cur := g.CurrentPlayer()
+	if cur == nil {
+		return "", memstate.ErrGameNotInProgress
+	}
+	b, err := g.Board()
+	if err != nil {
+		return "", err
+	}
+	rack, err := tiles.DecodeRack(cur.Rack)
+	if err != nil {
+		return "", fmt.Errorf("invalid rack: %w", err)
+	}
+	r := assist.Evaluate(b, rack, lang)
+	return encode(schema.AssistResult{HasMove: r.HasMove, BestScore: r.BestScore})
 }
 
 // BotMove decides the move of the bot on turn, with the same strategy as the

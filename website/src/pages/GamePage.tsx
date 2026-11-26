@@ -16,7 +16,7 @@ import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
-import { previewMove, useGame, useLanguages, useMoves, usePlay } from '@/api/hooks'
+import { previewMove, useAssist, useGame, useLanguages, useMoves, usePlay } from '@/api/hooks'
 import type { Game, MoveBody, Tile as TileData } from '@/api/types'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { TileBack } from '@/components/Tile'
@@ -29,6 +29,7 @@ import { DragGhost } from '@/game/DragGhost'
 import { useDraft } from '@/game/draft'
 import { cellKey, parseLayout } from '@/game/geometry'
 import { moveError, previewText } from '@/game/moveErrors'
+import { MoveRating } from '@/game/MoveRating'
 import { History, PlayerList, PlayerStrip } from '@/game/Players'
 import { Rack } from '@/game/Rack'
 import { useLandingFlip } from '@/game/useLandingFlip'
@@ -92,6 +93,13 @@ function Play({ game }: { game: Game }) {
   const myTurn = canMove && game.currentPlayerId === game.myPlayerId
   const current = game.players.find((p) => p.id === game.currentPlayerId)
   const alphabet = languages.data?.find((l) => l.code === game.language)?.alphabet ?? []
+  const assist = useAssist(
+    game.id,
+    game.version,
+    myTurn && (game.assists.moveRating || game.assists.noMove),
+  )
+  const noWord = myTurn && assist.data?.hasMove === false
+  const best = myTurn ? assist.data?.bestScore : undefined
 
   // A move of somebody else may take cells of the draft: those tiles go back.
   useEffect(() => {
@@ -159,6 +167,7 @@ function Play({ game }: { game: Game }) {
   else if (hasDraft) status = preview ? previewText(preview, t, game.board.tiles.length === 0) : '…'
   else if (draft.selected !== null) status = t('game.tapHint')
   else if (!myTurn) status = t('game.waitingFor', { name: current ? playerName(current, t) : '?' })
+  else if (noWord) status = <span className="font-medium text-primary-ink">{t('game.noMove')}</span>
   else status = t('game.placeHint')
 
   const finished = game.state === 'completed' || game.state === 'abandoned'
@@ -186,6 +195,9 @@ function Play({ game }: { game: Game }) {
     </div>
   ) : (
     <div className="border-t border-line bg-surface safe-bottom">
+      {best !== undefined && best > 0 && (
+        <MoveRating score={hasDraft && preview?.valid ? preview.score : null} best={best} />
+      )}
       <div
         className={cn(
           'min-h-6 truncate px-4 pt-2 text-center text-sm',
@@ -222,12 +234,14 @@ function Play({ game }: { game: Game }) {
           label={t('game.exchange')}
           onClick={() => setExchanging(true)}
           disabled={!myTurn || game.bagCount === 0}
+          highlight={noWord}
         />
         <ActionButton
           icon={<SkipForward className="size-5" />}
           label={t('game.pass')}
           onClick={() => setPassing(true)}
           disabled={!myTurn}
+          highlight={noWord && game.bagCount === 0}
         />
         <Button
           size="lg"

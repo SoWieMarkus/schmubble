@@ -122,6 +122,13 @@ object EnglishTexts : Texts {
     override val language = "Language"
     override val opponents = "Opponents (up to three)"
     override val board = "Board"
+    override val assists = "Help"
+    override val assistsHint = "Holds for every player in this game."
+    override val assistMoveRating = "Move rating"
+    override val assistNoMove = "No word fits"
+    override val noWordFits = "No word fits your tiles. Exchange or pass."
+    override val moveRating = "Move rating"
+    override val bestMove = "Best possible move!"
     override fun boardName(preset: String) = when (preset) {
         "default" -> "Classic"
         "diamond" -> "Diamond"

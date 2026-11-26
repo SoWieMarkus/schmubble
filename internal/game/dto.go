@@ -27,11 +27,21 @@ type OpponentBody struct {
 	Bot string `json:"bot,omitempty" binding:"optional" validate:"omitempty,max=64" example:"pip"`
 }
 
+// AssistsBody are the assists of a game. They hold for every player.
+type AssistsBody struct {
+	// Rate the move being built against the best possible move.
+	MoveRating bool `json:"moveRating" example:"true"`
+	// Tell a player when no word can be placed.
+	NoMove bool `json:"noMove" example:"false"`
+}
+
 type CreateGameBody struct {
 	Language string `json:"language" validate:"required,max=8" example:"de"`
 	// Board preset from GET /boards, the default board when empty.
 	Board     string         `json:"board,omitempty" validate:"max=32"                     example:"diamond"`
 	Opponents []OpponentBody `json:"opponents"       validate:"required,min=1,max=3,dive"`
+	// Help for every player, all off when missing.
+	Assists *AssistsBody `json:"assists,omitempty" binding:"optional"`
 }
 
 type PlacementBody struct {
@@ -146,10 +156,21 @@ type GameResponse struct {
 	MyPlayerID      int64  `json:"myPlayerId" example:"11"`
 	// Player id of the creator.
 	CreatorPlayerID *int64         `json:"creatorPlayerId,omitempty" binding:"optional"`
+	Assists         AssistsBody    `json:"assists"`
 	Board           BoardResponse  `json:"board"`
 	Rack            []TileResponse `json:"rack"`
 	BagCount        int            `json:"bagCount" example:"64"`
 	LastMove        *MoveResponse  `json:"lastMove,omitempty" binding:"optional"`
+}
+
+// AssistResponse is the help for the player on turn, see GET
+// /games/{gameID}/assist. Only the fields of the assists the game has are set.
+type AssistResponse struct {
+	// Whether any word can be placed, for the noMove assist. Exchanging or
+	// passing is possible either way.
+	HasMove *bool `json:"hasMove,omitempty" binding:"optional" example:"true"`
+	// Score of the best possible move, for the moveRating assist.
+	BestScore *int `json:"bestScore,omitempty" binding:"optional" example:"42"`
 }
 
 type GameSummaryResponse struct {
@@ -163,6 +184,7 @@ type GameSummaryResponse struct {
 	CurrentPlayerID *int64           `json:"currentPlayerId,omitempty" binding:"optional"`
 	CreatorPlayerID *int64           `json:"creatorPlayerId,omitempty" binding:"optional"`
 	MyPlayerID      int64            `json:"myPlayerId" example:"11"`
+	Assists         AssistsBody      `json:"assists"`
 }
 
 type MoveErrorResponse struct {
@@ -286,6 +308,7 @@ func (v *View) Summary() GameSummaryResponse {
 		CurrentPlayerID: v.currentPlayerID(),
 		CreatorPlayerID: v.creatorPlayerID(),
 		MyPlayerID:      v.myPlayerID(),
+		Assists:         AssistsBody(v.st.assists()),
 	}
 }
 
@@ -308,6 +331,7 @@ func (v *View) Response() GameResponse {
 		CurrentPlayerID: v.currentPlayerID(),
 		CreatorPlayerID: v.creatorPlayerID(),
 		MyPlayerID:      v.myPlayerID(),
+		Assists:         AssistsBody(v.st.assists()),
 		Board: BoardResponse{
 			Width:  layout.Width(),
 			Height: layout.Height(),

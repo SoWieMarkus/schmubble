@@ -95,6 +95,16 @@ type MoveRequest struct {
 	Exchange []TileInput `json:"exchange,omitempty"`
 }
 
+// AssistResult is the help for the player on turn in an offline game, see
+// pkg/assist. The app shows only the assists the game was created with.
+type AssistResult struct {
+	// Whether any word can be placed. Exchanging or passing is possible
+	// either way.
+	HasMove bool `json:"hasMove"`
+	// Score of the best possible placement, 0 without one.
+	BestScore int `json:"bestScore"`
+}
+
 // PlayResult is the outcome of a move.
 type PlayResult struct {
 	// The game after the move. Unchanged when the move was rejected.

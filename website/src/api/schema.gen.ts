@@ -1595,6 +1595,72 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/games/{gameID}/assist': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Assists for your turn */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /** @description game id */
+          gameID: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['game.AssistResponse']
+          }
+        }
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/games/{gameID}/cancel': {
     parameters: {
       query?: never
@@ -2814,6 +2880,31 @@ export interface components {
        */
       relation: 'outgoing' | 'friends'
     }
+    'game.AssistResponse': {
+      /**
+       * @description Score of the best possible move, for the moveRating assist.
+       * @example 42
+       */
+      bestScore?: number
+      /**
+       * @description Whether any word can be placed, for the noMove assist. Exchanging or
+       *     passing is possible either way.
+       * @example true
+       */
+      hasMove?: boolean
+    }
+    'game.AssistsBody': {
+      /**
+       * @description Rate the move being built against the best possible move.
+       * @example true
+       */
+      moveRating: boolean
+      /**
+       * @description Tell a player when no word can be placed.
+       * @example false
+       */
+      noMove: boolean
+    }
     'game.BoardResponse': {
       /** @example 15 */
       height: number
@@ -2847,6 +2938,8 @@ export interface components {
     /** @enum {string} */
     'game.BotLevel': 'easy' | 'medium' | 'hard'
     'game.CreateGameBody': {
+      /** @description Help for every player, all off when missing. */
+      assists?: components['schemas']['game.AssistsBody']
       /**
        * @description Board preset from GET /boards, the default board when empty.
        * @example diamond
@@ -2861,6 +2954,7 @@ export interface components {
       id: number
     }
     'game.GameResponse': {
+      assists: components['schemas']['game.AssistsBody']
       /** @example 64 */
       bagCount: number
       board: components['schemas']['game.BoardResponse']
@@ -2897,6 +2991,7 @@ export interface components {
       version: number
     }
     'game.GameSummaryResponse': {
+      assists: components['schemas']['game.AssistsBody']
       createdAt: string
       creatorPlayerId?: number
       currentPlayerId?: number

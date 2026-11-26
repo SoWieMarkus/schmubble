@@ -27,6 +27,7 @@ function game(extra: Partial<GameSummary>): GameSummary {
     updatedAt: '2026-11-13T12:00:00Z',
     players: [player(1), player(2)],
     myPlayerId: 1,
+    assists: { moveRating: false, noMove: false },
     ...extra,
   }
 }

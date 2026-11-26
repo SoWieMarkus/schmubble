@@ -3,6 +3,7 @@
 package sowiemark.us.schmubble.core
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import sowiemark.us.schmubble.gocore.SchmubbleCallAssist
 import sowiemark.us.schmubble.gocore.SchmubbleCallBoardPresets
 import sowiemark.us.schmubble.gocore.SchmubbleCallBotMove
 import sowiemark.us.schmubble.gocore.SchmubbleCallLoadLanguage
@@ -53,6 +54,9 @@ object GoNativeCore : NativeCore {
 
     override fun botMove(dictionaryId: String, state: String, seed: Long): String =
         result(SchmubbleCallBotMove(dictionaryId, state, seed))
+
+    override fun assist(dictionaryId: String, state: String): String =
+        result(SchmubbleCallAssist(dictionaryId, state))
 
     /** The result of a wrapper: [result] on success, ["", message] on an error of the core. */
     private fun result(call: List<*>?): String {

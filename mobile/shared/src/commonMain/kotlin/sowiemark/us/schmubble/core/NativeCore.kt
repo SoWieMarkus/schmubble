@@ -30,4 +30,7 @@ interface NativeCore {
 
     /** The move of the bot on turn, an empty string when no bot is on turn. */
     fun botMove(dictionaryId: String, state: String, seed: Long): String
+
+    /** The help for the player on turn in an offline game, see [AssistResult]. */
+    fun assist(dictionaryId: String, state: String): String
 }

@@ -105,7 +105,7 @@ func TestRealtimeGameFlow(t *testing.T) {
 	var created struct {
 		ID int64 `json:"id"`
 	}
-	body := `{"language":"en","opponents":[{"userId":` + strconv.FormatInt(aliceMe.ID, 10) + `},{"bot":"quill"}]}`
+	body := `{"language":"en","opponents":[{"userId":` + strconv.FormatInt(aliceMe.ID, 10) + `},{"bot":"quill"}],"assists":{"noMove":true}}`
 	if code := bob.do("POST", "/games", body, &created); code != http.StatusCreated {
 		t.Fatalf("create game: %d", code)
 	}
@@ -130,6 +130,14 @@ func TestRealtimeGameFlow(t *testing.T) {
 	}
 	if code := bob.do("POST", gamePath+"/preview", `{"placements":[{"row":0,"column":0,"letter":"A","isJoker":false}]}`, &preview); code != http.StatusOK || preview.Valid || preview.Error == nil {
 		t.Fatalf("preview: %d %+v", code, preview)
+	}
+	// The game was created with the no move assist only.
+	var help map[string]any
+	if code := bob.do("GET", gamePath+"/assist", "", &help); code != http.StatusOK || help["hasMove"] == nil || help["bestScore"] != nil {
+		t.Fatalf("assist: %d %+v", code, help)
+	}
+	if code := alice.do("GET", gamePath+"/assist", "", nil); code != http.StatusConflict {
+		t.Fatalf("assist off turn, expected 409, got %d", code)
 	}
 	if code := alice.do("POST", gamePath+"/moves", `{"type":"pass"}`, nil); code != http.StatusConflict {
 		t.Fatalf("alice is not on turn, expected 409, got %d", code)

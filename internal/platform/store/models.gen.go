@@ -32,6 +32,8 @@ type Game struct {
 	TurnStartedAt    *time.Time
 	FinishedAt       *time.Time
 	Dictionary       string
+	AssistMoveRating int64
+	AssistNoMove     int64
 }
 
 type GamePlayer struct {

@@ -47,6 +47,7 @@ class CampaignTest {
         override fun play(dictionaryId: String, state: String, move: String) = error("not used")
         override fun previewMove(dictionaryId: String, state: String, placements: String) = error("not used")
         override fun botMove(dictionaryId: String, state: String, seed: Long) = ""
+        override fun assist(dictionaryId: String, state: String) = """{"hasMove":false,"bestScore":0}"""
     }
 
     private class StepClock : Clock {

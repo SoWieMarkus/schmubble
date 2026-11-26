@@ -18,10 +18,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/assets/levels"
-	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
 	pkgcontent "github.com/SoWieMarkus/schmubble/pkg/content"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )

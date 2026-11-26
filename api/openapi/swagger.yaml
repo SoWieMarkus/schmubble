@@ -751,17 +751,17 @@ definitions:
   httpx.Problem:
     properties:
       code:
-        example: username_taken
+        example: name_taken
         type: string
       detail:
-        example: this username is already taken
+        example: this name is already taken
         type: string
       errors:
         items:
           $ref: '#/definitions/httpx.FieldError'
         type: array
       instance:
-        example: /api/v1/auth/register
+        example: /api/v1/items
         type: string
       requestId:
         description: RequestID correlates the response with server logs.

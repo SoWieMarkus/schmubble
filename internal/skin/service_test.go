@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/skins"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 )
 
@@ -27,7 +26,7 @@ func TestSelect(t *testing.T) {
 	if u.Skin != "wood" {
 		t.Fatalf("expected wood, got %q", u.Skin)
 	}
-	if _, err := s.Select(ctx, me.ID, "nope"); !errors.Is(err, domain.ErrUnknownSkin) {
+	if _, err := s.Select(ctx, me.ID, "nope"); !errors.Is(err, ErrUnknown) {
 		t.Fatalf("expected unknown skin, got %v", err)
 	}
 	if u, err := s.Select(ctx, me.ID, skins.DefaultSkin); err != nil || u.Skin != skins.DefaultSkin {
@@ -43,7 +42,7 @@ func TestLockedSkins(t *testing.T) {
 	s.unlocked = func(context.Context, int64) ([]string, error) { return []string{"gold"}, nil }
 	me := storetest.User(t, st, "anna")
 
-	if _, err := s.Select(ctx, me.ID, "wood"); !errors.Is(err, domain.ErrSkinLocked) {
+	if _, err := s.Select(ctx, me.ID, "wood"); !errors.Is(err, ErrLocked) {
 		t.Fatalf("expected locked skin, got %v", err)
 	}
 	if _, err := s.Select(ctx, me.ID, "gold"); err != nil {

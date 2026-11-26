@@ -2,12 +2,14 @@ package level
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/SoWieMarkus/gokit/httpx"
+
 	"github.com/SoWieMarkus/schmubble/internal/auth"
 	"github.com/SoWieMarkus/schmubble/internal/game"
-	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
 )
 
 type Handler struct {
@@ -241,7 +243,7 @@ func (h *Handler) sync(w http.ResponseWriter, r *http.Request) {
 //	@Failure	400		{object}	httpx.Problem
 //	@Router		/levels/scores [get]
 func (h *Handler) scores(w http.ResponseWriter, r *http.Request) {
-	since, err := httpx.QueryTime(r, "since")
+	since, err := queryTime(r, "since")
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
@@ -260,4 +262,18 @@ func toInputs(body []game.PlacementBody) []game.PlacementInput {
 		inputs[i] = game.PlacementInput(p)
 	}
 	return inputs
+}
+
+// queryTime parses an optional RFC 3339 time query parameter. It returns the
+// zero time when the parameter is missing.
+func queryTime(r *http.Request, name string) (time.Time, error) {
+	raw := r.URL.Query().Get(name)
+	if raw == "" {
+		return time.Time{}, nil
+	}
+	v, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return time.Time{}, httpx.BadRequest("invalid_query", name+" must be an RFC 3339 time")
+	}
+	return v, nil
 }

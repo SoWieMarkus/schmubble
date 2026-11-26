@@ -48,7 +48,7 @@ func (st *state) evaluate(p *player, input []PlacementInput) ([]board.TilePlacem
 // Evaluate checks a placement of tiles from rack on b, which already holds
 // every tile played before, and scores it. It applies the same rules and
 // error codes as a move in a game, without a game around it. Rule violations
-// are *domain.InvalidMove errors.
+// are *rules.InvalidMove errors.
 func Evaluate(lang *language.Language, b *board.Board, rack tiles.Rack, input []PlacementInput) ([]board.TilePlacement, *board.Result, error) {
 	return rules.Evaluate(lang, b, rack, input)
 }

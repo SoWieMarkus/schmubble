@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+
 	"github.com/SoWieMarkus/schmubble/assets/avatars"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 )
 
 // searchLimit caps the number of search results.
@@ -118,10 +119,10 @@ func (s *Service) Search(ctx context.Context, viewerID int64, query string) ([]P
 func (s *Service) UpdateProfile(ctx context.Context, userID int64, change ProfileChange) (User, error) {
 	change.DisplayName = strings.TrimSpace(change.DisplayName)
 	if change.DisplayName == "" {
-		return User{}, domain.Invalid("display_name_empty", "the display name must not be empty")
+		return User{}, apperr.Invalid("display_name_empty", "the display name must not be empty")
 	}
 	if !slices.Contains(avatars.GetAvailableAvatars(), change.Avatar) {
-		return User{}, domain.ErrUnknownAvatar
+		return User{}, ErrUnknownAvatar
 	}
 	return s.repo.UpdateProfile(ctx, userID, change)
 }

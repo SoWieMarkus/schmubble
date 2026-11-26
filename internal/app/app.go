@@ -5,7 +5,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -15,6 +14,11 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+
+	"github.com/SoWieMarkus/gokit/jobs"
+	"github.com/SoWieMarkus/gokit/logging"
+	"github.com/SoWieMarkus/gokit/server"
+	"github.com/SoWieMarkus/gokit/sqlite"
 
 	"github.com/SoWieMarkus/schmubble/internal/auth"
 	"github.com/SoWieMarkus/schmubble/internal/bot"
@@ -38,7 +42,9 @@ func Run(version string) error {
 	if err != nil {
 		return err
 	}
-	setupLogger(cfg)
+	if err := logging.Setup(cfg.LogLevel, cfg.LogFormat); err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -46,7 +52,7 @@ func Run(version string) error {
 	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
 		return fmt.Errorf("create data directory: %w", err)
 	}
-	db, err := store.Open(ctx, cfg.DatabasePath())
+	db, err := sqlite.Open(ctx, cfg.DatabasePath())
 	if err != nil {
 		return err
 	}
@@ -73,28 +79,22 @@ func Run(version string) error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	metricsMux := http.NewServeMux()
-	metricsMux.Handle("GET /metrics", m.Handler())
-	metricsServer := &http.Server{
-		Addr:              cfg.MetricsAddr,
-		Handler:           metricsMux,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	metricsServer := server.MetricsServer(cfg.MetricsAddr, m.Handler())
 
 	if !cfg.SecureCookies() {
 		slog.Warn("PUBLIC_URL is not https - session cookies are sent without the Secure flag. Only use this for local development.")
 	}
 
 	g, ctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return serve(apiServer, "api", version) })
-	g.Go(func() error { return serve(metricsServer, "metrics", version) })
+	g.Go(func() error { return server.Serve(apiServer, "api", version) })
+	g.Go(func() error { return server.Serve(metricsServer, "metrics", version) })
 	g.Go(func() error { return c.bots.Run(ctx) })
 	// Bots that were on turn when the server stopped continue now.
 	if err := c.games.ResumeBots(ctx); err != nil {
 		slog.ErrorContext(ctx, "resume bots", "error", err)
 	}
 	g.Go(func() error {
-		return every(ctx, time.Hour, "purge sessions", func(ctx context.Context) error {
+		return jobs.Every(ctx, time.Hour, "purge sessions", func(ctx context.Context) error {
 			n, err := c.auth.PurgeExpiredSessions(ctx)
 			if n > 0 {
 				slog.InfoContext(ctx, "purged expired sessions", "count", n)
@@ -104,49 +104,11 @@ func Run(version string) error {
 	})
 	g.Go(func() error {
 		<-ctx.Done()
-		slog.Info("shutting down")
-		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-		defer cancel()
 		// Websockets are hijacked connections that Shutdown does not close.
 		c.hub.CloseAll()
-		return errors.Join(apiServer.Shutdown(shutdownCtx), metricsServer.Shutdown(shutdownCtx))
+		return server.Shutdown(ctx, shutdownTimeout, apiServer, metricsServer)
 	})
 	return g.Wait()
-}
-
-func serve(srv *http.Server, name, version string) error {
-	slog.Info("listening", "server", name, "addr", srv.Addr, "version", version)
-	err := srv.ListenAndServe()
-	if errors.Is(err, http.ErrServerClosed) {
-		return nil
-	}
-	return fmt.Errorf("%s server: %w", name, err)
-}
-
-// every runs job once right away and then at every interval until ctx ends.
-// Job errors are logged, they never stop the server.
-func every(ctx context.Context, interval time.Duration, name string, job func(context.Context) error) error {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
-	for {
-		if err := job(ctx); err != nil && ctx.Err() == nil {
-			slog.ErrorContext(ctx, "background job failed", "job", name, "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-		}
-	}
-}
-
-func setupLogger(cfg Config) {
-	opts := &slog.HandlerOptions{Level: cfg.LogLevel}
-	var handler slog.Handler = slog.NewJSONHandler(os.Stdout, opts)
-	if cfg.LogFormat == "text" {
-		handler = slog.NewTextHandler(os.Stdout, opts)
-	}
-	slog.SetDefault(slog.New(handler))
 }
 
 // components are the wired parts Run needs besides the router.
@@ -189,7 +151,7 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		version:           version,
 		publicOrigin:      cfg.PublicOrigin(),
 		trustProxyHeaders: cfg.TrustProxyHeaders,
-	}, st, m, handlers{
+	}, st.DB(), m, handlers{
 		auth: auth.NewHandler(authService, auth.HandlerConfig{
 			SecureCookies:  cfg.SecureCookies(),
 			LoginRateLimit: cfg.LoginRateLimit,

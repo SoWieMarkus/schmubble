@@ -8,8 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/httprate"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
-	"github.com/SoWieMarkus/schmubble/internal/platform/httpx"
+	"github.com/SoWieMarkus/gokit/httpx"
 )
 
 const (
@@ -44,7 +43,7 @@ func (h *Handler) Mount(r chi.Router) {
 			if h.cfg.LoginRateLimit > 0 {
 				r.Use(httprate.LimitBy(h.cfg.LoginRateLimit, time.Minute, clientIPKey,
 					httprate.WithLimitHandler(func(w http.ResponseWriter, r *http.Request) {
-						httpx.Error(w, r, domain.ErrTooManyLoginAttempt)
+						httpx.Error(w, r, ErrTooManyLoginAttempt)
 					}),
 				))
 			}

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 )
 
@@ -89,7 +88,7 @@ func (r *SQLRepository) CreateUser(ctx context.Context, u NewUser) (User, error)
 		Locale:       u.Locale,
 	})
 	if store.IsUniqueViolation(err) {
-		return User{}, domain.ErrUsernameTaken
+		return User{}, ErrUsernameTaken
 	}
 	if err != nil {
 		return User{}, fmt.Errorf("create user: %w", err)
@@ -158,7 +157,7 @@ func (r *SQLRepository) CreateSession(ctx context.Context, s NewSession) (Sessio
 func (r *SQLRepository) SessionByTokenHash(ctx context.Context, hash []byte, now time.Time) (Session, User, error) {
 	row, err := r.st.GetSessionWithUser(ctx, store.GetSessionWithUserParams{TokenHash: hash, Now: now})
 	if store.IsNotFound(err) {
-		return Session{}, User{}, domain.ErrUnauthenticated
+		return Session{}, User{}, ErrUnauthenticated
 	}
 	if err != nil {
 		return Session{}, User{}, fmt.Errorf("get session: %w", err)
@@ -198,7 +197,7 @@ func (r *SQLRepository) DeleteSession(ctx context.Context, userID, id int64) err
 		return fmt.Errorf("delete session: %w", err)
 	}
 	if n == 0 {
-		return domain.ErrSessionNotFound
+		return ErrSessionNotFound
 	}
 	return nil
 }

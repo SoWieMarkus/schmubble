@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 )
@@ -53,7 +52,7 @@ func TestRegisterAndLogin(t *testing.T) {
 	}
 
 	// Usernames are case insensitive.
-	if _, err := s.Register(ctx, Registration{Username: "markus", Password: "other password"}, client); !errors.Is(err, domain.ErrUsernameTaken) {
+	if _, err := s.Register(ctx, Registration{Username: "markus", Password: "other password"}, client); !errors.Is(err, ErrUsernameTaken) {
 		t.Fatalf("expected username taken, got %v", err)
 	}
 
@@ -66,10 +65,10 @@ func TestRegisterAndLogin(t *testing.T) {
 		t.Fatalf("authenticate: %v %+v", err, id)
 	}
 
-	if _, err := s.Login(ctx, "markus", "wrong", client); !errors.Is(err, domain.ErrInvalidCredentials) {
+	if _, err := s.Login(ctx, "markus", "wrong", client); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("expected invalid credentials, got %v", err)
 	}
-	if _, err := s.Login(ctx, "nobody", "wrong", client); !errors.Is(err, domain.ErrInvalidCredentials) {
+	if _, err := s.Login(ctx, "nobody", "wrong", client); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("expected invalid credentials for unknown user, got %v", err)
 	}
 }
@@ -77,7 +76,7 @@ func TestRegisterAndLogin(t *testing.T) {
 func TestRegistrationDisabled(t *testing.T) {
 	t.Parallel()
 	s := newTestService(t, false)
-	if _, err := s.Register(context.Background(), Registration{Username: "markus", Password: "correct horse"}, client); !errors.Is(err, domain.ErrRegistrationClosed) {
+	if _, err := s.Register(context.Background(), Registration{Username: "markus", Password: "correct horse"}, client); !errors.Is(err, ErrRegistrationClosed) {
 		t.Fatalf("expected registration closed, got %v", err)
 	}
 }
@@ -109,7 +108,7 @@ func TestSessionExpiryAndSliding(t *testing.T) {
 
 	// Past the TTL the session is gone.
 	now = now.Add(25 * time.Hour)
-	if _, _, err := s.Authenticate(ctx, issued.Token); !errors.Is(err, domain.ErrUnauthenticated) {
+	if _, _, err := s.Authenticate(ctx, issued.Token); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatalf("expected expired session, got %v", err)
 	}
 	if n, err := s.PurgeExpiredSessions(ctx); err != nil || n != 1 {
@@ -131,7 +130,7 @@ func TestChangePasswordLogsOutOtherSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := s.ChangePassword(ctx, first.Identity, "wrong", "new password"); !errors.Is(err, domain.ErrWrongPassword) {
+	if err := s.ChangePassword(ctx, first.Identity, "wrong", "new password"); !errors.Is(err, ErrWrongPassword) {
 		t.Fatalf("expected wrong password, got %v", err)
 	}
 	if err := s.ChangePassword(ctx, first.Identity, "correct horse", "new password"); err != nil {
@@ -140,7 +139,7 @@ func TestChangePasswordLogsOutOtherSessions(t *testing.T) {
 	if _, _, err := s.Authenticate(ctx, first.Token); err != nil {
 		t.Fatalf("current session must survive: %v", err)
 	}
-	if _, _, err := s.Authenticate(ctx, second.Token); !errors.Is(err, domain.ErrUnauthenticated) {
+	if _, _, err := s.Authenticate(ctx, second.Token); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatalf("other session must be gone, got %v", err)
 	}
 	if _, err := s.Login(ctx, "markus", "new password", client); err != nil {
@@ -161,7 +160,7 @@ func TestRevokeSessionIsScopedToUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RevokeSession(ctx, bob.Identity.UserID, alice.Identity.SessionID); !errors.Is(err, domain.ErrSessionNotFound) {
+	if err := s.RevokeSession(ctx, bob.Identity.UserID, alice.Identity.SessionID); !errors.Is(err, ErrSessionNotFound) {
 		t.Fatalf("bob must not revoke alice's session, got %v", err)
 	}
 	sessions, err := s.Sessions(ctx, alice.Identity.UserID)
@@ -171,7 +170,7 @@ func TestRevokeSessionIsScopedToUser(t *testing.T) {
 	if err := s.RevokeSession(ctx, alice.Identity.UserID, alice.Identity.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Authenticate(ctx, alice.Token); !errors.Is(err, domain.ErrUnauthenticated) {
+	if _, _, err := s.Authenticate(ctx, alice.Token); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatalf("revoked session still works: %v", err)
 	}
 }
@@ -185,13 +184,13 @@ func TestDeleteAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.DeleteAccount(ctx, issued.Identity.UserID, "wrong"); !errors.Is(err, domain.ErrWrongPassword) {
+	if err := s.DeleteAccount(ctx, issued.Identity.UserID, "wrong"); !errors.Is(err, ErrWrongPassword) {
 		t.Fatalf("wrong password must not delete the account, got %v", err)
 	}
 	if err := s.DeleteAccount(ctx, issued.Identity.UserID, "correct horse"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.Authenticate(ctx, issued.Token); !errors.Is(err, domain.ErrUnauthenticated) {
+	if _, _, err := s.Authenticate(ctx, issued.Token); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatalf("session of deleted user still works: %v", err)
 	}
 }

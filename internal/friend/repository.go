@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
@@ -36,7 +35,7 @@ func pair(a, b int64) (low, high int64) {
 func (r *SQLRepository) UserByUsername(ctx context.Context, username string) (user.User, error) {
 	u, err := r.st.GetUserByUsername(ctx, username)
 	if store.IsNotFound(err) {
-		return user.User{}, domain.ErrUserNotFound
+		return user.User{}, user.ErrNotFound
 	}
 	if err != nil {
 		return user.User{}, fmt.Errorf("get user: %w", err)
@@ -79,10 +78,10 @@ func (r *SQLRepository) CreateRequest(ctx context.Context, from, to int64, now t
 	_, err := r.st.CreateFriendRequest(ctx, store.CreateFriendRequestParams{UserLow: low, UserHigh: high, RequestedBy: from, Now: now})
 	if store.IsUniqueViolation(err) {
 		// Lost a race against a request in the other direction.
-		return domain.ErrFriendRequestExists
+		return ErrRequestExists
 	}
 	if store.IsForeignKeyViolation(err) {
-		return domain.ErrUserNotFound
+		return user.ErrNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("create friend request: %w", err)
@@ -97,7 +96,7 @@ func (r *SQLRepository) Accept(ctx context.Context, me, requester int64, now tim
 		return fmt.Errorf("accept friend request: %w", err)
 	}
 	if n == 0 {
-		return domain.ErrFriendRequestMissing
+		return ErrRequestMissing
 	}
 	return nil
 }
@@ -109,7 +108,7 @@ func (r *SQLRepository) Delete(ctx context.Context, a, b int64) error {
 		return fmt.Errorf("delete friendship: %w", err)
 	}
 	if n == 0 {
-		return domain.ErrFriendshipNotFound
+		return ErrNotFound
 	}
 	return nil
 }

@@ -7,11 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
+	"github.com/SoWieMarkus/gokit/apperr"
+
+	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
+	"github.com/SoWieMarkus/schmubble/pkg/rules"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
 
@@ -146,19 +149,19 @@ func TestCreateValidation(t *testing.T) {
 		opponents []Opponent
 		want      error
 	}{
-		{"unknown language", "xx", []Opponent{{Bot: "pip"}}, domain.ErrLanguageNotFound},
-		{"no opponent", "de", nil, domain.ErrNotEnoughPlayers},
-		{"too many", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}}, domain.ErrTooManyPlayers},
-		{"not a friend", "de", []Opponent{{UserID: other}}, domain.ErrInviteNotFriend},
-		{"myself", "de", []Opponent{{UserID: me}}, domain.ErrDuplicatePlayer},
-		{"same bot twice", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}}, domain.ErrDuplicatePlayer},
+		{"unknown language", "xx", []Opponent{{Bot: "pip"}}, meta.ErrLanguageNotFound},
+		{"no opponent", "de", nil, ErrNotEnoughPlayers},
+		{"too many", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}}, ErrTooManyPlayers},
+		{"not a friend", "de", []Opponent{{UserID: other}}, ErrInviteNotFriend},
+		{"myself", "de", []Opponent{{UserID: me}}, ErrDuplicatePlayer},
+		{"same bot twice", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}}, ErrDuplicatePlayer},
 	}
 	for _, c := range cases {
 		if _, err := f.svc.Create(f.ctx, me, c.lang, "", c.opponents); !errors.Is(err, c.want) {
 			t.Errorf("%s: expected %v, got %v", c.name, c.want, err)
 		}
 	}
-	var domainErr *domain.Error
+	var domainErr *apperr.Error
 	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "genius"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_bot" {
 		t.Errorf("unknown bot: got %v", err)
 	}
@@ -177,7 +180,7 @@ func TestCreateOnBoardPreset(t *testing.T) {
 	f := newFixture(t, nobodyIsFriends{})
 	me := f.user("markus")
 
-	var domainErr *domain.Error
+	var domainErr *apperr.Error
 	if _, err := f.svc.Create(f.ctx, me, "en", "nowhere", []Opponent{{Bot: "pip"}}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_board" {
 		t.Fatalf("unknown board: got %v", err)
 	}
@@ -238,17 +241,17 @@ func TestInvitations(t *testing.T) {
 	if g := f.view(anna, id); g.State != string(match.GameStateWaitingForPlayers) || len(g.Rack) != 0 {
 		t.Fatalf("game must wait for answers, got %s", g.State)
 	}
-	if err := f.svc.Decline(f.ctx, me, id); !errors.Is(err, domain.ErrInviteNotPending) {
+	if err := f.svc.Decline(f.ctx, me, id); !errors.Is(err, ErrInviteNotPending) {
 		t.Fatalf("creator has no pending invitation, got %v", err)
 	}
-	if _, err := f.svc.Preview(f.ctx, anna, id, row(7, 7, "AB")); !errors.Is(err, domain.ErrGameNotInProgress) {
+	if _, err := f.svc.Preview(f.ctx, anna, id, row(7, 7, "AB")); !errors.Is(err, ErrNotInProgress) {
 		t.Fatalf("preview before start: %v", err)
 	}
 
 	if err := f.svc.Accept(f.ctx, anna, id); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.Accept(f.ctx, anna, id); !errors.Is(err, domain.ErrInviteNotPending) {
+	if err := f.svc.Accept(f.ctx, anna, id); !errors.Is(err, ErrInviteNotPending) {
 		t.Fatalf("second answer: %v", err)
 	}
 	if err := f.svc.Decline(f.ctx, ben, id); err != nil {
@@ -265,10 +268,10 @@ func TestInvitations(t *testing.T) {
 	if kinds := f.rec.kinds(); kinds[len(kinds)-1] != EventStarted {
 		t.Fatalf("expected a started event last, got %v", kinds)
 	}
-	if err := f.svc.Cancel(f.ctx, me, id); !errors.Is(err, domain.ErrGameNotWaiting) {
+	if err := f.svc.Cancel(f.ctx, me, id); !errors.Is(err, ErrNotWaiting) {
 		t.Fatalf("cancel after start: %v", err)
 	}
-	if _, err := f.svc.View(f.ctx, f.user("stranger"), id); !errors.Is(err, domain.ErrNotAPlayer) {
+	if _, err := f.svc.View(f.ctx, f.user("stranger"), id); !errors.Is(err, ErrNotAPlayer) {
 		t.Fatalf("strangers must not see the game: %v", err)
 	}
 }
@@ -293,7 +296,7 @@ func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.Cancel(f.ctx, anna, id); !errors.Is(err, domain.ErrOnlyCreatorCanCancel) {
+	if err := f.svc.Cancel(f.ctx, anna, id); !errors.Is(err, ErrOnlyCreatorCanCancel) {
 		t.Fatalf("only the creator may cancel: %v", err)
 	}
 	if err := f.svc.Cancel(f.ctx, me, id); err != nil {
@@ -372,10 +375,10 @@ func TestPlayMoves(t *testing.T) {
 	me, anna, id := startDuel(f)
 	f.setRack(id, me, word("HAUSNE*"))
 
-	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: match.MoveTypePass}); !errors.Is(err, domain.ErrNotYourTurn) {
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: match.MoveTypePass}); !errors.Is(err, ErrNotYourTurn) {
 		t.Fatalf("anna is not on turn: %v", err)
 	}
-	var invalid *domain.InvalidMove
+	var invalid *rules.InvalidMove
 	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypePlace, Placements: row(0, 0, "HAUS")}); !errors.As(err, &invalid) || invalid.Code != CodeNotConnected {
 		t.Fatalf("expected not connected, got %v", err)
 	}
@@ -409,7 +412,7 @@ func TestPlayMoves(t *testing.T) {
 		t.Fatalf("unexpected exchange %+v", g.LastMove)
 	}
 
-	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypeExchange, Exchange: []TileInput{{Letter: "Q"}}}); !errors.Is(err, domain.ErrTileNotInRack) {
+	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypeExchange, Exchange: []TileInput{{Letter: "Q"}}}); !errors.Is(err, ErrTileNotInRack) {
 		t.Fatalf("swapping a tile I do not have: %v", err)
 	}
 	if err := f.svc.Play(f.ctx, me, id, MoveInput{Type: match.MoveTypePass}); err != nil {
@@ -445,7 +448,7 @@ func TestForfeitOutOfTurnEndsGame(t *testing.T) {
 	if g.Players[0].FinalAdjustment != 0 {
 		t.Fatalf("no rack settlement after a forfeit, got %d", g.Players[0].FinalAdjustment)
 	}
-	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: match.MoveTypePass}); !errors.Is(err, domain.ErrGameNotInProgress) {
+	if err := f.svc.Play(f.ctx, anna, id, MoveInput{Type: match.MoveTypePass}); !errors.Is(err, ErrNotInProgress) {
 		t.Fatalf("finished game: %v", err)
 	}
 	if kinds := f.rec.kinds(); kinds[len(kinds)-1] != EventFinished {

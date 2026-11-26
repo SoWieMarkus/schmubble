@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
@@ -52,7 +51,7 @@ func TestRequestAcceptAndRemove(t *testing.T) {
 	if len(rec.received) != 1 || rec.received[0] != bob.ID {
 		t.Fatalf("bob must be notified, got %v", rec.received)
 	}
-	if _, err := s.SendRequest(ctx, alice, "bob"); !errors.Is(err, domain.ErrFriendRequestExists) {
+	if _, err := s.SendRequest(ctx, alice, "bob"); !errors.Is(err, ErrRequestExists) {
 		t.Fatalf("expected duplicate request error, got %v", err)
 	}
 
@@ -66,7 +65,7 @@ func TestRequestAcceptAndRemove(t *testing.T) {
 	}
 
 	// Only the receiver can accept.
-	if err := s.Accept(ctx, alice, bob.ID); !errors.Is(err, domain.ErrFriendRequestMissing) {
+	if err := s.Accept(ctx, alice, bob.ID); !errors.Is(err, ErrRequestMissing) {
 		t.Fatalf("sender must not accept own request, got %v", err)
 	}
 	if err := s.Accept(ctx, bob, alice.ID); err != nil {
@@ -75,7 +74,7 @@ func TestRequestAcceptAndRemove(t *testing.T) {
 	if len(rec.accepted) != 1 || rec.accepted[0] != alice.ID {
 		t.Fatalf("alice must be notified, got %v", rec.accepted)
 	}
-	if _, err := s.SendRequest(ctx, bob, "alice"); !errors.Is(err, domain.ErrAlreadyFriends) {
+	if _, err := s.SendRequest(ctx, bob, "alice"); !errors.Is(err, ErrAlreadyFriends) {
 		t.Fatalf("expected already friends, got %v", err)
 	}
 
@@ -93,7 +92,7 @@ func TestRequestAcceptAndRemove(t *testing.T) {
 	if err := s.Remove(ctx, bob.ID, alice.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Remove(ctx, bob.ID, alice.ID); !errors.Is(err, domain.ErrFriendshipNotFound) {
+	if err := s.Remove(ctx, bob.ID, alice.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected not found after removal, got %v", err)
 	}
 	if ok, _ := s.AreFriends(ctx, alice.ID, bob.ID); ok {
@@ -125,13 +124,13 @@ func TestRequestErrors(t *testing.T) {
 	s, _, st := setup(t)
 	alice := newUser(t, st, "alice")
 
-	if _, err := s.SendRequest(ctx, alice, "alice"); !errors.Is(err, domain.ErrFriendSelf) {
+	if _, err := s.SendRequest(ctx, alice, "alice"); !errors.Is(err, ErrSelf) {
 		t.Fatalf("expected self error, got %v", err)
 	}
-	if _, err := s.SendRequest(ctx, alice, "nobody"); !errors.Is(err, domain.ErrUserNotFound) {
+	if _, err := s.SendRequest(ctx, alice, "nobody"); !errors.Is(err, user.ErrNotFound) {
 		t.Fatalf("expected unknown user, got %v", err)
 	}
-	if err := s.Remove(ctx, alice.ID, 999); !errors.Is(err, domain.ErrFriendshipNotFound) {
+	if err := s.Remove(ctx, alice.ID, 999); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected not found, got %v", err)
 	}
 }

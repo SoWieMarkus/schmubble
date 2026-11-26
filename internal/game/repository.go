@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
@@ -104,7 +103,7 @@ func gameLanguage(g store.Game) (*language.Language, error) {
 func (r *repository) load(ctx context.Context, q *store.Queries, id int64) (*state, error) {
 	g, err := q.GetGame(ctx, id)
 	if store.IsNotFound(err) {
-		return nil, domain.ErrGameNotFound
+		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get game: %w", err)
@@ -195,7 +194,7 @@ func (r *repository) save(ctx context.Context, q *store.Queries, st *state, now 
 		return fmt.Errorf("update game: %w", err)
 	}
 	if n == 0 {
-		return domain.ErrGameChanged
+		return ErrChanged
 	}
 	st.game.Version++
 	st.game.UpdatedAt = now

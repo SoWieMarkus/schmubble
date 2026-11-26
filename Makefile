@@ -35,7 +35,7 @@ install:
 generate:
 	$(SQLC) generate
 	$(SWAG) fmt -d ./cmd,./internal
-	$(SWAG) init -g cmd/schmubble/main.go -o api/openapi --parseInternal --requiredByDefault --outputTypes go,json,yaml
+	$(SWAG) init -d cmd/schmubble,internal -g main.go -o api/openapi --parseInternal --parseDependencyLevel 1 --requiredByDefault --outputTypes go,json,yaml
 	cd website && npm run generate:api
 
 ## fmt: format Go and website code

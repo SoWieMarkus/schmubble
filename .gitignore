@@ -18,3 +18,7 @@ coverage.out
 *.swp
 .DS_Store
 Thumbs.db
+
+# Local Go workspace with ../gokit
+go.work
+go.work.sum

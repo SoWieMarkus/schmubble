@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 )
 
@@ -36,7 +35,7 @@ func NewRepository(st *store.Store) *SQLRepository {
 func (r *SQLRepository) UserByUsername(ctx context.Context, username string) (User, error) {
 	u, err := r.st.GetUserByUsername(ctx, username)
 	if store.IsNotFound(err) {
-		return User{}, domain.ErrUserNotFound
+		return User{}, ErrNotFound
 	}
 	if err != nil {
 		return User{}, fmt.Errorf("get user: %w", err)
@@ -64,7 +63,7 @@ func (r *SQLRepository) UpdateProfile(ctx context.Context, userID int64, change 
 		Locale:      change.Locale,
 	})
 	if store.IsNotFound(err) {
-		return User{}, domain.ErrUserNotFound
+		return User{}, ErrNotFound
 	}
 	if err != nil {
 		return User{}, fmt.Errorf("update profile: %w", err)

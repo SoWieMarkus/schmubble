@@ -13,9 +13,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/SoWieMarkus/gokit/apperr"
+
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/assets/levels"
-	"github.com/SoWieMarkus/schmubble/internal/domain"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
@@ -101,7 +102,7 @@ type ScoreChange struct {
 // result, a rejected attempt does not stop the others.
 func (s *Service) Sync(ctx context.Context, userID int64, attempts []OfflineAttempt) ([]SyncResult, error) {
 	if len(attempts) > MaxSyncAttempts {
-		return nil, domain.Invalid("too_many_attempts", "send at most 100 attempts at once")
+		return nil, apperr.Invalid("too_many_attempts", "send at most 100 attempts at once")
 	}
 	now := s.now()
 	results := make([]SyncResult, len(attempts))

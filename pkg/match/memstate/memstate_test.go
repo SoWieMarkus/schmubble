@@ -102,15 +102,18 @@ func TestInvalidMoveLeavesGameUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = g.Play(lang, 1, rules.MoveInput{Type: match.MoveTypePlace, Placements: []rules.PlacementInput{{Row: 0, Column: 0, Letter: "ß"}}})
+	onTurn := g.CurrentPlayer().ID
+	waiting := 3 - onTurn // player ids are 1 and 2
+
+	_, err = g.Play(lang, onTurn, rules.MoveInput{Type: match.MoveTypePlace, Placements: []rules.PlacementInput{{Row: 0, Column: 0, Letter: "ß"}}})
 	var invalid *rules.InvalidMove
 	if !errors.As(err, &invalid) || invalid.Code != rules.CodeUnknownLetter {
 		t.Fatalf("expected unknown_letter, got %v", err)
 	}
-	if _, err := g.Play(lang, 2, rules.MoveInput{Type: match.MoveTypePass}); !errors.Is(err, memstate.ErrNotYourTurn) {
+	if _, err := g.Play(lang, waiting, rules.MoveInput{Type: match.MoveTypePass}); !errors.Is(err, memstate.ErrNotYourTurn) {
 		t.Fatalf("expected not your turn, got %v", err)
 	}
-	if _, err := g.Play(lang, 1, rules.MoveInput{Type: match.MoveTypeExchange}); !errors.Is(err, rules.ErrNoTilesToExchange) {
+	if _, err := g.Play(lang, onTurn, rules.MoveInput{Type: match.MoveTypeExchange}); !errors.Is(err, rules.ErrNoTilesToExchange) {
 		t.Fatalf("expected no tiles to exchange, got %v", err)
 	}
 

@@ -52,7 +52,9 @@ func New(game Game, players []Player, moves []Move, language *language.Language)
 // Try to start the game. Will return an error if the game cannot be started.
 // Will not return an error if the game is abandoned due to insufficient players.
 // Check the game state after calling to determine the result.
-func (s *Match) Start() error {
+// first picks the player who moves first: active player first modulo the
+// number of active players, in seat order. Pass a random value for a fair start.
+func (s *Match) Start(first uint64) error {
 	state := s.Game.GetState()
 	if state != GameStateWaitingForPlayers {
 		return ErrInvalidState
@@ -78,6 +80,7 @@ func (s *Match) Start() error {
 	}
 
 	bag := s.Game.GetBag()
+	active := make([]Player, 0, len(s.Players))
 	for idx, player := range s.Players {
 		if !player.IsActive() {
 			continue
@@ -87,7 +90,11 @@ func (s *Match) Start() error {
 		initialTiles := bag.Draw(RackSize)
 		rack := tiles.Rack(initialTiles)
 		player.SetRack(rack)
+		active = append(active, player)
 	}
+
+	// Play continues in seat order from the first player.
+	s.Game.SetCurrentPlayerIndex(active[first%uint64(len(active))].GetTurnOrder())
 
 	s.Game.SetBag(bag)
 	s.Game.SetState(GameStateInProgress)

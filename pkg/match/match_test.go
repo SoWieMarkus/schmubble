@@ -154,7 +154,7 @@ func TestGame_Start(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := New(tt.game, tt.players, nil, &language.Language{})
-			err := m.Start()
+			err := m.Start(0)
 
 			if !testlib.CompareErrors(err, tt.expectedError) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedError, err)
@@ -174,6 +174,31 @@ func TestGame_Start(t *testing.T) {
 				t.Errorf("Expected bag: %v, got: %v", tt.expectedBag, m.Game.GetBag())
 			}
 		})
+	}
+}
+
+func TestSchmubble_Start_FirstPlayer(t *testing.T) {
+	starters := map[int64]bool{}
+	for first := range uint64(6) {
+		players := []Player{
+			&player{ID: 1, ready: true, active: true},
+			&player{ID: 2, ready: true, active: true},
+			&player{ID: 3, ready: true, active: false},
+			&player{ID: 4, ready: true, active: true},
+		}
+		g := &game{state: GameStateWaitingForPlayers, bag: make(tiles.Bag, 30)}
+		m := New(g, players, nil, &language.Language{})
+		if err := m.Start(first); err != nil {
+			t.Fatalf("Start(%d): %v", first, err)
+		}
+		cur := m.GetCurrentPlayer()
+		if cur == nil || !cur.IsActive() {
+			t.Fatalf("Start(%d): first player %v is not an active player", first, cur)
+		}
+		starters[cur.GetID()] = true
+	}
+	if len(starters) != 3 {
+		t.Errorf("expected every active player to be able to start, got %v", starters)
 	}
 }
 

@@ -9,6 +9,7 @@ package memstate
 import (
 	"errors"
 	"fmt"
+	"math/rand/v2"
 
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/bot"
@@ -81,7 +82,8 @@ type Game struct {
 }
 
 // New starts a game on layout with a bag shuffled by seed. Players get the
-// ids 1 to n in the order of seats, which is also their turn order.
+// ids 1 to n in the order of seats, which is also their turn order. seed
+// also picks the player who moves first.
 func New(lang *language.Language, layout *board.Board, seats []Seat, seed int64) (*Game, error) {
 	if len(seats) < match.MinRequiredPlayers {
 		return nil, ErrNotEnoughPlayers
@@ -109,7 +111,8 @@ func New(lang *language.Language, layout *board.Board, seats []Seat, seed int64)
 	if err != nil {
 		return nil, err
 	}
-	if err := r.engine().Start(); err != nil {
+	first := rand.New(rand.NewPCG(uint64(seed), 1)).Uint64() //nolint:gosec // fairness, not security
+	if err := r.engine().Start(first); err != nil {
 		return nil, fmt.Errorf("start game: %w", err)
 	}
 	r.save()

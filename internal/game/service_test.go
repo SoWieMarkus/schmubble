@@ -76,6 +76,7 @@ func newFixture(t *testing.T, friends FriendChecker) *fixture {
 	svc.SetNotifier(rec)
 	svc.SetBotScheduler(rec)
 	svc.seed = func() int64 { return 42 }
+	svc.first = func() uint64 { return 0 } // the creator moves first
 	svc.now = func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }
 	return &fixture{t: t, ctx: context.Background(), st: st, svc: svc, rec: rec}
 }

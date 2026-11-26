@@ -29,6 +29,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
+	c.games.SetFirstPlayer(func() uint64 { return 0 }) // the creator moves first
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {

@@ -88,6 +88,7 @@ type Service struct {
 	bots     BotScheduler
 	now      func() time.Time
 	seed     func() int64
+	first    func() uint64 // picks who moves first, see match.Match.Start
 }
 
 func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Service {
@@ -99,6 +100,7 @@ func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Ser
 		bots:     noBots{},
 		now:      func() time.Time { return time.Now().UTC() },
 		seed:     cryptoSeed,
+		first:    func() uint64 { return uint64(cryptoSeed()) }, //nolint:gosec // any value is fine
 	}
 }
 
@@ -107,6 +109,10 @@ func (s *Service) SetNotifier(n Notifier) { s.notifier = n }
 
 // SetBotScheduler connects the service to the bot worker.
 func (s *Service) SetBotScheduler(b BotScheduler) { s.bots = b }
+
+// SetFirstPlayer replaces the random pick of who moves first, see
+// match.Match.Start. Tests use it for a predictable start.
+func (s *Service) SetFirstPlayer(first func() uint64) { s.first = first }
 
 // Create starts a new game on the board preset boardName, the default one
 // when it is empty. Bots join right away, friends are invited. A game with
@@ -437,7 +443,8 @@ func (s *Service) startWhenReady(st *state, now time.Time) error {
 	return s.start(st, now)
 }
 
-// start fills a fresh, shuffled bag and deals the racks. With fewer than
+// start fills a fresh, shuffled bag, deals the racks and picks a random
+// player to move first. With fewer than
 // two accepted players the engine abandons the game instead.
 func (s *Service) start(st *state, now time.Time) error {
 	bag, err := tiles.NewBagFromLanguage(st.lang)
@@ -446,7 +453,7 @@ func (s *Service) start(st *state, now time.Time) error {
 	}
 	bag.Shuffle(s.seed())
 	st.bag = *bag
-	if err := st.engine().Start(); err != nil {
+	if err := st.engine().Start(s.first()); err != nil {
 		return fmt.Errorf("start game: %w", err)
 	}
 	switch st.game.State {

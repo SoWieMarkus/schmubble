@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next'
 import { Lock, Pencil } from 'lucide-react'
 import { type ReactNode, Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,17 +13,10 @@ import { EmptyState, FullPageSpinner } from '@/components/ui'
 import { errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { longDate } from '@/lib/format'
-import { DEFAULT_SKIN } from '@/lib/urls'
+import { skinLabel } from '@/lib/skins'
 import { canAnimate3D } from '@/lib/webgl'
 
 const TileShowcase = lazy(() => import('@/three/TileShowcase'))
-
-/** Readable name of a skin file, e.g. green-leoprint -> Green leoprint. */
-function skinLabel(name: string, t: TFunction): string {
-  if (name === DEFAULT_SKIN) return t('profile.skinDefault')
-  const words = name.replace(/[-_]+/g, ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
 
 /** Grid of all skins; clicking an unlocked one selects it right away. */
 function SkinPicker({ value, onChange }: { value: string; onChange: (skin: string) => void }) {
@@ -50,25 +42,35 @@ function SkinPicker({ value, onChange }: { value: string; onChange: (skin: strin
       <ul className="flex flex-wrap gap-2">
         {(skins.data ?? []).map((s) => {
           const label = skinLabel(s.name, t)
+          if (!s.unlocked) {
+            return (
+              <li key={s.name}>
+                <Link
+                  to="/shop"
+                  aria-label={`${label} (${t('profile.skinLocked')})`}
+                  title={`${label} · ${t('profile.skinLocked')}`}
+                  className="relative flex rounded-md p-0.5 opacity-50 ring-2 ring-transparent ring-offset-2 ring-offset-surface grayscale transition hover:opacity-80 hover:grayscale-0"
+                >
+                  <TileBack skin={s.name} className="text-[40px]" />
+                  <Lock className="absolute inset-0 m-auto size-4 text-white drop-shadow" />
+                </Link>
+              </li>
+            )
+          }
           return (
             <li key={s.name}>
               <button
                 type="button"
                 onClick={() => pick(s.name)}
-                disabled={!s.unlocked}
                 aria-pressed={value === s.name}
-                aria-label={s.unlocked ? label : `${label} (${t('profile.skinLocked')})`}
-                title={s.unlocked ? label : `${label} · ${t('profile.skinLocked')}`}
+                aria-label={label}
+                title={label}
                 className={cn(
                   'relative flex cursor-pointer rounded-md p-0.5 ring-2 ring-offset-2 ring-offset-surface transition',
                   value === s.name ? 'ring-primary-ink' : 'ring-transparent hover:ring-line-strong',
-                  !s.unlocked && 'cursor-not-allowed opacity-50 grayscale hover:ring-transparent',
                 )}
               >
                 <TileBack skin={s.name} className="text-[40px]" />
-                {!s.unlocked && (
-                  <Lock className="absolute inset-0 m-auto size-4 text-white drop-shadow" />
-                )}
               </button>
             </li>
           )

@@ -38,8 +38,10 @@ type Identity struct {
 	Avatar      string
 	Skin        string
 	Locale      string
-	CreatedAt   time.Time
-	SessionID   int64
+	// Coins to spend in the shop, as of the start of the request.
+	Coins     int
+	CreatedAt time.Time
+	SessionID int64
 }
 
 // ClientInfo describes the device a session belongs to.
@@ -258,6 +260,7 @@ func identityOf(u User, sessionID int64) Identity {
 		Avatar:      u.Avatar,
 		Skin:        u.Skin,
 		Locale:      u.Locale,
+		Coins:       u.Coins,
 		CreatedAt:   u.CreatedAt,
 		SessionID:   sessionID,
 	}

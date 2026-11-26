@@ -44,6 +44,8 @@ data class SyncStatus(
     val pending: Long = 0,
     /** Attempts the server rejected in the last sync, by code. */
     val rejected: Map<String, Int> = emptyMap(),
+    /** Coins the last sync earned with medals of levels played offline. */
+    val coinsEarned: Int = 0,
 )
 
 /**
@@ -81,7 +83,9 @@ class Syncer(
                 SyncStatus(problem = SyncProblem.UpdateRequired)
             } else {
                 val report = if (account.user != null) levelSync.sync(account.api()) else null
-                SyncStatus(lastSynced = clock.now(), rejected = report?.rejected.orEmpty())
+                // The balance of the account changed with the medals.
+                if (report != null && report.coins > 0) account.updated(account.api().me())
+                SyncStatus(lastSynced = clock.now(), rejected = report?.rejected.orEmpty(), coinsEarned = report?.coins ?: 0)
             }
         } catch (e: CancellationException) {
             throw e

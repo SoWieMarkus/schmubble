@@ -31,13 +31,15 @@ type PasswordBody struct {
 }
 
 type MeResponse struct {
-	ID          int64     `json:"id"          example:"1"`
-	Username    string    `json:"username"    example:"markus"`
-	DisplayName string    `json:"displayName" example:"Markus"`
-	Avatar      string    `json:"avatar"      example:"default"`
-	Skin        string    `json:"skin"        example:"default"`
-	Locale      string    `json:"locale"      example:"de" enums:"en,de"`
-	CreatedAt   time.Time `json:"createdAt"`
+	ID          int64  `json:"id"          example:"1"`
+	Username    string `json:"username"    example:"markus"`
+	DisplayName string `json:"displayName" example:"Markus"`
+	Avatar      string `json:"avatar"      example:"default"`
+	Skin        string `json:"skin"        example:"default"`
+	Locale      string `json:"locale"      example:"de" enums:"en,de"`
+	// Coins earned with medals in levels, spent in the shop.
+	Coins     int       `json:"coins"     example:"12"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 type TokenResponse struct {
@@ -72,6 +74,7 @@ func ToMeResponse(id Identity) MeResponse {
 		Avatar:      id.Avatar,
 		Skin:        id.Skin,
 		Locale:      id.Locale,
+		Coins:       id.Coins,
 		CreatedAt:   id.CreatedAt,
 	}
 }

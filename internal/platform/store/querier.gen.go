@@ -12,6 +12,7 @@ import (
 type Querier interface {
 	// Only the receiver of a pending request can accept it.
 	AcceptFriendRequest(ctx context.Context, arg AcceptFriendRequestParams) (int64, error)
+	AddUserCoins(ctx context.Context, arg AddUserCoinsParams) error
 	CreateFriendRequest(ctx context.Context, arg CreateFriendRequestParams) (Friendship, error)
 	CreateGame(ctx context.Context, arg CreateGameParams) (Game, error)
 	CreateGamePlayer(ctx context.Context, arg CreateGamePlayerParams) (GamePlayer, error)
@@ -20,6 +21,8 @@ type Querier interface {
 	CreateMove(ctx context.Context, arg CreateMoveParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	// Affects no row when the user owns the item already.
+	CreateUserUnlock(ctx context.Context, arg CreateUserUnlockParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context, now time.Time) (int64, error)
 	DeleteFriendship(ctx context.Context, arg DeleteFriendshipParams) (int64, error)
 	DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error
@@ -33,7 +36,9 @@ type Querier interface {
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserBestMove(ctx context.Context, userID *int64) (GetUserBestMoveRow, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
+	GetUserCoins(ctx context.Context, id int64) (int64, error)
 	GetUserGameStats(ctx context.Context, userID *int64) (GetUserGameStatsRow, error)
+	HasUserUnlock(ctx context.Context, arg HasUserUnlockParams) (bool, error)
 	ListActiveGameIDsOfUser(ctx context.Context, userID *int64) ([]int64, error)
 	ListFriendIDs(ctx context.Context, userID int64) ([]int64, error)
 	// Every relation of a user (friends and open requests in both directions)
@@ -56,12 +61,18 @@ type Querier interface {
 	ListMoves(ctx context.Context, gameID int64) ([]Move, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
+	// Scores recorded before coins existed, not paid out yet.
+	ListUnrewardedLevelScores(ctx context.Context, max int64) ([]LevelScore, error)
+	ListUserUnlocks(ctx context.Context, userID int64) ([]UserUnlock, error)
 	ListUsersByIDs(ctx context.Context, ids []int64) ([]User, error)
 	// Counts the attempt and keeps the better of the stored and the new move:
 	// the higher score, of equal scores the one played first.
 	RecordLevelScore(ctx context.Context, arg RecordLevelScoreParams) (LevelScore, error)
 	// Prefix search on username and display name, case insensitive.
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]User, error)
+	SetLevelScoreRewardedMedal(ctx context.Context, arg SetLevelScoreRewardedMedalParams) error
+	// Affects no row when the user has fewer coins than amount.
+	SpendUserCoins(ctx context.Context, arg SpendUserCoinsParams) (int64, error)
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	TouchUserLastSeen(ctx context.Context, arg TouchUserLastSeenParams) error
 	// Optimistic update: fails when somebody else changed the game meanwhile.

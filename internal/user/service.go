@@ -62,12 +62,27 @@ type ProfileChange struct {
 	Locale      string
 }
 
-type Service struct {
-	repo Repository
+// DefaultAvatar is free for everyone.
+const DefaultAvatar = "default"
+
+// UnlockedFunc returns the names of the avatars a user owns. The default
+// avatar is always owned and does not need to be listed.
+type UnlockedFunc func(ctx context.Context, userID int64) ([]string, error)
+
+// AllUnlocked gives every user every avatar.
+func AllUnlocked(context.Context, int64) ([]string, error) {
+	return avatars.GetAvailableAvatars(), nil
 }
 
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+type Service struct {
+	repo     Repository
+	unlocked UnlockedFunc
+}
+
+// NewService creates the service. unlocked decides which avatars a user may
+// pick, see internal/shop.
+func NewService(repo Repository, unlocked UnlockedFunc) *Service {
+	return &Service{repo: repo, unlocked: unlocked}
 }
 
 // Profile looks up a user by username and adds the viewer's relation.
@@ -116,13 +131,24 @@ func (s *Service) Search(ctx context.Context, viewerID int64, query string) ([]P
 }
 
 // UpdateProfile changes display name, avatar and locale of the viewer.
-func (s *Service) UpdateProfile(ctx context.Context, userID int64, change ProfileChange) (User, error) {
+// currentAvatar is the avatar the viewer has now. It may be kept even when it
+// is not unlocked, so an avatar picked before avatars cost coins stays.
+func (s *Service) UpdateProfile(ctx context.Context, userID int64, currentAvatar string, change ProfileChange) (User, error) {
 	change.DisplayName = strings.TrimSpace(change.DisplayName)
 	if change.DisplayName == "" {
 		return User{}, apperr.Invalid("display_name_empty", "the display name must not be empty")
 	}
 	if !slices.Contains(avatars.GetAvailableAvatars(), change.Avatar) {
 		return User{}, ErrUnknownAvatar
+	}
+	if change.Avatar != DefaultAvatar && change.Avatar != currentAvatar {
+		owned, err := s.unlocked(ctx, userID)
+		if err != nil {
+			return User{}, err
+		}
+		if !slices.Contains(owned, change.Avatar) {
+			return User{}, ErrAvatarLocked
+		}
 	}
 	return s.repo.UpdateProfile(ctx, userID, change)
 }

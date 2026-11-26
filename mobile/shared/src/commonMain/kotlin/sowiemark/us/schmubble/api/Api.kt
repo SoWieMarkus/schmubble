@@ -32,6 +32,8 @@ data class User(
     val avatar: String = "default",
     val skin: String = "default",
     val locale: String = "en",
+    /** Earned with medals in levels, spent in the shop. */
+    val coins: Int = 0,
 )
 
 @Serializable
@@ -101,6 +103,8 @@ data class SyncResult(
     val word: String? = null,
     val score: Int = 0,
     val best: RemoteBest? = null,
+    /** Coins paid out because the best move reached a better medal. */
+    val coinsEarned: Int = 0,
 )
 
 @Serializable

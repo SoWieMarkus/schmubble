@@ -28,7 +28,7 @@ func TestProfileRelations(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	st := storetest.New(t)
-	s := NewService(NewRepository(st))
+	s := NewService(NewRepository(st), AllUnlocked)
 	me := storetest.User(t, st, "myself")
 	friend := storetest.User(t, st, "friend")
 	asked := storetest.User(t, st, "asked")
@@ -63,7 +63,7 @@ func TestSearch(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	st := storetest.New(t)
-	s := NewService(NewRepository(st))
+	s := NewService(NewRepository(st), AllUnlocked)
 	me := storetest.User(t, st, "anna")
 	storetest.User(t, st, "annabelle")
 	storetest.User(t, st, "Annika")
@@ -86,20 +86,48 @@ func TestUpdateProfile(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	st := storetest.New(t)
-	s := NewService(NewRepository(st))
+	s := NewService(NewRepository(st), AllUnlocked)
 	me := storetest.User(t, st, "markus")
 
-	u, err := s.UpdateProfile(ctx, me.ID, ProfileChange{DisplayName: " Markus ", Avatar: "chester", Locale: "de"})
+	u, err := s.UpdateProfile(ctx, me.ID, me.Avatar, ProfileChange{DisplayName: " Markus ", Avatar: "chester", Locale: "de"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if u.DisplayName != "Markus" || u.Avatar != "chester" || u.Locale != "de" {
 		t.Fatalf("unexpected profile %+v", u)
 	}
-	if _, err := s.UpdateProfile(ctx, me.ID, ProfileChange{DisplayName: "x", Avatar: "../secret", Locale: "de"}); !errors.Is(err, ErrUnknownAvatar) {
+	if _, err := s.UpdateProfile(ctx, me.ID, me.Avatar, ProfileChange{DisplayName: "x", Avatar: "../secret", Locale: "de"}); !errors.Is(err, ErrUnknownAvatar) {
 		t.Fatalf("expected unknown avatar, got %v", err)
 	}
-	if _, err := s.UpdateProfile(ctx, me.ID, ProfileChange{DisplayName: "  ", Avatar: "default", Locale: "de"}); err == nil {
+	if _, err := s.UpdateProfile(ctx, me.ID, me.Avatar, ProfileChange{DisplayName: "  ", Avatar: "default", Locale: "de"}); err == nil {
 		t.Fatal("expected error for empty display name")
+	}
+}
+
+func TestLockedAvatars(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	st := storetest.New(t)
+	var owned []string
+	s := NewService(NewRepository(st), func(context.Context, int64) ([]string, error) { return owned, nil })
+	me := storetest.User(t, st, "markus")
+	change := func(current, avatar string) error {
+		_, err := s.UpdateProfile(ctx, me.ID, current, ProfileChange{DisplayName: "Markus", Avatar: avatar, Locale: "de"})
+		return err
+	}
+
+	if err := change(DefaultAvatar, "chester"); !errors.Is(err, ErrAvatarLocked) {
+		t.Fatalf("expected locked avatar, got %v", err)
+	}
+	if err := change(DefaultAvatar, DefaultAvatar); err != nil {
+		t.Fatalf("the default avatar is free: %v", err)
+	}
+	// An avatar picked before avatars cost coins may be kept.
+	if err := change("chester", "chester"); err != nil {
+		t.Fatalf("keeping the current avatar: %v", err)
+	}
+	owned = []string{"chester"}
+	if err := change(DefaultAvatar, "chester"); err != nil {
+		t.Fatalf("an owned avatar: %v", err)
 	}
 }

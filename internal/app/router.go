@@ -24,6 +24,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/realtime"
+	"github.com/SoWieMarkus/schmubble/internal/shop"
 	"github.com/SoWieMarkus/schmubble/internal/skin"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
@@ -36,6 +37,7 @@ type handlers struct {
 	game     *game.Handler
 	level    *level.Handler
 	skin     *skin.Handler
+	shop     *shop.Handler
 	meta     *meta.Handler
 	content  *content.Handler
 	realtime *realtime.Handler
@@ -96,6 +98,7 @@ func newRouter(cfg routerConfig, db server.Pinger, m *metrics.Metrics, h handler
 				h.game.Mount(r)
 				h.level.Mount(r)
 				h.skin.Mount(r)
+				h.shop.Mount(r)
 			})
 		})
 	})

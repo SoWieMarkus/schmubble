@@ -30,6 +30,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/realtime"
+	"github.com/SoWieMarkus/schmubble/internal/shop"
 	"github.com/SoWieMarkus/schmubble/internal/skin"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
@@ -69,6 +70,14 @@ func Run(version string) error {
 	c, err := build(cfg, version, st, m)
 	if err != nil {
 		return err
+	}
+	// Best moves recorded before coins existed are paid out once.
+	n, err := c.levels.Backfill(ctx)
+	if err != nil {
+		return fmt.Errorf("pay out coins for levels: %w", err)
+	}
+	if n > 0 {
+		slog.InfoContext(ctx, "paid out coins for levels", "scores", n)
 	}
 
 	apiServer := &http.Server{
@@ -116,6 +125,7 @@ type components struct {
 	router http.Handler
 	auth   *auth.Service
 	games  *game.Service
+	levels *level.Service
 	bots   *bot.Worker
 	hub    *realtime.Hub
 }
@@ -127,7 +137,8 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		RegistrationEnabled: cfg.RegistrationEnabled,
 		SessionTTL:          cfg.SessionTTL,
 	})
-	userService := user.NewService(user.NewRepository(st))
+	shopService := shop.NewService(shop.NewRepository(st))
+	userService := user.NewService(user.NewRepository(st), shopService.OwnedAvatars)
 	friendService := friend.NewService(friend.NewRepository(st), m)
 	gameService := game.NewService(st, friendService, m)
 	botWorker := bot.NewWorker(gameService, m, bot.Options{
@@ -141,6 +152,8 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 	gameService.SetNotifier(hub)
 	gameService.SetBotScheduler(botWorker)
 	authService.SetBeforeDelete(gameService.LeaveAll)
+
+	levelService := level.NewService(level.NewRepository(st))
 
 	contentHandler, err := content.NewHandler()
 	if err != nil {
@@ -159,8 +172,9 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		user:     user.NewHandler(userService),
 		friend:   friend.NewHandler(friendService),
 		game:     game.NewHandler(gameService),
-		level:    level.NewHandler(level.NewService(level.NewRepository(st))),
-		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st))),
+		level:    level.NewHandler(levelService),
+		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st), shopService.OwnedSkins)),
+		shop:     shop.NewHandler(shopService),
 		meta:     meta.NewHandler(),
 		content:  contentHandler,
 		realtime: realtime.NewHandler(hub, cfg.PublicURL.Host),
@@ -168,5 +182,5 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 	if err != nil {
 		return components{}, err
 	}
-	return components{router: router, auth: authService, games: gameService, bots: botWorker, hub: hub}, nil
+	return components{router: router, auth: authService, games: gameService, levels: levelService, bots: botWorker, hub: hub}, nil
 }

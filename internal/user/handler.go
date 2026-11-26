@@ -73,6 +73,7 @@ func (h *Handler) profile(w http.ResponseWriter, r *http.Request) {
 //	@Param		body	body		UpdateProfileBody	true	"profile"
 //	@Success	200		{object}	auth.MeResponse
 //	@Failure	400		{object}	httpx.Problem
+//	@Failure	403		{object}	httpx.Problem
 //	@Router		/account/profile [put]
 func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 	body, err := httpx.Decode[UpdateProfileBody](w, r)
@@ -81,7 +82,7 @@ func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := auth.CurrentUser(r)
-	u, err := h.service.UpdateProfile(r.Context(), id.UserID, ProfileChange(body))
+	u, err := h.service.UpdateProfile(r.Context(), id.UserID, id.Avatar, ProfileChange(body))
 	if err != nil {
 		httpx.Error(w, r, err)
 		return

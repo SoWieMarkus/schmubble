@@ -39,6 +39,10 @@ definitions:
       avatar:
         example: default
         type: string
+      coins:
+        description: Coins earned with medals in levels, spent in the shop.
+        example: 12
+        type: integer
       createdAt:
         type: string
       displayName:
@@ -61,6 +65,7 @@ definitions:
         type: string
     required:
     - avatar
+    - coins
     - createdAt
     - displayName
     - id
@@ -794,6 +799,12 @@ definitions:
     properties:
       best:
         $ref: '#/definitions/level.BestResponse'
+      coinsEarned:
+        description: |-
+          Coins paid out because the best move reached a better medal than ever
+          before in this level: the coins of the new medal minus those paid before.
+        example: 2
+        type: integer
       medal:
         enum:
         - none
@@ -814,6 +825,7 @@ definitions:
         type: array
     required:
     - best
+    - coinsEarned
     - medal
     - newBest
     - score
@@ -1120,6 +1132,10 @@ definitions:
           dictionary_unknown, dictionary_expired, invalid_played_at.
         example: dictionary_expired
         type: string
+      coinsEarned:
+        description: Coins paid out because the best move reached a better medal.
+        example: 1
+        type: integer
       id:
         description: The id the client gave the attempt.
         type: string
@@ -1145,6 +1161,7 @@ definitions:
         description: The word that made the move invalid, for invalid_word.
         type: string
     required:
+    - coinsEarned
     - id
     - medal
     - score
@@ -1267,6 +1284,64 @@ definitions:
     - jokers
     - letterDistribution
     - letterScores
+    type: object
+  shop.ItemResponse:
+    properties:
+      kind:
+        enum:
+        - skin
+        - avatar
+        example: skin
+        type: string
+      name:
+        description: Name of the skin (GET /skins/{name}) or avatar (GET /avatars/{name}).
+        example: wood
+        type: string
+      owned:
+        description: Whether the logged in user owns the item.
+        type: boolean
+      price:
+        description: Price in coins.
+        example: 10
+        type: integer
+    required:
+    - kind
+    - name
+    - owned
+    - price
+    type: object
+  shop.ShopResponse:
+    properties:
+      coins:
+        description: Coins of the logged in user, earned with medals in levels.
+        example: 12
+        type: integer
+      items:
+        description: |-
+          Everything for sale, skins first, each kind by price. The default skin
+          and avatar are free and not listed.
+        items:
+          $ref: '#/definitions/shop.ItemResponse'
+        type: array
+    required:
+    - coins
+    - items
+    type: object
+  shop.UnlockBody:
+    properties:
+      kind:
+        enum:
+        - skin
+        - avatar
+        example: skin
+        type: string
+      name:
+        example: wood
+        maxLength: 64
+        type: string
+    required:
+    - kind
+    - name
     type: object
   skin.SelectSkinBody:
     properties:
@@ -1517,6 +1592,10 @@ paths:
             $ref: '#/definitions/auth.MeResponse'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Update profile
@@ -2611,6 +2690,55 @@ paths:
       summary: Sync levels played offline
       tags:
       - levels
+  /shop:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/shop.ShopResponse'
+      summary: Shop
+      tags:
+      - shop
+  /shop/unlock:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: item
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/shop.UnlockBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/shop.ShopResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Unlock item
+      tags:
+      - shop
   /skins/{name}:
     get:
       parameters:

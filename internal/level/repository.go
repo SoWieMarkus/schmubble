@@ -7,6 +7,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/user"
+	pkglevel "github.com/SoWieMarkus/schmubble/pkg/level"
 )
 
 // Score is the stored best move of a player in a level.
@@ -22,6 +23,8 @@ type Score struct {
 	// When the score changed for the last time, also by an attempt that did
 	// not beat it.
 	ChangedAt time.Time
+	// The highest medal paid out in coins, nil when not paid out yet.
+	rewarded *string
 }
 
 // Played is a valid move in a level, ready to be recorded.
@@ -33,7 +36,27 @@ type Played struct {
 	Placements string
 	// When the player made the move. Of equal scores the earlier is kept.
 	PlayedAt time.Time
+	// Thresholds of the level, to pay out coins for a better medal.
+	Thresholds pkglevel.Thresholds
 }
+
+// Recorded is the outcome of recording a move.
+type Recorded struct {
+	// The best score before the attempt, nil on the first attempt. Only set
+	// by Record.
+	Before *Score
+	// The best score after the attempt. Zero when a duplicate synced attempt
+	// finds no score.
+	After Score
+	// Set by RecordSynced for an attempt recorded before.
+	Duplicate bool
+	// Coins paid out because the best move reached a better medal.
+	Coins int
+}
+
+// MedalOf returns the medal of a score in a level. ok is false when the level
+// is not published.
+type MedalOf func(language string, level, score int) (medal pkglevel.Medal, ok bool)
 
 // Entry is the best move of a player in a level with the player.
 type Entry struct {
@@ -44,13 +67,17 @@ type Entry struct {
 type Repository interface {
 	List(ctx context.Context, userID int64, code string) (map[int]Score, error)
 	Get(ctx context.Context, userID int64, code string, number int) (*Score, error)
-	// Record counts an attempt and keeps the better move. It returns the best
-	// score before and after the attempt; before is nil on the first attempt.
-	Record(ctx context.Context, userID int64, p Played, now time.Time) (before *Score, after Score, err error)
+	// Record counts an attempt and keeps the better move. When the best move
+	// reaches a better medal than ever paid out, the difference is paid in
+	// coins in the same transaction.
+	Record(ctx context.Context, userID int64, p Played, now time.Time) (Recorded, error)
 	// RecordSynced records a move played offline like Record, once per
-	// attemptID. For an attempt recorded before, duplicate is true and
+	// attemptID. For an attempt recorded before, Duplicate is set and
 	// nothing changes.
-	RecordSynced(ctx context.Context, userID int64, attemptID string, p Played, now time.Time) (duplicate bool, after Score, err error)
+	RecordSynced(ctx context.Context, userID int64, attemptID string, p Played, now time.Time) (Recorded, error)
+	// RewardUnpaid pays out coins for up to limit scores recorded before
+	// coins existed. It returns how many scores it looked at.
+	RewardUnpaid(ctx context.Context, limit int, medalOf MedalOf) (int, error)
 	// ChangedSince lists up to limit scores of userID in every language that
 	// changed after since, oldest change first.
 	ChangedSince(ctx context.Context, userID int64, since time.Time, limit int) ([]Score, error)
@@ -82,23 +109,24 @@ func (r *SQLRepository) Get(ctx context.Context, userID int64, code string, numb
 	return get(ctx, r.st.Queries, userID, code, number)
 }
 
-func (r *SQLRepository) Record(ctx context.Context, userID int64, p Played, now time.Time) (*Score, Score, error) {
-	var before *Score
-	var after Score
+func (r *SQLRepository) Record(ctx context.Context, userID int64, p Played, now time.Time) (Recorded, error) {
+	var rec Recorded
 	err := r.st.InTx(ctx, func(q *store.Queries) error {
 		var err error
-		if before, err = get(ctx, q, userID, p.Language, p.Level); err != nil {
+		if rec.Before, err = get(ctx, q, userID, p.Language, p.Level); err != nil {
 			return err
 		}
-		after, err = record(ctx, q, userID, p, now)
+		rec.After, rec.Coins, err = record(ctx, q, userID, p, now)
 		return err
 	})
-	return before, after, err
+	if err != nil {
+		return Recorded{}, err
+	}
+	return rec, nil
 }
 
-func (r *SQLRepository) RecordSynced(ctx context.Context, userID int64, attemptID string, p Played, now time.Time) (bool, Score, error) {
-	var duplicate bool
-	var after Score
+func (r *SQLRepository) RecordSynced(ctx context.Context, userID int64, attemptID string, p Played, now time.Time) (Recorded, error) {
+	var rec Recorded
 	err := r.st.InTx(ctx, func(q *store.Queries) error {
 		n, err := q.CreateLevelAttempt(ctx, store.CreateLevelAttemptParams{
 			AttemptID:  attemptID,
@@ -113,20 +141,47 @@ func (r *SQLRepository) RecordSynced(ctx context.Context, userID int64, attemptI
 			return fmt.Errorf("create level attempt: %w", err)
 		}
 		if n == 0 {
-			duplicate = true
+			rec.Duplicate = true
 			best, err := get(ctx, q, userID, p.Language, p.Level)
 			if err != nil {
 				return err
 			}
 			if best != nil {
-				after = *best
+				rec.After = *best
 			}
 			return nil
 		}
-		after, err = record(ctx, q, userID, p, now)
+		rec.After, rec.Coins, err = record(ctx, q, userID, p, now)
 		return err
 	})
-	return duplicate, after, err
+	if err != nil {
+		return Recorded{}, err
+	}
+	return rec, nil
+}
+
+func (r *SQLRepository) RewardUnpaid(ctx context.Context, limit int, medalOf MedalOf) (int, error) {
+	var n int
+	err := r.st.InTx(ctx, func(q *store.Queries) error {
+		rows, err := q.ListUnrewardedLevelScores(ctx, int64(limit))
+		if err != nil {
+			return fmt.Errorf("list unrewarded level scores: %w", err)
+		}
+		n = len(rows)
+		for _, row := range rows {
+			medal, ok := medalOf(row.Language, int(row.Level), int(row.Score))
+			if !ok {
+				// The level is gone, nothing to pay. The score is still
+				// marked, so it is not looked at again.
+				medal = pkglevel.MedalNone
+			}
+			if _, err := reward(ctx, q, row.UserID, fromStore(row), medal); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return n, err
 }
 
 func (r *SQLRepository) ChangedSince(ctx context.Context, userID int64, since time.Time, limit int) ([]Score, error) {
@@ -141,7 +196,9 @@ func (r *SQLRepository) ChangedSince(ctx context.Context, userID int64, since ti
 	return scores, nil
 }
 
-func record(ctx context.Context, q *store.Queries, userID int64, p Played, now time.Time) (Score, error) {
+// record stores an attempt and pays out coins for a better medal of the best
+// move.
+func record(ctx context.Context, q *store.Queries, userID int64, p Played, now time.Time) (Score, int, error) {
 	row, err := q.RecordLevelScore(ctx, store.RecordLevelScoreParams{
 		UserID:     userID,
 		Language:   p.Language,
@@ -152,9 +209,41 @@ func record(ctx context.Context, q *store.Queries, userID int64, p Played, now t
 		PlayedAt:   p.PlayedAt,
 	})
 	if err != nil {
-		return Score{}, fmt.Errorf("record level score: %w", err)
+		return Score{}, 0, fmt.Errorf("record level score: %w", err)
 	}
-	return fromStore(row), nil
+	after := fromStore(row)
+	coins, err := reward(ctx, q, userID, after, p.Thresholds.Medal(after.Score))
+	if err != nil {
+		return Score{}, 0, err
+	}
+	return after, coins, nil
+}
+
+// reward pays userID the coins of medal in the level of sc minus the coins
+// paid out for it before, and remembers the better medal as paid.
+func reward(ctx context.Context, q *store.Queries, userID int64, sc Score, medal pkglevel.Medal) (int, error) {
+	paid := pkglevel.MedalNone
+	if sc.rewarded != nil {
+		paid = pkglevel.Medal(*sc.rewarded)
+	}
+	next, coins := pkglevel.Reward(paid, medal)
+	if sc.rewarded != nil && coins == 0 {
+		return 0, nil
+	}
+	if err := q.SetLevelScoreRewardedMedal(ctx, store.SetLevelScoreRewardedMedalParams{
+		RewardedMedal: new(string(next)),
+		UserID:        userID,
+		Language:      sc.Language,
+		Level:         int64(sc.Level),
+	}); err != nil {
+		return 0, fmt.Errorf("set rewarded medal: %w", err)
+	}
+	if coins > 0 {
+		if err := q.AddUserCoins(ctx, store.AddUserCoinsParams{Amount: int64(coins), ID: userID}); err != nil {
+			return 0, fmt.Errorf("add coins: %w", err)
+		}
+	}
+	return coins, nil
 }
 
 func (r *SQLRepository) Leaderboard(ctx context.Context, userID int64, code string, number int) ([]Entry, error) {
@@ -190,5 +279,6 @@ func fromStore(row store.LevelScore) Score {
 		Attempts:   int(row.Attempts),
 		AchievedAt: row.PlayedAt,
 		ChangedAt:  row.ChangedAt,
+		rewarded:   row.RewardedMedal,
 	}
 }

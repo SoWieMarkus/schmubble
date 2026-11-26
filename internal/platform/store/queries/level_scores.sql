@@ -54,3 +54,14 @@ WHERE s.language = @language AND s.level = @level
     WHERE (f.user_low = @user_id OR f.user_high = @user_id) AND f.status = 'accepted'
   ))
 ORDER BY s.score DESC, s.played_at, u.id;
+
+-- name: SetLevelScoreRewardedMedal :exec
+UPDATE level_scores SET rewarded_medal = @rewarded_medal
+WHERE user_id = @user_id AND language = @language AND level = @level;
+
+-- name: ListUnrewardedLevelScores :many
+-- Scores recorded before coins existed, not paid out yet.
+SELECT * FROM level_scores
+WHERE rewarded_medal IS NULL
+ORDER BY user_id, language, level
+LIMIT @max;

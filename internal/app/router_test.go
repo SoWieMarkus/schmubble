@@ -141,7 +141,11 @@ func TestAccountAndFriendFlow(t *testing.T) {
 		t.Fatalf("unexpected overview %+v", overview)
 	}
 
-	if code := alice.do("PUT", "/account/profile", `{"displayName":"Alice","avatar":"chester","locale":"en"}`, &me); code != http.StatusOK || me.DisplayName != "Alice" {
+	// Avatars other than the default are bought in the shop first.
+	if code := alice.do("PUT", "/account/profile", `{"displayName":"Alice","avatar":"chester","locale":"en"}`, nil); code != http.StatusForbidden {
+		t.Fatalf("locked avatar: expected 403, got %d", code)
+	}
+	if code := alice.do("PUT", "/account/profile", `{"displayName":"Alice","avatar":"default","locale":"en"}`, &me); code != http.StatusOK || me.DisplayName != "Alice" {
 		t.Fatalf("update profile: %d %+v", code, me)
 	}
 

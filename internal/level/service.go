@@ -55,6 +55,8 @@ type Attempt struct {
 	// Whether the move beat the previous best of the player.
 	NewBest bool
 	Best    Best
+	// Coins paid out because the best move reached a better medal.
+	CoinsEarned int
 }
 
 // Ranking is a row of the leaderboard of a level among friends.
@@ -145,23 +147,52 @@ func (s *Service) Submit(ctx context.Context, userID int64, code string, number 
 		return Attempt{}, err
 	}
 	now := s.now()
-	before, after, err := s.repo.Record(ctx, userID, Played{
+	rec, err := s.repo.Record(ctx, userID, Played{
 		Language:   code,
 		Level:      number,
 		Score:      result.Score,
 		Placements: board.EncodeTilePlacements(placements),
 		PlayedAt:   now,
+		Thresholds: l.Thresholds,
 	}, now)
 	if err != nil {
 		return Attempt{}, err
 	}
 	return Attempt{
-		Score:   result.Score,
-		Medal:   l.Thresholds.Medal(result.Score),
-		Words:   game.WordsOf(result),
-		NewBest: before == nil || result.Score > before.Score,
-		Best:    *toBest(l, after),
+		Score:       result.Score,
+		Medal:       l.Thresholds.Medal(result.Score),
+		Words:       game.WordsOf(result),
+		NewBest:     rec.Before == nil || result.Score > rec.Before.Score,
+		Best:        *toBest(l, rec.After),
+		CoinsEarned: rec.Coins,
 	}, nil
+}
+
+// backfillBatch is how many scores Backfill pays out per transaction.
+const backfillBatch = 500
+
+// Backfill pays out coins once for every best move recorded before coins
+// existed. It is safe to run on every start: paid scores are not looked at
+// again. It returns how many scores it paid out.
+func (s *Service) Backfill(ctx context.Context) (int, error) {
+	medalOf := func(code string, number, score int) (pkglevel.Medal, bool) {
+		l, err := levels.Get(code, number)
+		if err != nil {
+			return pkglevel.MedalNone, false
+		}
+		return l.Thresholds.Medal(score), true
+	}
+	total := 0
+	for {
+		n, err := s.repo.RewardUnpaid(ctx, backfillBatch, medalOf)
+		if err != nil {
+			return total, err
+		}
+		total += n
+		if n < backfillBatch {
+			return total, nil
+		}
+	}
 }
 
 // Friends ranks the best moves of userID and their friends in a level. Only

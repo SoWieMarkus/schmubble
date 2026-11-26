@@ -33,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.account.AccountState
 import sowiemark.us.schmubble.api.Relations
+import sowiemark.us.schmubble.api.ShopItemDto
+import sowiemark.us.schmubble.api.ShopKinds
 import sowiemark.us.schmubble.api.SkinDto
 import sowiemark.us.schmubble.api.UserSummary
 import sowiemark.us.schmubble.api.skinUrl
@@ -216,6 +218,7 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
                     // One line: a long name ends with dots instead of breaking inside the word.
                     Text(profile.displayName, style = Schmubble.type.pageTitle.copy(fontSize = 24.sp, lineHeight = 28.sp), maxLines = 1)
                     Text("@${profile.username}", color = c.fgMuted)
+                    state.shop?.let { Text(t.coins(it.coins), style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), color = c.primaryInk) }
                     if (profile.createdAt.isNotEmpty()) Text(t.member(day(profile.createdAt, t.code)), style = Schmubble.type.small, color = c.fgSubtle)
                 }
                 if (self && onSettings != null) IconButton(Icons.Settings, onSettings)
@@ -256,12 +259,14 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
         }
         if (self && state.skins.isNotEmpty()) {
             SectionTitle(t.skins)
+            Text(t.shopHint, style = Schmubble.type.small, color = c.fgMuted)
             // An even grid over the whole width, four skins a row.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (row in state.skins.chunked(4)) {
                     Row(Modifier.fillMaxWidth()) {
                         for (skin in row) {
-                            SkinCell(graph, skin, selected = skin.name == profile.skin, busy = state.busy, onClick = { viewModel.selectSkin(skin) }, modifier = Modifier.weight(1f))
+                            val price = if (skin.unlocked) null else state.shop?.item(ShopKinds.SKIN, skin.name)?.price
+                            SkinCell(graph, skin, price, selected = skin.name == profile.skin, busy = state.busy, onClick = { viewModel.selectSkin(skin) }, modifier = Modifier.weight(1f))
                         }
                         repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -269,6 +274,24 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
             }
         }
     }
+    BuySheet(state.buying, state.shop?.coins ?: 0, onConfirm = viewModel::buy, onDismiss = { viewModel.askBuy(null) })
+}
+
+/** Asks whether to spend coins on a skin or an avatar. */
+@Composable
+private fun BuySheet(item: ShopItemDto?, coins: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTexts.current
+    val name = item?.name?.replaceFirstChar { it.uppercase() } ?: ""
+    ConfirmSheet(
+        open = item != null,
+        title = t.buyTitle(name),
+        text = item?.let { t.buyText(it.price, coins) },
+        confirm = t.buy(item?.price ?: 0),
+        cancel = t.cancel,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        danger = false,
+    )
 }
 
 @Composable
@@ -282,12 +305,13 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier, ca
 }
 
 @Composable
-private fun SkinCell(graph: AppGraph, skin: SkinDto, selected: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SkinCell(graph: AppGraph, skin: SkinDto, price: Int?, selected: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val scale by animateFloatAsState(if (selected) 1.06f else 1f, Motion.bouncy(), label = "skin")
     Column(
-        modifier.clip(Radii.Lg).clickable(enabled = skin.unlocked && !busy, onClick = onClick).padding(vertical = 6.dp),
+        // A locked skin with a price opens the question to buy it.
+        modifier.clip(Radii.Lg).clickable(enabled = (skin.unlocked || price != null) && !busy, onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -307,7 +331,11 @@ private fun SkinCell(graph: AppGraph, skin: SkinDto, selected: Boolean, busy: Bo
             }
         }
         Text(
-            if (skin.name == "default") t.skinDefault else skin.name.replaceFirstChar { it.uppercase() },
+            when {
+                price != null -> t.coins(price)
+                skin.name == "default" -> t.skinDefault
+                else -> skin.name.replaceFirstChar { it.uppercase() }
+            },
             style = Schmubble.type.caption,
             color = if (selected) c.primaryInk else c.fgMuted,
             maxLines = 1,
@@ -357,15 +385,24 @@ fun SettingsScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (avatar in state.avatars) {
                         val selected = avatar == state.avatar
+                        val owned = viewModel.owns(avatar)
                         val scale by animateFloatAsState(if (selected) 1f else 0.9f, Motion.bouncy(), label = "avatar")
                         Box(
                             Modifier
                                 .graphicsLayer { scaleX = scale; scaleY = scale }
                                 .clip(CircleShape)
                                 .border(2.dp, if (selected) c.primaryInk else c.surface, CircleShape)
-                                .clickable { viewModel.edit { it.copy(avatar = avatar) } }
+                                .clickable { viewModel.pickAvatar(avatar) }
                                 .padding(4.dp),
-                        ) { Avatar(graph, avatar, avatar, size = 56.dp) }
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.alpha(if (owned) 1f else 0.35f)) { Avatar(graph, avatar, avatar, size = 56.dp) }
+                            if (!owned) {
+                                Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
+                                    sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
+                                }
+                            }
+                        }
                     }
                 }
                 Button(t.save, viewModel::saveProfile, enabled = state.displayName.isNotBlank(), loading = state.busy)
@@ -431,6 +468,7 @@ fun SettingsScreen(
             error = state.message?.let { it(t) },
         )
     }
+    BuySheet(state.buying, state.shop?.coins ?: 0, onConfirm = viewModel::buy, onDismiss = { viewModel.askBuy(null) })
 }
 
 /** A device as people call it, read from the user agent of its session: "Firefox on Mac". */

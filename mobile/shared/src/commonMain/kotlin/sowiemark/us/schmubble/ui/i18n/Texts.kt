@@ -171,6 +171,15 @@ interface Texts {
     val relationIncoming: String
     val relationOutgoing: String
 
+    // Shop.
+    fun coins(count: Int): String
+    fun coinsEarned(count: Int): String
+    fun buyTitle(name: String): String
+    fun buyText(price: Int, coins: Int): String
+    fun buy(price: Int): String
+    fun missingCoins(count: Int): String
+    val shopHint: String
+
     // Settings.
     val avatar: String
     val uiLanguage: String

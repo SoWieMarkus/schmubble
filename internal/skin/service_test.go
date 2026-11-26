@@ -13,7 +13,7 @@ func TestSelect(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	st := storetest.New(t)
-	s := NewService(NewRepository(st))
+	s := NewService(NewRepository(st), AllUnlocked)
 	me := storetest.User(t, st, "anna")
 	if me.Skin != skins.DefaultSkin {
 		t.Fatalf("new users must start with the default skin, got %q", me.Skin)
@@ -38,8 +38,7 @@ func TestLockedSkins(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	st := storetest.New(t)
-	s := NewService(NewRepository(st))
-	s.unlocked = func(context.Context, int64) ([]string, error) { return []string{"gold"}, nil }
+	s := NewService(NewRepository(st), func(context.Context, int64) ([]string, error) { return []string{"gold"}, nil })
 	me := storetest.User(t, st, "anna")
 
 	if _, err := s.Select(ctx, me.ID, "wood"); !errors.Is(err, ErrLocked) {

@@ -91,6 +91,9 @@ type AttemptResponse struct {
 	// Whether the move beat the previous best.
 	NewBest bool         `json:"newBest"`
 	Best    BestResponse `json:"best"`
+	// Coins paid out because the best move reached a better medal than ever
+	// before in this level: the coins of the new medal minus those paid before.
+	CoinsEarned int `json:"coinsEarned" example:"2"`
 }
 
 type RankingResponse struct {
@@ -119,6 +122,8 @@ type SyncResultResponse struct {
 	Medal string `json:"medal" enums:"none,bronze,silver,gold,champion"`
 	// The best move of the player in the level after the attempt.
 	Best *BestResponse `json:"best,omitempty" binding:"optional"`
+	// Coins paid out because the best move reached a better medal.
+	CoinsEarned int `json:"coinsEarned" example:"1"`
 }
 
 type ScoreChangeResponse struct {
@@ -208,22 +213,24 @@ func toLevelResponse(code string, d *Detail) LevelResponse {
 
 func toAttemptResponse(a Attempt) AttemptResponse {
 	return AttemptResponse{
-		Score:   a.Score,
-		Medal:   string(a.Medal),
-		Words:   a.Words,
-		NewBest: a.NewBest,
-		Best:    toBestResponse(a.Best),
+		Score:       a.Score,
+		Medal:       string(a.Medal),
+		Words:       a.Words,
+		NewBest:     a.NewBest,
+		Best:        toBestResponse(a.Best),
+		CoinsEarned: a.CoinsEarned,
 	}
 }
 
 func toSyncResultResponse(r SyncResult) SyncResultResponse {
 	resp := SyncResultResponse{
-		ID:     r.ID,
-		Status: string(r.Status),
-		Code:   r.Code,
-		Word:   r.Word,
-		Score:  r.Score,
-		Medal:  r.Medal,
+		ID:          r.ID,
+		Status:      string(r.Status),
+		Code:        r.Code,
+		Word:        r.Word,
+		Score:       r.Score,
+		Medal:       r.Medal,
+		CoinsEarned: r.CoinsEarned,
 	}
 	if resp.Medal == "" {
 		resp.Medal = string(pkglevel.MedalNone)

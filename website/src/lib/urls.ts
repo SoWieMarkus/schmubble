@@ -8,6 +8,7 @@ export function skinUrl(name: string): string {
 }
 
 export const DEFAULT_SKIN = 'default'
+export const DEFAULT_AVATAR = 'default'
 
 export function botAvatarUrl(id: string): string {
   return `/api/v1/bots/${encodeURIComponent(id)}/avatar`

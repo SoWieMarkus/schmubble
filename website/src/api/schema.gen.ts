@@ -195,6 +195,15 @@ export interface paths {
             'application/json': components['schemas']['httpx.Problem']
           }
         }
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
       }
     }
     post?: never
@@ -2367,6 +2376,119 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/shop': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Shop */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['shop.ShopResponse']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/shop/unlock': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Unlock item */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      /** @description item */
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['shop.UnlockBody']
+        }
+      }
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['shop.ShopResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Unprocessable Entity */
+        422: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/skins/{name}': {
     parameters: {
       query?: never
@@ -2570,6 +2692,11 @@ export interface components {
     'auth.MeResponse': {
       /** @example default */
       avatar: string
+      /**
+       * @description Coins earned with medals in levels, spent in the shop.
+       * @example 12
+       */
+      coins: number
       createdAt: string
       /** @example Markus */
       displayName: string
@@ -2947,6 +3074,12 @@ export interface components {
     }
     'level.AttemptResponse': {
       best: components['schemas']['level.BestResponse']
+      /**
+       * @description Coins paid out because the best move reached a better medal than ever
+       *     before in this level: the coins of the new medal minus those paid before.
+       * @example 2
+       */
+      coinsEarned: number
       /** @enum {string} */
       medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
       /** @description Whether the move beat the previous best. */
@@ -3105,6 +3238,11 @@ export interface components {
        * @example dictionary_expired
        */
       code?: string
+      /**
+       * @description Coins paid out because the best move reached a better medal.
+       * @example 1
+       */
+      coinsEarned: number
       /** @description The id the client gave the attempt. */
       id: string
       /** @enum {string} */
@@ -3193,6 +3331,46 @@ export interface components {
       letterScores: {
         [key: string]: number
       }
+    }
+    'shop.ItemResponse': {
+      /**
+       * @example skin
+       * @enum {string}
+       */
+      kind: 'skin' | 'avatar'
+      /**
+       * @description Name of the skin (GET /skins/{name}) or avatar (GET /avatars/{name}).
+       * @example wood
+       */
+      name: string
+      /** @description Whether the logged in user owns the item. */
+      owned: boolean
+      /**
+       * @description Price in coins.
+       * @example 10
+       */
+      price: number
+    }
+    'shop.ShopResponse': {
+      /**
+       * @description Coins of the logged in user, earned with medals in levels.
+       * @example 12
+       */
+      coins: number
+      /**
+       * @description Everything for sale, skins first, each kind by price. The default skin
+       *     and avatar are free and not listed.
+       */
+      items: components['schemas']['shop.ItemResponse'][]
+    }
+    'shop.UnlockBody': {
+      /**
+       * @example skin
+       * @enum {string}
+       */
+      kind: 'skin' | 'avatar'
+      /** @example wood */
+      name: string
     }
     'skin.SelectSkinBody': {
       /** @example wood */

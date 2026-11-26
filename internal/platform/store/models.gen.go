@@ -61,16 +61,17 @@ type LevelAttempt struct {
 }
 
 type LevelScore struct {
-	UserID     int64
-	Language   string
-	Level      int64
-	Score      int64
-	Placements string
-	Attempts   int64
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	PlayedAt   time.Time
-	ChangedAt  time.Time
+	UserID        int64
+	Language      string
+	Level         int64
+	Score         int64
+	Placements    string
+	Attempts      int64
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	PlayedAt      time.Time
+	ChangedAt     time.Time
+	RewardedMedal *string
 }
 
 type Move struct {
@@ -107,4 +108,13 @@ type User struct {
 	UpdatedAt    time.Time
 	LastSeenAt   time.Time
 	Skin         string
+	Coins        int64
+}
+
+type UserUnlock struct {
+	UserID     int64
+	Kind       string
+	Name       string
+	Price      int64
+	UnlockedAt time.Time
 }

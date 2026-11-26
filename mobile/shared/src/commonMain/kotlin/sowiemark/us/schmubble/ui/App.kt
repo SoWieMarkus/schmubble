@@ -46,6 +46,8 @@ import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.textsFor
 import sowiemark.us.schmubble.ui.kit.Icons
+import sowiemark.us.schmubble.ui.kit.LocalToaster
+import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.OverlayRoot
 import sowiemark.us.schmubble.ui.kit.SchmubbleTheme
@@ -190,6 +192,11 @@ private fun AppContent(graph: AppGraph) {
     // Friends and profile need an account, so their tabs only show once logged in.
     val shown = if (loggedIn) tabs.indices.toList() else tabs.indices.filter { it !in accountTabs }
     LaunchedEffect(loggedIn, tab) { if (!loggedIn && tab in accountTabs) nav.openTab(PlayTab) }
+
+    // Levels played offline pay their coins once they reached the server.
+    val synced by graph.sync.status.collectAsStateWithLifecycle()
+    val toaster = LocalToaster.current
+    LaunchedEffect(synced.lastSynced) { if (synced.coinsEarned > 0) toaster.show(t.coinsEarned(synced.coinsEarned), Tone.Primary) }
 
     // The tab shown before, the indicator of the tab bar slides from there.
     var lastTab by remember { mutableIntStateOf(0) }

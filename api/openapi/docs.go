@@ -147,6 +147,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/httpx.Problem"
                         }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
                     }
                 }
             }
@@ -1871,6 +1877,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/shop": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "shop"
+                ],
+                "summary": "Shop",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/shop.ShopResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/shop/unlock": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "shop"
+                ],
+                "summary": "Unlock item",
+                "parameters": [
+                    {
+                        "description": "item",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/shop.UnlockBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/shop.ShopResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/skins/{name}": {
             "get": {
                 "produces": [
@@ -2053,6 +2135,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "avatar",
+                "coins",
                 "createdAt",
                 "displayName",
                 "id",
@@ -2064,6 +2147,11 @@ const docTemplate = `{
                 "avatar": {
                     "type": "string",
                     "example": "default"
+                },
+                "coins": {
+                    "description": "Coins earned with medals in levels, spent in the shop.",
+                    "type": "integer",
+                    "example": 12
                 },
                 "createdAt": {
                     "type": "string"
@@ -3085,6 +3173,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "best",
+                "coinsEarned",
                 "medal",
                 "newBest",
                 "score",
@@ -3093,6 +3182,11 @@ const docTemplate = `{
             "properties": {
                 "best": {
                     "$ref": "#/definitions/level.BestResponse"
+                },
+                "coinsEarned": {
+                    "description": "Coins paid out because the best move reached a better medal than ever\nbefore in this level: the coins of the new medal minus those paid before.",
+                    "type": "integer",
+                    "example": 2
                 },
                 "medal": {
                     "type": "string",
@@ -3503,6 +3597,7 @@ const docTemplate = `{
         "level.SyncResultResponse": {
             "type": "object",
             "required": [
+                "coinsEarned",
                 "id",
                 "medal",
                 "score",
@@ -3521,6 +3616,11 @@ const docTemplate = `{
                     "description": "Why the attempt was rejected: a placement code or one of\nlanguage_not_found, level_not_found, position_changed,\ndictionary_unknown, dictionary_expired, invalid_played_at.",
                     "type": "string",
                     "example": "dictionary_expired"
+                },
+                "coinsEarned": {
+                    "description": "Coins paid out because the best move reached a better medal.",
+                    "type": "integer",
+                    "example": 1
                 },
                 "id": {
                     "description": "The id the client gave the attempt.",
@@ -3707,6 +3807,82 @@ const docTemplate = `{
                     "additionalProperties": {
                         "type": "integer"
                     }
+                }
+            }
+        },
+        "shop.ItemResponse": {
+            "type": "object",
+            "required": [
+                "kind",
+                "name",
+                "owned",
+                "price"
+            ],
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "skin",
+                        "avatar"
+                    ],
+                    "example": "skin"
+                },
+                "name": {
+                    "description": "Name of the skin (GET /skins/{name}) or avatar (GET /avatars/{name}).",
+                    "type": "string",
+                    "example": "wood"
+                },
+                "owned": {
+                    "description": "Whether the logged in user owns the item.",
+                    "type": "boolean"
+                },
+                "price": {
+                    "description": "Price in coins.",
+                    "type": "integer",
+                    "example": 10
+                }
+            }
+        },
+        "shop.ShopResponse": {
+            "type": "object",
+            "required": [
+                "coins",
+                "items"
+            ],
+            "properties": {
+                "coins": {
+                    "description": "Coins of the logged in user, earned with medals in levels.",
+                    "type": "integer",
+                    "example": 12
+                },
+                "items": {
+                    "description": "Everything for sale, skins first, each kind by price. The default skin\nand avatar are free and not listed.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/shop.ItemResponse"
+                    }
+                }
+            }
+        },
+        "shop.UnlockBody": {
+            "type": "object",
+            "required": [
+                "kind",
+                "name"
+            ],
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "skin",
+                        "avatar"
+                    ],
+                    "example": "skin"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "example": "wood"
                 }
             }
         },

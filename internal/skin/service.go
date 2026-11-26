@@ -1,8 +1,8 @@
 // Package skin lets players pick the design on the back of their tiles.
 //
 // Whether a player may use a skin is decided in one place, the unlocked
-// function of the Service. Today every skin is unlocked for everyone; when
-// skins become unlockable only that function has to change.
+// function of the Service: the skins the player bought in the shop
+// (internal/shop). The default skin is free.
 package skin
 
 import (
@@ -34,9 +34,8 @@ type Service struct {
 	unlocked UnlockedFunc
 }
 
-func NewService(repo Repository) *Service {
-	// Unlocking plugs in here, e.g. a lookup in a user_skins table.
-	return &Service{repo: repo, unlocked: AllUnlocked}
+func NewService(repo Repository, unlocked UnlockedFunc) *Service {
+	return &Service{repo: repo, unlocked: unlocked}
 }
 
 // List returns all skins, the default first, and which of them the user owns.

@@ -13,6 +13,9 @@ import sowiemark.us.schmubble.api.FriendsOverviewDto
 import sowiemark.us.schmubble.api.ProfileDto
 import sowiemark.us.schmubble.api.Relations
 import sowiemark.us.schmubble.api.SessionDto
+import sowiemark.us.schmubble.api.ShopDto
+import sowiemark.us.schmubble.api.ShopItemDto
+import sowiemark.us.schmubble.api.ShopKinds
 import sowiemark.us.schmubble.api.SkinDto
 import sowiemark.us.schmubble.api.UpdateProfileBody
 import sowiemark.us.schmubble.api.UserSummary
@@ -28,8 +31,10 @@ import sowiemark.us.schmubble.api.searchUsers
 import sowiemark.us.schmubble.api.selectSkin
 import sowiemark.us.schmubble.api.sendFriendRequest
 import sowiemark.us.schmubble.api.sessions
+import sowiemark.us.schmubble.api.shop
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.api.skins
+import sowiemark.us.schmubble.api.unlock
 import sowiemark.us.schmubble.api.updateProfile
 import sowiemark.us.schmubble.online.RealtimeEvent
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
@@ -127,6 +132,10 @@ class FriendsViewModel(private val graph: AppGraph) : ViewModel() {
 data class ProfileState(
     val profile: ProfileDto? = null,
     val skins: List<SkinDto> = emptyList(),
+    /** The shop, on the own profile only. */
+    val shop: ShopDto? = null,
+    /** The locked skin the player is asked to buy. */
+    val buying: ShopItemDto? = null,
     val busy: Boolean = false,
     val message: Message? = null,
 )
@@ -147,23 +156,51 @@ class ProfileViewModel(private val graph: AppGraph, private val username: String
         viewModelScope.launch {
             graph.call(::fail) {
                 val profile = graph.account.api().profile(name)
-                val skins = if (profile.relation == Relations.SELF) graph.account.api().skins() else emptyList()
-                _state.update { it.copy(profile = profile, skins = skins) }
+                val self = profile.relation == Relations.SELF
+                val skins = if (self) graph.account.api().skins() else emptyList()
+                val shop = if (self) graph.account.api().shop() else null
+                _state.update { it.copy(profile = profile, skins = skins, shop = shop) }
             }
         }
     }
 
     fun selectSkin(skin: SkinDto) {
-        if (!skin.unlocked || _state.value.busy) return
+        if (_state.value.busy) return
+        if (!skin.unlocked) {
+            val shop = _state.value.shop ?: return
+            val item = shop.item(ShopKinds.SKIN, skin.name) ?: return
+            if (item.price > shop.coins) _state.update { it.copy(message = { missingCoins(item.price - shop.coins) }) }
+            else _state.update { it.copy(buying = item, message = null) }
+            return
+        }
         _state.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
+            graph.call(::fail) { select(skin.name) }
+            _state.update { it.copy(busy = false) }
+        }
+    }
+
+    fun askBuy(item: ShopItemDto?) = _state.update { it.copy(buying = item) }
+
+    /** Buys the skin the player was asked about and puts it on right away. */
+    fun buy() {
+        val item = _state.value.buying ?: return
+        _state.update { it.copy(buying = null, busy = true, message = null) }
+        viewModelScope.launch {
             graph.call(::fail) {
-                val user = graph.account.api().selectSkin(skin.name)
-                graph.account.updated(user)
-                _state.update { it.copy(profile = it.profile?.copy(skin = user.skin)) }
+                val shop = graph.account.api().unlock(item.kind, item.name)
+                val skins = graph.account.api().skins()
+                _state.update { it.copy(shop = shop, skins = skins) }
+                select(item.name)
             }
             _state.update { it.copy(busy = false) }
         }
+    }
+
+    private suspend fun select(name: String) {
+        val user = graph.account.api().selectSkin(name)
+        graph.account.updated(user)
+        _state.update { it.copy(profile = it.profile?.copy(skin = user.skin)) }
     }
 
     /** Adds the player as a friend, accepts their request or ends the friendship. */
@@ -189,6 +226,10 @@ data class SettingsState(
     val displayName: String = "",
     val avatar: String = "",
     val avatars: List<String> = emptyList(),
+    /** The shop, for the avatars the player owns. */
+    val shop: ShopDto? = null,
+    /** The locked avatar the player is asked to buy. */
+    val buying: ShopItemDto? = null,
     val currentPassword: String = "",
     val newPassword: String = "",
     val sessions: List<SessionDto> = emptyList(),
@@ -212,13 +253,44 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 graph.call(::fail) {
                     val avatars = graph.account.api().avatars()
                     val sessions = graph.account.api().sessions()
-                    _state.update { it.copy(avatars = avatars, sessions = sessions) }
+                    val shop = graph.account.api().shop()
+                    _state.update { it.copy(avatars = avatars, sessions = sessions, shop = shop) }
                 }
             }
         }
     }
 
     fun edit(change: (SettingsState) -> SettingsState) = _state.update { change(it).copy(message = null, notice = null) }
+
+    /** Whether [avatar] can be picked: the default, the current one and the bought ones. */
+    fun owns(avatar: String): Boolean {
+        val shop = _state.value.shop ?: return true
+        return avatar == "default" || avatar == graph.account.user?.avatar || shop.item(ShopKinds.AVATAR, avatar)?.owned != false
+    }
+
+    /** Picks [avatar], or asks to buy it when it is locked. */
+    fun pickAvatar(avatar: String) {
+        val shop = _state.value.shop
+        val item = shop?.item(ShopKinds.AVATAR, avatar)
+        when {
+            owns(avatar) || shop == null || item == null -> edit { it.copy(avatar = avatar) }
+            item.price > shop.coins -> _state.update { it.copy(message = { missingCoins(item.price - shop.coins) }, notice = null) }
+            else -> _state.update { it.copy(buying = item, message = null, notice = null) }
+        }
+    }
+
+    fun askBuy(item: ShopItemDto?) = _state.update { it.copy(buying = item) }
+
+    /** Buys the avatar the player was asked about and picks it; saving makes it the profile picture. */
+    fun buy() {
+        val item = _state.value.buying ?: return
+        _state.update { it.copy(buying = null) }
+        busy {
+            val shop = graph.account.api().unlock(item.kind, item.name)
+            graph.account.user?.let { graph.account.updated(it.copy(coins = shop.coins)) }
+            _state.update { it.copy(shop = shop, avatar = item.name) }
+        }
+    }
 
     /** Changes the language of the app, and the one of the account the website uses. */
     fun setLanguage(code: String?) {

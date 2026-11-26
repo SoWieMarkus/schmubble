@@ -1,4 +1,4 @@
-import { Gamepad2, LogOut, Medal, Settings, User, Users } from 'lucide-react'
+import { Gamepad2, LogOut, Medal, Settings, ShoppingBag, User, Users } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { groupOf } from '@/lib/games'
 
 import { UserAvatar } from './Avatar'
+import { CoinBadge } from './Coins'
 import { Logo } from './Logo'
 
 /** Number shown on the play tab: invitations and games waiting for my move. */
@@ -114,6 +115,7 @@ function AccountMenu() {
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           {[
             { to: `/u/${me.username}`, icon: <User className="size-4" />, label: t('nav.profile') },
+            { to: '/shop', icon: <ShoppingBag className="size-4" />, label: t('nav.shop') },
             { to: '/settings', icon: <Settings className="size-4" />, label: t('nav.settings') },
           ].map((item) => (
             <DropdownMenu.Item
@@ -163,8 +165,11 @@ export function Layout() {
               {t('nav.friends')}
             </DesktopLink>
           </nav>
-          <div className="ml-auto hidden sm:block">
-            <AccountMenu />
+          <div className="ml-auto flex items-center gap-3">
+            <CoinBadge coins={me.coins} />
+            <div className="hidden sm:block">
+              <AccountMenu />
+            </div>
           </div>
         </div>
       </header>

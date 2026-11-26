@@ -22,6 +22,8 @@ data class LevelSyncReport(
     val rejected: Map<String, Int>,
     /** Best moves that came from the server. */
     val received: Int,
+    /** Coins the server paid out for better medals. */
+    val coins: Int = 0,
 )
 
 /**
@@ -65,6 +67,7 @@ class LevelSync(private val database: SchmubbleDatabase) {
 
     suspend fun sync(api: SchmubbleApi): LevelSyncReport {
         var sent = 0
+        var coins = 0
         val rejected = mutableMapOf<String, Int>()
         while (true) {
             val batch = withContext(Dispatchers.IO) { play.unsyncedAttempts().executeAsList() }.take(MAX_BATCH)
@@ -82,6 +85,7 @@ class LevelSync(private val database: SchmubbleDatabase) {
                         } else {
                             play.markSynced(1, result.id)
                             sent++
+                            coins += result.coinsEarned
                         }
                         result.best?.let { merge(attempt.language, attempt.level, it) }
                     }
@@ -104,7 +108,7 @@ class LevelSync(private val database: SchmubbleDatabase) {
             received += page.items.size
             cursor = page.cursor
         } while (page.more)
-        return LevelSyncReport(sent, rejected, received)
+        return LevelSyncReport(sent, rejected, received, coins)
     }
 
     private fun merge(language: String, level: Long, best: RemoteBest) {

@@ -1,6 +1,5 @@
 import java.io.File
 import java.util.Properties
-import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,103 +9,27 @@ plugins {
 // The Go side of the app lives in the repository around this Gradle build.
 val repoRoot: File = rootDir.parentFile
 
-/**
- * Binds the Go core (mobile/core) to an .aar with gomobile. gomobile and
- * gobind are Go tools of the repository; gomobile needs gobind on the PATH
- * and the Android NDK in the SDK.
- */
-abstract class GomobileBind : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sources: ConfigurableFileCollection
-
-    @get:Input
-    abstract val androidHome: Property<String>
-
-    @get:Internal
-    abstract val repository: DirectoryProperty
-
-    @get:Internal
-    abstract val toolsDirectory: DirectoryProperty
-
-    @get:OutputFile
-    abstract val aar: RegularFileProperty
-
-    @get:Inject
-    abstract val execOperations: ExecOperations
-
-    @TaskAction
-    fun bind() {
-        val root = repository.get().asFile
-        val tools = toolsDirectory.get().asFile.apply { mkdirs() }
-        val suffix = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
-        for (tool in listOf("gomobile", "gobind")) {
-            execOperations.exec {
-                workingDir = root
-                commandLine("go", "build", "-o", File(tools, tool + suffix).path, "golang.org/x/mobile/cmd/$tool")
-            }
-        }
-        execOperations.exec {
-            workingDir = root
-            environment("ANDROID_HOME", androidHome.get())
-            // gomobile calls javac, take the JDK Gradle runs on.
-            val javaHome = System.getProperty("java.home")
-            environment("JAVA_HOME", javaHome)
-            environment("PATH", listOf(tools.path, File(javaHome, "bin").path, System.getenv("PATH")).joinToString(File.pathSeparator))
-            commandLine(
-                File(tools, "gomobile$suffix").path, "bind",
-                "-target=android/arm,android/arm64,android/amd64",
-                "-androidapi", "26",
-                "-javapkg", "sowiemark.us.schmubble",
-                "-trimpath",
-                "-o", aar.get().asFile.path,
-                "./mobile/core",
-            )
-        }
-    }
-}
-
-/** Writes the content the server serves under /content, bundled as the app's first content. */
-abstract class ContentSnapshot : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sources: ConfigurableFileCollection
-
-    @get:Internal
-    abstract val repository: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val outputDirectory: DirectoryProperty
-
-    @get:Inject
-    abstract val execOperations: ExecOperations
-
-    @TaskAction
-    fun write() {
-        execOperations.exec {
-            workingDir = repository.get().asFile
-            commandLine("go", "run", "./tools/content_snapshot", "-out", outputDirectory.get().dir("content").asFile.path)
-        }
-    }
-}
-
+// GomobileBind and ContentSnapshot are in buildSrc, the iOS build uses them too.
 val goCore = tasks.register<GomobileBind>("goCore") {
     sources.from(
         fileTree(repoRoot) {
-            include("go.mod", "go.sum", "pkg/**/*.go", "mobile/core/**/*.go")
+            include(goCoreSources)
             exclude("**/*_test.go")
         },
     )
+    targets.set("android/arm,android/arm64,android/amd64")
+    options.set(listOf("-androidapi", "26", "-javapkg", "sowiemark.us.schmubble"))
     androidHome.set(androidComponents.sdkComponents.sdkDirectory.map { it.asFile.path })
     repository.set(repoRoot)
     toolsDirectory.set(layout.buildDirectory.dir("gomobile/bin"))
-    aar.set(layout.buildDirectory.file("gomobile/schmubble-core.aar"))
+    outputDirectory.set(layout.buildDirectory.dir("gomobile/android"))
+    outputName.set("schmubble-core.aar")
 }
 
 val contentSnapshot = tasks.register<ContentSnapshot>("contentSnapshot") {
     sources.from(
         fileTree(repoRoot) {
-            include("go.mod", "assets/**", "internal/content/**", "pkg/content/**", "pkg/language/**", "tools/content_snapshot/**")
+            include(contentSnapshotSources)
             exclude("**/*_test.go")
         },
     )
@@ -185,6 +108,6 @@ androidComponents {
 
 dependencies {
     implementation(project(":shared"))
-    implementation(files(goCore.flatMap { it.aar }))
+    implementation(files(goCore.flatMap { it.output }))
     implementation(libs.androidx.activity.compose)
 }

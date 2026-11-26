@@ -1,0 +1,61 @@
+# The Xcode project of the iOS app, generated with XcodeGen:
+#   cd mobile/iosApp && xcodegen
+# The generated iosApp.xcodeproj is not committed.
+name: iosApp
+options:
+  bundleIdPrefix: sowiemark.us
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    # The server the app talks to, for the backend of `make backend` in the
+    # simulator: SCHMUBBLE_SERVER_URL=http://localhost:8080
+    SCHMUBBLE_SERVER_URL: https://schmubble.sowiemark.us
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources:
+      - iosApp
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: Schmubble
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SchmubbleServerURL: $(SCHMUBBLE_SERVER_URL)
+        UILaunchScreen: {}
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        # Plain HTTP only to the local backend.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sowiemark.us.schmubble
+        PRODUCT_NAME: Schmubble
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Shared.framework of the Kotlin build, see the script below.
+        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: [-framework, Shared]
+        # The scripts read and write outside of the declared files.
+        ENABLE_USER_SCRIPT_SANDBOXING: false
+    preBuildScripts:
+      # Builds Shared.framework (Kotlin and the Go core) and embeds it, then
+      # the content snapshot. Needs Go and a JDK 17+ (JAVA_HOME).
+      - name: Kotlin framework and content
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode :shared:contentSnapshot
+    postBuildScripts:
+      # The bundled content, read by MainViewController.kt as content/.
+      - name: Copy content snapshot
+        basedOnDependencyAnalysis: false
+        script: |
+          rsync -a --delete "$SRCROOT/../shared/build/generated/contentSnapshot/content/" \
+            "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/content/"

@@ -1,0 +1,5 @@
+# The gomobile binding of mobile/core (SchmubbleCore.xcframework, built by
+# :shared:goCoreIos). build.gradle.kts adds the framework path of each target.
+language = Objective-C
+modules = SchmubbleCore
+package = sowiemark.us.schmubble.gocore

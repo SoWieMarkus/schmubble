@@ -7,6 +7,40 @@ plugins {
     alias(libs.plugins.sqldelight)
 }
 
+// The Go side of the app lives in the repository around this Gradle build.
+val repoRoot: File = rootDir.parentFile
+
+// The Go core for iOS, bound with gomobile (GomobileBind is in buildSrc). It
+// only builds on macOS with Xcode, the iOS targets need it.
+val goCoreIos = tasks.register<GomobileBind>("goCoreIos") {
+    sources.from(
+        fileTree(repoRoot) {
+            include(goCoreSources)
+            exclude("**/*_test.go")
+        },
+    )
+    targets.set("ios,iossimulator")
+    options.set(listOf("-prefix", "Schmubble"))
+    repository.set(repoRoot)
+    toolsDirectory.set(layout.buildDirectory.dir("gomobile/bin"))
+    outputDirectory.set(layout.buildDirectory.dir("gomobile/ios"))
+    outputName.set("SchmubbleCore.xcframework")
+}
+val goCoreXcframework: File = layout.buildDirectory.dir("gomobile/ios/SchmubbleCore.xcframework").get().asFile
+
+// The content snapshot for the iOS app, the Xcode build copies it into the
+// app bundle as content/ (Android bundles its own as assets).
+tasks.register<ContentSnapshot>("contentSnapshot") {
+    sources.from(
+        fileTree(repoRoot) {
+            include(contentSnapshotSources)
+            exclude("**/*_test.go")
+        },
+    )
+    repository.set(repoRoot)
+    outputDirectory.set(layout.buildDirectory.dir("generated/contentSnapshot"))
+}
+
 kotlin {
     android {
         namespace = "sowiemark.us.schmubble.shared"
@@ -17,6 +51,26 @@ kotlin {
         androidResources { enable = true }
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+
+    // The iOS app (mobile/iosApp) links Shared.framework. It is dynamic and
+    // carries the Go core, so Xcode only needs this one framework.
+    listOf(
+        iosArm64() to "ios-arm64",
+        iosSimulatorArm64() to "ios-arm64_x86_64-simulator",
+    ).forEach { (target, slice) ->
+        val frameworks = goCoreXcframework.resolve(slice).path
+        target.compilations.getByName("main").cinterops.create("schmubbleCore") {
+            definitionFile.set(project.file("src/nativeInterop/cinterop/schmubbleCore.def"))
+            compilerOpts("-F$frameworks")
+        }
+        target.binaries.all {
+            linkerOpts("-F$frameworks", "-framework", "SchmubbleCore", "-lresolv")
+        }
+        target.binaries.framework {
+            baseName = "Shared"
+            isStatic = false
         }
     }
 
@@ -52,11 +106,17 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.kotlinx.coroutines.android)
         }
+        iosMain.dependencies {
+            implementation(libs.sqldelight.native.driver)
+            implementation(libs.ktor.client.darwin)
+        }
         getByName("androidHostTest").dependencies {
             implementation(libs.sqldelight.sqlite.driver)
         }
     }
 }
+
+tasks.matching { it.name.startsWith("cinteropSchmubbleCore") }.configureEach { dependsOn(goCoreIos) }
 
 compose.resources {
     packageOfResClass = "sowiemark.us.schmubble.resources"

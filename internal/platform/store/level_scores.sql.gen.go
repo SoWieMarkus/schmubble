@@ -74,7 +74,7 @@ func (q *Queries) GetLevelScore(ctx context.Context, arg GetLevelScoreParams) (L
 }
 
 const listLevelLeaderboard = `-- name: ListLevelLeaderboard :many
-SELECT s.user_id, s.language, s.level, s.score, s.placements, s.attempts, s.created_at, s.updated_at, s.played_at, s.changed_at, s.rewarded_medal, u.id, u.username, u.display_name, u.password_hash, u.avatar, u.locale, u.created_at, u.updated_at, u.last_seen_at, u.skin, u.coins
+SELECT s.user_id, s.language, s.level, s.score, s.placements, s.attempts, s.created_at, s.updated_at, s.played_at, s.changed_at, s.rewarded_medal, u.id, u.username, u.display_name, u.password_hash, u.avatar, u.locale, u.created_at, u.updated_at, u.last_seen_at, u.skin, u.xp
 FROM level_scores s
 JOIN users u ON u.id = s.user_id
 WHERE s.language = ?1 AND s.level = ?2
@@ -130,7 +130,7 @@ func (q *Queries) ListLevelLeaderboard(ctx context.Context, arg ListLevelLeaderb
 			&i.User.UpdatedAt,
 			&i.User.LastSeenAt,
 			&i.User.Skin,
-			&i.User.Coins,
+			&i.User.Xp,
 		); err != nil {
 			return nil, err
 		}
@@ -248,7 +248,7 @@ ORDER BY user_id, language, level
 LIMIT ?1
 `
 
-// Scores recorded before coins existed, not paid out yet.
+// Scores whose medal has not been paid out as XP yet.
 func (q *Queries) ListUnrewardedLevelScores(ctx context.Context, max int64) ([]LevelScore, error) {
 	rows, err := q.db.QueryContext(ctx, listUnrewardedLevelScores, max)
 	if err != nil {

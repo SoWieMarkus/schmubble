@@ -140,7 +140,7 @@ func (q *Queries) ListFriendIDs(ctx context.Context, userID int64) ([]int64, err
 }
 
 const listFriendships = `-- name: ListFriendships :many
-SELECT f.user_low, f.user_high, f.requested_by, f.status, f.created_at, f.responded_at, u.id, u.username, u.display_name, u.password_hash, u.avatar, u.locale, u.created_at, u.updated_at, u.last_seen_at, u.skin, u.coins
+SELECT f.user_low, f.user_high, f.requested_by, f.status, f.created_at, f.responded_at, u.id, u.username, u.display_name, u.password_hash, u.avatar, u.locale, u.created_at, u.updated_at, u.last_seen_at, u.skin, u.xp
 FROM friendships f
 JOIN users u ON u.id = CASE WHEN f.user_low = ?1 THEN f.user_high ELSE f.user_low END
 WHERE f.user_low = ?1 OR f.user_high = ?1
@@ -180,7 +180,7 @@ func (q *Queries) ListFriendships(ctx context.Context, userID int64) ([]ListFrie
 			&i.User.UpdatedAt,
 			&i.User.LastSeenAt,
 			&i.User.Skin,
-			&i.User.Coins,
+			&i.User.Xp,
 		); err != nil {
 			return nil, err
 		}

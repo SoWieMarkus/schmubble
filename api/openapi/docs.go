@@ -1923,77 +1923,20 @@ const docTemplate = `{
                 }
             }
         },
-        "/shop": {
+        "/progress": {
             "get": {
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "shop"
+                    "progress"
                 ],
-                "summary": "Shop",
+                "summary": "Progress",
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/shop.ShopResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/shop/unlock": {
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "shop"
-                ],
-                "summary": "Unlock item",
-                "parameters": [
-                    {
-                        "description": "item",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/shop.UnlockBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/shop.ShopResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.Problem"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.Problem"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.Problem"
-                        }
-                    },
-                    "422": {
-                        "description": "Unprocessable Entity",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.Problem"
+                            "$ref": "#/definitions/progress.ProgressResponse"
                         }
                     }
                 }
@@ -2181,23 +2124,19 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "avatar",
-                "coins",
                 "createdAt",
                 "displayName",
                 "id",
+                "level",
                 "locale",
                 "skin",
-                "username"
+                "username",
+                "xp"
             ],
             "properties": {
                 "avatar": {
                     "type": "string",
                     "example": "default"
-                },
-                "coins": {
-                    "description": "Coins earned with medals in levels, spent in the shop.",
-                    "type": "integer",
-                    "example": 12
                 },
                 "createdAt": {
                     "type": "string"
@@ -2209,6 +2148,11 @@ const docTemplate = `{
                 "id": {
                     "type": "integer",
                     "example": 1
+                },
+                "level": {
+                    "description": "Level computed from XP, see GET /progress.",
+                    "type": "integer",
+                    "example": 3
                 },
                 "locale": {
                     "type": "string",
@@ -2225,6 +2169,11 @@ const docTemplate = `{
                 "username": {
                     "type": "string",
                     "example": "markus"
+                },
+                "xp": {
+                    "description": "Total experience points, earned with medals in levels and games.",
+                    "type": "integer",
+                    "example": 340
                 }
             }
         },
@@ -3084,6 +3033,11 @@ const docTemplate = `{
                 },
                 "won": {
                     "type": "boolean"
+                },
+                "xpEarned": {
+                    "description": "XP the player earned with the completed game. Missing for bots and\nbefore the game is completed.",
+                    "type": "integer",
+                    "example": 30
                 }
             }
         },
@@ -3269,20 +3223,15 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "best",
-                "coinsEarned",
                 "medal",
                 "newBest",
                 "score",
-                "words"
+                "words",
+                "xpEarned"
             ],
             "properties": {
                 "best": {
                     "$ref": "#/definitions/level.BestResponse"
-                },
-                "coinsEarned": {
-                    "description": "Coins paid out because the best move reached a better medal than ever\nbefore in this level: the coins of the new medal minus those paid before.",
-                    "type": "integer",
-                    "example": 2
                 },
                 "medal": {
                     "type": "string",
@@ -3307,6 +3256,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/game.Word"
                     }
+                },
+                "xpEarned": {
+                    "description": "XP paid out because the best move reached a better medal than ever\nbefore in this level: the XP of the new medal minus the XP paid before.",
+                    "type": "integer",
+                    "example": 40
                 }
             }
         },
@@ -3693,11 +3647,11 @@ const docTemplate = `{
         "level.SyncResultResponse": {
             "type": "object",
             "required": [
-                "coinsEarned",
                 "id",
                 "medal",
                 "score",
-                "status"
+                "status",
+                "xpEarned"
             ],
             "properties": {
                 "best": {
@@ -3712,11 +3666,6 @@ const docTemplate = `{
                     "description": "Why the attempt was rejected: a placement code or one of\nlanguage_not_found, level_not_found, position_changed,\ndictionary_unknown, dictionary_expired, invalid_played_at.",
                     "type": "string",
                     "example": "dictionary_expired"
-                },
-                "coinsEarned": {
-                    "description": "Coins paid out because the best move reached a better medal.",
-                    "type": "integer",
-                    "example": 1
                 },
                 "id": {
                     "description": "The id the client gave the attempt.",
@@ -3748,6 +3697,11 @@ const docTemplate = `{
                 "word": {
                     "description": "The word that made the move invalid, for invalid_word.",
                     "type": "string"
+                },
+                "xpEarned": {
+                    "description": "XP paid out because the best move reached a better medal.",
+                    "type": "integer",
+                    "example": 20
                 }
             }
         },
@@ -3906,13 +3860,13 @@ const docTemplate = `{
                 }
             }
         },
-        "shop.ItemResponse": {
+        "progress.ItemResponse": {
             "type": "object",
             "required": [
                 "kind",
+                "level",
                 "name",
-                "owned",
-                "price"
+                "unlocked"
             ],
             "properties": {
                 "kind": {
@@ -3922,63 +3876,65 @@ const docTemplate = `{
                         "avatar"
                     ],
                     "example": "skin"
+                },
+                "level": {
+                    "description": "Level that unlocks the item.",
+                    "type": "integer",
+                    "example": 12
                 },
                 "name": {
                     "description": "Name of the skin (GET /skins/{name}) or avatar (GET /avatars/{name}).",
                     "type": "string",
                     "example": "wood"
                 },
-                "owned": {
-                    "description": "Whether the logged in user owns the item.",
+                "unlocked": {
+                    "description": "Whether the logged in user reached that level.",
                     "type": "boolean"
-                },
-                "price": {
-                    "description": "Price in coins.",
-                    "type": "integer",
-                    "example": 10
                 }
             }
         },
-        "shop.ShopResponse": {
+        "progress.ProgressResponse": {
             "type": "object",
             "required": [
-                "coins",
-                "items"
+                "items",
+                "level",
+                "levelStartXp",
+                "maxLevel",
+                "nextLevelXp",
+                "xp"
             ],
             "properties": {
-                "coins": {
-                    "description": "Coins of the logged in user, earned with medals in levels.",
-                    "type": "integer",
-                    "example": 12
-                },
                 "items": {
-                    "description": "Everything for sale, skins first, each kind by price. The default skin\nand avatar are free and not listed.",
+                    "description": "Every unlockable skin and avatar by level. The default skin and avatar\nare available from the start and not listed.",
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/shop.ItemResponse"
+                        "$ref": "#/definitions/progress.ItemResponse"
                     }
-                }
-            }
-        },
-        "shop.UnlockBody": {
-            "type": "object",
-            "required": [
-                "kind",
-                "name"
-            ],
-            "properties": {
-                "kind": {
-                    "type": "string",
-                    "enum": [
-                        "skin",
-                        "avatar"
-                    ],
-                    "example": "skin"
                 },
-                "name": {
-                    "type": "string",
-                    "maxLength": 64,
-                    "example": "wood"
+                "level": {
+                    "description": "Level computed from XP.",
+                    "type": "integer",
+                    "example": 3
+                },
+                "levelStartXp": {
+                    "description": "Total XP at which the current level started.",
+                    "type": "integer",
+                    "example": 220
+                },
+                "maxLevel": {
+                    "description": "Highest level there is.",
+                    "type": "integer",
+                    "example": 50
+                },
+                "nextLevelXp": {
+                    "description": "Total XP needed for the next level, 0 at the highest level.",
+                    "type": "integer",
+                    "example": 360
+                },
+                "xp": {
+                    "description": "Total XP of the logged in user.",
+                    "type": "integer",
+                    "example": 340
                 }
             }
         },

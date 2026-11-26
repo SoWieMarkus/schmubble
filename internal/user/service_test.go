@@ -122,7 +122,7 @@ func TestLockedAvatars(t *testing.T) {
 	if err := change(DefaultAvatar, DefaultAvatar); err != nil {
 		t.Fatalf("the default avatar is free: %v", err)
 	}
-	// An avatar picked before avatars cost coins may be kept.
+	// An avatar picked before it was locked may be kept.
 	if err := change("chester", "chester"); err != nil {
 		t.Fatalf("keeping the current avatar: %v", err)
 	}

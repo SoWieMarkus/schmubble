@@ -24,9 +24,8 @@ import type {
   Placement,
   Preview,
   Profile,
+  Progress,
   Session,
-  Shop,
-  ShopKind,
   Skin,
 } from './types'
 
@@ -37,7 +36,7 @@ export const keys = {
   languages: ['languages'] as const,
   avatars: ['avatars'] as const,
   skins: ['skins'] as const,
-  shop: ['shop'] as const,
+  progress: ['progress'] as const,
   bots: ['bots'] as const,
   boards: ['boards'] as const,
   friends: ['friends'] as const,
@@ -164,30 +163,19 @@ export function useSelectSkin() {
   })
 }
 
-/** Sets the coin balance of the logged in user in the cache. */
-function setCoins(qc: ReturnType<typeof useQueryClient>, coins: number) {
-  qc.setQueryData<Me | null>(keys.me, (old) => (old ? { ...old, coins } : old))
-}
-
-/** The coins of the logged in user and every skin and avatar for sale. */
-export function useShop() {
+/** The XP and level of the logged in user and what each level unlocks. */
+export function useProgress() {
   return useQuery({
-    queryKey: keys.shop,
-    queryFn: () => api<Shop>('/shop'),
+    queryKey: keys.progress,
+    queryFn: () => api<Progress>('/progress'),
   })
 }
 
-export function useUnlock() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (body: { kind: ShopKind; name: string }) =>
-      api<Shop>('/shop/unlock', { method: 'POST', body }),
-    onSuccess: (shop) => {
-      qc.setQueryData(keys.shop, shop)
-      setCoins(qc, shop.coins)
-      void qc.invalidateQueries({ queryKey: keys.skins })
-    },
-  })
+/** Reloads everything that depends on the XP of the logged in user. */
+export function invalidateProgress(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: keys.me })
+  void qc.invalidateQueries({ queryKey: keys.progress })
+  void qc.invalidateQueries({ queryKey: keys.skins })
 }
 
 export function useChangePassword() {
@@ -439,11 +427,7 @@ export function useLevelAttempt(language: string, number: number) {
       )
       void qc.invalidateQueries({ queryKey: keys.levelList(language) })
       void qc.invalidateQueries({ queryKey: keys.levelFriends(language, number) })
-      if (attempt.coinsEarned > 0) {
-        const me = qc.getQueryData<Me | null>(keys.me)
-        if (me) setCoins(qc, me.coins + attempt.coinsEarned)
-        void qc.invalidateQueries({ queryKey: keys.shop })
-      }
+      if (attempt.xpEarned > 0) invalidateProgress(qc)
     },
   })
 }

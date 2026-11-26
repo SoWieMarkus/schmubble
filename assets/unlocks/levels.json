@@ -1,0 +1,24 @@
+{
+  "skins": {
+    "bluebubbles": 2,
+    "plantcell": 4,
+    "redknit": 6,
+    "seastar": 8,
+    "snowflake": 10,
+    "wood": 12,
+    "blueart": 15,
+    "bluesnail": 18,
+    "germany": 21,
+    "green-leoprint": 24,
+    "oilpaint": 27,
+    "rose": 30,
+    "teddy": 33,
+    "LSD": 37,
+    "gold": 41,
+    "perlmutt": 45,
+    "starnight": 50
+  },
+  "avatars": {
+    "chester": 5
+  }
+}

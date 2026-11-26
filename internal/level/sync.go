@@ -87,8 +87,8 @@ type SyncResult struct {
 	// The best move of the player in the level after the attempt, nil when
 	// the player has none.
 	Best *Best
-	// Coins paid out because the best move reached a better medal.
-	CoinsEarned int
+	// XP paid out because the best move reached a better medal.
+	XPEarned int
 }
 
 // ScoreChange is the best move of a player in a level that changed.
@@ -180,11 +180,11 @@ func (s *Service) syncOne(ctx context.Context, userID int64, a OfflineAttempt, n
 		return SyncResult{}, err
 	}
 	r := SyncResult{
-		ID:          a.ID,
-		Status:      SyncAccepted,
-		Score:       result.Score,
-		Medal:       string(l.Thresholds.Medal(result.Score)),
-		CoinsEarned: rec.Coins,
+		ID:       a.ID,
+		Status:   SyncAccepted,
+		Score:    result.Score,
+		Medal:    string(l.Thresholds.Medal(result.Score)),
+		XPEarned: rec.XP,
 	}
 	if rec.Duplicate {
 		r.Status = SyncDuplicate

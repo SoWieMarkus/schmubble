@@ -18,7 +18,7 @@ type User struct {
 	Skin         string
 	Locale       string
 	PasswordHash string
-	Coins        int
+	XP           int
 	CreatedAt    time.Time
 }
 
@@ -220,7 +220,7 @@ func toUser(u store.User) User {
 		Skin:         u.Skin,
 		Locale:       u.Locale,
 		PasswordHash: u.PasswordHash,
-		Coins:        int(u.Coins),
+		XP:           int(u.Xp),
 		CreatedAt:    u.CreatedAt,
 	}
 }

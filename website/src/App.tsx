@@ -26,7 +26,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const GamePage = lazy(() => import('./pages/GamePage'))
 const Levels = lazy(() => import('./pages/Levels'))
 const LevelPage = lazy(() => import('./pages/LevelPage'))
-const Shop = lazy(() => import('./pages/Shop'))
+const Progress = lazy(() => import('./pages/Progress'))
 
 /** Opens the live event stream for the logged in user. */
 function Realtime() {
@@ -120,7 +120,7 @@ const router = createBrowserRouter([
         children: [
           { path: 'play', element: <Dashboard /> },
           { path: 'levels', element: <Levels /> },
-          { path: 'shop', element: <Shop /> },
+          { path: 'progress', element: <Progress /> },
           { path: 'friends', element: <Friends /> },
           { path: 'u/:username', element: <Profile /> },
           { path: 'settings', element: <Settings /> },

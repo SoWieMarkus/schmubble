@@ -178,14 +178,12 @@ interface Texts {
     val relationIncoming: String
     val relationOutgoing: String
 
-    // Shop.
-    fun coins(count: Int): String
-    fun coinsEarned(count: Int): String
-    fun buyTitle(name: String): String
-    fun buyText(price: Int, coins: Int): String
-    fun buy(price: Int): String
-    fun missingCoins(count: Int): String
-    val shopHint: String
+    // Levels and XP.
+    fun xp(count: Int): String
+    fun xpEarned(count: Int): String
+    fun levelOf(level: Int): String
+    fun unlocksAt(level: Int): String
+    val levelsHint: String
 
     // Settings.
     val avatar: String

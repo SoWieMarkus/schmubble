@@ -60,7 +60,7 @@ UPDATE level_scores SET rewarded_medal = @rewarded_medal
 WHERE user_id = @user_id AND language = @language AND level = @level;
 
 -- name: ListUnrewardedLevelScores :many
--- Scores recorded before coins existed, not paid out yet.
+-- Scores whose medal has not been paid out as XP yet.
 SELECT * FROM level_scores
 WHERE rewarded_medal IS NULL
 ORDER BY user_id, language, level

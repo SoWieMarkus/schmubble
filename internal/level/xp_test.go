@@ -11,16 +11,16 @@ import (
 	pkglevel "github.com/SoWieMarkus/schmubble/pkg/level"
 )
 
-func coinsOf(t *testing.T, st *store.Store, userID int64) int {
+func xpOf(t *testing.T, st *store.Store, userID int64) int {
 	t.Helper()
-	coins, err := st.GetUserCoins(context.Background(), userID)
+	xp, err := st.GetUserXP(context.Background(), userID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return int(coins)
+	return int(xp)
 }
 
-func TestCoinsForMedals(t *testing.T) {
+func TestXPForMedals(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	st := storetest.New(t)
@@ -33,14 +33,14 @@ func TestCoinsForMedals(t *testing.T) {
 	}
 	moves := solvedMoves(t, d)
 	best, worst := moves[0], moves[len(moves)-1]
-	worstCoins := d.Level.Thresholds.Medal(worst.Score).Coins()
+	worstXP := d.Level.Thresholds.Medal(worst.Score).XP()
 
 	a, err := s.Submit(ctx, me.ID, "de", 1, inputOf(worst))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.CoinsEarned != worstCoins || coinsOf(t, st, me.ID) != worstCoins {
-		t.Fatalf("first move: earned %d, balance %d, want %d", a.CoinsEarned, coinsOf(t, st, me.ID), worstCoins)
+	if a.XPEarned != worstXP || xpOf(t, st, me.ID) != worstXP {
+		t.Fatalf("first move: earned %d, balance %d, want %d", a.XPEarned, xpOf(t, st, me.ID), worstXP)
 	}
 
 	// The champion move pays the difference only.
@@ -48,41 +48,41 @@ func TestCoinsForMedals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := pkglevel.MedalChampion.Coins() - worstCoins; a.CoinsEarned != want {
-		t.Fatalf("champion move: earned %d, want %d", a.CoinsEarned, want)
+	if want := pkglevel.MedalChampion.XP() - worstXP; a.XPEarned != want {
+		t.Fatalf("champion move: earned %d, want %d", a.XPEarned, want)
 	}
-	if coinsOf(t, st, me.ID) != pkglevel.MedalChampion.Coins() {
-		t.Fatalf("balance %d, want %d", coinsOf(t, st, me.ID), pkglevel.MedalChampion.Coins())
+	if xpOf(t, st, me.ID) != pkglevel.MedalChampion.XP() {
+		t.Fatalf("balance %d, want %d", xpOf(t, st, me.ID), pkglevel.MedalChampion.XP())
 	}
 
 	// Playing the same or a weaker move again pays nothing.
 	for _, m := range moves[:1] {
-		if a, err := s.Submit(ctx, me.ID, "de", 1, inputOf(m)); err != nil || a.CoinsEarned != 0 {
+		if a, err := s.Submit(ctx, me.ID, "de", 1, inputOf(m)); err != nil || a.XPEarned != 0 {
 			t.Fatalf("repeated move: %+v, %v", a, err)
 		}
 	}
-	if a, err := s.Submit(ctx, me.ID, "de", 1, inputOf(worst)); err != nil || a.CoinsEarned != 0 {
+	if a, err := s.Submit(ctx, me.ID, "de", 1, inputOf(worst)); err != nil || a.XPEarned != 0 {
 		t.Fatalf("weaker move: %+v, %v", a, err)
 	}
-	if coinsOf(t, st, me.ID) != pkglevel.MedalChampion.Coins() {
-		t.Fatalf("balance changed to %d", coinsOf(t, st, me.ID))
+	if xpOf(t, st, me.ID) != pkglevel.MedalChampion.XP() {
+		t.Fatalf("balance changed to %d", xpOf(t, st, me.ID))
 	}
 }
 
-func TestSyncPaysCoinsOnce(t *testing.T) {
+func TestSyncPaysXPOnce(t *testing.T) {
 	t.Parallel()
 	f := newSyncFixture(t)
 	at := syncNow.Add(-time.Hour)
 
 	r := f.sync(t, f.attempt("phone-1", f.best, at))
-	if r[0].CoinsEarned != pkglevel.MedalChampion.Coins() {
+	if r[0].XPEarned != pkglevel.MedalChampion.XP() {
 		t.Fatalf("first sync: %+v", r[0])
 	}
 	r = f.sync(t, f.attempt("phone-1", f.best, at), f.attempt("tablet-1", f.best, at))
-	if r[0].Status != SyncDuplicate || r[0].CoinsEarned != 0 {
+	if r[0].Status != SyncDuplicate || r[0].XPEarned != 0 {
 		t.Fatalf("duplicate: %+v", r[0])
 	}
-	if r[1].Status != SyncAccepted || r[1].CoinsEarned != 0 {
+	if r[1].Status != SyncAccepted || r[1].XPEarned != 0 {
 		t.Fatalf("same medal from another device: %+v", r[1])
 	}
 }
@@ -101,7 +101,7 @@ func TestBackfill(t *testing.T) {
 	}
 	moves := solvedMoves(t, d)
 	now := time.Now().UTC()
-	// Scores as they were stored before coins existed: never paid out.
+	// Scores as they were stored before XP existed: never paid out.
 	legacy := func(userID int64, level, score int) {
 		t.Helper()
 		if _, err := st.RecordLevelScore(ctx, store.RecordLevelScoreParams{
@@ -119,12 +119,12 @@ func TestBackfill(t *testing.T) {
 	if err != nil || n != 3 {
 		t.Fatalf("backfill: %d, %v", n, err)
 	}
-	if got := coinsOf(t, st, anna.ID); got != pkglevel.MedalChampion.Coins() {
-		t.Fatalf("anna: %d coins", got)
+	if got := xpOf(t, st, anna.ID); got != pkglevel.MedalChampion.XP() {
+		t.Fatalf("anna: %d xp", got)
 	}
-	benCoins := d.Level.Thresholds.Medal(moves[len(moves)-1].Score).Coins()
-	if got := coinsOf(t, st, ben.ID); got != benCoins {
-		t.Fatalf("ben: %d coins, want %d", got, benCoins)
+	benXP := d.Level.Thresholds.Medal(moves[len(moves)-1].Score).XP()
+	if got := xpOf(t, st, ben.ID); got != benXP {
+		t.Fatalf("ben: %d xp, want %d", got, benXP)
 	}
 
 	// A second run finds nothing, and playing again pays only the rest.
@@ -135,7 +135,7 @@ func TestBackfill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.CoinsEarned != pkglevel.MedalChampion.Coins()-benCoins {
-		t.Fatalf("after backfill: earned %d", a.CoinsEarned)
+	if a.XPEarned != pkglevel.MedalChampion.XP()-benXP {
+		t.Fatalf("after backfill: earned %d", a.XPEarned)
 	}
 }

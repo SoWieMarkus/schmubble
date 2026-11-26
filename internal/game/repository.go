@@ -217,6 +217,9 @@ func (r *repository) save(ctx context.Context, q *store.Queries, st *state, now 
 			return fmt.Errorf("update game player: %w", err)
 		}
 	}
+	if err := awardXP(ctx, q, st); err != nil {
+		return err
+	}
 
 	for _, m := range st.newMoves {
 		words, err := json.Marshal(m.words)

@@ -83,7 +83,7 @@ class SyncTest {
         handler = { request ->
             when (request.url.encodedPath) {
                 "/api/v1/levels/sync" -> json(
-                    """{"items":[{"id":"a1","status":"accepted","score":20,"coinsEarned":3,"best":${best(30, "2026-01-01T00:00:00Z", attempts = 4)}},""" +
+                    """{"items":[{"id":"a1","status":"accepted","score":20,"xpEarned":40,"best":${best(30, "2026-01-01T00:00:00Z", attempts = 4)}},""" +
                         """{"id":"a2","status":"rejected","code":"dictionary_expired"}]}""",
                 )
                 "/api/v1/levels/scores" -> if (request.url.parameters["since"] == null) {
@@ -100,7 +100,7 @@ class SyncTest {
         assertEquals(1, report.sent)
         assertEquals(mapOf("dictionary_expired" to 1), report.rejected)
         assertEquals(1, report.received)
-        assertEquals(3, report.coins)
+        assertEquals(40, report.xp)
         assertEquals(0, levelSync.pendingAttempts())
 
         val sent = requests.first { it.url.encodedPath == "/api/v1/levels/sync" }

@@ -1,17 +1,17 @@
 package level
 
-// Coins is how many coins the medal is worth in total. A better medal in the
-// same level pays the difference to the medal paid before.
-func (m Medal) Coins() int {
+// XP is how much experience the medal is worth in total. A better medal in
+// the same level pays the difference to the medal paid before.
+func (m Medal) XP() int {
 	switch m {
 	case MedalBronze:
-		return 1
+		return 20
 	case MedalSilver:
-		return 2
+		return 40
 	case MedalGold:
-		return 3
+		return 60
 	case MedalChampion:
-		return 5
+		return 100
 	}
 	return 0
 }
@@ -28,10 +28,10 @@ func (m Medal) Rank() int {
 
 // Reward compares the medal paid out before with the current medal of a
 // level. It returns the medal paid out from now on, the better of both, and
-// the coins to pay for the difference.
+// the XP to pay for the difference.
 func Reward(rewarded, current Medal) (Medal, int) {
 	if current.Rank() <= rewarded.Rank() {
 		return rewarded, 0
 	}
-	return current, current.Coins() - rewarded.Coins()
+	return current, current.XP() - rewarded.XP()
 }

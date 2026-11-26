@@ -141,7 +141,7 @@ func TestAccountAndFriendFlow(t *testing.T) {
 		t.Fatalf("unexpected overview %+v", overview)
 	}
 
-	// Avatars other than the default are bought in the shop first.
+	// Avatars other than the default unlock with levels.
 	if code := alice.do("PUT", "/account/profile", `{"displayName":"Alice","avatar":"chester","locale":"en"}`, nil); code != http.StatusForbidden {
 		t.Fatalf("locked avatar: expected 403, got %d", code)
 	}

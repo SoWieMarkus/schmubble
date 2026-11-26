@@ -78,6 +78,8 @@ fun GamePlay(
     preview: PreviewResult? = null,
     highlighted: Set<Cell> = emptySet(),
     animateIncoming: Boolean = false,
+    /** The skin of the player whose move comes in, see [Board]. */
+    incomingSkinUrl: String? = null,
     above: @Composable ColumnScope.() -> Unit = {},
     /** Drawn at the top of the panel below the board, above the status line. */
     panelTop: @Composable () -> Unit = {},
@@ -93,6 +95,14 @@ fun GamePlay(
     val currentTiles by rememberUpdatedState(tiles)
     val currentChange by rememberUpdatedState(onChange)
     val root = remember { arrayOfNulls<LayoutCoordinates>(1) }
+
+    // After the player's own move the whole board comes back into view; a
+    // move of the others comes in without changing the zoom.
+    val seenTiles = remember { arrayOf(tiles) }
+    LaunchedEffect(tiles) {
+        if (tiles != seenTiles[0] && !animateIncoming) board.viewport.showAll()
+        seenTiles[0] = tiles
+    }
 
     fun free(cell: Cell) = layout.premium(cell.row, cell.column) != Premium.Hole && cell !in currentTiles
 
@@ -170,6 +180,7 @@ fun GamePlay(
                 interactive = interactive,
                 highlighted = highlighted,
                 animateIncoming = animateIncoming,
+                incomingSkinUrl = incomingSkinUrl,
                 preview = preview,
                 labelLanguage = t.code,
                 onCellTap = { cell ->

@@ -98,13 +98,7 @@ export function GameCard({ game }: { game: GameSummary }) {
   const best = Math.max(0, ...opponents.map((p) => p.score))
 
   return (
-    <div
-      className={cn(
-        'relative flex flex-col gap-3 rounded-lg border bg-surface p-4 transition-colors sm:flex-row sm:items-center',
-        group === 'yourTurn' ? 'border-primary/40' : 'border-line',
-        'hover:border-line-strong',
-      )}
-    >
+    <div className="relative -mx-2 flex flex-col gap-3 rounded-md px-2 py-3 transition-colors hover:bg-surface-2 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="flex -space-x-3">
           {opponents.slice(0, 3).map((p) => (

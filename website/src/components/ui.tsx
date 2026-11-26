@@ -135,12 +135,9 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
   )
 })
 
+/** A section of a page: flat, without box or border, so it sits on the page like the rest. */
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <div className={cn('rounded-lg border border-line bg-surface p-4 sm:p-5', className)}>
-      {children}
-    </div>
-  )
+  return <div className={cn('py-2', className)}>{children}</div>
 }
 
 export function Spinner({ className }: { className?: string }) {

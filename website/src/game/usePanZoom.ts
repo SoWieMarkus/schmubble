@@ -8,6 +8,8 @@ import {
   useState,
 } from 'react'
 
+import { CELL } from './geometry'
+
 export interface View {
   x: number
   y: number
@@ -25,11 +27,15 @@ interface Options {
 }
 
 /**
- * The only zoom besides the whole board, relative to it. Double tap, pinch,
- * the wheel and the automatic zoom when placing a tile all switch between
- * these two levels, there is nothing in between.
+ * The width of a cell on screen when zoomed in, like in the app. That is the
+ * only zoom besides the whole board: double tap, pinch, the wheel and the
+ * automatic zoom when placing a tile all switch between these two levels,
+ * there is nothing in between. A board that already shows its cells about
+ * that large still zooms in a little.
  */
-export const FOCUS_ZOOM = 1.5
+export const ZOOMED_CELL = 40
+/** The least zoom in, relative to the whole board. */
+const MIN_ZOOM_IN = 1.25
 /** Spreading or closing the fingers by this factor switches the level. */
 const PINCH_STEP = 1.15
 /** Wheel events within this time count as one step. */
@@ -47,7 +53,7 @@ type Gesture =
 
 /**
  * Pan and zoom for the board with two levels, the whole board and
- * FOCUS_ZOOM. Pinch, wheel and double tap switch between them; one finger,
+ * ZOOMED_CELL wide cells. Pinch, wheel and double tap switch between them; one finger,
  * two fingers or a mouse drag pan. The view never leaves the board.
  */
 export function usePanZoom(
@@ -70,18 +76,19 @@ export function usePanZoom(
   }, [onTap, onPinchStart])
 
   const fit = size.w > 0 && size.h > 0 ? Math.min(size.w / width, size.h / height) : 1
+  const zoomed = Math.max(ZOOMED_CELL / CELL, fit * MIN_ZOOM_IN)
 
   const clamp = useCallback(
     (v: View): View => {
       // Snap to one of the two levels.
-      const scale = v.scale > (fit * (1 + FOCUS_ZOOM)) / 2 ? fit * FOCUS_ZOOM : fit
+      const scale = v.scale > (fit + zoomed) / 2 ? zoomed : fit
       const w = width * scale
       const h = height * scale
       const x = w <= size.w ? (size.w - w) / 2 : Math.min(0, Math.max(size.w - w, v.x))
       const y = h <= size.h ? (size.h - h) / 2 : Math.min(0, Math.max(size.h - h, v.y))
       return { x, y, scale }
     },
-    [fit, width, height, size.w, size.h],
+    [fit, zoomed, width, height, size.w, size.h],
   )
 
   const setView = useCallback(
@@ -129,38 +136,29 @@ export function usePanZoom(
     [container],
   )
 
-  /** Zooms so that a board point is centered, animated. */
+  /** Zooms in so that a board point is centered, animated. */
   const focus = useCallback(
-    (point: { x: number; y: number }, zoom: number) => {
-      const scale = fit * zoom
+    (point: { x: number; y: number }) => {
+      const scale = zoomed
       setView({ x: size.w / 2 - point.x * scale, y: size.h / 2 - point.y * scale, scale }, true)
     },
-    [fit, size.w, size.h, setView],
+    [zoomed, size.w, size.h, setView],
   )
 
   const showAll = useCallback(() => setView({ x: 0, y: 0, scale: fit }, true), [fit, setView])
 
-  /** Moves the view by a screen distance, used to scroll while dragging. */
-  const nudge = useCallback(
-    (dx: number, dy: number) => {
-      const v = viewRef.current
-      setView({ ...v, x: v.x + dx, y: v.y + dy })
-    },
-    [setView],
-  )
+  const zoomedIn = useCallback(() => viewRef.current.scale > fit * 1.08, [fit])
 
-  const zoomedIn = useCallback(() => viewRef.current.scale > fit * 1.1, [fit])
-
-  /** Switches to FOCUS_ZOOM keeping the board point under (px, py) in place. */
+  /** Zooms in keeping the board point under (px, py) in place. */
   const zoomInAt = useCallback(
     (px: number, py: number) => {
       const v = viewRef.current
-      const scale = fit * FOCUS_ZOOM
+      const scale = zoomed
       const bx = (px - v.x) / v.scale
       const by = (py - v.y) / v.scale
       setView({ x: px - bx * scale, y: py - by * scale, scale }, true)
     },
-    [fit, setView],
+    [zoomed, setView],
   )
 
   // Wheel zoom needs a non-passive listener to stop the page from scrolling.
@@ -298,7 +296,7 @@ export function usePanZoom(
     toBoard,
     focus,
     showAll,
-    nudge,
+    zoomed,
     size,
     handlers: {
       onPointerDown,

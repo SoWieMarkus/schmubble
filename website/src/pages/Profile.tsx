@@ -98,7 +98,7 @@ function TileCard({
   const shown = self ? selected : skin
   if (!three && !self) return null
   return (
-    <div className="mt-6 flex flex-col items-center gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-start">
+    <div className="mt-6 flex flex-col items-center gap-4 py-2 sm:flex-row sm:items-start">
       {three && (
         <div className="size-40 shrink-0">
           <Suspense fallback={null}>
@@ -121,7 +121,7 @@ function TileCard({
 
 function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-line bg-surface p-4">
+    <div className="py-2">
       <div className="text-sm text-fg-muted">{label}</div>
       <div className="mt-1 font-display text-3xl font-semibold tabular">{value}</div>
       {sub && <div className="mt-2">{sub}</div>}

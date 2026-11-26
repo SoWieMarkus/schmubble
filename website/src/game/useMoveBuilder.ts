@@ -7,13 +7,8 @@ import type { DraftTile } from './Board'
 import type { Draft, DraftAction } from './draft'
 import { CELL, type Layout, boardSize, cellAt, cellCenter, cellKey, parseKey } from './geometry'
 import { rackIndexAt } from './rackIndex'
-import { FOCUS_ZOOM, usePanZoom } from './usePanZoom'
+import { ZOOMED_CELL, usePanZoom } from './usePanZoom'
 import { type DragSource, type DropTarget, useTileDrag } from './useTileDrag'
-
-/** Below this cell size on screen, placing a tile zooms in automatically. */
-const AUTO_ZOOM_BELOW = 36
-/** Distance from the board edge where a dragged tile scrolls the board. */
-const EDGE = 36
 
 export function vibrate() {
   try {
@@ -56,9 +51,9 @@ interface Options {
 
 /**
  * Everything that puts a move together on the board: pan and zoom, placing
- * tiles by tap or drag, scrolling the board while a tile is held near its
- * edge, and the joker letter that is still to be chosen. Used by games and
- * single player levels alike.
+ * tiles by tap or drag, and the joker letter that is still to be chosen.
+ * The board never moves while a tile is dragged, so it lands exactly where
+ * it is let go. Used by games and single player levels alike.
  */
 export function useMoveBuilder({ layout, occupied, rack, draft, dispatch }: Options) {
   const size = boardSize(layout)
@@ -89,7 +84,7 @@ export function useMoveBuilder({ layout, occupied, rack, draft, dispatch }: Opti
     onTap: onBoardTap,
     onPinchStart,
   })
-  const { fit, view, focus, nudge, toBoard } = pz
+  const { fit, view, focus, toBoard } = pz
 
   const place = useCallback(
     (index: number, cell: { row: number; col: number }) => {
@@ -97,9 +92,9 @@ export function useMoveBuilder({ layout, occupied, rack, draft, dispatch }: Opti
       dispatch({ type: 'place', rack: index, key })
       vibrate()
       if (rack[index]?.isJoker) setJokerKey(key)
-      // Small boards on phones zoom in to where the word grows.
-      if (CELL * fit < AUTO_ZOOM_BELOW && view.scale < fit * 1.2) {
-        focus(cellCenter(cell.row, cell.col), FOCUS_ZOOM)
+      // Cells smaller than when zoomed in, as on phones, zoom in to where the word grows.
+      if (CELL * fit < ZOOMED_CELL && view.scale < fit * 1.08) {
+        focus(cellCenter(cell.row, cell.col))
       }
     },
     [dispatch, rack, fit, view.scale, focus],
@@ -159,34 +154,10 @@ export function useMoveBuilder({ layout, occupied, rack, draft, dispatch }: Opti
     [dispatch, draft.selected],
   )
 
-  const { drag, bind, refresh, cancel } = useTileDrag({ resolve, onDrop, onTap: onTileTap })
+  const { drag, bind, cancel } = useTileDrag({ resolve, onDrop, onTap: onTileTap })
   useEffect(() => {
     cancelDrag.current = cancel
   }, [cancel])
-
-  // Holding a tile near the edge of the board scrolls the board.
-  const dragPoint = useRef<{ x: number; y: number } | null>(null)
-  useEffect(() => {
-    dragPoint.current = drag ? { x: drag.x, y: drag.y } : null
-  }, [drag])
-  const dragging = drag !== null
-  useEffect(() => {
-    if (!dragging) return undefined
-    const id = setInterval(() => {
-      const p = dragPoint.current
-      const el = container.current
-      if (!p || !el) return
-      const r = el.getBoundingClientRect()
-      if (p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom) return
-      const dx = p.x < r.left + EDGE ? 7 : p.x > r.right - EDGE ? -7 : 0
-      const dy = p.y < r.top + EDGE ? 7 : p.y > r.bottom - EDGE ? -7 : 0
-      if (dx !== 0 || dy !== 0) {
-        nudge(dx, dy)
-        refresh()
-      }
-    }, 16)
-    return () => clearInterval(id)
-  }, [dragging, nudge, refresh])
 
   return { container, rackRef, pz, drag, bind, jokerKey, setJokerKey }
 }

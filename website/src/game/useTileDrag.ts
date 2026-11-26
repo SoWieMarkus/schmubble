@@ -111,18 +111,13 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
     [resolve, onDrop, onTap],
   )
 
-  /** Recomputes the target, for example after the board scrolled. */
-  const refresh = useCallback(() => {
-    setDrag((d) => (d ? { ...d, target: resolve(d.x, d.y, d.source) } : d))
-  }, [resolve])
-
   /** Drops a press or drag without placing the tile, when a pinch starts. */
   const cancel = useCallback(() => {
     pending.current = null
     setDrag(null)
   }, [])
 
-  return { drag, bind, refresh, cancel }
+  return { drag, bind, cancel }
 }
 
 /** True when source is the tile currently being dragged. */

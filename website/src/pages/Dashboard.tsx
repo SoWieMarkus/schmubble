@@ -23,7 +23,7 @@ function GameList({ title, games }: { title: string; games: GameSummary[] }) {
   return (
     <section className="mb-8">
       <SectionTitle count={games.length}>{title}</SectionTitle>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col">
         {games.map((g) => (
           <GameCard key={g.id} game={g} />
         ))}

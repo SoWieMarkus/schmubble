@@ -8,6 +8,8 @@ import { playerName } from '@/lib/games'
 import { showError } from '@/lib/toast'
 import { flagUrl } from '@/lib/urls'
 
+import { AssistBadges } from './MoveRating'
+
 /** A game that waits for answers to its invitations. */
 export function WaitingRoom({ game }: { game: Game }) {
   const { t } = useTranslation()
@@ -27,6 +29,7 @@ export function WaitingRoom({ game }: { game: Game }) {
         />
         <Badge>{t('game.state.waiting_for_players')}</Badge>
       </div>
+      <AssistBadges game={game} className="mb-4" />
       <Card className="mb-4">
         <ul className="flex flex-col divide-y divide-line">
           {game.players.map((p) => (

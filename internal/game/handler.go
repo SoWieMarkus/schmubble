@@ -10,6 +10,7 @@ import (
 	"github.com/SoWieMarkus/gokit/httpx"
 
 	"github.com/SoWieMarkus/schmubble/internal/auth"
+	"github.com/SoWieMarkus/schmubble/pkg/assist"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
 )
 
@@ -31,6 +32,7 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Get("/moves", h.moves)
 			r.Post("/moves", h.play)
 			r.Post("/preview", h.preview)
+			r.Get("/assist", h.assist)
 			r.Post("/accept", h.accept)
 			r.Post("/decline", h.decline)
 			r.Post("/cancel", h.cancel)
@@ -91,7 +93,11 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		}
 		opponents[i] = Opponent(o)
 	}
-	id, err := h.service.Create(r.Context(), auth.CurrentUser(r).UserID, body.Language, body.Board, opponents)
+	opts := assist.Options{}
+	if body.Assists != nil {
+		opts = assist.Options(*body.Assists)
+	}
+	id, err := h.service.Create(r.Context(), auth.CurrentUser(r).UserID, body.Language, body.Board, opponents, opts)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
@@ -207,6 +213,31 @@ func (h *Handler) preview(w http.ResponseWriter, r *http.Request) {
 		resp.Error = &MoveErrorResponse{Code: p.Error.Code, Word: p.Error.Word}
 	}
 	httpx.JSON(w, http.StatusOK, resp)
+}
+
+// assist returns the help for your turn in a game created with assists.
+//
+//	@Summary	Assists for your turn
+//	@Tags		games
+//	@Produce	json
+//	@Param		gameID	path		int	true	"game id"
+//	@Success	200		{object}	AssistResponse
+//	@Failure	403		{object}	httpx.Problem
+//	@Failure	404		{object}	httpx.Problem
+//	@Failure	409		{object}	httpx.Problem
+//	@Router		/games/{gameID}/assist [get]
+func (h *Handler) assist(w http.ResponseWriter, r *http.Request) {
+	gameID, err := httpx.PathID(r, "gameID")
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	a, err := h.service.Assist(r.Context(), auth.CurrentUser(r).UserID, gameID)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, AssistResponse(a))
 }
 
 // accept accepts an invitation.

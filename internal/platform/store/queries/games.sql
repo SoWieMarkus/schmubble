@@ -1,6 +1,6 @@
 -- name: CreateGame :one
-INSERT INTO games (language, dictionary, board, created_by, created_at, updated_at)
-VALUES (@language, @dictionary, @board, @created_by, @now, @now)
+INSERT INTO games (language, dictionary, board, created_by, assist_move_rating, assist_no_move, created_at, updated_at)
+VALUES (@language, @dictionary, @board, @created_by, @assist_move_rating, @assist_no_move, @now, @now)
 RETURNING *;
 
 -- name: GetGame :one

@@ -67,6 +67,11 @@ class GameCore(
         if (raw.isEmpty()) null else decode(MoveRequest.serializer(), raw)
     }
 
+    /** How good the best placement of the player on turn is, and whether there is one. */
+    suspend fun assist(dictionaryId: String, state: GameState): AssistResult = withContext(dispatcher) {
+        decode(AssistResult.serializer(), native.assist(dictionaryId, state.json))
+    }
+
     private fun <T> encode(serializer: kotlinx.serialization.SerializationStrategy<T>, value: T) =
         CoreJson.encodeToString(serializer, value)
 

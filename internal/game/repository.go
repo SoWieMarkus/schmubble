@@ -11,6 +11,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/user"
+	"github.com/SoWieMarkus/schmubble/pkg/assist"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
 )
@@ -39,13 +40,15 @@ type newPlayer struct {
 
 // create stores a new game. It is played with the current dictionary of
 // lang until it ends.
-func (r *repository) create(ctx context.Context, q *store.Queries, lang *language.Language, layout string, createdBy int64, seats []newPlayer, now time.Time) (int64, error) {
+func (r *repository) create(ctx context.Context, q *store.Queries, lang *language.Language, layout string, createdBy int64, seats []newPlayer, opts assist.Options, now time.Time) (int64, error) {
 	g, err := q.CreateGame(ctx, store.CreateGameParams{
-		Language:   string(lang.Code),
-		Dictionary: lang.DictionaryID,
-		Board:      layout,
-		CreatedBy:  &createdBy,
-		Now:        now,
+		Language:         string(lang.Code),
+		Dictionary:       lang.DictionaryID,
+		Board:            layout,
+		CreatedBy:        &createdBy,
+		AssistMoveRating: boolInt(opts.MoveRating),
+		AssistNoMove:     boolInt(opts.NoMove),
+		Now:              now,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("create game: %w", err)

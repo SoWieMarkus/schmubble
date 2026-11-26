@@ -12,7 +12,9 @@ import sowiemark.us.schmubble.api.OpponentBody
 import sowiemark.us.schmubble.api.PlacementBody
 import sowiemark.us.schmubble.api.TileBody
 import sowiemark.us.schmubble.api.TileDto
+import sowiemark.us.schmubble.api.AssistDto
 import sowiemark.us.schmubble.api.accept
+import sowiemark.us.schmubble.api.assist
 import sowiemark.us.schmubble.api.bots
 import sowiemark.us.schmubble.api.cancel
 import sowiemark.us.schmubble.api.createGame
@@ -24,6 +26,7 @@ import sowiemark.us.schmubble.api.moves
 import sowiemark.us.schmubble.api.play
 import sowiemark.us.schmubble.api.preview
 import sowiemark.us.schmubble.content.Languages
+import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.GameCore
 import sowiemark.us.schmubble.core.MoveError
 import sowiemark.us.schmubble.core.Placement
@@ -65,14 +68,25 @@ class OnlineGames(
     suspend fun friends() = api().friends().friends
 
     /** Starts a game against friends ([userIds], they get invited) and bots ([botIds]). */
-    suspend fun create(language: String, board: String, userIds: List<Long>, botIds: List<String>): Long =
+    suspend fun create(
+        language: String,
+        board: String,
+        userIds: List<Long>,
+        botIds: List<String>,
+        assists: Assists = Assists(),
+    ): Long =
         api().createGame(
             CreateGameBody(
                 language = language,
                 board = board,
                 opponents = userIds.map { OpponentBody(userId = it) } + botIds.map { OpponentBody(bot = it) },
+                assists = assists,
             ),
         )
+
+    /** The help for my turn in a game with assists, null when the game has none or it is not my turn. */
+    suspend fun assist(game: GameDto): AssistDto? =
+        if (game.assists.any && game.myTurn) api().assist(game.id) else null
 
     suspend fun accept(id: Long) = api().accept(id)
 

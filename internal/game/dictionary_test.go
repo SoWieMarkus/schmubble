@@ -6,6 +6,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
+	"github.com/SoWieMarkus/schmubble/pkg/assist"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
@@ -13,7 +14,7 @@ func TestNewGamePinsCurrentDictionary(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, everyoneIsFriends{})
 	me := f.user("anna")
-	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}})
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

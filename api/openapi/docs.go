@@ -1195,6 +1195,52 @@ const docTemplate = `{
                 }
             }
         },
+        "/games/{gameID}/assist": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Assists for your turn",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.AssistResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/games/{gameID}/cancel": {
             "post": {
                 "produces": [
@@ -2473,6 +2519,40 @@ const docTemplate = `{
                 }
             }
         },
+        "game.AssistResponse": {
+            "type": "object",
+            "properties": {
+                "bestScore": {
+                    "description": "Score of the best possible move, for the moveRating assist.",
+                    "type": "integer",
+                    "example": 42
+                },
+                "hasMove": {
+                    "description": "Whether any word can be placed, for the noMove assist. Exchanging or\npassing is possible either way.",
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "game.AssistsBody": {
+            "type": "object",
+            "required": [
+                "moveRating",
+                "noMove"
+            ],
+            "properties": {
+                "moveRating": {
+                    "description": "Rate the move being built against the best possible move.",
+                    "type": "boolean",
+                    "example": true
+                },
+                "noMove": {
+                    "description": "Tell a player when no word can be placed.",
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
         "game.BoardResponse": {
             "type": "object",
             "required": [
@@ -2563,6 +2643,14 @@ const docTemplate = `{
                 "opponents"
             ],
             "properties": {
+                "assists": {
+                    "description": "Help for every player, all off when missing.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/game.AssistsBody"
+                        }
+                    ]
+                },
                 "board": {
                     "description": "Board preset from GET /boards, the default board when empty.",
                     "type": "string",
@@ -2599,6 +2687,7 @@ const docTemplate = `{
         "game.GameResponse": {
             "type": "object",
             "required": [
+                "assists",
                 "bagCount",
                 "board",
                 "createdAt",
@@ -2613,6 +2702,9 @@ const docTemplate = `{
                 "version"
             ],
             "properties": {
+                "assists": {
+                    "$ref": "#/definitions/game.AssistsBody"
+                },
                 "bagCount": {
                     "type": "integer",
                     "example": 64
@@ -2694,6 +2786,7 @@ const docTemplate = `{
         "game.GameSummaryResponse": {
             "type": "object",
             "required": [
+                "assists",
                 "createdAt",
                 "id",
                 "language",
@@ -2704,6 +2797,9 @@ const docTemplate = `{
                 "version"
             ],
             "properties": {
+                "assists": {
+                    "$ref": "#/definitions/game.AssistsBody"
+                },
                 "createdAt": {
                     "type": "string"
                 },

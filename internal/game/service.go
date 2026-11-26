@@ -20,6 +20,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
+	"github.com/SoWieMarkus/schmubble/pkg/assist"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
@@ -89,6 +90,7 @@ type Service struct {
 	now      func() time.Time
 	seed     func() int64
 	first    func() uint64 // picks who moves first, see match.Match.Start
+	assists  *assistCache
 }
 
 func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Service {
@@ -101,6 +103,7 @@ func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Ser
 		now:      func() time.Time { return time.Now().UTC() },
 		seed:     cryptoSeed,
 		first:    func() uint64 { return uint64(cryptoSeed()) }, //nolint:gosec // any value is fine
+		assists:  newAssistCache(),
 	}
 }
 
@@ -115,9 +118,9 @@ func (s *Service) SetBotScheduler(b BotScheduler) { s.bots = b }
 func (s *Service) SetFirstPlayer(first func() uint64) { s.first = first }
 
 // Create starts a new game on the board preset boardName, the default one
-// when it is empty. Bots join right away, friends are invited. A game with
-// bots only starts immediately.
-func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName string, opponents []Opponent) (int64, error) {
+// when it is empty, with the assists of opts for every player. Bots join
+// right away, friends are invited. A game with bots only starts immediately.
+func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName string, opponents []Opponent, opts assist.Options) (int64, error) {
 	lang, err := languages.GetLanguage(language.Code(code))
 	if err != nil {
 		return 0, meta.ErrLanguageNotFound
@@ -174,7 +177,7 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 	var st *state
 	now := s.now()
 	err = s.repo.inTx(ctx, func(q *store.Queries) error {
-		id, err := s.repo.create(ctx, q, lang, layout.Encode(), creatorID, seats, now)
+		id, err := s.repo.create(ctx, q, lang, layout.Encode(), creatorID, seats, opts, now)
 		if err != nil {
 			return err
 		}

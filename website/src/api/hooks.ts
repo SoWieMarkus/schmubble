@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api, query } from './client'
 import type {
+  Assist,
   Avatar,
   AuthConfig,
   BoardPreset,
@@ -47,6 +48,7 @@ export const keys = {
   gameList: (filter: 'active' | 'finished') => ['games', 'list', filter] as const,
   game: (id: number) => ['games', 'detail', id] as const,
   moves: (id: number) => ['games', 'moves', id] as const,
+  assist: (id: number, version: number) => ['games', 'assist', id, version] as const,
   levels: ['levels'] as const,
   levelList: (language: string) => ['levels', 'list', language] as const,
   level: (language: string, number: number) => ['levels', 'detail', language, number] as const,
@@ -351,6 +353,20 @@ export function useMoves(id: number, enabled = true) {
     queryFn: () => api<List<Move>>(`/games/${id}/moves`),
     select: (d) => d.items,
     enabled,
+  })
+}
+
+/**
+ * The help for my turn in a game with assists. A position is a game version,
+ * so the answer never goes stale.
+ */
+export function useAssist(id: number, version: number, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.assist(id, version),
+    queryFn: () => api<Assist>(`/games/${id}/assist`),
+    enabled,
+    staleTime: Infinity,
+    retry: false,
   })
 }
 

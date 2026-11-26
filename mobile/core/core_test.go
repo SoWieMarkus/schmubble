@@ -175,6 +175,35 @@ func TestBoardPresets(t *testing.T) {
 	}
 }
 
+func TestAssist(t *testing.T) {
+	id := load(t, language.EN)
+	state, err := NewGame(id, request(t, schema.NewGameRequest{Seats: []schema.Seat{{}, {Bot: "easy"}}, Seed: 1}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := call[memstate.Game](t)(state, nil)
+
+	got := call[schema.AssistResult](t)(Assist(id, state))
+	moves := call[[]schema.SolvedMove](t)(Solve(id, request(t, schema.SolveRequest{
+		PositionRequest: schema.PositionRequest{Board: g.Layout, Rack: g.Players[0].Rack},
+		Limit:           1,
+	})))
+	if len(moves) == 0 || !got.HasMove || got.BestScore != moves[0].Score {
+		t.Fatalf("expected the best score of Solve %+v, got %+v", moves, got)
+	}
+
+	g.Players[0].Rack = tiles.Rack{tiles.NewTile('Q', 10), tiles.NewTile('Q', 10), tiles.NewTile('Q', 10)}.Encode()
+	got = call[schema.AssistResult](t)(Assist(id, request(t, g)))
+	if got.HasMove || got.BestScore != 0 {
+		t.Fatalf("expected no move with a rack of Qs, got %+v", got)
+	}
+
+	g.State = match.GameStateCompleted
+	if _, err := Assist(id, request(t, g)); err == nil {
+		t.Fatal("expected an error for a finished game")
+	}
+}
+
 func TestPlayRejections(t *testing.T) {
 	id := load(t, language.EN)
 	if _, err := NewGame(id, request(t, schema.NewGameRequest{Seats: []schema.Seat{{}, {Bot: "grandmaster"}}})); err == nil {

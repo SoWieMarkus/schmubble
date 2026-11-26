@@ -138,7 +138,15 @@ fun IconButton(
 
 /** An icon with a small label below, for the action row of a game (56×48). */
 @Composable
-fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun ActionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** Points the player to this action, for example when no word fits. */
+    highlight: Boolean = false,
+) {
     val source = remember { MutableInteractionSource() }
     val c = Schmubble.colors
     Column(
@@ -147,6 +155,7 @@ fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier
             .height(48.dp)
             .pressScale(source, 0.92f)
             .clip(Radii.Md)
+            .then(if (highlight) Modifier.background(c.primarySoft).border(2.dp, c.primaryInk, Radii.Md) else Modifier)
             .clickable(source, LocalIndication.current, enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.4f),
         horizontalAlignment = Alignment.CenterHorizontally,

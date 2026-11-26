@@ -67,6 +67,7 @@ import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.game.MoveBuilder
 import sowiemark.us.schmubble.game.Tile
 import sowiemark.us.schmubble.online.OnlineGames
+import sowiemark.us.schmubble.ui.AssistHelp
 import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.BotAvatar
 import sowiemark.us.schmubble.ui.GameViewModel
@@ -218,6 +219,33 @@ private fun previewText(t: Texts, preview: PreviewResult?): Pair<String, Tone> =
     preview == null -> t.tapHint to Tone.Neutral
     preview.valid -> t.previewScore(preview.score, preview.words.joinToString { it.word }) to Tone.Primary
     else -> (preview.error?.let { t.moveError(it.code, it.word) } ?: t.invalidMove) to Tone.Danger
+}
+
+/**
+ * How close the move being built comes to the best possible move, as a bar
+ * without numbers: the best score stays a secret, only the distance shows.
+ */
+@Composable
+private fun MoveRating(assist: AssistHelp?, preview: PreviewResult?, builder: MoveBuilder) {
+    val best = assist?.bestScore?.takeIf { it > 0 } ?: return
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val score = preview?.takeIf { it.valid && !builder.draft.isEmpty }?.score ?: 0
+    val share = (score.toFloat() / best).coerceIn(0f, 1f)
+    val top = share >= 1f
+    val fill by animateFloatAsState(share, tween(300, easing = Motion.Ease), label = "rating")
+    val fillColor by animateColorAsState(if (top) c.primary else c.fgSubtle.copy(alpha = 0.5f), Motion.tween(), label = "ratingColor")
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(c.surface2)) {
+            Box(Modifier.fillMaxWidth(fill).fillMaxHeight().clip(CircleShape).background(fillColor))
+        }
+        Text(
+            if (top) t.bestMove else t.moveRating,
+            style = Schmubble.type.caption.copy(fontWeight = if (top) FontWeight.SemiBold else FontWeight.Normal),
+            color = if (top) c.primaryInk else c.fgMuted,
+            maxLines = 1,
+        )
+    }
 }
 
 /** Recall while tiles lie on the board, shuffle otherwise, like on the website. */
@@ -388,9 +416,11 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
     val (status, tone) = when {
         state.message != null -> state.message!!(t) to Tone.Danger
         !view.inProgress -> "" to Tone.Neutral
+        myTurn && builder.draft.isEmpty && state.assist?.hasMove == false -> t.noWordFits to Tone.Primary
         myTurn -> previewText(t, state.preview)
         else -> t.waitingBots to Tone.Neutral
     }
+    val noWord = myTurn && state.assist?.hasMove == false
 
     GamePlay(
         layout = BoardLayout(view.layout),
@@ -407,12 +437,14 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
         topBar = {
             GameTopBar(t.bag(Encoding.tiles(view.bag).size), players, onBack) { more = true }
         },
+        panelTop = { if (myTurn) MoveRating(state.assist, state.preview, builder) },
         status = { if (view.inProgress) StatusLine(status, tone, busy = state.botThinking) else Text(t.bag(Encoding.tiles(view.bag).size), style = Schmubble.type.caption, color = Schmubble.colors.fgSubtle) },
         actions = {
             if (view.inProgress) {
+                val bagEmpty = Encoding.tiles(view.bag).isEmpty()
                 RecallOrShuffle(builder, myTurn, viewModel::update)
-                ActionButton(Icons.Repeat2, t.exchange, viewModel::openExchange, enabled = myTurn)
-                ActionButton(Icons.SkipForward, t.pass, viewModel::pass, enabled = myTurn)
+                ActionButton(Icons.Repeat2, t.exchange, viewModel::openExchange, enabled = myTurn, highlight = noWord && !bagEmpty)
+                ActionButton(Icons.SkipForward, t.pass, viewModel::pass, enabled = myTurn, highlight = noWord && bagEmpty)
                 PlayButton(state.preview, myTurn, false, viewModel::play)
             } else {
                 val me = view.players.first { it.id == HUMAN }
@@ -471,9 +503,11 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
     val (status, tone) = when {
         state.message != null -> state.message!!(t) to Tone.Danger
         !running -> "" to Tone.Neutral
+        myTurn && builder.draft.isEmpty && state.assist?.hasMove == false -> t.noWordFits to Tone.Primary
         myTurn -> previewText(t, state.preview)
         else -> t.waitingFor(names[game.currentPlayerId] ?: t.somebody) to Tone.Neutral
     }
+    val noWord = myTurn && state.assist?.hasMove == false
 
     GamePlay(
         layout = BoardLayout(game.board.layout.joinToString("\n")),
@@ -493,6 +527,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         above = {
             if (game.state == GameStates.WAITING) WaitingRoom(graph, game, names, viewModel)
         },
+        panelTop = { if (myTurn) MoveRating(state.assist, state.preview, builder) },
         status = {
             if (running) StatusLine(status, tone, busy = state.busy)
             else Text("${t.bag(game.bagCount)} · ${t.languageName(game.language)}", style = Schmubble.type.caption, color = c.fgSubtle)
@@ -501,8 +536,8 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
             when (game.state) {
                 GameStates.IN_PROGRESS -> {
                     RecallOrShuffle(builder, myTurn, viewModel::update)
-                    ActionButton(Icons.Repeat2, t.exchange, viewModel::openExchange, enabled = myTurn && !state.busy)
-                    ActionButton(Icons.SkipForward, t.pass, viewModel::pass, enabled = myTurn && !state.busy)
+                    ActionButton(Icons.Repeat2, t.exchange, viewModel::openExchange, enabled = myTurn && !state.busy, highlight = noWord && game.bagCount > 0)
+                    ActionButton(Icons.SkipForward, t.pass, viewModel::pass, enabled = myTurn && !state.busy, highlight = noWord && game.bagCount == 0)
                     PlayButton(state.preview, myTurn, state.busy, viewModel::play)
                 }
                 GameStates.WAITING -> Spacer(Modifier.height(4.dp))
@@ -538,6 +573,10 @@ private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDt
     Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), highlight = c.primaryInk.copy(alpha = 0.35f)) {
         Text(t.waitingPlayers, style = Schmubble.type.heading)
         Text(t.waitingPlayersHint, style = Schmubble.type.small, color = c.fgMuted)
+        if (game.assists.any) {
+            val on = listOfNotNull(t.assistMoveRating.takeIf { game.assists.moveRating }, t.assistNoMove.takeIf { game.assists.noMove })
+            Text("${t.assists}: ${on.joinToString()}", style = Schmubble.type.small, color = c.primaryInk)
+        }
         Spacer(Modifier.height(8.dp))
         for (player in game.players) {
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -27,4 +27,6 @@ object GoNativeCore : NativeCore {
         Core.previewMove(dictionaryId, state, placements)
 
     override fun botMove(dictionaryId: String, state: String, seed: Long): String = Core.botMove(dictionaryId, state, seed)
+
+    override fun assist(dictionaryId: String, state: String): String = Core.assist(dictionaryId, state)
 }

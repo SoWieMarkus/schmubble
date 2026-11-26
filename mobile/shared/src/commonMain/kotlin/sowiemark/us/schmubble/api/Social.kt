@@ -177,3 +177,5 @@ fun SchmubbleApi.avatarUrl(name: String) = "$api/avatars/${name.encodeURLPathPar
 fun SchmubbleApi.skinUrl(name: String) = "$api/skins/${name.encodeURLPathPart()}"
 
 fun SchmubbleApi.botAvatarUrl(id: String) = "$api/bots/${id.encodeURLPathPart()}/avatar"
+
+fun SchmubbleApi.flagUrl(language: String) = "$api/languages/${language.encodeURLPathPart()}/flag"

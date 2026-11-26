@@ -38,10 +38,10 @@ import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.BotAvatar
 import sowiemark.us.schmubble.ui.GamesViewModel
 import sowiemark.us.schmubble.ui.HUMAN
+import sowiemark.us.schmubble.ui.LanguageFlag
 import sowiemark.us.schmubble.ui.OnlineGamesViewModel
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Texts
-import sowiemark.us.schmubble.ui.kit.Badge
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
@@ -55,7 +55,6 @@ import sowiemark.us.schmubble.ui.kit.SectionTitle
 import sowiemark.us.schmubble.ui.kit.Skeleton
 import sowiemark.us.schmubble.ui.kit.Spinner
 import sowiemark.us.schmubble.ui.kit.Text
-import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.playerName
 import sowiemark.us.schmubble.ui.shell.Page
 import sowiemark.us.schmubble.ui.shell.appear
@@ -249,7 +248,7 @@ private fun OnlineGameCard(
                         Text(" : " + (others.maxOfOrNull { it.score } ?: 0), style = Schmubble.type.score.copy(fontWeight = FontWeight.Medium), color = c.fgSubtle)
                     }
                 }
-                Badge(game.language.uppercase(), Modifier.offset(y = 2.dp))
+                LanguageFlag(graph, game.language, Modifier.offset(y = 4.dp))
             }
         }
         if (onAccept != null && onDecline != null) {
@@ -304,7 +303,7 @@ private fun OfflineGameCard(
                         Text(" : " + (opponents.maxOfOrNull { it.score } ?: 0), style = Schmubble.type.score.copy(fontWeight = FontWeight.Medium), color = c.fgSubtle)
                     }
                 }
-                Badge(game.language.uppercase(), Modifier.offset(y = 2.dp), Tone.Neutral)
+                LanguageFlag(graph, game.language, Modifier.offset(y = 4.dp))
             }
         }
     }

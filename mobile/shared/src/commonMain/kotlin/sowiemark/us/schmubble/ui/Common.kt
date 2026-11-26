@@ -1,15 +1,28 @@
 package sowiemark.us.schmubble.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.ApiException
 import sowiemark.us.schmubble.api.avatarUrl
 import sowiemark.us.schmubble.api.botAvatarUrl
+import sowiemark.us.schmubble.api.flagUrl
 import sowiemark.us.schmubble.ui.kit.Schmubble
+import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.i18n.Message
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -56,4 +69,20 @@ fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: D
         else -> c.surface3
     }
     sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().botAvatarUrl(id), name, size, modifier, tint = tint)
+}
+
+/** The flag of a game language, like on the website; the language code while it loads or without a connection. */
+@Composable
+fun LanguageFlag(graph: AppGraph, language: String, modifier: Modifier = Modifier) {
+    val c = Schmubble.colors
+    val shape = RoundedCornerShape(2.dp)
+    Box(modifier.size(width = 20.dp, height = 14.dp).clip(shape).background(c.surface2), contentAlignment = Alignment.Center) {
+        Text(
+            language.uppercase(),
+            style = Schmubble.type.caption.copy(fontSize = 8.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold),
+            color = c.fgMuted,
+            maxLines = 1,
+        )
+        AsyncImage(graph.account.api().flagUrl(language), contentDescription = language, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    }
 }

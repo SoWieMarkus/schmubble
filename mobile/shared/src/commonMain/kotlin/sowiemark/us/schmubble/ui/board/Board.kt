@@ -370,7 +370,9 @@ private fun BoardContent(
 
         for (tile in draft.tiles) {
             if (drag.isDragged(DragSource.Board(tile.cell))) continue
-            key("draft", tile.cell, tile.rackIndex) {
+            // Not keyed by the rack index: taking another tile back renumbers the
+            // rack, and the tile would pop in again.
+            key("draft", tile.cell, tile.tile) {
                 DraftTile(geometry.origin(tile.cell), tile.tile)
             }
         }

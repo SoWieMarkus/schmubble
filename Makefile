@@ -9,7 +9,7 @@ SWAG := go run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION)
 # otherwise look for it next to the compose file.
 COMPOSE := docker compose -f dev/docker-compose.yml $(if $(wildcard .env),--env-file .env)
 
-.PHONY: help up down logs install generate fmt lint test cover tidy backend website build mobile-app mobile-test mobile-core-ios clean
+.PHONY: help up down logs install generate fmt lint test cover tidy backend website build mobile-app mobile-test mobile-ios mobile-ios-test clean
 
 ## up: build and start the stack (app on :3000, grafana on :3001, prometheus on :9090)
 up:
@@ -85,11 +85,14 @@ mobile-app:
 mobile-test:
 	cd mobile && ./gradlew :shared:testAndroidHostTest
 
-## mobile-core-ios: build mobile/core/build/SchmubbleCore.xcframework (needs macOS with Xcode)
-mobile-core-ios:
-	mkdir -p mobile/core/build
-	go tool gomobile bind -target=ios,iossimulator -prefix Schmubble -trimpath -o mobile/core/build/SchmubbleCore.xcframework ./mobile/core
+## mobile-ios: generate the Xcode project of the iOS app (mobile/iosApp), needs macOS with Xcode and XcodeGen; build and run it from Xcode
+mobile-ios:
+	cd mobile/iosApp && xcodegen
+
+## mobile-ios-test: run the tests of the shared Kotlin code in the iOS simulator, binds the Go core for iOS on the way
+mobile-ios-test:
+	cd mobile && ./gradlew :shared:iosSimulatorArm64Test
 
 ## clean: remove build output and local data
 clean:
-	rm -rf bin .data website/dist coverage.out mobile/core/build
+	rm -rf bin .data website/dist coverage.out

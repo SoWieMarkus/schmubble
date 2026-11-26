@@ -1,6 +1,6 @@
 # schmubble mobile
 
-Kotlin Multiplatform app for Android (iOS follows). The game rules are not
+Kotlin Multiplatform app for Android and iOS. The game rules are not
 written again in Kotlin: the Go code of `pkg/` runs inside the app, bound with
 gomobile (`core/`).
 
@@ -8,7 +8,9 @@ gomobile (`core/`).
 mobile/
 ├── core/         Go core (package core): JSON API over pkg/rules, pkg/solver, pkg/bot, pkg/match/memstate
 ├── shared/       KMP module: core access, content registry, database, UI (Compose Multiplatform)
-└── androidApp/   Android app: binds the Go core as .aar and bundles the content snapshot
+├── androidApp/   Android app: binds the Go core as .aar and bundles the content snapshot
+├── iosApp/       iOS app: Xcode project (XcodeGen), hosts the shared UI from Shared.framework
+└── buildSrc/     the Go steps of the build (gomobile bind, content snapshot)
 ```
 
 ## Build
@@ -26,7 +28,7 @@ make mobile-test   # tests of the shared code on the JVM
 The Gradle build runs two Go steps of its own:
 
 - `:androidApp:goCore` binds `mobile/core` with gomobile to
-  `androidApp/build/gomobile/schmubble-core.aar` (arm, arm64, x86_64). gomobile
+  `androidApp/build/gomobile/android/schmubble-core.aar` (arm, arm64, x86_64). gomobile
   and gobind are Go tools of the repository (`go tool gomobile`).
 - `:androidApp:contentSnapshot` runs `tools/content_snapshot` and bundles its
   output as `assets/content`: the same manifest and files the server serves
@@ -34,13 +36,44 @@ The Gradle build runs two Go steps of its own:
 
 Both rerun only when their Go sources or assets change.
 
+## iOS
+
+Needs a Mac with Xcode, Go, a JDK 17+ (`JAVA_HOME` set, also for Xcode) and
+[XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+
+```bash
+make mobile-ios        # or: cd mobile/iosApp && xcodegen; then open iosApp.xcodeproj
+make mobile-ios-test   # the shared tests in the simulator
+```
+
+`project.yml` is the source of the Xcode project, `iosApp.xcodeproj` and
+`Info.plist` are generated and not committed. A build phase runs
+`./gradlew :shared:embedAndSignAppleFrameworkForXcode :shared:contentSnapshot`:
+
+- `:shared:goCoreIos` binds `mobile/core` with gomobile to
+  `shared/build/gomobile/ios/SchmubbleCore.xcframework` (device and simulator).
+  Kotlin calls it through cinterop (`shared/src/nativeInterop/cinterop`).
+- `Shared.framework` is dynamic and links the Go core in, so Xcode only
+  embeds this one framework.
+- `:shared:contentSnapshot` writes the content snapshot, a second build phase
+  copies it into the app bundle as `content/`.
+
+The platform parts live in `shared/src/iosMain`: `GoNativeCore` (the Go
+core), `KeychainSecretStore` (the session token in the keychain, this device
+only), the SQLite driver and the Darwin engine of Ktor, and
+`MainViewController`, which builds the `AppGraph` and is hosted by
+`iosApp/AppDelegate.swift`. The app talks to the server of the build setting
+`SCHMUBBLE_SERVER_URL`, for the backend of `make backend` in the simulator
+`http://localhost:8080` (plain HTTP is only allowed to the local network).
+
 ## CI and releases
 
 - `.github/workflows/mobile.yml` tests the shared code and builds the debug
   APK on every change of `mobile/`, `pkg/`, `assets/` and the content
-  snapshot. Its iOS job is prepared but skipped: it runs once the repository
-  variable `MOBILE_IOS_ENABLED` is `true` and only binds the Go core for iOS
-  until the iOS app exists.
+  snapshot. Its iOS job runs the shared tests in the simulator and builds the
+  app for the simulator (unsigned) once the repository variable
+  `MOBILE_IOS_ENABLED` is `true`. iOS releases (signing, TestFlight) are not
+  set up yet.
 - `.github/workflows/mobile-release.yml` builds the signed APK and app bundle.
   A tag `mobile-v<version>` (for example `mobile-v0.2.0`) makes a GitHub
   release with both; a manual run keeps them as artifacts. The version name
@@ -60,7 +93,7 @@ Both rerun only when their Go sources or assets change.
 
 - **GameCore** (`shared/.../core`): typed Kotlin access to the Go core.
   `NativeCore` mirrors the gomobile binding (JSON strings), each platform
-  implements it (`GoNativeCore` on Android). Game states are kept as the
+  implements it (`GoNativeCore` on Android and iOS). Game states are kept as the
   exact JSON the core wrote (`GameState.json`), so no field gets lost.
 - **ContentRegistry** (`shared/.../content`): installs the bundled snapshot
   on the first start, syncs with `GET /api/v1/content/manifest` (ETag) and
@@ -81,7 +114,7 @@ Both rerun only when their Go sources or assets change.
   dictionary it started with.
 - **Account** (`account/Account.kt`): login and registration with
   `POST /auth/token(/register)`. The session token is encrypted with a key
-  of the Android keystore (`KeystoreSecretStore`), the user and the server
+  of the Android keystore (`KeystoreSecretStore`), on iOS it is in the keychain; the user and the server
   are settings in the database. Everything offline works without an account.
 - **LevelSync** (`game/LevelSync.kt`): pushes the unsynced attempts
   (`POST /levels/sync`, 100 per request), then pulls the best moves changed

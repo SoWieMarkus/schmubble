@@ -5,10 +5,6 @@ bin/
 data/
 .env
 
-# Go core of the apps for iOS, built by make mobile-core-ios (the Android
-# build has its own ignores in mobile/.gitignore)
-mobile/core/build/
-
 # Test and coverage output
 coverage.out
 *.test

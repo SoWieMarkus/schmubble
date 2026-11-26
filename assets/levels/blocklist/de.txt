@@ -1,0 +1,94 @@
+# Words a German level must not show on the board or as its best move, see
+# level.Blocklist. A word is blocked when it contains an entry; ^ blocks only
+# words starting with the entry, = only the word itself. Blocking too much
+# only costs the generator another attempt.
+
+# Gewalt, Krieg, Tod
+GENOZID
+VÖLKERMORD
+MORD
+MÖRDER
+HOLOCAUST
+GASKAMMER
+VERGAS
+MASSAKER
+GEMETZEL
+FOLTER
+TÖTE
+TÖTUNG
+LEICHE
+SUIZID
+ERHÄNG
+ERSCHIESS
+EUTHANAS
+TERROR
+BOMBE
+VERGEWALT
+NOTZUCHT
+SCHÄND
+INZEST
+PÄDO
+SODOM
+
+# Nationalsozialismus
+NAZI
+HITLER
+ARIER
+RASSIS
+ZIGEUNER
+
+# Abwertende Bezeichnungen
+NEGER
+NIGGER
+KANAKE
+SPAST
+KRÜPPEL
+MONGO
+SCHWUCHTEL
+TUNTE
+SCHLAMPE
+TUSSI
+LUDER
+SCHLITZAUGE
+MISSGEBURT
+HURE
+NUTTE
+BITCH
+FOTZE
+IDIOT
+TROTTEL
+DEPP
+WICHS
+ARSCH
+SCHEISS
+KACKE
+PISSE
+
+# Sexuelles
+FICK
+VÖGELN
+VÖGL
+BUMSE
+GEIL
+PORNO
+^SEX
+ORGASM
+ORGIE
+PENIS
+PIMMEL
+VAGINA
+MÖSE
+TITTE
+KONDOM
+ONANI
+DILDO
+
+# Drogen
+DROGE
+KOKAIN
+HEROIN
+JUNKIE
+KIFF
+HASCH
+JOINT
+OPIUM

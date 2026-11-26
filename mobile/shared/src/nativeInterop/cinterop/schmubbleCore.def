@@ -3,3 +3,62 @@
 language = Objective-C
 modules = SchmubbleCore
 package = sowiemark.us.schmubble.gocore
+
+---
+
+// Kotlin cannot import C functions with an NSError** parameter, which is how
+// gomobile returns the error of a Go (string, error). These wrappers make the
+// call here and return @[result] on success, @[@"", message] on an error.
+
+static inline NSArray<NSString*>* SchmubbleCallResult(NSString* result, NSError* error) {
+    if (error != nil) return @[@"", error.localizedDescription ?: @"error"];
+    return @[result ?: @""];
+}
+
+static inline NSArray<NSString*>* SchmubbleCallBoardPresets(void) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCoreBoardPresets(&error);
+    return SchmubbleCallResult(result, error);
+}
+
+static inline NSArray<NSString*>* SchmubbleCallLoadLanguage(NSData* meta, NSData* dictionary) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCoreLoadLanguage(meta, dictionary, &error);
+    return SchmubbleCallResult(result, error);
+}
+
+static inline NSArray<NSString*>* SchmubbleCallPreview(NSString* dictionaryID, NSString* request) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCorePreview(dictionaryID, request, &error);
+    return SchmubbleCallResult(result, error);
+}
+
+static inline NSArray<NSString*>* SchmubbleCallSolve(NSString* dictionaryID, NSString* request) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCoreSolve(dictionaryID, request, &error);
+    return SchmubbleCallResult(result, error);
+}
+
+static inline NSArray<NSString*>* SchmubbleCallNewGame(NSString* dictionaryID, NSString* request) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCoreNewGame(dictionaryID, request, &error);
+    return SchmubbleCallResult(result, error);
+}
+
+static inline NSArray<NSString*>* SchmubbleCallPlay(NSString* dictionaryID, NSString* state, NSString* move) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCorePlay(dictionaryID, state, move, &error);
+    return SchmubbleCallResult(result, error);
+}
+
+static inline NSArray<NSString*>* SchmubbleCallPreviewMove(NSString* dictionaryID, NSString* state, NSString* placements) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCorePreviewMove(dictionaryID, state, placements, &error);
+    return SchmubbleCallResult(result, error);
+}
+
+static inline NSArray<NSString*>* SchmubbleCallBotMove(NSString* dictionaryID, NSString* state, int64_t seed) {
+    NSError* error = nil;
+    NSString* result = SchmubbleCoreBotMove(dictionaryID, state, seed, &error);
+    return SchmubbleCallResult(result, error);
+}

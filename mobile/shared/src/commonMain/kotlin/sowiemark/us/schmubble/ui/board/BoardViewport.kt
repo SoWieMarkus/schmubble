@@ -53,8 +53,8 @@ data class BoardGeometry(val rows: Int, val columns: Int) {
  * Zoom and pan of the board. The board (in pixels at zoom 1, [content])
  * is scaled by [scale] and moved by [offset] inside the viewport ([size]).
  * There are two zoom levels, like on the website: the whole board ([fit])
- * and [FOCUS_ZOOM] times that. Pinch, double tap and placing a tile switch
- * between them; panning beyond the edges springs back.
+ * and [zoomed], where a cell has the same size on every board. Pinch, double tap and placing a tile switch
+ * between them; panning stops at the edges.
  */
 @Stable
 class BoardViewport {
@@ -73,6 +73,13 @@ class BoardViewport {
         get() = if (size.width <= 0f || content.width <= 0f) 1f else min(size.width / content.width, size.height / content.height)
 
     val zoomedIn: Boolean get() = scale > fit * 1.08f
+
+    /**
+     * The zoomed in scale: a cell is [ZOOMED_CELL] dp wide, however large the
+     * board is (one board unit is one dp at scale 1). A board that already
+     * shows its cells about that large still zooms in a little.
+     */
+    val zoomed: Float get() = maxOf(ZOOMED_CELL / BoardGeometry.CELL, fit * 1.25f)
 
     /** Called with the size of the viewport and the board; the first time shows the whole board. */
     fun layout(viewport: Size, board: Size) {
@@ -109,24 +116,24 @@ class BoardViewport {
         this.offset = clamp(scale, offset)
     }
 
-    /** Moves the board with a finger; beyond the edges it resists. */
+    /**
+     * Moves the board with a finger; it stops at its edges, without springing
+     * back. The whole board already lies in view, so it stays put then.
+     */
     fun pan(delta: Offset) {
-        offset = rubber(scale, offset + delta)
+        if (!zoomedIn) return
+        offset = clamp(scale, offset + delta)
     }
 
-    private fun rubber(scale: Float, offset: Offset): Offset {
-        val clamped = clamp(scale, offset)
-        return clamped + (offset - clamped) * 0.35f
-    }
-
-    /** Springs back into the edges after a pan, flinging with [velocity] when there is one. */
+    /** Flings on after a pan with [velocity], stopping at the edges. */
     suspend fun settle(velocity: Velocity = Velocity.Zero) = coroutineScope {
-        if (abs(velocity.x) + abs(velocity.y) > 300f) {
+        if (abs(velocity.x) + abs(velocity.y) > 300f && zoomedIn) {
             val animatable = Animatable(offset, Offset.VectorConverter)
             animatable.animateDecay(Offset(velocity.x, velocity.y), exponentialDecay(frictionMultiplier = 1.6f)) {
-                offset = rubber(scale, value)
                 val clamped = clamp(scale, value)
-                if ((value - clamped).getDistance() > 40f) launch { animatable.stop() }
+                offset = clamped
+                // Against an edge on both axes nothing moves any more.
+                if (abs(value.x - clamped.x) > 1f && abs(value.y - clamped.y) > 1f) launch { animatable.stop() }
             }
         }
         if (offset != clamp(scale, offset)) animateTo(scale, offset, focus = null)
@@ -150,7 +157,7 @@ class BoardViewport {
         if (zoomedIn) {
             animateTo(fit, Offset.Zero, focus = null)
         } else {
-            val target = fit * FOCUS_ZOOM
+            val target = zoomed
             val board = toBoard(point)
             animateTo(target, point - board * target, focus = null)
         }
@@ -158,7 +165,7 @@ class BoardViewport {
 
     /** Zooms in on a board point, like after dropping a tile on the whole board. */
     suspend fun focus(point: Offset) {
-        if (!zoomedIn) animateTo(fit * FOCUS_ZOOM, Offset.Zero, focus = point)
+        if (!zoomedIn) animateTo(zoomed, Offset.Zero, focus = point)
     }
 
     suspend fun showAll() = animateTo(fit, Offset.Zero, focus = null)
@@ -169,6 +176,7 @@ class BoardViewport {
     }
 
     companion object {
-        const val FOCUS_ZOOM = 1.8f
+        /** The width of a cell in dp when zoomed in, about the size of the tiles on the rack. */
+        const val ZOOMED_CELL = 40f
     }
 }

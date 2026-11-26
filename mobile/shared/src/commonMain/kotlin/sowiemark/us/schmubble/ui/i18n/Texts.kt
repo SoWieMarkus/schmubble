@@ -76,7 +76,8 @@ interface Texts {
     val noMedal: String
     fun earned(medal: Medal): String
     val levels: String
-    val nextLevel: String
+    fun continueLevel(number: Int): String
+    val playAgain: String
     val friendsRanking: String
     val friendsEmpty: String
 
@@ -104,8 +105,6 @@ interface Texts {
     fun boardName(preset: String): String
     fun botLevel(level: String): String
     val start: String
-    val gamesOffline: String
-    val noGamesOffline: String
     val delete: String
     val won: String
     val finished: String
@@ -117,6 +116,10 @@ interface Texts {
     val onlineGames: String
     val noOnlineGames: String
     val newOnlineGame: String
+    val newGameOnline: String
+    val newGameOnlineHint: String
+    val newGameOffline: String
+    val newGameOfflineHint: String
     val friendsInviteHint: String
     val accept: String
     val decline: String
@@ -193,13 +196,10 @@ interface Texts {
     val invitations: String
     val theirTurn: String
     val waitingAnswers: String
-    val offlineGames: String
     val newOfflineGame: String
     val loginToPlayOnline: String
     val loginForFriends: String
     val loginForProfile: String
-    fun continueLevel(number: Int): String
-    val showAll: String
     val more: String
     val back: String
     val close: String

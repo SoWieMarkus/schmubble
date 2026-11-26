@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -29,9 +28,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import sowiemark.us.schmubble.ui.kit.Divider
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +56,7 @@ import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.GameStates
 import sowiemark.us.schmubble.api.InviteStatus
+import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.content.Level
 import sowiemark.us.schmubble.core.MoveRequest
 import sowiemark.us.schmubble.core.PreviewResult
@@ -93,6 +98,7 @@ import sowiemark.us.schmubble.ui.kit.SectionTitle
 import sowiemark.us.schmubble.ui.kit.Sheet
 import sowiemark.us.schmubble.ui.kit.Spinner
 import sowiemark.us.schmubble.ui.kit.Text
+import sowiemark.us.schmubble.ui.kit.TileBack
 import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.kit.countUp
 import sowiemark.us.schmubble.ui.moveText
@@ -105,27 +111,79 @@ private data class StripPlayer(
     val name: String,
     val score: Int,
     val current: Boolean,
+    /** The image of the player's skin; null draws the default back. */
+    val skinUrl: String?,
+    /** The tiles on the player's rack, shown as backs in their skin. */
+    val tiles: Int,
     val avatar: @Composable (Modifier) -> Unit,
 )
 
-/** The players with their scores; the one on turn is marked, scores count up. */
+/** The image of a skin, or null for the default one, which is drawn. */
+private fun AppGraph.skinUrlOf(name: String?): String? =
+    name?.takeIf { it.isNotEmpty() && it != "default" }?.let { account.api().skinUrl(it) }
+
+/** The bar of a game: back, the tiles left in the bag and more; the scoreboard below it. */
 @Composable
-private fun PlayerStrip(players: List<StripPlayer>) {
+private fun GameTopBar(bag: String, players: List<StripPlayer>, onBack: () -> Unit, onMore: () -> Unit) {
     val c = Schmubble.colors
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (player in players) {
-            val background by animateColorAsState(if (player.current) c.primarySoft else c.bg.copy(alpha = 0f), Motion.tween(), label = "turn")
-            Row(
-                Modifier.clip(CircleShape).background(background).padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                player.avatar(Modifier.size(28.dp))
-                Column {
-                    Text(player.name, style = Schmubble.type.caption, color = if (player.current) c.onPrimarySoft else c.fgMuted, maxLines = 1)
-                    Text(countUp(player.score).toString(), style = Schmubble.type.score.copy(fontSize = 15.sp, lineHeight = 16.sp), color = if (player.current) c.onPrimarySoft else c.fg)
+    Column(Modifier.background(c.bg)) {
+        TopBar(null, onBack, center = { Text(bag, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1) }, actions = { IconButton(Icons.Ellipsis, onMore) })
+        Scoreboard(players)
+        Divider()
+    }
+}
+
+/**
+ * Every player in a column of the same width: avatar and score, the name,
+ * the tiles on the rack as backs in their skin. A bar below the player on
+ * turn slides over when the turn changes, like the indicator of the tab bar.
+ */
+@Composable
+private fun Scoreboard(players: List<StripPlayer>) {
+    val c = Schmubble.colors
+    val turn = players.indexOfFirst { it.current }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 2.dp, bottom = 8.dp)) {
+        val column = maxWidth / players.size.coerceAtLeast(1)
+        val position = remember { Animatable(turn.coerceAtLeast(0).toFloat()) }
+        LaunchedEffect(turn) { if (turn >= 0) position.animateTo(turn.toFloat(), tween(Motion.Page, easing = Motion.PageEase)) }
+        val bar by animateFloatAsState(if (turn >= 0) 1f else 0f, Motion.tween(), label = "turnBar")
+        Column {
+            Row(Modifier.fillMaxWidth()) {
+                for (player in players) {
+                    key(player.id) {
+                        Column(Modifier.weight(1f).padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                player.avatar(Modifier.size(28.dp))
+                                Text(
+                                    countUp(player.score).toString(),
+                                    style = Schmubble.type.score.copy(fontSize = 17.sp, lineHeight = 20.sp),
+                                    color = if (player.current) c.primaryInk else c.fg,
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                player.name,
+                                style = Schmubble.type.caption.copy(fontWeight = if (player.current) FontWeight.SemiBold else FontWeight.Normal),
+                                color = if (player.current) c.primaryInk else c.fgMuted,
+                                maxLines = 1,
+                            )
+                            Row(Modifier.height(10.dp), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
+                                repeat(player.tiles) { TileBack(8.dp, skinUrl = player.skinUrl) }
+                            }
+                        }
+                    }
                 }
             }
+            Spacer(Modifier.height(6.dp))
+            Box(
+                Modifier
+                    .offset { IntOffset((column * position.value + column * 0.2f).roundToPx(), 0) }
+                    .width(column * 0.6f)
+                    .height(3.dp)
+                    .graphicsLayer { alpha = bar }
+                    .clip(CircleShape)
+                    .background(c.primaryInk),
+            )
         }
     }
 }
@@ -233,7 +291,6 @@ private fun MoreSheet(
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
     Sheet(open = open, onDismiss = onDismiss, title = t.more) {
-        ListRow(t.showAll, onClick = { scope.launch { board.viewport.showAll() }; onDismiss() }, leading = { Icon(Icons.Maximize2, color = c.fgMuted) })
         if (onForfeit != null) ListRow(t.forfeit, onClick = { confirm = true }, leading = { Icon(Icons.Flag, color = c.danger) }, titleColor = c.danger)
         if (onCancelGame != null) ListRow(t.cancelGame, onClick = { onCancelGame(); onDismiss() }, leading = { Icon(Icons.X, color = c.danger) }, titleColor = c.danger)
         if (history.isNotEmpty()) {
@@ -284,7 +341,11 @@ private fun ResultPanel(text: String, won: Boolean, onBack: () -> Unit, onMore: 
 fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
     val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val game = state.game ?: return
+    val game = state.game
+    if (game == null) {
+        Column(Modifier.fillMaxSize()) { TopBar(null, onBack) }
+        return
+    }
     val view = game.state.view
     val board = remember { BoardState() }
     var more by remember { mutableStateOf(false) }
@@ -297,7 +358,15 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
     val builder = state.builder
     val players = view.players.map { player ->
         val botId = game.botIds.getOrNull((player.id - 2).toInt())
-        StripPlayer(player.id, playerName(t, game, player, state.bots), player.score, view.currentPlayer?.id == player.id) { m ->
+        val skin = if (player.id == HUMAN) graph.account.user?.skin else state.bots[botId]?.skin
+        StripPlayer(
+            player.id,
+            playerName(t, game, player, state.bots),
+            player.score,
+            view.currentPlayer?.id == player.id,
+            graph.skinUrlOf(skin),
+            Encoding.tiles(player.rack).size,
+        ) { m ->
             if (player.id == HUMAN) {
                 val user = graph.account.user
                 if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m) else sowiemark.us.schmubble.ui.kit.Avatar(null, t.you, modifier = m)
@@ -334,8 +403,9 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
         preview = if (myTurn) state.preview else null,
         highlighted = lastMove,
         animateIncoming = lastPlace?.playerId != HUMAN,
+        incomingSkinUrl = players.firstOrNull { it.id == lastPlace?.playerId }?.skinUrl,
         topBar = {
-            TopBar(null, onBack, center = { PlayerStrip(players) }, actions = { IconButton(Icons.Ellipsis, { more = true }) })
+            GameTopBar(t.bag(Encoding.tiles(view.bag).size), players, onBack) { more = true }
         },
         status = { if (view.inProgress) StatusLine(status, tone, busy = state.botThinking) else Text(t.bag(Encoding.tiles(view.bag).size), style = Schmubble.type.caption, color = Schmubble.colors.fgSubtle) },
         actions = {
@@ -383,7 +453,14 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
     val builder = state.builder
     val names = game.players.associate { it.id to if (it.id == game.myPlayerId) t.you else it.name }
     val players = game.players.map { player ->
-        StripPlayer(player.id, names.getValue(player.id), player.score, game.currentPlayerId == player.id) { m ->
+        StripPlayer(
+            player.id,
+            names.getValue(player.id),
+            player.score,
+            game.currentPlayerId == player.id,
+            graph.skinUrlOf(player.skin),
+            player.rackCount,
+        ) { m ->
             val user = player.user
             if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m)
             else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = m)
@@ -409,8 +486,9 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         preview = if (myTurn) state.preview else null,
         highlighted = lastMove,
         animateIncoming = game.lastMove?.playerId != game.myPlayerId,
+        incomingSkinUrl = players.firstOrNull { it.id == game.lastMove?.playerId }?.skinUrl,
         topBar = {
-            TopBar(null, onBack, center = { PlayerStrip(players) }, actions = { IconButton(Icons.Ellipsis, { more = true }) })
+            GameTopBar(t.bag(game.bagCount), players.filterIndexed { i, _ -> game.players[i].inviteStatus != InviteStatus.DECLINED }, onBack) { more = true }
         },
         above = {
             if (game.state == GameStates.WAITING) WaitingRoom(graph, game, names, viewModel)
@@ -485,18 +563,27 @@ private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDt
 // Levels.
 
 @Composable
-fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: () -> Unit, onBack: () -> Unit) {
+fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Unit, onBack: () -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val summary = state.summary ?: return
+    val summary = state.summary
+    if (summary == null) {
+        // The level is still loading: the bar is there at once, so the page does not slide in empty.
+        Column(Modifier.fillMaxSize()) { TopBar(null, onBack) }
+        return
+    }
     val level = summary.level
     val tiles = remember(level) { Encoding.placements(level.tiles) }
     val builder = state.builder
     val board = remember { BoardState() }
     val (status, tone) = previewText(t, state.preview)
     var showResult by remember { mutableStateOf(false) }
-    LaunchedEffect(state.result) { showResult = state.result != null }
+    LaunchedEffect(state.result) {
+        showResult = state.result != null
+        // The move counted: the whole board again, like after a move in a game.
+        if (state.result != null) board.viewport.showAll()
+    }
 
     GamePlay(
         layout = remember(level) { BoardLayout(level.board) },
@@ -510,10 +597,26 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: () -> Unit, 
                 t.levelTitle(level.number),
                 onBack,
                 actions = {
+                    // The best move with its word; a tap lays it out on the board again.
                     summary.best?.let { best ->
-                        Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            Modifier
+                                .padding(end = 8.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = viewModel::showBest)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             Icon(if (best.medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 16.dp, color = c.medal(best.medal))
-                            Text(t.best(best.score), style = Schmubble.type.label, color = c.fgMuted)
+                            val word = state.bestWords.firstOrNull()
+                            Text(
+                                if (word != null) "${word.uppercase()} · ${best.score}" else t.best(best.score),
+                                style = Schmubble.type.label,
+                                color = c.fgMuted,
+                                maxLines = 1,
+                                modifier = Modifier.widthIn(max = 180.dp),
+                            )
                         }
                     }
                 },
@@ -535,9 +638,10 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: () -> Unit, 
         open = showResult && result != null,
         onDismiss = { showResult = false },
         footer = {
-            Button(t.levels, onBack, variant = ButtonVariant.Ghost, icon = Icons.LayoutGrid)
-            if (state.hasNext) Button(t.nextLevel, onNext, icon = Icons.ChevronRight)
-            else Button(t.close, { showResult = false })
+            Button(t.playAgain, { showResult = false }, variant = ButtonVariant.Ghost, icon = Icons.RotateCcw)
+            val next = state.next
+            if (next != null) Button(t.continueLevel(next), { onNext(next) }, icon = Icons.ChevronRight)
+            else Button(t.levels, onBack, icon = Icons.LayoutGrid)
         },
     ) {
         if (result != null) LevelResult(result.score, result.medal, result.newBest)

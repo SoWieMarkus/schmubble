@@ -118,12 +118,17 @@ fun TileBack(size: Dp, modifier: Modifier = Modifier, skinUrl: String? = null) {
 private val logoTiles = listOf("S" to 1, "C" to 3, "H" to 4, "M" to 3, "U" to 1, "B" to 3, "B" to 3, "L" to 1, "E" to 1)
 private val logoTilt = listOf(-3f, 2f, -1.5f, 2.5f, -2f, 1.5f, -2.5f, 2f, -1f)
 
-/** SCHMUBBLE spelled in tiles; the tiles drop in one after another the first time. */
+/** Whether the logo dropped in already: it does so once after the app started, not on every visit of the page. */
+private var logoDropped = false
+
+/** SCHMUBBLE spelled in tiles; the tiles drop in one after another the first time the app shows it. */
 @Composable
 fun Logo(modifier: Modifier = Modifier, tile: Dp = 26.dp, animate: Boolean = true) {
+    val drops = remember { animate && !logoDropped }
+    if (drops) logoDropped = true
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(tile * 0.1f)) {
         logoTiles.forEachIndexed { i, (letter, score) ->
-            val drop = remember { Animatable(if (animate) 0f else 1f) }
+            val drop = remember { Animatable(if (drops) 0f else 1f) }
             LaunchedEffect(Unit) {
                 if (drop.value < 1f) {
                     delay(60L * i)

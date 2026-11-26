@@ -134,7 +134,8 @@ fun Sheet(
             AnimatedVisibility(
                 state,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(Motion.bouncy()) { it },
+                // Slides up and settles, without bouncing past its place.
+                enter = slideInVertically(androidx.compose.animation.core.tween(Motion.Page, easing = Motion.PageEase)) { it },
                 exit = slideOutVertically(Motion.tween(Motion.Fast)) { it },
             ) {
                 Column(
@@ -160,7 +161,7 @@ fun Sheet(
                                 Orientation.Vertical,
                                 onDragStopped = { velocity ->
                                     if (drag.value > with(density) { 120.dp.toPx() } || velocity > 1200f) onDismiss()
-                                    else drag.animateTo(0f, Motion.bouncy())
+                                    else drag.animateTo(0f, Motion.snappy())
                                 },
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,

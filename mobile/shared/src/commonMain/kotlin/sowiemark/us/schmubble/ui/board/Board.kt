@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -152,6 +153,8 @@ fun Board(
     interactive: Boolean = true,
     highlighted: Set<Cell> = emptySet(),
     animateIncoming: Boolean = false,
+    /** The skin an incoming move shows before its tiles turn over; null is the default back. */
+    incomingSkinUrl: String? = null,
     preview: PreviewResult? = null,
     labelLanguage: String = "en",
     onCellTap: (Cell) -> Unit = {},
@@ -279,7 +282,7 @@ fun Board(
                 }
             },
     ) {
-        BoardContent(state, layout, tiles, draft, drag, highlighted, animateIncoming, labelLanguage)
+        BoardContent(state, layout, tiles, draft, drag, highlighted, animateIncoming, incomingSkinUrl, labelLanguage)
         PreviewBadge(state, draft, preview)
     }
 }
@@ -293,6 +296,7 @@ private fun BoardContent(
     drag: DragController,
     highlighted: Set<Cell>,
     animateIncoming: Boolean,
+    incomingSkinUrl: String?,
     labelLanguage: String,
 ) {
     val c = Schmubble.colors
@@ -358,6 +362,7 @@ private fun BoardContent(
                     incoming = fresh && cell in highlighted,
                     incomingIndex = highlighted.sortedWith(compareBy({ it.row }, { it.column })).indexOf(cell),
                     glowKey = highlighted,
+                    skinUrl = incomingSkinUrl,
                 )
             }
         }
@@ -390,7 +395,7 @@ private val TileSize = BoardGeometry.CELL.dp
 private const val PINCH_STEP = 1.15f
 
 @Composable
-private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Boolean, incomingIndex: Int, glowKey: Any) {
+private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Boolean, incomingIndex: Int, glowKey: Any, skinUrl: String? = null) {
     val c = Schmubble.colors
     // Only a tile that is new on the board turns over, decided when it appears.
     val turnsOver = remember { incoming }
@@ -413,6 +418,8 @@ private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Bool
     }
     Box(
         Modifier
+            // Lower rows lie in front: their tiles cover the edge of the tile above.
+            .zIndex(origin.y)
             .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
             .size(TileSize)
             .graphicsLayer {
@@ -425,7 +432,7 @@ private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Bool
             },
     ) {
         if (turn.value < 0.5f) {
-            TileBack(TileSize, Modifier.graphicsLayer { rotationY = 180f })
+            TileBack(TileSize, Modifier.graphicsLayer { rotationY = 180f }, skinUrl = skinUrl)
         } else {
             TileFace(tile.letter, tile.score, TileSize, joker = tile.isJoker)
             if (glow) {
@@ -450,6 +457,7 @@ private fun DraftTile(origin: Offset, tile: Tile) {
     LaunchedEffect(Unit) { pop.animateTo(1f, Motion.bouncy()) }
     Box(
         Modifier
+            .zIndex(origin.y)
             .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
             .size(TileSize)
             .graphicsLayer {

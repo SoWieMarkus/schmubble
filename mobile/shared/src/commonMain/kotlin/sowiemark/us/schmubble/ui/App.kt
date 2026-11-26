@@ -1,12 +1,18 @@
 package sowiemark.us.schmubble.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
+import kotlinx.coroutines.flow.first
+import androidx.navigation.NavGraphBuilder
+import sowiemark.us.schmubble.ui.kit.Schmubble
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
@@ -86,7 +95,45 @@ import sowiemark.us.schmubble.ui.shell.TabItem
 
 @Serializable private data object DiagnosticsRoute
 
+/**
+ * Gives a page an opaque background, so pages sliding over each other do not
+ * show through. Tabs bring their [bottomBar] along: a page opened from a tab
+ * slides over it, and on the way back the bar is already there.
+ */
+private inline fun <reified T : Any> NavGraphBuilder.screen(
+    noinline bottomBar: (@Composable () -> Unit)? = null,
+    noinline content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        Box(Modifier.fillMaxSize().background(Schmubble.colors.bg)) {
+            content(entry)
+            if (bottomBar != null) Box(Modifier.align(Alignment.BottomCenter)) { bottomBar() }
+        }
+    }
+}
+
+/**
+ * Runs [block] once the page has settled: navigation resumes an entry only
+ * after its transition, so reloading does not make the transition stutter.
+ */
+@Composable
+private fun WhenSettled(entry: NavBackStackEntry, vararg keys: Any?, block: suspend () -> Unit) {
+    LaunchedEffect(entry, *keys) {
+        entry.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+        block()
+    }
+}
+
+/** Tabs switch at once, like the tabs of the platform; pages opened from a tab slide over it. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs(): Boolean =
+    initialState.destination.tabIndex() >= 0 && targetState.destination.tabIndex() >= 0
+
+private val pageSlide = tween<IntOffset>(Motion.Page, easing = Motion.PageEase)
+
 private val tabs = listOf(PlayTab, LevelsTab, FriendsTab, ProfileTab, SettingsTab)
+
+/** The tabs, by their index in [tabs], that need an account. */
+private val accountTabs = setOf(2, 3)
 
 private fun NavDestination.tabIndex(): Int = when {
     hasRoute(PlayTab::class) -> 0
@@ -140,26 +187,57 @@ private fun AppContent(graph: AppGraph) {
     val badges by viewModel { BadgesViewModel(graph) }.badges.collectAsStateWithLifecycle()
     val loggedIn = graph.account.state.collectAsStateWithLifecycle().value is sowiemark.us.schmubble.account.AccountState.LoggedIn
 
+    // Friends and profile need an account, so their tabs only show once logged in.
+    val shown = if (loggedIn) tabs.indices.toList() else tabs.indices.filter { it !in accountTabs }
+    LaunchedEffect(loggedIn, tab) { if (!loggedIn && tab in accountTabs) nav.openTab(PlayTab) }
+
+    // The tab shown before, the indicator of the tab bar slides from there.
+    var lastTab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tab) { if (tab >= 0) lastTab = tab }
+    val tabBar: @Composable (Int) -> Unit = { selected ->
+        val items = listOf(
+            TabItem(Icons.Gamepad2, t.tabPlay, badges.games),
+            TabItem(Icons.LayoutGrid, t.levels),
+            TabItem(Icons.Users, t.friends, badges.friends),
+            TabItem(Icons.User, t.profile),
+            TabItem(Icons.Settings, t.settings),
+        )
+        TabBar(
+            items = shown.map { items[it] },
+            selected = shown.indexOf(selected),
+            from = shown.indexOf(lastTab).coerceAtLeast(0),
+            onSelect = { nav.openTab(tabs[shown[it]]) },
+        )
+    }
+
     Box(Modifier.fillMaxSize()) {
         NavHost(
             nav,
             startDestination = PlayTab,
             modifier = Modifier.fillMaxSize(),
+            // A new page slides in over the old one, which moves a little to the
+            // side; back reverses it.
             enterTransition = {
-                if (initialState.destination.tabIndex() >= 0 && targetState.destination.tabIndex() >= 0) fadeIn(Motion.tween(Motion.Fast))
-                else slideInHorizontally(Motion.tween()) { it / 5 } + fadeIn(Motion.tween())
+                if (betweenTabs()) EnterTransition.None
+                else slideInHorizontally(pageSlide) { it }
             },
             exitTransition = {
-                if (initialState.destination.tabIndex() >= 0 && targetState.destination.tabIndex() >= 0) fadeOut(Motion.tween(Motion.Fast))
-                else slideOutHorizontally(Motion.tween()) { -it / 10 } + fadeOut(Motion.tween(Motion.Fast))
+                if (betweenTabs()) ExitTransition.None
+                else slideOutHorizontally(pageSlide) { -it / 4 }
             },
-            popEnterTransition = { slideInHorizontally(Motion.tween()) { -it / 10 } + fadeIn(Motion.tween()) },
-            popExitTransition = { slideOutHorizontally(Motion.tween()) { it / 5 } + fadeOut(Motion.tween(Motion.Fast)) },
+            popEnterTransition = {
+                if (betweenTabs()) EnterTransition.None
+                else slideInHorizontally(pageSlide) { -it / 4 }
+            },
+            popExitTransition = {
+                if (betweenTabs()) ExitTransition.None
+                else slideOutHorizontally(pageSlide) { it }
+            },
         ) {
-            composable<PlayTab> { entry ->
+            screen<PlayTab>(bottomBar = { tabBar(0) }) { entry ->
                 val online = viewModel { OnlineGamesViewModel(graph) }
                 val offline = viewModel { GamesViewModel(graph) }
-                LaunchedEffect(entry, loggedIn) { if (loggedIn) online.refresh() }
+                WhenSettled(entry, loggedIn) { if (loggedIn) online.refresh() }
                 PlayScreen(
                     graph,
                     online,
@@ -172,23 +250,23 @@ private fun AppContent(graph: AppGraph) {
                     onProfile = { nav.openTab(ProfileTab) },
                 )
             }
-            composable<LevelsTab> { entry ->
+            screen<LevelsTab>(bottomBar = { tabBar(1) }) { entry ->
                 val vm = viewModel { CampaignViewModel(graph) }
                 // Played levels change their medals, and so does a sync.
                 val synced by graph.sync.status.collectAsStateWithLifecycle()
-                LaunchedEffect(entry, synced.lastSynced) { vm.refresh() }
+                WhenSettled(entry, synced.lastSynced) { vm.refresh() }
                 CampaignScreen(vm, onLevel = { language, number -> nav.navigate(LevelRoute(language, number)) })
             }
-            composable<FriendsTab> { entry ->
+            screen<FriendsTab>(bottomBar = { tabBar(2) }) { entry ->
                 if (!loggedIn) {
                     LoginPrompt(t.friends, t.loginForFriends) { nav.navigate(AccountRoute) }
                 } else {
                     val vm = viewModel { FriendsViewModel(graph) }
-                    LaunchedEffect(entry) { vm.refresh() }
+                    WhenSettled(entry) { vm.refresh() }
                     FriendsScreen(graph, vm, onProfile = { nav.navigate(ProfileRoute(it)) })
                 }
             }
-            composable<ProfileTab> {
+            screen<ProfileTab>(bottomBar = { tabBar(3) }) {
                 if (!loggedIn) {
                     LoginPrompt(t.profile, t.loginForProfile) { nav.navigate(AccountRoute) }
                 } else {
@@ -196,7 +274,7 @@ private fun AppContent(graph: AppGraph) {
                     ProfileScreen(graph, viewModel(key = "profile-me-${user?.id}") { ProfileViewModel(graph, null) }, onSettings = { nav.openTab(SettingsTab) }, onBack = null)
                 }
             }
-            composable<SettingsTab> {
+            screen<SettingsTab>(bottomBar = { tabBar(4) }) {
                 val account = viewModel { AccountViewModel(graph) }
                 SettingsScreen(
                     graph,
@@ -205,7 +283,7 @@ private fun AppContent(graph: AppGraph) {
                     onDiagnostics = { nav.navigate(DiagnosticsRoute) },
                 )
             }
-            composable<LevelRoute> { entry ->
+            screen<LevelRoute> { entry ->
                 val route = entry.toRoute<LevelRoute>()
                 val vm = viewModel(key = "${route.language}-${route.number}") { LevelViewModel(graph, route.language, route.number) }
                 // The ranking among friends changes once a move reached the server.
@@ -214,53 +292,35 @@ private fun AppContent(graph: AppGraph) {
                 LevelScreen(
                     graph,
                     vm,
-                    onNext = { nav.navigate(LevelRoute(route.language, route.number + 1)) { popUpTo<LevelsTab>() } },
+                    onNext = { next -> nav.navigate(LevelRoute(route.language, next)) { popUpTo<LevelsTab>() } },
                     onBack = { nav.popBackStack() },
                 )
             }
-            composable<NewGameRoute> {
+            screen<NewGameRoute> {
                 NewGameScreen(graph, viewModel { NewGameViewModel(graph) }, onStarted = { id -> nav.navigate(GameRoute(id)) { popUpTo<PlayTab>() } }, onBack = { nav.popBackStack() })
             }
-            composable<GameRoute> { entry ->
+            screen<GameRoute> { entry ->
                 val id = entry.toRoute<GameRoute>().id
                 GameScreen(graph, viewModel(key = "game-$id") { GameViewModel(graph, id) }, onBack = { nav.popBackStack() })
             }
-            composable<NewOnlineGameRoute> {
+            screen<NewOnlineGameRoute> {
                 NewOnlineGameScreen(graph, viewModel { NewOnlineGameViewModel(graph) }, onStarted = { id -> nav.navigate(OnlineGameRoute(id)) { popUpTo<PlayTab>() } }, onBack = { nav.popBackStack() })
             }
-            composable<OnlineGameRoute> { entry ->
+            screen<OnlineGameRoute> { entry ->
                 val id = entry.toRoute<OnlineGameRoute>().id
                 OnlineGameScreen(graph, viewModel(key = "online-$id") { OnlineGameViewModel(graph, id) }, onBack = { nav.popBackStack() })
             }
-            composable<AccountRoute> {
+            screen<AccountRoute> {
                 AccountScreen(viewModel { AccountViewModel(graph) }, onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() })
             }
-            composable<ProfileRoute> { entry ->
+            screen<ProfileRoute> { entry ->
                 val username = entry.toRoute<ProfileRoute>().username
                 ProfileScreen(graph, viewModel(key = "profile-$username") { ProfileViewModel(graph, username) }, onSettings = null, onBack = { nav.popBackStack() })
             }
-            composable<DiagnosticsRoute> {
+            screen<DiagnosticsRoute> {
                 DiagnosticsScreen(viewModel { DiagnosticsViewModel(graph) }, onBack = { nav.popBackStack() })
             }
         }
 
-        AnimatedVisibility(
-            visible = tab >= 0,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(Motion.tween()) { it } + fadeIn(),
-            exit = slideOutVertically(Motion.tween(Motion.Fast)) { it } + fadeOut(),
-        ) {
-            TabBar(
-                items = listOf(
-                    TabItem(Icons.Gamepad2, t.tabPlay, badges.games),
-                    TabItem(Icons.LayoutGrid, t.levels),
-                    TabItem(Icons.Users, t.friends, badges.friends),
-                    TabItem(Icons.User, t.profile),
-                    TabItem(Icons.Settings, t.settings),
-                ),
-                selected = tab,
-                onSelect = { nav.openTab(tabs[it]) },
-            )
-        }
     }
 }

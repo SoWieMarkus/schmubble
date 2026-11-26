@@ -20,6 +20,8 @@ fun MiniBoard(layout: String, modifier: Modifier = Modifier) {
     Canvas(modifier.aspectRatio(board.columns.toFloat() / board.rows)) {
         val cell = size.width / board.columns
         val gap = cell * 0.12f
+        // The wood of the board below the cells, so a shaped board reads like the real one.
+        drawRoundRect(c.board, cornerRadius = CornerRadius(cell * 0.4f))
         for (row in 0 until board.rows) {
             for (column in 0 until board.columns) {
                 val premium = board.premium(row, column)

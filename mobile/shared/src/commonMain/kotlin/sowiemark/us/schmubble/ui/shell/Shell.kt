@@ -2,7 +2,6 @@ package sowiemark.us.schmubble.ui.shell
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,6 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -56,15 +58,17 @@ val TabBarHeight = 64.dp
 
 data class TabItem(val icon: ImageVector, val label: String, val badge: Int = 0)
 
-/** The bottom tabs; an indicator slides to the chosen one. */
+/** The bottom tabs; an indicator slides to the chosen one, from the tab [from] shown before. */
 @Composable
-fun TabBar(items: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun TabBar(items: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, from: Int = selected) {
     val c = Schmubble.colors
     Column(modifier.fillMaxWidth().background(c.surface.copy(alpha = 0.97f))) {
         Divider()
         BoxWithConstraints(Modifier.fillMaxWidth().height(TabBarHeight)) {
             val width = maxWidth / items.size
-            val offset by animateDpAsState(width * selected.coerceAtLeast(0), Motion.bouncy(), label = "tab")
+            val position = remember { Animatable(from.coerceAtLeast(0).toFloat()) }
+            LaunchedEffect(selected) { position.animateTo(selected.coerceAtLeast(0).toFloat(), Motion.bouncy()) }
+            val offset = width * position.value
             if (selected >= 0) {
                 Box(
                     Modifier
@@ -163,7 +167,8 @@ fun Page(
                 }
                 content()
                 Spacer(Modifier.height(if (tabbed) TabBarHeight + 32.dp else 32.dp))
-                if (!tabbed) Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+                // The tab bar sits above the navigation bar of the system, so both need room.
+                Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
             }
         }
     }
@@ -171,10 +176,15 @@ fun Page(
 
 /** Lets an item of a list fade and slide in, a little later for every [index]. */
 fun Modifier.appear(index: Int = 0): Modifier = composed {
-    val progress = remember { Animatable(0f) }
+    // Only the first time: coming back to a page, its items are just there.
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (shown) 1f else 0f) }
     LaunchedEffect(Unit) {
-        delay(35L * index.coerceAtMost(12))
-        progress.animateTo(1f, Motion.tween(Motion.Slow))
+        if (progress.value < 1f) {
+            delay(35L * index.coerceAtMost(12))
+            progress.animateTo(1f, Motion.tween(Motion.Slow))
+        }
+        shown = true
     }
     graphicsLayer {
         alpha = progress.value

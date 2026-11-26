@@ -243,42 +243,28 @@ fun TextField(
     }
 }
 
-/** A surface with a border, rounded 12, padded 16. */
+/** A section of a page: flat, without box or border, so it sits on the page like the rest. */
 @Composable
 fun Card(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    highlight: Color? = null,
-    padding: PaddingValues = PaddingValues(16.dp),
+    @Suppress("UNUSED_PARAMETER") highlight: Color? = null,
+    padding: PaddingValues = PaddingValues(vertical = 8.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = Schmubble.colors
-    val source = remember { MutableInteractionSource() }
     Column(
         modifier
-            .then(if (onClick != null) Modifier.pressScale(source, 0.985f) else Modifier)
-            .clip(Radii.Lg)
-            .background(c.surface)
-            .border(1.dp, highlight ?: c.line, Radii.Lg)
-            .then(if (onClick != null) Modifier.clickable(source, LocalIndication.current, onClick = onClick) else Modifier)
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
     )
 }
 
-/** A rounded list of rows, like the lists on the website (rounded-lg border p-1). */
+/** A list of rows, flat on the page. */
 @Composable
 fun ListGroup(modifier: Modifier = Modifier, highlight: Color? = null, content: @Composable ColumnScope.() -> Unit) {
-    val c = Schmubble.colors
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(Radii.Lg)
-            .background(c.surface)
-            .border(1.dp, highlight ?: c.line, Radii.Lg)
-            .padding(4.dp),
-        content = content,
-    )
+    Column(modifier.fillMaxWidth(), content = content)
 }
 
 @Composable
@@ -295,10 +281,9 @@ fun ListRow(
     Row(
         modifier
             .fillMaxWidth()
-            .clip(Radii.Md)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .heightIn(min = 56.dp)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -446,7 +431,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, count: Int? = null
 fun EmptyState(title: String, modifier: Modifier = Modifier, text: String? = null, icon: ImageVector? = null, action: (@Composable () -> Unit)? = null) {
     val c = Schmubble.colors
     Column(
-        modifier.fillMaxWidth().clip(Radii.Lg).border(1.dp, c.line, Radii.Lg).padding(horizontal = 20.dp, vertical = 28.dp),
+        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

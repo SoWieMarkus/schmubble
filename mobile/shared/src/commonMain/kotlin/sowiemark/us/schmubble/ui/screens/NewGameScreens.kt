@@ -24,6 +24,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,30 +161,40 @@ private fun LanguagePicker(languages: List<String>, language: String?, onSelect:
     Segmented(languages.map { it to t.languageName(it) }, language, onSelect)
 }
 
+/** The boards as a flat grid, three a row: a small picture, the name and the size; the chosen one underlined. */
 @Composable
 private fun BoardPicker(presets: List<BoardPreset>, selected: String, onSelect: (String) -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     SectionTitle(t.board)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (preset in presets) {
-            val active = preset.name == selected
-            val border by animateColorAsState(if (active) c.primaryInk else c.line, Motion.tween(Motion.Fast), label = "board")
-            val scale by animateFloatAsState(if (active) 1f else 0.96f, Motion.bouncy(), label = "boardScale")
-            Column(
-                Modifier
-                    .width(108.dp)
-                    .graphicsLayer { scaleX = scale; scaleY = scale }
-                    .clip(Radii.Lg)
-                    .background(if (active) c.primarySoft else c.surface)
-                    .border(if (active) 2.dp else 1.dp, border, Radii.Lg)
-                    .clickable { onSelect(preset.name) }
-                    .padding(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                MiniBoard(preset.layout, Modifier.fillMaxWidth())
-                Text(t.boardName(preset.name), style = Schmubble.type.label, color = if (active) c.onPrimarySoft else c.fg, maxLines = 1)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in presets.chunked(3)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (preset in row) {
+                    val active = preset.name == selected
+                    val board = remember(preset.layout) { sowiemark.us.schmubble.game.BoardLayout(preset.layout) }
+                    val ink by animateColorAsState(if (active) c.primaryInk else c.fg, Motion.tween(Motion.Fast), label = "boardInk")
+                    val bar by animateColorAsState(if (active) c.primaryInk else c.bg.copy(alpha = 0f), Motion.tween(Motion.Fast), label = "boardBar")
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(Radii.Lg)
+                            .clickable { onSelect(preset.name) }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        // A square for every picture, so the names line up whatever the shape of the board.
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (active) 1f else 0.75f), contentAlignment = Alignment.Center) {
+                            MiniBoard(preset.layout)
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(t.boardName(preset.name), style = Schmubble.type.label.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium), color = ink, maxLines = 1)
+                        Text("${board.columns} × ${board.rows}", style = Schmubble.type.caption, color = c.fgSubtle, maxLines = 1)
+                        Box(Modifier.width(18.dp).height(3.dp).clip(CircleShape).background(bar))
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

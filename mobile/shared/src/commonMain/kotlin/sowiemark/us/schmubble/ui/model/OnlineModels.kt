@@ -48,8 +48,8 @@ internal fun status(t: Texts, game: GameSummaryDto): String {
 
 data class OnlineGamesState(
     val loading: Boolean = true,
+    /** The running games and invitations; finished games are not listed. */
     val active: List<GameSummaryDto> = emptyList(),
-    val finished: List<GameSummaryDto> = emptyList(),
     val error: Message? = null,
 )
 
@@ -67,8 +67,7 @@ class OnlineGamesViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch {
             graph.call({ e -> _state.update { it.copy(loading = false, error = e) } }) {
                 val active = graph.online.list(GameFilter.Active)
-                val finished = graph.online.list(GameFilter.Finished)
-                _state.update { OnlineGamesState(loading = false, active = active, finished = finished) }
+                _state.update { OnlineGamesState(loading = false, active = active) }
             }
         }
     }

@@ -33,6 +33,10 @@ import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
+import sowiemark.us.schmubble.ui.kit.Divider
+import sowiemark.us.schmubble.ui.kit.Icon
+import sowiemark.us.schmubble.ui.kit.ListRow
+import sowiemark.us.schmubble.ui.kit.Spinner
 import sowiemark.us.schmubble.ui.kit.Card
 import sowiemark.us.schmubble.ui.kit.ConfirmSheet
 import sowiemark.us.schmubble.ui.kit.Icons
@@ -141,11 +145,20 @@ fun AccountSection(graph: AppGraph, viewModel: AccountViewModel, onLogin: () -> 
                     Text(t.rejected(sync.rejected.values.sum(), sync.rejected.keys.joinToString()), style = Schmubble.type.small, color = c.danger)
                 }
                 state.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(t.syncNow, viewModel::syncNow, variant = ButtonVariant.Secondary, icon = Icons.RefreshCw, loading = sync.running, enabled = !state.busy)
-                    Button(t.logout, { viewModel.signOut() }, variant = ButtonVariant.Ghost, icon = Icons.LogOut, enabled = !state.busy)
-                }
+                Spacer(Modifier.height(4.dp))
+                // Rows instead of buttons side by side: long labels, like the German ones, get the whole width.
+                ListRow(
+                    t.syncNow,
+                    onClick = if (state.busy || sync.running) null else viewModel::syncNow,
+                    leading = { if (sync.running) Spinner(size = 20.dp) else Icon(Icons.RefreshCw, color = c.primaryInk) },
+                )
+                Divider()
+                ListRow(
+                    t.logout,
+                    onClick = if (state.busy) null else ({ viewModel.signOut() }),
+                    leading = { Icon(Icons.LogOut, color = c.danger) },
+                    titleColor = c.danger,
+                )
             }
         }
     }

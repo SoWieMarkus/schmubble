@@ -47,6 +47,7 @@ import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
 import sowiemark.us.schmubble.ui.kit.Card
+import sowiemark.us.schmubble.ui.kit.Divider
 import sowiemark.us.schmubble.ui.kit.ConfirmSheet
 import sowiemark.us.schmubble.ui.kit.EmptyState
 import sowiemark.us.schmubble.ui.kit.IconButton
@@ -208,11 +209,12 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
             return@Page
         }
         val self = profile.relation == Relations.SELF
-        Card(Modifier.appear(0)) {
+        Column(Modifier.appear(0).padding(top = 8.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Avatar(graph, profile.avatar, profile.displayName, size = 88.dp)
+                Avatar(graph, profile.avatar, profile.displayName, size = 72.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(profile.displayName, style = Schmubble.type.pageTitle.copy(fontSize = 26.sp, lineHeight = 30.sp))
+                    // One line: a long name ends with dots instead of breaking inside the word.
+                    Text(profile.displayName, style = Schmubble.type.pageTitle.copy(fontSize = 24.sp, lineHeight = 28.sp), maxLines = 1)
                     Text("@${profile.username}", color = c.fgMuted)
                     if (profile.createdAt.isNotEmpty()) Text(t.member(day(profile.createdAt, t.code)), style = Schmubble.type.small, color = c.fgSubtle)
                 }
@@ -237,6 +239,7 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
                 }
             }
         }
+        Divider()
         val stats = profile.stats
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat(t.statsFinished, stats.gamesFinished.toString(), Modifier.weight(1f).appear(1))
@@ -253,9 +256,15 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
         }
         if (self && state.skins.isNotEmpty()) {
             SectionTitle(t.skins)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (skin in state.skins) {
-                    SkinCell(graph, skin, selected = skin.name == profile.skin, busy = state.busy, onClick = { viewModel.selectSkin(skin) })
+            // An even grid over the whole width, four skins a row.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (row in state.skins.chunked(4)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        for (skin in row) {
+                            SkinCell(graph, skin, selected = skin.name == profile.skin, busy = state.busy, onClick = { viewModel.selectSkin(skin) }, modifier = Modifier.weight(1f))
+                        }
+                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
@@ -265,7 +274,7 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null) {
     val c = Schmubble.colors
-    Card(modifier) {
+    Column(modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = Schmubble.type.pageTitle.copy(fontSize = 30.sp, lineHeight = 34.sp))
         if (caption != null) Text(caption.uppercase(), style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), color = c.primaryInk, maxLines = 1)
         Text(label, style = Schmubble.type.small, color = c.fgMuted)
@@ -273,27 +282,24 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier, ca
 }
 
 @Composable
-private fun SkinCell(graph: AppGraph, skin: SkinDto, selected: Boolean, busy: Boolean, onClick: () -> Unit) {
+private fun SkinCell(graph: AppGraph, skin: SkinDto, selected: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val scale by animateFloatAsState(if (selected) 1.06f else 1f, Motion.bouncy(), label = "skin")
     Column(
-        Modifier.width(76.dp).clip(Radii.Lg).clickable(enabled = skin.unlocked && !busy, onClick = onClick).padding(vertical = 4.dp),
+        modifier.clip(Radii.Lg).clickable(enabled = skin.unlocked && !busy, onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(
             Modifier
-                .size(64.dp)
+                .size(56.dp)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
-                .clip(Radii.Lg)
-                .border(if (selected) 2.5.dp else 1.dp, if (selected) c.primaryInk else c.line, Radii.Lg)
-                .background(c.surface2)
                 .alpha(if (skin.unlocked) 1f else 0.35f),
             contentAlignment = Alignment.Center,
         ) {
-            if (skin.name == "default") TileBack(44.dp)
-            else TileBack(44.dp, skinUrl = graph.account.api().skinUrl(skin.name))
+            if (skin.name == "default") TileBack(48.dp)
+            else TileBack(48.dp, skinUrl = graph.account.api().skinUrl(skin.name))
             if (!skin.unlocked) {
                 Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
                     sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
@@ -306,6 +312,8 @@ private fun SkinCell(graph: AppGraph, skin: SkinDto, selected: Boolean, busy: Bo
             color = if (selected) c.primaryInk else c.fgMuted,
             maxLines = 1,
         )
+        // The chosen skin is underlined.
+        Box(Modifier.width(18.dp).height(3.dp).clip(CircleShape).background(if (selected) c.primaryInk else c.bg.copy(alpha = 0f)))
     }
 }
 
@@ -377,17 +385,22 @@ fun SettingsScreen(
             SettingsCard(t.sessions) {
                 for (session in state.sessions.sortedByDescending { it.current }) {
                     val seen = minutesSince(session.lastSeenAt)?.let { t.lastSeen(t.ago(it)) }.orEmpty()
+                    val device = deviceName(session.userAgent)
                     ListRow(
-                        title = if (session.current) t.thisDevice else session.userAgent.ifEmpty { session.ip },
+                        title = if (session.current) t.thisDevice else device?.name ?: session.ip,
                         subtitle = listOf(session.ip, seen).filter { it.isNotEmpty() }.joinToString(" · "),
-                        leading = { sowiemark.us.schmubble.ui.kit.Icon(Icons.Smartphone, color = if (session.current) c.primaryInk else c.fgMuted) },
+                        leading = {
+                            val icon = if (session.current || device?.mobile != false) Icons.Smartphone else Icons.Monitor
+                            sowiemark.us.schmubble.ui.kit.Icon(icon, color = if (session.current) c.primaryInk else c.fgMuted)
+                        },
                         trailing = {
-                            if (!session.current) Button(t.revoke, { viewModel.revoke(session) }, size = ButtonSize.Sm, variant = ButtonVariant.Ghost, enabled = !state.busy)
+                            if (!session.current) IconButton(Icons.LogOut, { viewModel.revoke(session) }, size = 40.dp, tint = c.fgMuted)
                         },
                     )
                 }
             }
 
+            Divider()
             Card(highlight = c.danger.copy(alpha = 0.35f)) {
                 Text(t.danger, style = Schmubble.type.title.copy(fontSize = 20.sp), color = c.danger)
                 Spacer(Modifier.height(6.dp))
@@ -420,8 +433,36 @@ fun SettingsScreen(
     }
 }
 
+/** A device as people call it, read from the user agent of its session: "Firefox on Mac". */
+private data class Device(val name: String, val mobile: Boolean)
+
+private fun deviceName(userAgent: String): Device? {
+    if (userAgent.isBlank()) return null
+    val ua = userAgent.lowercase()
+    val system = when {
+        "iphone" in ua -> "iPhone"
+        "ipad" in ua -> "iPad"
+        "android" in ua -> "Android"
+        "macintosh" in ua || "mac os" in ua -> "Mac"
+        "windows" in ua -> "Windows"
+        "linux" in ua -> "Linux"
+        else -> null
+    }
+    val browser = when {
+        "edg/" in ua -> "Edge"
+        "firefox" in ua -> "Firefox"
+        "chrome" in ua || "crios" in ua -> "Chrome"
+        "safari" in ua -> "Safari"
+        "okhttp" in ua || "ktor" in ua -> "Schmubble"
+        else -> null
+    }
+    val name = listOfNotNull(browser, system).joinToString(" · ").ifEmpty { userAgent.substringBefore(' ').take(32) }
+    return Device(name, mobile = system in setOf("iPhone", "iPad", "Android") || browser == "Schmubble")
+}
+
 @Composable
 private fun SettingsCard(title: String, content: @Composable () -> Unit) {
+    Divider()
     Card {
         Text(title, style = Schmubble.type.title.copy(fontSize = 20.sp))
         Spacer(Modifier.height(12.dp))

@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import sowiemark.us.schmubble.ui.kit.ListRow
+import sowiemark.us.schmubble.ui.kit.Sheet
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,10 +45,9 @@ import sowiemark.us.schmubble.ui.kit.Badge
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
-import sowiemark.us.schmubble.ui.kit.Card
+import sowiemark.us.schmubble.ui.kit.Divider
 import sowiemark.us.schmubble.ui.kit.EmptyState
 import sowiemark.us.schmubble.ui.kit.Icon
-import sowiemark.us.schmubble.ui.kit.IconButton
 import sowiemark.us.schmubble.ui.kit.Icons
 import sowiemark.us.schmubble.ui.kit.Logo
 import sowiemark.us.schmubble.ui.kit.Schmubble
@@ -91,69 +95,110 @@ fun PlayScreen(
             }
         },
     ) {
-        if (user == null) {
-            Card(Modifier.appear(0), highlight = c.primaryInk.copy(alpha = 0.35f)) {
-                Text(if ((account as? AccountState.LoggedOut)?.expired == true) t.sessionEnded else t.playOnline, style = Schmubble.type.heading)
-                Spacer(Modifier.height(4.dp))
-                Text(t.loginToPlayOnline, color = c.fgMuted)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(t.login, onLogin, icon = Icons.LogIn)
-                }
-            }
-        } else {
-            val invited = onlineState.active.filter { it.invited }
-            val myTurn = onlineState.active.filter { it.myTurn }
-            val theirTurn = onlineState.active.filter { it.state == GameStates.IN_PROGRESS && !it.myTurn }
-            val waiting = onlineState.active.filter { it.state == GameStates.WAITING && !it.invited }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.onlineGames, style = Schmubble.type.title, modifier = Modifier.weight(1f))
-                Button(t.newOnlineGame, onNewOnline, icon = Icons.Plus, size = ButtonSize.Sm)
-            }
-            onlineState.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }
-            when {
-                onlineState.loading && onlineState.active.isEmpty() -> repeat(2) { Skeleton(Modifier.fillMaxWidth().height(76.dp)) }
-                onlineState.active.isEmpty() && onlineState.finished.isEmpty() ->
-                    EmptyState(t.noOnlineGames, icon = Icons.Gamepad2, action = { Button(t.newOnlineGame, onNewOnline, icon = Icons.Plus) })
-            }
-            var index = 0
-            if (invited.isNotEmpty()) {
-                SectionTitle(t.invitations, count = invited.size)
-                for (game in invited) OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++), online::accept, online::decline)
-            }
-            if (myTurn.isNotEmpty()) {
-                SectionTitle(t.yourTurn, count = myTurn.size)
-                for (game in myTurn) OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++))
-            }
-            if (theirTurn.isNotEmpty()) {
-                SectionTitle(t.theirTurn, count = theirTurn.size)
-                for (game in theirTurn) OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++))
-            }
-            if (waiting.isNotEmpty()) {
-                SectionTitle(t.waitingAnswers, count = waiting.size)
-                for (game in waiting) OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++))
-            }
-            if (onlineState.finished.isNotEmpty()) {
-                SectionTitle(t.finished)
-                for (game in onlineState.finished.take(5)) OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++))
-            }
-        }
+        var choose by remember { mutableStateOf(false) }
+        // Online and offline games in one list, sorted by whose turn it is.
+        // Finished games are not listed, only the ones that go on.
+        val running = offlineState.games.filter { !it.finished }
+        val offlineMine = running.filter { it.state.view.currentPlayer?.id == HUMAN }
+        val offlineBots = running.filter { it.state.view.currentPlayer?.id != HUMAN }
+        val active = if (user != null) onlineState.active else emptyList()
+        val invited = active.filter { it.invited }
+        val myTurn = active.filter { it.myTurn }
+        val theirTurn = active.filter { it.state == GameStates.IN_PROGRESS && !it.myTurn }
+        val waiting = active.filter { it.state == GameStates.WAITING && !it.invited }
+        var index = 0
+        val onlineRow: @Composable (GameSummaryDto) -> Unit = { game -> OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++)) }
+        val offlineRow: @Composable (OfflineGame) -> Unit = { game -> OfflineGameCard(graph, t, game, offlineState.bots, onOfflineGame, Modifier.appear(index++)) }
 
-        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t.offlineGames, style = Schmubble.type.title, modifier = Modifier.weight(1f))
-            Button(t.newOfflineGame, onNewOffline, icon = Icons.Bot, size = ButtonSize.Sm, variant = ButtonVariant.Secondary)
+            Text(t.onlineGames, style = Schmubble.type.title, modifier = Modifier.weight(1f))
+            Button(t.newOnlineGame, { choose = true }, icon = Icons.Plus, size = ButtonSize.Sm)
         }
-        if (offlineState.games.isEmpty()) {
-            EmptyState(t.gamesOffline, text = t.noGamesOffline, icon = Icons.Bot)
+        if (user == null) {
+            Column(Modifier.appear(0)) {
+                Text(if ((account as? AccountState.LoggedOut)?.expired == true) t.sessionEnded else t.playOnline, style = Schmubble.type.heading)
+                Spacer(Modifier.height(2.dp))
+                Text(t.loginToPlayOnline, color = c.fgMuted, style = Schmubble.type.small)
+                Spacer(Modifier.height(10.dp))
+                Button(t.login, onLogin, icon = Icons.LogIn, size = ButtonSize.Sm, variant = ButtonVariant.Secondary)
+            }
         }
-        offlineState.games.forEachIndexed { i, game ->
-            OfflineGameCard(graph, t, game, offlineState.bots, onOfflineGame, offline::delete, Modifier.appear(i))
+        if (user != null) onlineState.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }
+        val loading = user != null && onlineState.loading && onlineState.active.isEmpty()
+        when {
+            loading && running.isEmpty() -> repeat(2) { Skeleton(Modifier.fillMaxWidth().height(76.dp)) }
+            !loading && active.isEmpty() && running.isEmpty() ->
+                EmptyState(t.noOnlineGames, icon = Icons.Gamepad2, action = { Button(t.newOnlineGame, { choose = true }, icon = Icons.Plus) })
+        }
+        if (invited.isNotEmpty()) {
+            SectionTitle(t.invitations, count = invited.size)
+            Rows(invited.map { game -> @Composable { OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++), online::accept, online::decline) } })
+        }
+        if (myTurn.size + offlineMine.size > 0) {
+            SectionTitle(t.yourTurn, count = myTurn.size + offlineMine.size)
+            Rows(myTurn.map { game -> @Composable { onlineRow(game) } } + offlineMine.map { game -> @Composable { offlineRow(game) } })
+        }
+        if (theirTurn.size + offlineBots.size > 0) {
+            SectionTitle(t.theirTurn, count = theirTurn.size + offlineBots.size)
+            Rows(theirTurn.map { game -> @Composable { onlineRow(game) } } + offlineBots.map { game -> @Composable { offlineRow(game) } })
+        }
+        if (waiting.isNotEmpty()) {
+            SectionTitle(t.waitingAnswers, count = waiting.size)
+            Rows(waiting.map { game -> @Composable { onlineRow(game) } })
         }
         if (user != null) {
             Text(syncSummary(t, sync, loggedIn = true), style = Schmubble.type.caption, color = c.fgSubtle, modifier = Modifier.padding(top = 8.dp))
         }
+
+        NewGameSheet(
+            open = choose,
+            loggedIn = user != null,
+            onDismiss = { choose = false },
+            onOnline = { choose = false; if (user != null) onNewOnline() else onLogin() },
+            onOffline = { choose = false; onNewOffline() },
+        )
     }
+}
+
+/** The choice of a new game: online against friends or offline against bots. */
+@Composable
+private fun NewGameSheet(open: Boolean, loggedIn: Boolean, onDismiss: () -> Unit, onOnline: () -> Unit, onOffline: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    Sheet(open = open, onDismiss = onDismiss, title = t.newOnlineGame) {
+        ListRow(
+            t.newGameOnline,
+            subtitle = if (loggedIn) t.newGameOnlineHint else t.loginToPlayOnline,
+            onClick = onOnline,
+            leading = { Icon(Icons.Users, color = c.primaryInk) },
+            trailing = { Icon(Icons.ChevronRight, color = c.fgSubtle) },
+        )
+        Divider()
+        ListRow(
+            t.newGameOffline,
+            subtitle = t.newGameOfflineHint,
+            onClick = onOffline,
+            leading = { Icon(Icons.Bot, color = c.primaryInk) },
+            trailing = { Icon(Icons.ChevronRight, color = c.fgSubtle) },
+        )
+    }
+}
+
+/** Rows of a list, a thin line between them, without boxes around. */
+@Composable
+private fun Rows(rows: List<@Composable () -> Unit>) {
+    Column {
+        rows.forEachIndexed { i, row ->
+            if (i > 0) Divider()
+            row()
+        }
+    }
+}
+
+/** A row of a game: the whole row opens it. */
+@Composable
+private fun GameRow(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp), content = content)
 }
 
 /** Avatars that overlap a little, like on the website. */
@@ -185,11 +230,7 @@ private fun OnlineGameCard(
     val others = game.players.filter { it.id != game.myPlayerId }
     val me = game.me
     val leading = me != null && game.players.all { it.score <= me.score } && me.score > 0
-    Card(
-        modifier.fillMaxWidth(),
-        onClick = { onGame(game.id) },
-        highlight = if (game.myTurn || game.invited) c.primaryInk.copy(alpha = 0.4f) else null,
-    ) {
+    GameRow({ onGame(game.id) }, modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AvatarStack(others.size) { i, m -> PlayerAvatar(graph, others[i], m) }
             Column(Modifier.weight(1f)) {
@@ -228,21 +269,15 @@ private fun OfflineGameCard(
     game: OfflineGame,
     bots: Map<String, sowiemark.us.schmubble.game.Bot>,
     onGame: (Long) -> Unit,
-    onDelete: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Schmubble.colors
     val view = game.state.view
     val me = view.players.firstOrNull { it.id == HUMAN }
     val opponents = view.players.filter { it.id != HUMAN }
-    val myTurn = !game.finished && view.currentPlayer?.id == HUMAN
-    val status = when {
-        game.finished && me?.won == true -> t.won
-        game.finished -> t.finished
-        myTurn -> t.yourTurn
-        else -> t.botsThinking
-    }
-    Card(modifier.fillMaxWidth(), onClick = { onGame(game.id) }, highlight = if (myTurn) c.primaryInk.copy(alpha = 0.4f) else null) {
+    val myTurn = view.currentPlayer?.id == HUMAN
+    val status = if (myTurn) t.yourTurn else t.botsThinking
+    GameRow({ onGame(game.id) }, modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AvatarStack(opponents.size) { i, m ->
                 val botId = game.botIds.getOrNull((opponents[i].id - 2).toInt()).orEmpty()
@@ -250,7 +285,11 @@ private fun OfflineGameCard(
                 BotAvatar(graph, botId, bot?.name ?: "?", bot?.level, modifier = m)
             }
             Column(Modifier.weight(1f)) {
-                Text(opponents.joinToString { playerName(t, game, it, bots) }, style = Schmubble.type.bodyStrong, maxLines = 1)
+                // Games against bots run on this device; the offline icon marks them in the list of all games.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(opponents.joinToString { playerName(t, game, it, bots) }, style = Schmubble.type.bodyStrong, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    Icon(Icons.WifiOff, size = 15.dp, color = c.fgSubtle)
+                }
                 Text(
                     "$status · ${t.boardName(game.preset)}",
                     style = Schmubble.type.small,
@@ -265,11 +304,7 @@ private fun OfflineGameCard(
                         Text(" : " + (opponents.maxOfOrNull { it.score } ?: 0), style = Schmubble.type.score.copy(fontWeight = FontWeight.Medium), color = c.fgSubtle)
                     }
                 }
-                if (game.finished) {
-                    IconButton(Icons.Trash2, { onDelete(game.id) }, size = 32.dp, tint = c.fgSubtle)
-                } else {
-                    Badge(game.language.uppercase(), Modifier.offset(y = 2.dp), Tone.Neutral)
-                }
+                Badge(game.language.uppercase(), Modifier.offset(y = 2.dp), Tone.Neutral)
             }
         }
     }

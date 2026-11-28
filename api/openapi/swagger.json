@@ -887,6 +887,284 @@
                 }
             }
         },
+        "/daily": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "daily"
+                ],
+                "summary": "Daily challenges",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/daily.OverviewResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/daily/{language}/{date}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "daily"
+                ],
+                "summary": "Daily challenge",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "UTC day, YYYY-MM-DD",
+                        "name": "date",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/daily.ChallengeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/daily/{language}/{date}/attempts": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "daily"
+                ],
+                "summary": "Play a daily challenge",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "UTC day, YYYY-MM-DD",
+                        "name": "date",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "tiles to place",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/daily.AttemptResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "daily_closed",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "invalid placement, the code tells why",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/daily/{language}/{date}/friends": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "daily"
+                ],
+                "summary": "Daily challenge ranking among friends",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "UTC day, YYYY-MM-DD",
+                        "name": "date",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.ListDoc"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/daily.RankingResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "daily_not_revealed",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/daily/{language}/{date}/preview": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "daily"
+                ],
+                "summary": "Preview a move in a daily challenge",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "language code",
+                        "name": "language",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-01",
+                        "description": "UTC day, YYYY-MM-DD",
+                        "name": "date",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "tiles to place",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.PreviewResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "daily_closed",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/friends": {
             "get": {
                 "produces": [
@@ -2360,6 +2638,445 @@
                     "description": "Apps with an older core must not use these files.",
                     "type": "integer",
                     "example": 1
+                }
+            }
+        },
+        "daily.AttemptResponse": {
+            "type": "object",
+            "required": [
+                "awarded",
+                "best",
+                "newBest",
+                "score",
+                "words"
+            ],
+            "properties": {
+                "awarded": {
+                    "description": "Skins awarded because the move completed an event.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "best": {
+                    "$ref": "#/definitions/daily.BestResponse"
+                },
+                "newBest": {
+                    "description": "Whether the move beat the previous best.",
+                    "type": "boolean"
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 27
+                },
+                "words": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.Word"
+                    }
+                }
+            }
+        },
+        "daily.BestResponse": {
+            "type": "object",
+            "required": [
+                "achievedAt",
+                "attempts",
+                "placements",
+                "score"
+            ],
+            "properties": {
+                "achievedAt": {
+                    "type": "string"
+                },
+                "attempts": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "placements": {
+                    "description": "The move that reached the score.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/level.LevelTileResponse"
+                    }
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 31
+                }
+            }
+        },
+        "daily.CardResponse": {
+            "type": "object",
+            "required": [
+                "available",
+                "date",
+                "language"
+            ],
+            "properties": {
+                "available": {
+                    "description": "Whether there is a challenge on this day.",
+                    "type": "boolean"
+                },
+                "best": {
+                    "description": "The player's best move. Missing when not played.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/daily.BestResponse"
+                        }
+                    ]
+                },
+                "date": {
+                    "description": "UTC day as YYYY-MM-DD.",
+                    "type": "string",
+                    "example": "2026-12-01"
+                },
+                "event": {
+                    "$ref": "#/definitions/daily.EventDayResponse"
+                },
+                "language": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "solutionScore": {
+                    "description": "Score of the best possible move, only once the day is over.",
+                    "type": "integer",
+                    "example": 64
+                }
+            }
+        },
+        "daily.ChallengeResponse": {
+            "type": "object",
+            "required": [
+                "board",
+                "date",
+                "language",
+                "players",
+                "rack",
+                "revealed"
+            ],
+            "properties": {
+                "best": {
+                    "description": "The player's best move. Missing when not played.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/daily.BestResponse"
+                        }
+                    ]
+                },
+                "board": {
+                    "description": "Board preset the layout comes from.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/level.LevelBoardResponse"
+                        }
+                    ]
+                },
+                "date": {
+                    "type": "string",
+                    "example": "2026-12-01"
+                },
+                "event": {
+                    "$ref": "#/definitions/daily.EventDayResponse"
+                },
+                "language": {
+                    "type": "string",
+                    "example": "de"
+                },
+                "players": {
+                    "description": "Players of the challenge, once revealed.",
+                    "type": "integer",
+                    "example": 120
+                },
+                "rack": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.TileResponse"
+                    }
+                },
+                "result": {
+                    "description": "How the player did, once revealed and when played.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/daily.ResultResponse"
+                        }
+                    ]
+                },
+                "revealed": {
+                    "description": "Whether the day is over and the results are revealed.",
+                    "type": "boolean"
+                },
+                "solution": {
+                    "description": "Best possible move, once revealed.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/daily.SolutionResponse"
+                        }
+                    ]
+                }
+            }
+        },
+        "daily.EventDayResponse": {
+            "type": "object",
+            "required": [
+                "day",
+                "days",
+                "id",
+                "name"
+            ],
+            "properties": {
+                "day": {
+                    "description": "1 for the first day of the event.",
+                    "type": "integer",
+                    "example": 1
+                },
+                "days": {
+                    "description": "Number of days of the event.",
+                    "type": "integer",
+                    "example": 24
+                },
+                "id": {
+                    "type": "string",
+                    "example": "advent-2026"
+                },
+                "name": {
+                    "description": "The name by language, the challenge is titled \"\u003cname\u003e #\u003cday\u003e\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/daily.EventNameResponse"
+                        }
+                    ]
+                }
+            }
+        },
+        "daily.EventNameResponse": {
+            "type": "object",
+            "required": [
+                "de",
+                "en"
+            ],
+            "properties": {
+                "de": {
+                    "type": "string",
+                    "example": "Advent"
+                },
+                "en": {
+                    "type": "string",
+                    "example": "Advent"
+                }
+            }
+        },
+        "daily.EventResponse": {
+            "type": "object",
+            "required": [
+                "awarded",
+                "from",
+                "id",
+                "justAwarded",
+                "missed",
+                "name",
+                "played",
+                "skin",
+                "status",
+                "to",
+                "total"
+            ],
+            "properties": {
+                "awarded": {
+                    "description": "Whether the player owns the skin.",
+                    "type": "boolean"
+                },
+                "from": {
+                    "type": "string",
+                    "example": "2026-12-01"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "advent-2026"
+                },
+                "justAwarded": {
+                    "description": "Whether the skin was awarded just now.",
+                    "type": "boolean"
+                },
+                "missed": {
+                    "description": "Forgiven missed days so far.",
+                    "type": "integer",
+                    "example": 1
+                },
+                "name": {
+                    "$ref": "#/definitions/daily.EventNameResponse"
+                },
+                "played": {
+                    "description": "Days played so far.",
+                    "type": "integer",
+                    "example": 5
+                },
+                "skin": {
+                    "description": "Skin earned by completing the event, empty when there is none.",
+                    "type": "string",
+                    "example": "advent"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "upcoming",
+                        "active",
+                        "completed",
+                        "failed"
+                    ]
+                },
+                "to": {
+                    "type": "string",
+                    "example": "2026-12-24"
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 24
+                }
+            }
+        },
+        "daily.OverviewResponse": {
+            "type": "object",
+            "required": [
+                "challenges",
+                "events",
+                "nextAt",
+                "streak",
+                "today",
+                "yesterday"
+            ],
+            "properties": {
+                "challenges": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/daily.CardResponse"
+                    }
+                },
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/daily.EventResponse"
+                    }
+                },
+                "nextAt": {
+                    "description": "When the next challenges start.",
+                    "type": "string"
+                },
+                "streak": {
+                    "$ref": "#/definitions/daily.StreakResponse"
+                },
+                "today": {
+                    "description": "Today as YYYY-MM-DD, UTC.",
+                    "type": "string",
+                    "example": "2026-12-01"
+                },
+                "yesterday": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/daily.CardResponse"
+                    }
+                }
+            }
+        },
+        "daily.RankingResponse": {
+            "type": "object",
+            "required": [
+                "achievedAt",
+                "me",
+                "rank",
+                "score",
+                "user"
+            ],
+            "properties": {
+                "achievedAt": {
+                    "type": "string"
+                },
+                "me": {
+                    "type": "boolean"
+                },
+                "rank": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 31
+                },
+                "user": {
+                    "$ref": "#/definitions/user.SummaryResponse"
+                }
+            }
+        },
+        "daily.ResultResponse": {
+            "type": "object",
+            "required": [
+                "betterThan",
+                "rank"
+            ],
+            "properties": {
+                "betterThan": {
+                    "description": "Percent of the other players with a lower best score.",
+                    "type": "integer",
+                    "example": 87
+                },
+                "rank": {
+                    "description": "1 for the best score, equal scores share a rank.",
+                    "type": "integer",
+                    "example": 3
+                }
+            }
+        },
+        "daily.SolutionResponse": {
+            "type": "object",
+            "required": [
+                "placements",
+                "score",
+                "words"
+            ],
+            "properties": {
+                "placements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/level.LevelTileResponse"
+                    }
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 64
+                },
+                "words": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "daily.StreakResponse": {
+            "type": "object",
+            "required": [
+                "current",
+                "freezeUsedThisWeek",
+                "longest",
+                "playedToday"
+            ],
+            "properties": {
+                "current": {
+                    "description": "Days played in a row, one missed day per week is forgiven.",
+                    "type": "integer",
+                    "example": 12
+                },
+                "freezeUsedThisWeek": {
+                    "description": "Whether the forgiven day of this week (Monday to Sunday, UTC) is used.",
+                    "type": "boolean"
+                },
+                "longest": {
+                    "type": "integer",
+                    "example": 30
+                },
+                "playedToday": {
+                    "description": "Whether a challenge was played today.",
+                    "type": "boolean"
                 }
             }
         },
@@ -4070,7 +4787,8 @@
                 "bestMoveScore",
                 "bestMoveWord",
                 "gamesFinished",
-                "gamesWon"
+                "gamesWon",
+                "streak"
             ],
             "properties": {
                 "bestGameScore": {
@@ -4093,6 +4811,32 @@
                 "gamesWon": {
                     "type": "integer",
                     "example": 7
+                },
+                "streak": {
+                    "description": "Daily challenge streak, see GET /daily.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/user.StreakStatsResponse"
+                        }
+                    ]
+                }
+            }
+        },
+        "user.StreakStatsResponse": {
+            "type": "object",
+            "required": [
+                "current",
+                "longest"
+            ],
+            "properties": {
+                "current": {
+                    "description": "Days in a row with a daily challenge played, one missed day per week\nis forgiven.",
+                    "type": "integer",
+                    "example": 12
+                },
+                "longest": {
+                    "type": "integer",
+                    "example": 30
                 }
             }
         },

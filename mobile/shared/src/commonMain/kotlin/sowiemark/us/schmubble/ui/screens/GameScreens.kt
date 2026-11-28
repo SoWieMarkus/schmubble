@@ -194,7 +194,7 @@ private fun Scoreboard(players: List<StripPlayer>) {
 
 /** The line above the rack: the score of the draft, an error, or whose turn it is. */
 @Composable
-private fun StatusLine(text: String, tone: Tone = Tone.Neutral, busy: Boolean = false) {
+internal fun StatusLine(text: String, tone: Tone = Tone.Neutral, busy: Boolean = false) {
     val c = Schmubble.colors
     AnimatedContent(
         text to tone,
@@ -218,7 +218,7 @@ private fun StatusLine(text: String, tone: Tone = Tone.Neutral, busy: Boolean = 
     }
 }
 
-private fun previewText(t: Texts, preview: PreviewResult?): Pair<String, Tone> = when {
+internal fun previewText(t: Texts, preview: PreviewResult?): Pair<String, Tone> = when {
     preview == null -> t.tapHint to Tone.Neutral
     preview.valid -> t.previewScore(preview.score, preview.words.joinToString { it.word }) to Tone.Primary
     else -> (preview.error?.let { t.moveError(it.code, it.word) } ?: t.invalidMove) to Tone.Danger
@@ -253,14 +253,14 @@ private fun MoveRating(assist: AssistHelp?, preview: PreviewResult?, builder: Mo
 
 /** Recall while tiles lie on the board, shuffle otherwise, like on the website. */
 @Composable
-private fun RecallOrShuffle(builder: MoveBuilder, enabled: Boolean, onChange: ((MoveBuilder) -> MoveBuilder) -> Unit) {
+internal fun RecallOrShuffle(builder: MoveBuilder, enabled: Boolean, onChange: ((MoveBuilder) -> MoveBuilder) -> Unit) {
     val t = LocalTexts.current
     if (builder.draft.isEmpty) ActionButton(Icons.Shuffle, t.shuffle, { onChange { it.shuffle() } }, enabled = enabled)
     else ActionButton(Icons.RotateCcw, t.recall, { onChange { it.recall() } }, enabled = enabled)
 }
 
 @Composable
-private fun RowScope.PlayButton(preview: PreviewResult?, enabled: Boolean, busy: Boolean, onPlay: () -> Unit) {
+internal fun RowScope.PlayButton(preview: PreviewResult?, enabled: Boolean, busy: Boolean, onPlay: () -> Unit) {
     val t = LocalTexts.current
     val valid = preview?.valid == true
     Button(

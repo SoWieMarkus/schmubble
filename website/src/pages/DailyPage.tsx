@@ -1,0 +1,275 @@
+import { ArrowLeft, X } from 'lucide-react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
+
+import { previewDailyMove, useDailyAttempt, useDailyChallenge, useDailyFriends } from '@/api/hooks'
+import type { BoardTile, DailyAttempt, DailyChallenge } from '@/api/types'
+import { EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
+import { Board } from '@/game/Board'
+import { FriendsRanking } from '@/game/FriendsRanking'
+import { boardSize, parseLayout } from '@/game/geometry'
+import { moveError } from '@/game/moveErrors'
+import { PuzzlePlay } from '@/game/PuzzlePlay'
+import { usePanZoom } from '@/game/usePanZoom'
+import { vibrate } from '@/game/useMoveBuilder'
+import { errorMessage } from '@/i18n'
+import { cn } from '@/lib/cn'
+import { challengeTitle } from '@/lib/daily'
+import { useMediaQuery } from '@/lib/hooks'
+
+const noop = () => undefined
+const noBind = () => ({})
+
+/** The outcome of the last move: only its score, never how good it is. */
+function ResultCard({ attempt, onClose }: { attempt: DailyAttempt; onClose: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="mx-auto max-w-xl px-3 pt-2" aria-live="polite">
+      <div className="relative flex animate-pop items-center gap-3 rounded-lg border border-line bg-surface-2 py-2.5 pr-10 pl-3">
+        <div className="min-w-0 flex-1 text-left">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-display text-xl font-semibold tabular">
+              {t('game.points', { count: attempt.score })}
+            </span>
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs font-medium',
+                attempt.newBest
+                  ? 'bg-primary-soft text-on-primary-soft'
+                  : 'bg-surface-3 text-fg-muted',
+              )}
+            >
+              {attempt.newBest
+                ? t('daily.newBest')
+                : t('daily.keptBest', { count: attempt.best.score })}
+            </span>
+          </div>
+          <div className="truncate text-sm text-fg-muted">{t('daily.tomorrow')}</div>
+        </div>
+        <IconButton
+          label={t('levels.close')}
+          onClick={onClose}
+          className="absolute top-1 right-1 size-8 text-fg-muted"
+        >
+          <X className="size-4" />
+        </IconButton>
+      </div>
+    </div>
+  )
+}
+
+function Play({ challenge }: { challenge: DailyChallenge }) {
+  const { t } = useTranslation()
+  const attempt = useDailyAttempt(challenge.language, challenge.date)
+  const [result, setResult] = useState<DailyAttempt | null>(null)
+  const dropResult = useCallback(() => setResult(null), [])
+
+  return (
+    <PuzzlePlay
+      position={challenge}
+      draftKey={`daily:${challenge.language}:${challenge.date}`}
+      previewKey={['daily', challenge.language, challenge.date]}
+      previewMove={(p, signal) => previewDailyMove(challenge.language, challenge.date, p, signal)}
+      hint={t('daily.hint')}
+      result={result ? <ResultCard attempt={result} onClose={dropResult} /> : null}
+      onDraftStart={dropResult}
+      submitting={attempt.isPending}
+      onSubmit={(placements, played) =>
+        attempt.mutate(placements, {
+          onSuccess: (a) => {
+            vibrate()
+            setResult(a)
+            played()
+            if (a.awarded.length > 0) toast.success(t('daily.event.completed'))
+          },
+          onError: (err) => toast.error(moveError(err, t)),
+        })
+      }
+    />
+  )
+}
+
+/** A day that is over: the board with the best move or mine, and how I did. */
+function Reveal({ challenge }: { challenge: DailyChallenge }) {
+  const { t } = useTranslation()
+  const desktop = useMediaQuery('(min-width: 1024px)')
+  const friends = useDailyFriends(challenge.language, challenge.date, true)
+  const [mine, setMine] = useState(false)
+  const { board } = challenge
+  const layout = useMemo(
+    () => parseLayout(board.layout, board.width, board.height),
+    [board.layout, board.width, board.height],
+  )
+  const shownMove = mine ? challenge.best?.placements : challenge.solution?.placements
+  const tiles: BoardTile[] = useMemo(
+    () => [
+      ...board.tiles.map((x) => ({ ...x, turnNumber: 0 })),
+      ...(shownMove ?? []).map((x) => ({ ...x, turnNumber: 1 })),
+    ],
+    [board.tiles, shownMove],
+  )
+  const container = useRef<HTMLDivElement | null>(null)
+  const size = boardSize(layout)
+  const pz = usePanZoom(container, { width: size.width, height: size.height, onTap: noop })
+
+  const solution = challenge.solution
+  const best = challenge.best
+  const found = best && solution && best.score >= solution.score
+
+  let standing: ReactNode
+  if (!best) standing = t('daily.result.missed')
+  else if (challenge.result)
+    standing = (
+      <>
+        <div>
+          {t('daily.result.rank', { rank: challenge.result.rank, players: challenge.players })}
+        </div>
+        {challenge.players > 1 && (
+          <div>{t('daily.result.betterThan', { percent: challenge.result.betterThan })}</div>
+        )}
+      </>
+    )
+
+  const ranking = (
+    <>
+      <h2 className="mb-2 text-sm font-semibold tracking-wide text-fg-muted uppercase">
+        {t('daily.result.friends')}
+      </h2>
+      <FriendsRanking ranking={friends.data} emptyText={t('daily.result.friendsEmpty')} />
+    </>
+  )
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="relative min-h-0 flex-1 p-2 sm:p-4">
+          <Board
+            container={container}
+            layout={layout}
+            view={pz.view}
+            animating={pz.animating}
+            handlers={pz.handlers}
+            tiles={tiles}
+            lastTurn={1}
+            flip={null}
+            draft={[]}
+            drag={null}
+            bind={noBind}
+            badge={null}
+            badgeAt={null}
+            placing={false}
+          />
+        </div>
+        <div className="border-t border-line bg-surface px-4 py-3 safe-bottom">
+          <div className="mx-auto flex max-w-xl flex-col gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="text-sm text-fg-muted">{t('daily.result.solution')}</div>
+                <div className="font-display text-2xl font-semibold tabular">
+                  {t('game.points', { count: solution?.score ?? 0 })}
+                </div>
+                {solution && (
+                  <div className="text-sm text-fg-muted">{solution.words.join(', ')}</div>
+                )}
+              </div>
+              <div className="text-right text-sm text-fg-muted tabular">
+                {best && (
+                  <div className="font-medium text-fg">
+                    {t('daily.yourScore', { count: best.score })}
+                  </div>
+                )}
+                {found && <div className="text-primary-ink">{t('daily.result.found')}</div>}
+                {standing}
+                <div className="text-fg-subtle">
+                  {t('daily.result.players', { count: challenge.players })}
+                </div>
+              </div>
+            </div>
+            {best && (
+              <div className="inline-flex self-start rounded-md border border-line bg-surface p-0.5">
+                {[false, true].map((m) => (
+                  <button
+                    key={String(m)}
+                    type="button"
+                    onClick={() => setMine(m)}
+                    aria-pressed={mine === m}
+                    className={cn(
+                      'h-8 cursor-pointer rounded px-3 text-sm font-medium transition-colors',
+                      mine === m ? 'bg-surface-2 text-fg' : 'text-fg-subtle hover:text-fg',
+                    )}
+                  >
+                    {m ? t('daily.result.showMine') : t('daily.result.showSolution')}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!desktop && <div className="pt-2">{ranking}</div>}
+          </div>
+        </div>
+      </div>
+      {desktop && (
+        <aside className="flex w-[340px] shrink-0 flex-col overflow-y-auto border-l border-line bg-surface p-4">
+          {ranking}
+        </aside>
+      )}
+    </div>
+  )
+}
+
+export default function DailyPage() {
+  const { t } = useTranslation()
+  const params = useParams()
+  const language = params.language ?? ''
+  const date = params.date ?? ''
+  const challenge = useDailyChallenge(language, date)
+
+  // The board takes every touch, the page itself must not bounce or reload.
+  useEffect(() => {
+    const prev = document.body.style.overscrollBehavior
+    document.body.style.overscrollBehavior = 'none'
+    return () => {
+      document.body.style.overscrollBehavior = prev
+    }
+  }, [])
+
+  let content: ReactNode
+  if (challenge.isPending) content = <FullPageSpinner />
+  else if (challenge.isError)
+    content = (
+      <EmptyState
+        title={errorMessage(challenge.error)}
+        action={
+          <Link to="/daily" className="font-medium text-primary-ink hover:underline">
+            {t('daily.back')}
+          </Link>
+        }
+      />
+    )
+  else if (challenge.data.revealed) content = <Reveal challenge={challenge.data} />
+  else content = <Play key={`${language}:${date}`} challenge={challenge.data} />
+
+  const c = challenge.data
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg/90 px-2 py-1.5 safe-top backdrop-blur lg:px-4">
+        <Link
+          to="/daily"
+          aria-label={t('daily.back')}
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <h1 className="min-w-0 truncate font-display text-lg font-semibold">
+          {challengeTitle(t, date, c?.event)}
+        </h1>
+        <span className="ml-auto shrink-0 pr-1 text-sm text-fg-muted">
+          {t(`common.languages.${language}`, { defaultValue: language })}
+          {c?.best && !c.revealed && <> · {t('daily.yourScore', { count: c.best.score })}</>}
+        </span>
+      </header>
+      {content}
+    </div>
+  )
+}

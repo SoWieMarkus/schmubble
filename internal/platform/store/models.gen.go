@@ -8,6 +8,17 @@ import (
 	"time"
 )
 
+type DailyScore struct {
+	UserID     int64
+	Language   string
+	Day        string
+	Score      int64
+	Placements string
+	Attempts   int64
+	PlayedAt   time.Time
+	ChangedAt  time.Time
+}
+
 type Friendship struct {
 	UserLow     int64
 	UserHigh    int64
@@ -112,4 +123,12 @@ type User struct {
 	LastSeenAt   time.Time
 	Skin         string
 	Xp           int64
+}
+
+type UserReward struct {
+	UserID    int64
+	Kind      string
+	Name      string
+	Source    string
+	AwardedAt time.Time
 }

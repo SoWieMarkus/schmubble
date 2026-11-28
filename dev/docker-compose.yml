@@ -30,6 +30,9 @@ services:
       LOG_LEVEL: info
     volumes:
       - app-data:/data
+      # Daily challenges, see docs/tools/level_generator.md. The repository
+      # only holds an example, point DAILY_VOLUME to a real directory.
+      - ${DAILY_VOLUME:-./daily}:/daily:ro
 
   website:
     build:

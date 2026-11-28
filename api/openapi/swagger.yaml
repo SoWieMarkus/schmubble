@@ -213,6 +213,320 @@ definitions:
     - languages
     - minCoreVersion
     type: object
+  daily.AttemptResponse:
+    properties:
+      awarded:
+        description: Skins awarded because the move completed an event.
+        items:
+          type: string
+        type: array
+      best:
+        $ref: '#/definitions/daily.BestResponse'
+      newBest:
+        description: Whether the move beat the previous best.
+        type: boolean
+      score:
+        example: 27
+        type: integer
+      words:
+        items:
+          $ref: '#/definitions/game.Word'
+        type: array
+    required:
+    - awarded
+    - best
+    - newBest
+    - score
+    - words
+    type: object
+  daily.BestResponse:
+    properties:
+      achievedAt:
+        type: string
+      attempts:
+        example: 3
+        type: integer
+      placements:
+        description: The move that reached the score.
+        items:
+          $ref: '#/definitions/level.LevelTileResponse'
+        type: array
+      score:
+        example: 31
+        type: integer
+    required:
+    - achievedAt
+    - attempts
+    - placements
+    - score
+    type: object
+  daily.CardResponse:
+    properties:
+      available:
+        description: Whether there is a challenge on this day.
+        type: boolean
+      best:
+        allOf:
+        - $ref: '#/definitions/daily.BestResponse'
+        description: The player's best move. Missing when not played.
+      date:
+        description: UTC day as YYYY-MM-DD.
+        example: "2026-12-01"
+        type: string
+      event:
+        $ref: '#/definitions/daily.EventDayResponse'
+      language:
+        example: de
+        type: string
+      solutionScore:
+        description: Score of the best possible move, only once the day is over.
+        example: 64
+        type: integer
+    required:
+    - available
+    - date
+    - language
+    type: object
+  daily.ChallengeResponse:
+    properties:
+      best:
+        allOf:
+        - $ref: '#/definitions/daily.BestResponse'
+        description: The player's best move. Missing when not played.
+      board:
+        allOf:
+        - $ref: '#/definitions/level.LevelBoardResponse'
+        description: Board preset the layout comes from.
+      date:
+        example: "2026-12-01"
+        type: string
+      event:
+        $ref: '#/definitions/daily.EventDayResponse'
+      language:
+        example: de
+        type: string
+      players:
+        description: Players of the challenge, once revealed.
+        example: 120
+        type: integer
+      rack:
+        items:
+          $ref: '#/definitions/game.TileResponse'
+        type: array
+      result:
+        allOf:
+        - $ref: '#/definitions/daily.ResultResponse'
+        description: How the player did, once revealed and when played.
+      revealed:
+        description: Whether the day is over and the results are revealed.
+        type: boolean
+      solution:
+        allOf:
+        - $ref: '#/definitions/daily.SolutionResponse'
+        description: Best possible move, once revealed.
+    required:
+    - board
+    - date
+    - language
+    - players
+    - rack
+    - revealed
+    type: object
+  daily.EventDayResponse:
+    properties:
+      day:
+        description: 1 for the first day of the event.
+        example: 1
+        type: integer
+      days:
+        description: Number of days of the event.
+        example: 24
+        type: integer
+      id:
+        example: advent-2026
+        type: string
+      name:
+        allOf:
+        - $ref: '#/definitions/daily.EventNameResponse'
+        description: 'The name by language, the challenge is titled "<name> #<day>".'
+    required:
+    - day
+    - days
+    - id
+    - name
+    type: object
+  daily.EventNameResponse:
+    properties:
+      de:
+        example: Advent
+        type: string
+      en:
+        example: Advent
+        type: string
+    required:
+    - de
+    - en
+    type: object
+  daily.EventResponse:
+    properties:
+      awarded:
+        description: Whether the player owns the skin.
+        type: boolean
+      from:
+        example: "2026-12-01"
+        type: string
+      id:
+        example: advent-2026
+        type: string
+      justAwarded:
+        description: Whether the skin was awarded just now.
+        type: boolean
+      missed:
+        description: Forgiven missed days so far.
+        example: 1
+        type: integer
+      name:
+        $ref: '#/definitions/daily.EventNameResponse'
+      played:
+        description: Days played so far.
+        example: 5
+        type: integer
+      skin:
+        description: Skin earned by completing the event, empty when there is none.
+        example: advent
+        type: string
+      status:
+        enum:
+        - upcoming
+        - active
+        - completed
+        - failed
+        type: string
+      to:
+        example: "2026-12-24"
+        type: string
+      total:
+        example: 24
+        type: integer
+    required:
+    - awarded
+    - from
+    - id
+    - justAwarded
+    - missed
+    - name
+    - played
+    - skin
+    - status
+    - to
+    - total
+    type: object
+  daily.OverviewResponse:
+    properties:
+      challenges:
+        items:
+          $ref: '#/definitions/daily.CardResponse'
+        type: array
+      events:
+        items:
+          $ref: '#/definitions/daily.EventResponse'
+        type: array
+      nextAt:
+        description: When the next challenges start.
+        type: string
+      streak:
+        $ref: '#/definitions/daily.StreakResponse'
+      today:
+        description: Today as YYYY-MM-DD, UTC.
+        example: "2026-12-01"
+        type: string
+      yesterday:
+        items:
+          $ref: '#/definitions/daily.CardResponse'
+        type: array
+    required:
+    - challenges
+    - events
+    - nextAt
+    - streak
+    - today
+    - yesterday
+    type: object
+  daily.RankingResponse:
+    properties:
+      achievedAt:
+        type: string
+      me:
+        type: boolean
+      rank:
+        example: 1
+        type: integer
+      score:
+        example: 31
+        type: integer
+      user:
+        $ref: '#/definitions/user.SummaryResponse'
+    required:
+    - achievedAt
+    - me
+    - rank
+    - score
+    - user
+    type: object
+  daily.ResultResponse:
+    properties:
+      betterThan:
+        description: Percent of the other players with a lower best score.
+        example: 87
+        type: integer
+      rank:
+        description: 1 for the best score, equal scores share a rank.
+        example: 3
+        type: integer
+    required:
+    - betterThan
+    - rank
+    type: object
+  daily.SolutionResponse:
+    properties:
+      placements:
+        items:
+          $ref: '#/definitions/level.LevelTileResponse'
+        type: array
+      score:
+        example: 64
+        type: integer
+      words:
+        items:
+          type: string
+        type: array
+    required:
+    - placements
+    - score
+    - words
+    type: object
+  daily.StreakResponse:
+    properties:
+      current:
+        description: Days played in a row, one missed day per week is forgiven.
+        example: 12
+        type: integer
+      freezeUsedThisWeek:
+        description: Whether the forgiven day of this week (Monday to Sunday, UTC)
+          is used.
+        type: boolean
+      longest:
+        example: 30
+        type: integer
+      playedToday:
+        description: Whether a challenge was played today.
+        type: boolean
+    required:
+    - current
+    - freezeUsedThisWeek
+    - longest
+    - playedToday
+    type: object
   friend.FriendResponse:
     properties:
       online:
@@ -1518,12 +1832,32 @@ definitions:
       gamesWon:
         example: 7
         type: integer
+      streak:
+        allOf:
+        - $ref: '#/definitions/user.StreakStatsResponse'
+        description: Daily challenge streak, see GET /daily.
     required:
     - bestGameScore
     - bestMoveScore
     - bestMoveWord
     - gamesFinished
     - gamesWon
+    - streak
+    type: object
+  user.StreakStatsResponse:
+    properties:
+      current:
+        description: |-
+          Days in a row with a daily challenge played, one missed day per week
+          is forgiven.
+        example: 12
+        type: integer
+      longest:
+        example: 30
+        type: integer
+    required:
+    - current
+    - longest
     type: object
   user.SummaryResponse:
     properties:
@@ -2135,6 +2469,189 @@ paths:
       summary: Language tiles
       tags:
       - content
+  /daily:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/daily.OverviewResponse'
+      summary: Daily challenges
+      tags:
+      - daily
+  /daily/{language}/{date}:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: UTC day, YYYY-MM-DD
+        example: "2026-12-01"
+        in: path
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/daily.ChallengeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Daily challenge
+      tags:
+      - daily
+  /daily/{language}/{date}/attempts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: UTC day, YYYY-MM-DD
+        example: "2026-12-01"
+        in: path
+        name: date
+        required: true
+        type: string
+      - description: tiles to place
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.PreviewBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/daily.AttemptResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: daily_closed
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "422":
+          description: invalid placement, the code tells why
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Play a daily challenge
+      tags:
+      - daily
+  /daily/{language}/{date}/friends:
+    get:
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: UTC day, YYYY-MM-DD
+        example: "2026-12-01"
+        in: path
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.ListDoc'
+            - properties:
+                items:
+                  items:
+                    $ref: '#/definitions/daily.RankingResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: daily_not_revealed
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Daily challenge ranking among friends
+      tags:
+      - daily
+  /daily/{language}/{date}/preview:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: language code
+        example: de
+        in: path
+        name: language
+        required: true
+        type: string
+      - description: UTC day, YYYY-MM-DD
+        example: "2026-12-01"
+        in: path
+        name: date
+        required: true
+        type: string
+      - description: tiles to place
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.PreviewBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.PreviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: daily_closed
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Preview a move in a daily challenge
+      tags:
+      - daily
   /friends:
     get:
       produces:

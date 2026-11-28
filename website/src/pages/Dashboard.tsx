@@ -2,8 +2,9 @@ import { ChevronDown, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useGames } from '@/api/hooks'
+import { useDaily, useGames } from '@/api/hooks'
 import type { GameSummary } from '@/api/types'
+import { DailyTeaser } from '@/components/Daily'
 import { GameCard } from '@/components/GameCard'
 import { NewGameDialog } from '@/components/NewGameDialog'
 import { Button, EmptyState, PageTitle, SectionTitle, Spinner } from '@/components/ui'
@@ -42,6 +43,7 @@ function FinishedGames() {
 export default function Dashboard() {
   const { t } = useTranslation()
   const active = useGames('active')
+  const daily = useDaily()
   const [creating, setCreating] = useState(false)
   const [showFinished, setShowFinished] = useState(false)
 
@@ -63,6 +65,8 @@ export default function Dashboard() {
       >
         {t('dashboard.title')}
       </PageTitle>
+
+      {daily.data && <DailyTeaser streak={daily.data.streak} today={daily.data.challenges} />}
 
       {active.isPending ? (
         <div className="flex justify-center py-16">

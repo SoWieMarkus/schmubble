@@ -2,7 +2,8 @@
 // assets/levels/<language>.json. Published levels are never renumbered and
 // their positions never change, because the server stores the scores of
 // players by number. With -rerate it solves the published levels again after
-// the dictionary changed and updates their thresholds.
+// the dictionary changed and updates their thresholds. With -daily it writes
+// daily challenges into a directory instead, see runDaily.
 package main
 
 import (
@@ -21,6 +22,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/assets/levels"
+	"github.com/SoWieMarkus/schmubble/pkg/daily"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/level"
 )
@@ -35,6 +37,10 @@ func main() {
 	dryRun := flag.Bool("dry-run", false, "print the levels without saving them")
 	replace := flag.String("replace", "", "comma separated numbers of published levels to give a new position instead of adding levels, scores of players on them become meaningless")
 	rerate := flag.Bool("rerate", false, "solve the published levels again with the current dictionary and update their thresholds instead of adding levels")
+	dailyDir := flag.String("daily", "", "write daily challenges into this directory instead of adding levels, one file per language and day")
+	from := flag.String("from", "", "first day of the daily challenges (YYYY-MM-DD), empty for tomorrow")
+	days := flag.Int("days", 30, "number of days of daily challenges to write")
+	force := flag.Bool("force", false, "overwrite daily challenges that exist already")
 	flag.IntVar(&defaults.MinTurns, "min-turns", defaults.MinTurns, "fewest moves of the simulated opening")
 	flag.IntVar(&defaults.MaxTurns, "max-turns", defaults.MaxTurns, "most moves of the simulated opening")
 	flag.IntVar(&defaults.MinMoves, "min-moves", defaults.MinMoves, "fewest legal moves a level needs")
@@ -56,6 +62,26 @@ func main() {
 		*seed = time.Now().UnixNano()
 	}
 
+	if *dailyDir != "" {
+		first := daily.Today(time.Now()).AddDate(0, 0, 1)
+		if *from != "" {
+			parsed, err := daily.ParseDate(*from)
+			if err != nil {
+				slog.Error("invalid -from", "value", *from)
+				os.Exit(1)
+			}
+			first = parsed
+		}
+		codes := strings.Split(*code, ",")
+		if !isFlagSet("language") {
+			codes = []string{"de", "en"}
+		}
+		if err := runDaily(*dailyDir, codes, first, *days, *force, *dryRun, defaults); err != nil {
+			slog.Error("daily generation failed", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *rerate {
 		if err := runRerate(*code, *dryRun, defaults); err != nil {
 			slog.Error("rerating failed", "error", err)

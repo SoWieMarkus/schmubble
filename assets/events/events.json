@@ -1,0 +1,11 @@
+{
+  "events": [
+    {
+      "id": "advent-2026",
+      "name": { "en": "Advent", "de": "Advent" },
+      "from": "2026-12-01",
+      "to": "2026-12-24",
+      "skin": ""
+    }
+  ]
+}

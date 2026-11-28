@@ -42,7 +42,12 @@ data class StatsDto(
     val bestGameScore: Int = 0,
     val bestMoveScore: Int = 0,
     val bestMoveWord: String = "",
+    /** Daily challenge streak. */
+    val streak: StreakStatsDto = StreakStatsDto(),
 )
+
+@Serializable
+data class StreakStatsDto(val current: Int = 0, val longest: Int = 0)
 
 @Serializable
 data class ProfileDto(

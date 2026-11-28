@@ -246,6 +246,7 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
         }
         Divider()
         val stats = profile.stats
+        Stat(t.statsStreak, stats.streak.current.toString(), Modifier.fillMaxWidth().appear(0), caption = t.streakLongest(stats.streak.longest))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat(t.statsFinished, stats.gamesFinished.toString(), Modifier.weight(1f).appear(1))
             Stat(t.statsWon, stats.gamesWon.toString(), Modifier.weight(1f).appear(2))

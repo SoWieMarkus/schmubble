@@ -23,6 +23,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/auth"
 	"github.com/SoWieMarkus/schmubble/internal/bot"
 	"github.com/SoWieMarkus/schmubble/internal/content"
+	"github.com/SoWieMarkus/schmubble/internal/daily"
 	"github.com/SoWieMarkus/schmubble/internal/friend"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/level"
@@ -175,6 +176,10 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 	authService.SetBeforeDelete(gameService.LeaveAll)
 
 	levelService := level.NewService(level.NewRepository(st))
+	dailySource := daily.NewDirSource(cfg.DailyDir)
+	dailySource.Check()
+	dailyService := daily.NewService(daily.NewRepository(st), dailySource)
+	userService.SetStreak(dailyService.Streaks)
 
 	contentHandler, err := content.NewHandler()
 	if err != nil {
@@ -194,7 +199,8 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		friend:   friend.NewHandler(friendService),
 		game:     game.NewHandler(gameService),
 		level:    level.NewHandler(levelService),
-		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st), progressService.UnlockedSkins)),
+		daily:    daily.NewHandler(dailyService),
+		skin:     skin.NewHandler(skin.NewService(skin.NewRepository(st), skin.Combine(progressService.UnlockedSkins, dailyService.RewardSkins))),
 		progress: progress.NewHandler(progressService),
 		meta:     meta.NewHandler(),
 		content:  contentHandler,

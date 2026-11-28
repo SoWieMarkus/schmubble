@@ -8,6 +8,10 @@ import type {
   BoardPreset,
   BotPersona,
   CreateGameBody,
+  DailyAttempt,
+  DailyChallenge,
+  DailyOverview,
+  DailyRanking,
   FriendOverview,
   Game,
   GameSummary,
@@ -53,6 +57,11 @@ export const keys = {
   level: (language: string, number: number) => ['levels', 'detail', language, number] as const,
   levelFriends: (language: string, number: number) =>
     ['levels', 'friends', language, number] as const,
+  daily: ['daily'] as const,
+  dailyOverview: ['daily', 'overview'] as const,
+  dailyChallenge: (language: string, date: string) =>
+    ['daily', 'challenge', language, date] as const,
+  dailyFriends: (language: string, date: string) => ['daily', 'friends', language, date] as const,
 }
 
 // ------------------------------------------------------------------- auth --
@@ -449,6 +458,72 @@ export function previewLevelMove(
   signal?: AbortSignal,
 ) {
   return api<Preview>(`/levels/${encodeURIComponent(language)}/${number}/preview`, {
+    method: 'POST',
+    body: { placements },
+    signal,
+  })
+}
+
+// ------------------------------------------------------------------ daily --
+
+const dailyPath = (language: string, date: string) =>
+  `/daily/${encodeURIComponent(language)}/${encodeURIComponent(date)}`
+
+/** Today's and yesterday's daily challenges, my streak and the events around today. */
+export function useDaily() {
+  return useQuery({
+    queryKey: keys.dailyOverview,
+    queryFn: () => api<DailyOverview>('/daily'),
+    // A new day starts at midnight UTC.
+    refetchInterval: 5 * 60_000,
+  })
+}
+
+/** A daily challenge. Days that are over come with the solution and my standing. */
+export function useDailyChallenge(language: string, date: string) {
+  return useQuery({
+    queryKey: keys.dailyChallenge(language, date),
+    queryFn: () => api<DailyChallenge>(dailyPath(language, date)),
+  })
+}
+
+/** Plays a move in today's challenge. The response has my score and best, no rating. */
+export function useDailyAttempt(language: string, date: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (placements: Placement[]) =>
+      api<DailyAttempt>(`${dailyPath(language, date)}/attempts`, {
+        method: 'POST',
+        body: { placements },
+      }),
+    onSuccess: (attempt) => {
+      qc.setQueryData<DailyChallenge>(keys.dailyChallenge(language, date), (old) =>
+        old ? { ...old, best: attempt.best } : old,
+      )
+      void qc.invalidateQueries({ queryKey: keys.dailyOverview })
+      void qc.invalidateQueries({ queryKey: keys.users })
+      if (attempt.awarded.length > 0) void qc.invalidateQueries({ queryKey: keys.skins })
+    },
+  })
+}
+
+/** Ranking among friends in a challenge whose day is over. */
+export function useDailyFriends(language: string, date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.dailyFriends(language, date),
+    queryFn: () => api<List<DailyRanking>>(`${dailyPath(language, date)}/friends`),
+    select: (d) => d.items,
+    enabled,
+  })
+}
+
+export function previewDailyMove(
+  language: string,
+  date: string,
+  placements: Placement[],
+  signal?: AbortSignal,
+) {
+  return api<Preview>(`${dailyPath(language, date)}/preview`, {
     method: 'POST',
     body: { placements },
     signal,

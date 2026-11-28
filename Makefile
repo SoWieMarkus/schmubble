@@ -63,9 +63,10 @@ cover:
 tidy:
 	go mod tidy
 
-## backend: run the API natively with data in ./.data
+## backend: run the API natively with data in ./.data and the daily challenges of DAILY_DIR
+DAILY_DIR ?= dev/daily
 backend:
-	DATA_DIR=.data LOG_FORMAT=text LOG_LEVEL=debug \
+	DATA_DIR=.data DAILY_DIR=$(DAILY_DIR) LOG_FORMAT=text LOG_LEVEL=debug \
 		PUBLIC_URL=http://localhost:5173 go run ./cmd/schmubble
 
 ## website: vite dev server on :5173, proxies /api and the websocket to the backend (VITE_BACKEND_URL, default http://localhost:8080)

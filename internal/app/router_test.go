@@ -19,11 +19,21 @@ const testOrigin = "http://localhost:5173"
 
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	return newTestServerWith(t, nil)
+}
+
+// newTestServerWith lets configure change the configuration first.
+func newTestServerWith(t *testing.T, configure func(*Config)) *httptest.Server {
+	t.Helper()
 	publicURL, _ := url.Parse(testOrigin)
 	cfg := Config{
 		PublicURL:           publicURL,
 		RegistrationEnabled: true,
 		SessionTTL:          24 * time.Hour,
+		DailyDir:            t.TempDir(),
+	}
+	if configure != nil {
+		configure(&cfg)
 	}
 	c, err := build(cfg, "test", storetest.New(t), metrics.New("test", nil))
 	if err != nil {

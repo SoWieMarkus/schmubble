@@ -1,0 +1,132 @@
+package sowiemark.us.schmubble.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.api.DailyAttemptDto
+import sowiemark.us.schmubble.api.DailyChallengeDto
+import sowiemark.us.schmubble.api.DailyOverviewDto
+import sowiemark.us.schmubble.api.DailyRankingDto
+import sowiemark.us.schmubble.api.PlacementBody
+import sowiemark.us.schmubble.api.daily
+import sowiemark.us.schmubble.api.dailyAttempt
+import sowiemark.us.schmubble.api.dailyChallenge
+import sowiemark.us.schmubble.api.dailyFriends
+import sowiemark.us.schmubble.api.dailyPreview
+import sowiemark.us.schmubble.core.Placement
+import sowiemark.us.schmubble.core.PreviewResult
+import sowiemark.us.schmubble.game.MoveBuilder
+import sowiemark.us.schmubble.online.OnlineGames
+import sowiemark.us.schmubble.ui.i18n.Message
+
+// Overview.
+
+data class DailyState(
+    val overview: DailyOverviewDto? = null,
+    val loading: Boolean = false,
+    val error: Message? = null,
+    /** Names of the events whose skin this load awarded, to celebrate once. */
+    val awarded: List<String> = emptyList(),
+)
+
+/** Today's and yesterday's challenges, the streak and the events around today. Online only. */
+class DailyViewModel(private val graph: AppGraph) : ViewModel() {
+    private val _state = MutableStateFlow(DailyState())
+    val state: StateFlow<DailyState> = _state
+
+    fun refresh() {
+        if (graph.account.user == null) return
+        _state.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            graph.call({ e -> _state.update { it.copy(error = e) } }) {
+                val overview = graph.account.api().daily()
+                _state.update { s ->
+                    s.copy(overview = overview, awarded = overview.events.filter { it.justAwarded }.map { it.id })
+                }
+            }
+            _state.update { it.copy(loading = false) }
+        }
+    }
+
+    fun awardedShown() = _state.update { it.copy(awarded = emptyList()) }
+}
+
+// A single challenge.
+
+data class DailyChallengeState(
+    val challenge: DailyChallengeDto? = null,
+    val builder: MoveBuilder = MoveBuilder(emptyList()),
+    val alphabet: List<String> = emptyList(),
+    val preview: PreviewResult? = null,
+    val result: DailyAttemptDto? = null,
+    /** The friends' ranking, once the day is over. */
+    val ranking: List<DailyRankingDto>? = null,
+    /** On a revealed day: show my move instead of the best one. */
+    val showMine: Boolean = false,
+    val error: Message? = null,
+)
+
+@OptIn(FlowPreview::class)
+class DailyChallengeViewModel(private val graph: AppGraph, private val language: String, private val date: String) : ViewModel() {
+    private val _state = MutableStateFlow(DailyChallengeState())
+    val state: StateFlow<DailyChallengeState> = _state
+
+    init {
+        viewModelScope.launch {
+            graph.call(::fail) {
+                val challenge = graph.account.api().dailyChallenge(language, date)
+                val alphabet = runCatching { graph.languages.alphabet(language) }.getOrDefault(emptyList())
+                _state.update { it.copy(challenge = challenge, builder = MoveBuilder(OnlineGames.rack(challenge.rack)), alphabet = alphabet) }
+                if (challenge.revealed) {
+                    val ranking = graph.account.api().dailyFriends(language, date)
+                    _state.update { it.copy(ranking = ranking) }
+                }
+            }
+        }
+        // Score the draft while it is built. The server scores it: the
+        // challenge is played online only.
+        viewModelScope.launch {
+            _state.map { it.builder.draft }.distinctUntilChanged().debounce(150).collect { draft ->
+                val challenge = _state.value.challenge?.takeIf { !it.revealed } ?: return@collect
+                val preview = if (draft.isEmpty) null
+                else runCatching { graph.account.api().dailyPreview(language, challenge.date, draft.toPlacements().map { it.toBody() }) }.getOrNull()
+                _state.update { it.copy(preview = preview) }
+            }
+        }
+    }
+
+    fun update(change: (MoveBuilder) -> MoveBuilder) = _state.update { it.copy(builder = change(it.builder), result = null) }
+
+    fun showMine(mine: Boolean) = _state.update { it.copy(showMine = mine) }
+
+    fun play() {
+        val s = _state.value
+        val challenge = s.challenge ?: return
+        if (s.preview?.valid != true) return
+        viewModelScope.launch {
+            graph.call(::fail) {
+                val result = graph.account.api().dailyAttempt(language, challenge.date, s.builder.draft.toPlacements().map { it.toBody() })
+                _state.update {
+                    it.copy(
+                        result = result,
+                        challenge = it.challenge?.copy(best = result.best),
+                        builder = it.builder.recall(),
+                        preview = null,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun fail(message: Message) = _state.update { it.copy(error = message) }
+
+    private fun Placement.toBody() = PlacementBody(row, column, letter, isJoker)
+}

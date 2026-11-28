@@ -3,6 +3,7 @@ package sowiemark.us.schmubble.ui.kit
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -394,6 +396,59 @@ fun Chip(
         leading?.invoke()
         Text(label, style = Schmubble.type.label, color = if (selected) c.onPrimarySoft else c.fg, maxLines = 1)
         if (selected) Icon(Icons.Check, size = 16.dp, color = c.primaryInk)
+    }
+}
+
+/**
+ * A card in a grid of choices, like a board or a skin: the chosen one is tinted, outlined and
+ * carries a check in its corner, in the same language as a selected [Chip].
+ */
+@Composable
+fun SelectableCard(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = Schmubble.colors
+    val background by animateColorAsState(if (selected) c.primarySoft else c.surface.copy(alpha = 0f), Motion.tween(Motion.Fast), label = "card")
+    val border by animateColorAsState(if (selected) c.primaryInk else c.line, Motion.tween(Motion.Fast), label = "cardBorder")
+    val width by animateDpAsState(if (selected) 2.dp else 1.dp, Motion.tween(Motion.Fast), label = "cardBorderWidth")
+    val source = remember { MutableInteractionSource() }
+    Box(modifier.pressScale(source)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(Radii.Lg)
+                .background(background)
+                .border(width, border, Radii.Lg)
+                .clickable(source, LocalIndication.current, enabled = enabled, onClick = onClick)
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            content = content,
+        )
+        SelectedBadge(selected, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
+    }
+}
+
+/** The check that marks the chosen one of several; it pops in when [selected] turns on. */
+@Composable
+fun SelectedBadge(selected: Boolean, modifier: Modifier = Modifier) {
+    val c = Schmubble.colors
+    val shown by animateFloatAsState(if (selected) 1f else 0f, Motion.bouncy(), label = "badge")
+    if (shown <= 0.01f) return
+    Box(
+        modifier
+            .graphicsLayer { scaleX = shown; scaleY = shown; alpha = shown.coerceIn(0f, 1f) }
+            .size(20.dp)
+            .clip(CircleShape)
+            .background(c.primaryInk)
+            .border(1.5.dp, c.bg, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Check, size = 12.dp, color = c.bg)
     }
 }
 

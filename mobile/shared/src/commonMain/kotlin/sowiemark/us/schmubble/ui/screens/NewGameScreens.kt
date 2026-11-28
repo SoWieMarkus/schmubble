@@ -56,6 +56,7 @@ import sowiemark.us.schmubble.ui.kit.Radii
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.SectionTitle
 import sowiemark.us.schmubble.ui.kit.Segmented
+import sowiemark.us.schmubble.ui.kit.SelectableCard
 import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.shell.TopBar
 
@@ -176,7 +177,7 @@ private fun LanguagePicker(languages: List<String>, language: String?, onSelect:
     Segmented(languages.map { it to t.languageName(it) }, language, onSelect)
 }
 
-/** The boards as a flat grid, three a row: a small picture, the name and the size; the chosen one underlined. */
+/** The boards as a flat grid, three a row: a small picture, the name and the size; the chosen one tinted and checked. */
 @Composable
 private fun BoardPicker(presets: List<BoardPreset>, selected: String, onSelect: (String) -> Unit) {
     val t = LocalTexts.current
@@ -189,16 +190,7 @@ private fun BoardPicker(presets: List<BoardPreset>, selected: String, onSelect: 
                     val active = preset.name == selected
                     val board = remember(preset.layout) { sowiemark.us.schmubble.game.BoardLayout(preset.layout) }
                     val ink by animateColorAsState(if (active) c.primaryInk else c.fg, Motion.tween(Motion.Fast), label = "boardInk")
-                    val bar by animateColorAsState(if (active) c.primaryInk else c.bg.copy(alpha = 0f), Motion.tween(Motion.Fast), label = "boardBar")
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .clip(Radii.Lg)
-                            .clickable { onSelect(preset.name) }
-                            .padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
+                    SelectableCard(active, onClick = { onSelect(preset.name) }, modifier = Modifier.weight(1f)) {
                         // A square for every picture, so the names line up whatever the shape of the board.
                         Box(Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (active) 1f else 0.75f), contentAlignment = Alignment.Center) {
                             MiniBoard(preset.layout)
@@ -206,7 +198,6 @@ private fun BoardPicker(presets: List<BoardPreset>, selected: String, onSelect: 
                         Spacer(Modifier.height(2.dp))
                         Text(t.boardName(preset.name), style = Schmubble.type.label.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium), color = ink, maxLines = 1)
                         Text("${board.columns} × ${board.rows}", style = Schmubble.type.caption, color = c.fgSubtle, maxLines = 1)
-                        Box(Modifier.width(18.dp).height(3.dp).clip(CircleShape).background(bar))
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }

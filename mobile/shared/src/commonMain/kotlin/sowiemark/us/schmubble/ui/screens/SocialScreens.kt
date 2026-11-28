@@ -62,6 +62,8 @@ import sowiemark.us.schmubble.ui.kit.Radii
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.SectionTitle
 import sowiemark.us.schmubble.ui.kit.Segmented
+import sowiemark.us.schmubble.ui.kit.SelectableCard
+import sowiemark.us.schmubble.ui.kit.SelectedBadge
 import sowiemark.us.schmubble.ui.kit.Sheet
 import sowiemark.us.schmubble.ui.kit.Skeleton
 import sowiemark.us.schmubble.ui.kit.Spinner
@@ -309,12 +311,8 @@ private fun SkinCell(graph: AppGraph, skin: SkinDto, unlockLevel: Int?, selected
     val t = LocalTexts.current
     val c = Schmubble.colors
     val scale by animateFloatAsState(if (selected) 1.06f else 1f, Motion.bouncy(), label = "skin")
-    Column(
-        // A locked skin tells the level that unlocks it.
-        modifier.clip(Radii.Lg).clickable(enabled = (skin.unlocked || unlockLevel != null) && !busy, onClick = onClick).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
+    // A locked skin tells the level that unlocks it.
+    SelectableCard(selected, onClick = onClick, modifier = modifier.padding(horizontal = 3.dp), enabled = (skin.unlocked || unlockLevel != null) && !busy) {
         Box(
             Modifier
                 .size(56.dp)
@@ -340,8 +338,6 @@ private fun SkinCell(graph: AppGraph, skin: SkinDto, unlockLevel: Int?, selected
             color = if (selected) c.primaryInk else c.fgMuted,
             maxLines = 1,
         )
-        // The chosen skin is underlined.
-        Box(Modifier.width(18.dp).height(3.dp).clip(CircleShape).background(if (selected) c.primaryInk else c.bg.copy(alpha = 0f)))
     }
 }
 
@@ -376,21 +372,24 @@ fun SettingsScreen(
                     val selected = avatar == state.avatar
                     val owned = viewModel.owns(avatar)
                     val scale by animateFloatAsState(if (selected) 1f else 0.9f, Motion.bouncy(), label = "avatar")
-                    Box(
-                        Modifier
-                            .graphicsLayer { scaleX = scale; scaleY = scale }
-                            .clip(CircleShape)
-                            .border(2.dp, if (selected) c.primaryInk else c.surface, CircleShape)
-                            .clickable { viewModel.pickAvatar(avatar) }
-                            .padding(4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(Modifier.alpha(if (owned) 1f else 0.35f)) { Avatar(graph, avatar, avatar, size = 56.dp) }
-                        if (!owned) {
-                            Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
-                                sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
+                    Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+                        Box(
+                            Modifier
+                                .clip(CircleShape)
+                                .background(if (selected) c.primarySoft else c.surface.copy(alpha = 0f))
+                                .border(if (selected) 2.5.dp else 1.dp, if (selected) c.primaryInk else c.line, CircleShape)
+                                .clickable { viewModel.pickAvatar(avatar) }
+                                .padding(4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.alpha(if (owned) 1f else 0.35f)) { Avatar(graph, avatar, avatar, size = 56.dp) }
+                            if (!owned) {
+                                Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
+                                    sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
+                                }
                             }
                         }
+                        SelectedBadge(selected, Modifier.align(Alignment.TopEnd))
                     }
                 }
             }

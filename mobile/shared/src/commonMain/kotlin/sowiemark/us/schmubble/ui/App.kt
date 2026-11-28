@@ -55,6 +55,8 @@ import sowiemark.us.schmubble.ui.screens.AccountScreen
 import sowiemark.us.schmubble.ui.screens.AccountSection
 import sowiemark.us.schmubble.ui.screens.ArchiveScreen
 import sowiemark.us.schmubble.ui.screens.CampaignScreen
+import sowiemark.us.schmubble.ui.screens.DailyChallengeScreen
+import sowiemark.us.schmubble.ui.screens.DailyScreen
 import sowiemark.us.schmubble.ui.screens.DiagnosticsScreen
 import sowiemark.us.schmubble.ui.screens.FriendsScreen
 import sowiemark.us.schmubble.ui.screens.GameScreen
@@ -99,6 +101,10 @@ import sowiemark.us.schmubble.ui.shell.TabItem
 @Serializable private data class ProfileRoute(val username: String)
 
 @Serializable private data object DiagnosticsRoute
+
+@Serializable private data object DailyRoute
+
+@Serializable private data class DailyChallengeRoute(val language: String, val date: String)
 
 /**
  * Gives a page an opaque background, so pages sliding over each other do not
@@ -247,11 +253,14 @@ private fun AppContent(graph: AppGraph) {
             screen<PlayTab>(bottomBar = { tabBar(0) }) { entry ->
                 val online = viewModel { OnlineGamesViewModel(graph) }
                 val offline = viewModel { GamesViewModel(graph) }
-                WhenSettled(entry, loggedIn) { if (loggedIn) online.refresh() }
+                val daily = viewModel { DailyViewModel(graph) }
+                WhenSettled(entry, loggedIn) { if (loggedIn) { online.refresh(); daily.refresh() } }
                 PlayScreen(
                     graph,
                     online,
                     offline,
+                    daily,
+                    onDaily = { nav.navigate(DailyRoute) },
                     onNewOnline = { nav.navigate(NewOnlineGameRoute) },
                     onNewOffline = { nav.navigate(NewGameRoute) },
                     onOnlineGame = { nav.navigate(OnlineGameRoute(it)) },
@@ -341,6 +350,22 @@ private fun AppContent(graph: AppGraph) {
             screen<ProfileRoute> { entry ->
                 val username = entry.toRoute<ProfileRoute>().username
                 ProfileScreen(graph, viewModel(key = "profile-$username") { ProfileViewModel(graph, username) }, onSettings = null, onBack = { nav.popBackStack() })
+            }
+            screen<DailyRoute> {
+                DailyScreen(
+                    graph,
+                    viewModel { DailyViewModel(graph) },
+                    onChallenge = { language, date -> nav.navigate(DailyChallengeRoute(language, date)) },
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            screen<DailyChallengeRoute> { entry ->
+                val route = entry.toRoute<DailyChallengeRoute>()
+                DailyChallengeScreen(
+                    graph,
+                    viewModel(key = "daily-${route.language}-${route.date}") { DailyChallengeViewModel(graph, route.language, route.date) },
+                    onBack = { nav.popBackStack() },
+                )
             }
             screen<DiagnosticsRoute> {
                 DiagnosticsScreen(viewModel { DiagnosticsViewModel(graph) }, onBack = { nav.popBackStack() })

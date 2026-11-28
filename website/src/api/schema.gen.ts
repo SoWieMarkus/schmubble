@@ -1192,6 +1192,340 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/daily': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Daily challenges */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['daily.OverviewResponse']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/daily/{language}/{date}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Daily challenge */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /**
+           * @description UTC day, YYYY-MM-DD
+           * @example 2026-12-01
+           */
+          date: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['daily.ChallengeResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/daily/{language}/{date}/attempts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Play a daily challenge */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /**
+           * @description UTC day, YYYY-MM-DD
+           * @example 2026-12-01
+           */
+          date: string
+        }
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['game.PreviewBody']
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['daily.AttemptResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description daily_closed */
+        409: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description invalid placement, the code tells why */
+        422: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/daily/{language}/{date}/friends': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Daily challenge ranking among friends */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /**
+           * @description UTC day, YYYY-MM-DD
+           * @example 2026-12-01
+           */
+          date: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.ListDoc'] & {
+              items?: components['schemas']['daily.RankingResponse'][]
+            }
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description daily_not_revealed */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/daily/{language}/{date}/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Preview a move in a daily challenge */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /**
+           * @description language code
+           * @example de
+           */
+          language: string
+          /**
+           * @description UTC day, YYYY-MM-DD
+           * @example 2026-12-01
+           */
+          date: string
+        }
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['game.PreviewBody']
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['game.PreviewResponse']
+          }
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description daily_closed */
+        409: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/friends': {
     parameters: {
       query?: never
@@ -2779,6 +3113,174 @@ export interface components {
        */
       minCoreVersion: number
     }
+    'daily.AttemptResponse': {
+      /** @description Skins awarded because the move completed an event. */
+      awarded: string[]
+      best: components['schemas']['daily.BestResponse']
+      /** @description Whether the move beat the previous best. */
+      newBest: boolean
+      /** @example 27 */
+      score: number
+      words: components['schemas']['game.Word'][]
+    }
+    'daily.BestResponse': {
+      achievedAt: string
+      /** @example 3 */
+      attempts: number
+      /** @description The move that reached the score. */
+      placements: components['schemas']['level.LevelTileResponse'][]
+      /** @example 31 */
+      score: number
+    }
+    'daily.CardResponse': {
+      /** @description Whether there is a challenge on this day. */
+      available: boolean
+      /** @description The player's best move. Missing when not played. */
+      best?: components['schemas']['daily.BestResponse']
+      /**
+       * @description UTC day as YYYY-MM-DD.
+       * @example 2026-12-01
+       */
+      date: string
+      event?: components['schemas']['daily.EventDayResponse']
+      /** @example de */
+      language: string
+      /**
+       * @description Score of the best possible move, only once the day is over.
+       * @example 64
+       */
+      solutionScore?: number
+    }
+    'daily.ChallengeResponse': {
+      /** @description The player's best move. Missing when not played. */
+      best?: components['schemas']['daily.BestResponse']
+      /** @description Board preset the layout comes from. */
+      board: components['schemas']['level.LevelBoardResponse']
+      /** @example 2026-12-01 */
+      date: string
+      event?: components['schemas']['daily.EventDayResponse']
+      /** @example de */
+      language: string
+      /**
+       * @description Players of the challenge, once revealed.
+       * @example 120
+       */
+      players: number
+      rack: components['schemas']['game.TileResponse'][]
+      /** @description How the player did, once revealed and when played. */
+      result?: components['schemas']['daily.ResultResponse']
+      /** @description Whether the day is over and the results are revealed. */
+      revealed: boolean
+      /** @description Best possible move, once revealed. */
+      solution?: components['schemas']['daily.SolutionResponse']
+    }
+    'daily.EventDayResponse': {
+      /**
+       * @description 1 for the first day of the event.
+       * @example 1
+       */
+      day: number
+      /**
+       * @description Number of days of the event.
+       * @example 24
+       */
+      days: number
+      /** @example advent-2026 */
+      id: string
+      /** @description The name by language, the challenge is titled "<name> #<day>". */
+      name: components['schemas']['daily.EventNameResponse']
+    }
+    'daily.EventNameResponse': {
+      /** @example Advent */
+      de: string
+      /** @example Advent */
+      en: string
+    }
+    'daily.EventResponse': {
+      /** @description Whether the player owns the skin. */
+      awarded: boolean
+      /** @example 2026-12-01 */
+      from: string
+      /** @example advent-2026 */
+      id: string
+      /** @description Whether the skin was awarded just now. */
+      justAwarded: boolean
+      /**
+       * @description Forgiven missed days so far.
+       * @example 1
+       */
+      missed: number
+      name: components['schemas']['daily.EventNameResponse']
+      /**
+       * @description Days played so far.
+       * @example 5
+       */
+      played: number
+      /**
+       * @description Skin earned by completing the event, empty when there is none.
+       * @example advent
+       */
+      skin: string
+      /** @enum {string} */
+      status: 'upcoming' | 'active' | 'completed' | 'failed'
+      /** @example 2026-12-24 */
+      to: string
+      /** @example 24 */
+      total: number
+    }
+    'daily.OverviewResponse': {
+      challenges: components['schemas']['daily.CardResponse'][]
+      events: components['schemas']['daily.EventResponse'][]
+      /** @description When the next challenges start. */
+      nextAt: string
+      streak: components['schemas']['daily.StreakResponse']
+      /**
+       * @description Today as YYYY-MM-DD, UTC.
+       * @example 2026-12-01
+       */
+      today: string
+      yesterday: components['schemas']['daily.CardResponse'][]
+    }
+    'daily.RankingResponse': {
+      achievedAt: string
+      me: boolean
+      /** @example 1 */
+      rank: number
+      /** @example 31 */
+      score: number
+      user: components['schemas']['user.SummaryResponse']
+    }
+    'daily.ResultResponse': {
+      /**
+       * @description Percent of the other players with a lower best score.
+       * @example 87
+       */
+      betterThan: number
+      /**
+       * @description 1 for the best score, equal scores share a rank.
+       * @example 3
+       */
+      rank: number
+    }
+    'daily.SolutionResponse': {
+      placements: components['schemas']['level.LevelTileResponse'][]
+      /** @example 64 */
+      score: number
+      words: string[]
+    }
+    'daily.StreakResponse': {
+      /**
+       * @description Days played in a row, one missed day per week is forgiven.
+       * @example 12
+       */
+      current: number
+      /** @description Whether the forgiven day of this week (Monday to Sunday, UTC) is used. */
+      freezeUsedThisWeek: boolean
+      /** @example 30 */
+      longest: number
+      /** @description Whether a challenge was played today. */
+      playedToday: boolean
+    }
     'friend.FriendResponse': {
       online: boolean
       /** @description When the request was accepted. */
@@ -3479,6 +3981,18 @@ export interface components {
       gamesFinished: number
       /** @example 7 */
       gamesWon: number
+      /** @description Daily challenge streak, see GET /daily. */
+      streak: components['schemas']['user.StreakStatsResponse']
+    }
+    'user.StreakStatsResponse': {
+      /**
+       * @description Days in a row with a daily challenge played, one missed day per week
+       *     is forgiven.
+       * @example 12
+       */
+      current: number
+      /** @example 30 */
+      longest: number
     }
     'user.SummaryResponse': {
       /** @example chester */

@@ -36,6 +36,7 @@ import sowiemark.us.schmubble.game.OfflineGame
 import sowiemark.us.schmubble.sync.SyncProblem
 import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.BotAvatar
+import sowiemark.us.schmubble.ui.DailyViewModel
 import sowiemark.us.schmubble.ui.GamesViewModel
 import sowiemark.us.schmubble.ui.HUMAN
 import sowiemark.us.schmubble.ui.LanguageFlag
@@ -68,6 +69,8 @@ fun PlayScreen(
     graph: AppGraph,
     online: OnlineGamesViewModel,
     offline: GamesViewModel,
+    daily: DailyViewModel,
+    onDaily: () -> Unit,
     onNewOnline: () -> Unit,
     onNewOffline: () -> Unit,
     onOnlineGame: (Long) -> Unit,
@@ -82,6 +85,7 @@ fun PlayScreen(
     val sync by graph.sync.status.collectAsStateWithLifecycle()
     val onlineState by online.state.collectAsStateWithLifecycle()
     val offlineState by offline.state.collectAsStateWithLifecycle()
+    val dailyState by daily.state.collectAsStateWithLifecycle()
     val user = (account as? AccountState.LoggedIn)?.user
 
     Page(
@@ -111,6 +115,10 @@ fun PlayScreen(
         val onlineRow: @Composable (GameSummaryDto) -> Unit = { game -> OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++)) }
         val offlineRow: @Composable (OfflineGame) -> Unit = { game -> OfflineGameCard(graph, t, game, offlineState.bots, onOfflineGame, Modifier.appear(index++)) }
 
+        // The daily challenge is online only.
+        dailyState.overview?.takeIf { user != null }?.let { overview ->
+            DailyTeaser(overview.streak, overview.challenges, onDaily, Modifier.appear(index++))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t.onlineGames, style = Schmubble.type.title, modifier = Modifier.weight(1f))
             Button(t.newOnlineGame, { choose = true }, icon = Icons.Plus, size = ButtonSize.Sm)

@@ -277,3 +277,19 @@ func jokers(r tiles.Rack) int {
 	}
 	return n
 }
+
+// BestMove solves the position of l and returns its best move. Of moves with
+// equal score it picks the first by encoding, so the result does not depend
+// on the order the solver finds moves in.
+func BestMove(lang *language.Language, l Level) (solver.SolverResult, error) {
+	b, rack, err := l.Position()
+	if err != nil {
+		return solver.SolverResult{}, err
+	}
+	moves := solver.NewSolver(b, lang).Solve(rack)
+	if len(moves) == 0 {
+		return solver.SolverResult{}, fmt.Errorf("%w: no legal move", ErrRejected)
+	}
+	solver.SortBestFirst(moves)
+	return moves[0], nil
+}

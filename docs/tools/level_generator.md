@@ -77,3 +77,33 @@ cd tools/level_generator && go run . -rerate -language de
 For every level whose `dictionaryId` differs from the current dictionary, the tool solves the position again and updates `moves`, `thresholds` and `dictionaryId`. A level that no longer makes a good puzzle (too few moves, medals that do not differ) is not replaced: it is marked `"legacy": true` and keeps its old thresholds, capped to the new best move. Its number and the scores of players stay valid.
 
 `TestLevelsMatchDictionary` in `assets/levels` fails as long as a level was rated with another dictionary than the current one, so CI catches a forgotten rerate. Running `-rerate` on up to date levels changes nothing.
+
+## Daily challenges
+
+With `-daily <dir>` the tool writes daily challenges instead of levels: one position per language and UTC day, as `<dir>/<language>/<YYYY-MM-DD>.json`. A challenge is built like a level (same options, same blocklist) and also stores its best move as `solution`, which players see the day after.
+
+```bash
+cd tools/level_generator && go run . -daily /srv/schmubble/daily -from 2026-12-01 -days 60
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `-daily` | | directory to write the challenges into |
+| `-from` | tomorrow | first day, `YYYY-MM-DD` |
+| `-days` | `30` | number of days |
+| `-language` | `de` and `en` | comma separated languages; without the flag every language |
+| `-force` | `false` | overwrite challenges that exist already |
+| `-dry-run` | `false` | print the challenges without saving |
+
+The position of a day only depends on language and date, so running the tool again gives the same challenges. Existing files are kept unless `-force` is set: never replace the challenge of today or a past day, players have scores on it.
+
+Challenges are not part of the repository or the image. `dev/daily` holds one example per language. The server reads the directory of `DAILY_DIR` (`/daily` in the image), usually a read only volume:
+
+```yaml
+volumes:
+  - /srv/schmubble/daily:/daily:ro
+```
+
+The server picks up new files on its own, without a restart. At startup it logs a warning when a language has fewer than 7 days ahead, or when the challenge of today was computed with another dictionary than the current one. After a dictionary change, generate the coming days again with `-force -from <tomorrow>`.
+
+Events such as an Advent calendar are listed in `assets/events/events.json`, not in the challenge files: a challenge on an event day is titled "Advent #1" by the server. An event can name a skin from `assets/skins`. Players who play every day of the event earn it, with at most one missed day per ISO week (the streak rule). Event skins are never unlocked with XP, so leave them out of `assets/unlocks/levels.json`. A skin added to an event later still goes to everyone who completed it.

@@ -18,6 +18,7 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 │   ├── game/             games, invitations, moves, previews; adapters to the pkg/match rules
 │   ├── bot/              bot worker: picks moves with pkg/solver at three levels
 │   ├── level/            single player levels: serves assets/levels, checks moves, keeps best scores, syncs offline attempts
+│   ├── daily/            daily challenges from DAILY_DIR: best scores, reveal the day after, streaks, event rewards
 │   ├── content/          content manifest and files apps keep offline (dictionaries, letters, levels, bots), by content id
 │   ├── realtime/         websocket hub: presence, friend and game events
 │   ├── meta/             languages (letters, scores, flags) and avatars
@@ -71,6 +72,13 @@ Configuration comes from environment variables, see `.env.example`.
 - Single player puzzles: a board with a few words on it and a rack of 7 tiles. The player makes one move, its score earns a medal: bronze, silver, gold or champion (the best possible move).
 - Levels are generated offline by `tools/level_generator` (see `docs/tools/level_generator.md`) and embedded from `assets/levels/<language>.json`. The medal thresholds come from the scores of every legal move of the position.
 - `GET /levels/{language}` lists them with the player's best move, `GET /levels/{language}/{number}` returns board, tiles and rack, `POST .../preview` scores a move without recording it and `POST .../attempts` plays it. Levels can be replayed, the best move per player and level is kept in `level_scores`.
+
+## Daily challenges
+
+- One single player position per UTC day and language, played like a level but without medals. While the day runs, players see the score of their moves and nothing else. They can play as often as they like, and the best move is kept.
+- The day after, `GET /daily/{language}/{date}` reveals the best possible move, the player's rank and percentile among everyone, and `.../friends` the ranking among friends.
+- Playing either language keeps the streak, shown on profiles. One missed day per ISO week (Monday to Sunday) is forgiven.
+- Challenges are generated with `tools/level_generator -daily` and read from `DAILY_DIR` (a volume, `dev/daily` holds an example), see `docs/tools/level_generator.md`. Events (`assets/events/events.json`) title their days ("Advent #1") and can reward an exclusive skin, which is hidden from players who do not own it.
 
 ## Website
 

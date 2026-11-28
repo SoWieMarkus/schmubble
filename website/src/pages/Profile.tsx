@@ -1,4 +1,4 @@
-import { Lock, Pencil } from 'lucide-react'
+import { Flame, Lock, Pencil } from 'lucide-react'
 import { type ReactNode, Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -173,7 +173,27 @@ export default function Profile() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Stat
+          label={t('profile.stats.streak')}
+          value={
+            <span className="inline-flex items-center gap-1.5">
+              <Flame
+                className={cn(
+                  'size-7',
+                  s.streak.current > 0 ? 'fill-medal-gold/30 text-medal-gold' : 'text-fg-subtle',
+                )}
+                aria-hidden
+              />
+              {s.streak.current}
+            </span>
+          }
+          sub={
+            <span className="text-sm text-fg-subtle tabular">
+              {t('daily.streak.longest', { count: s.streak.longest })}
+            </span>
+          }
+        />
         <Stat label={t('profile.stats.finished')} value={s.gamesFinished} />
         <Stat
           label={t('profile.stats.won')}

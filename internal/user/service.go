@@ -53,7 +53,14 @@ type Stats struct {
 	// Highest scoring move and its main word.
 	BestMoveScore int
 	BestMoveWord  string
+	// Daily challenge streak: days in a row and the longest ever.
+	StreakCurrent int
+	StreakLongest int
 }
+
+// StreakFunc returns the daily challenge streak of a user: the days played
+// in a row and the longest streak ever.
+type StreakFunc func(ctx context.Context, userID int64) (current, longest int, err error)
 
 // ProfileChange replaces the editable profile fields.
 type ProfileChange struct {
@@ -77,12 +84,18 @@ func AllUnlocked(context.Context, int64) ([]string, error) {
 type Service struct {
 	repo     Repository
 	unlocked UnlockedFunc
+	streak   StreakFunc
 }
 
 // NewService creates the service. unlocked decides which avatars a user may
 // pick, see internal/progress.
 func NewService(repo Repository, unlocked UnlockedFunc) *Service {
 	return &Service{repo: repo, unlocked: unlocked}
+}
+
+// SetStreak adds the daily challenge streak to profiles (internal/daily).
+func (s *Service) SetStreak(fn StreakFunc) {
+	s.streak = fn
 }
 
 // Profile looks up a user by username and adds the viewer's relation.
@@ -98,6 +111,11 @@ func (s *Service) Profile(ctx context.Context, viewerID int64, username string) 
 	stats, err := s.repo.Stats(ctx, u.ID)
 	if err != nil {
 		return Profile{}, err
+	}
+	if s.streak != nil {
+		if stats.StreakCurrent, stats.StreakLongest, err = s.streak(ctx, u.ID); err != nil {
+			return Profile{}, err
+		}
 	}
 	return Profile{User: u, Relation: relation, Stats: stats}, nil
 }

@@ -5,17 +5,25 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/avatars"
+	"github.com/SoWieMarkus/schmubble/assets/events"
 	"github.com/SoWieMarkus/schmubble/assets/skins"
 	"github.com/SoWieMarkus/schmubble/pkg/progress"
 )
 
 // Every skin and avatar but the default unlocks at a reachable level, and
-// nothing else is listed.
+// nothing else is listed. Skins earned by events are exclusive and never
+// unlock with XP.
 func TestCatalogMatchesAssets(t *testing.T) {
 	t.Parallel()
 	check := func(kind Kind, available []string) {
 		for _, name := range available {
 			level, ok := Level(kind, name)
+			if kind == KindSkin && events.IsRewardSkin(name) {
+				if ok {
+					t.Errorf("skin %s: earned by an event, it must not unlock with XP", name)
+				}
+				continue
+			}
 			if name == Default {
 				if ok {
 					t.Errorf("%s %s: the default is available from the start", kind, name)

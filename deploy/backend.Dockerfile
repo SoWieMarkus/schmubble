@@ -22,6 +22,10 @@ FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c
 COPY --from=build /out/schmubble /schmubble
 COPY --from=build --chown=65532:65532 /out/data /data
 ENV DATA_DIR=/data
+# Daily challenges are not part of the image: mount the directory written by
+# tools/level_generator -daily here (read only is enough).
+ENV DAILY_DIR=/daily
+VOLUME /daily
 VOLUME /data
 EXPOSE 8080 9091
 USER nonroot:nonroot

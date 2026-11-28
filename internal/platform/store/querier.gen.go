@@ -25,12 +25,18 @@ type Querier interface {
 	CreateMove(ctx context.Context, arg CreateMoveParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	// Gives a user an item. Affects no row when they own it already.
+	CreateUserReward(ctx context.Context, arg CreateUserRewardParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context, now time.Time) (int64, error)
 	DeleteFriendship(ctx context.Context, arg DeleteFriendshipParams) (int64, error)
 	DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error
 	DeleteSession(ctx context.Context, arg DeleteSessionParams) (int64, error)
 	DeleteSessionByHash(ctx context.Context, tokenHash []byte) error
 	DeleteUser(ctx context.Context, id int64) error
+	GetDailyScore(ctx context.Context, arg GetDailyScoreParams) (DailyScore, error)
+	// How many players played a challenge and how many of them have a lower
+	// and a higher best score than score.
+	GetDailyStanding(ctx context.Context, arg GetDailyStandingParams) (GetDailyStandingRow, error)
 	GetFriendship(ctx context.Context, arg GetFriendshipParams) (Friendship, error)
 	GetGame(ctx context.Context, id int64) (Game, error)
 	GetLevelScore(ctx context.Context, arg GetLevelScoreParams) (LevelScore, error)
@@ -41,6 +47,13 @@ type Querier interface {
 	GetUserGameStats(ctx context.Context, userID *int64) (GetUserGameStatsRow, error)
 	GetUserXP(ctx context.Context, id int64) (int64, error)
 	ListActiveGameIDsOfUser(ctx context.Context, userID *int64) ([]int64, error)
+	// Every day a user played a challenge in any language, oldest first.
+	ListDailyDays(ctx context.Context, userID int64) ([]string, error)
+	// The best moves of a user and their accepted friends in a challenge, best
+	// first. Of equal scores the one played earlier comes first.
+	ListDailyLeaderboard(ctx context.Context, arg ListDailyLeaderboardParams) ([]ListDailyLeaderboardRow, error)
+	// The scores of a user on some days, in every language.
+	ListDailyScoresOfDays(ctx context.Context, arg ListDailyScoresOfDaysParams) ([]DailyScore, error)
 	ListFriendIDs(ctx context.Context, userID int64) ([]int64, error)
 	// Every relation of a user (friends and open requests in both directions)
 	// together with the other user.
@@ -69,7 +82,11 @@ type Querier interface {
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
 	// Scores whose medal has not been paid out as XP yet.
 	ListUnrewardedLevelScores(ctx context.Context, max int64) ([]LevelScore, error)
+	ListUserRewards(ctx context.Context, arg ListUserRewardsParams) ([]UserReward, error)
 	ListUsersByIDs(ctx context.Context, ids []int64) ([]User, error)
+	// Counts the attempt and keeps the better of the stored and the new move:
+	// the higher score, of equal scores the one played first.
+	RecordDailyScore(ctx context.Context, arg RecordDailyScoreParams) (DailyScore, error)
 	// Counts the attempt and keeps the better of the stored and the new move:
 	// the higher score, of equal scores the one played first.
 	RecordLevelScore(ctx context.Context, arg RecordLevelScoreParams) (LevelScore, error)

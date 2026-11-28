@@ -1,0 +1,153 @@
+// Package events holds the special periods of the daily challenges, such as
+// an Advent calendar. The challenges of an event day get its name and a
+// number ("Advent #1"), and players who play every day of an event (missing
+// at most one day per ISO week, like the streak) earn its skin. Event skins
+// cannot be unlocked with XP and stay hidden from everyone who does not own
+// them.
+package events
+
+import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/SoWieMarkus/schmubble/assets/skins"
+)
+
+const dateLayout = "2006-01-02"
+
+// Event is a period of daily challenges.
+type Event struct {
+	ID string
+	// Name by language code, for example {"en": "Advent"}.
+	Name map[string]string
+	// First and last day, both inclusive, at midnight UTC.
+	From, To time.Time
+	// Skin earned by completing the event. Empty when there is none (yet).
+	Skin string
+}
+
+// Contains reports whether day lies within the event.
+func (e Event) Contains(day time.Time) bool {
+	return !day.Before(e.From) && !day.After(e.To)
+}
+
+// Day returns the number of day within the event, 1 for its first day.
+func (e Event) Day(day time.Time) int {
+	return int(day.Sub(e.From).Hours()/24) + 1
+}
+
+// Days returns the number of days of the event.
+func (e Event) Days() int {
+	return e.Day(e.To)
+}
+
+// NameIn returns the name of the event in a language, the English one when
+// there is no translation.
+func (e Event) NameIn(code string) string {
+	if n, ok := e.Name[code]; ok {
+		return n
+	}
+	return e.Name["en"]
+}
+
+type rawEvent struct {
+	ID   string            `json:"id"`
+	Name map[string]string `json:"name"`
+	From string            `json:"from"`
+	To   string            `json:"to"`
+	Skin string            `json:"skin"`
+}
+
+//go:embed events.json
+var eventsJSON []byte
+
+var all []Event
+
+func init() {
+	list, err := Parse(eventsJSON)
+	if err != nil {
+		panic("failed to read events: " + err.Error())
+	}
+	all = list
+}
+
+// Parse reads an event file and checks it: unique ids, an English name,
+// valid periods that do not overlap and skins that exist.
+func Parse(raw []byte) ([]Event, error) {
+	var file struct {
+		Events []rawEvent `json:"events"`
+	}
+	if err := json.Unmarshal(raw, &file); err != nil {
+		return nil, err
+	}
+	list := make([]Event, 0, len(file.Events))
+	for _, r := range file.Events {
+		if r.ID == "" {
+			return nil, fmt.Errorf("event without id")
+		}
+		if slices.ContainsFunc(list, func(e Event) bool { return e.ID == r.ID }) {
+			return nil, fmt.Errorf("event %s: duplicate id", r.ID)
+		}
+		if r.Name["en"] == "" {
+			return nil, fmt.Errorf("event %s: needs an English name", r.ID)
+		}
+		from, err := time.Parse(dateLayout, r.From)
+		if err != nil {
+			return nil, fmt.Errorf("event %s: from: %w", r.ID, err)
+		}
+		to, err := time.Parse(dateLayout, r.To)
+		if err != nil {
+			return nil, fmt.Errorf("event %s: to: %w", r.ID, err)
+		}
+		if to.Before(from) {
+			return nil, fmt.Errorf("event %s: ends before it starts", r.ID)
+		}
+		if r.Skin != "" && (r.Skin == skins.DefaultSkin || !skins.Exists(r.Skin)) {
+			return nil, fmt.Errorf("event %s: skin %q does not exist in assets/skins", r.ID, r.Skin)
+		}
+		e := Event{ID: r.ID, Name: r.Name, From: from, To: to, Skin: r.Skin}
+		for _, other := range list {
+			if !e.To.Before(other.From) && !other.To.Before(e.From) {
+				return nil, fmt.Errorf("event %s overlaps %s", e.ID, other.ID)
+			}
+		}
+		list = append(list, e)
+	}
+	slices.SortFunc(list, func(a, b Event) int { return a.From.Compare(b.From) })
+	return list, nil
+}
+
+// All returns every event, earliest first.
+func All() []Event {
+	return all
+}
+
+// On returns the event day lies in.
+func On(day time.Time) (Event, bool) {
+	for _, e := range all {
+		if e.Contains(day) {
+			return e, true
+		}
+	}
+	return Event{}, false
+}
+
+// Get returns an event by id.
+func Get(id string) (Event, bool) {
+	for _, e := range all {
+		if e.ID == id {
+			return e, true
+		}
+	}
+	return Event{}, false
+}
+
+// IsRewardSkin reports whether a skin is earned by an event. Such skins are
+// exclusive: they cannot be unlocked with XP and are hidden from players who
+// do not own them.
+func IsRewardSkin(name string) bool {
+	return slices.ContainsFunc(all, func(e Event) bool { return e.Skin != "" && e.Skin == name })
+}

@@ -28,6 +28,15 @@ type StatsResponse struct {
 	BestMoveScore int `json:"bestMoveScore" example:"86"`
 	// Main word of the best move, empty before the first move.
 	BestMoveWord string `json:"bestMoveWord" example:"QUIZ"`
+	// Daily challenge streak, see GET /daily.
+	Streak StreakStatsResponse `json:"streak"`
+}
+
+type StreakStatsResponse struct {
+	// Days in a row with a daily challenge played, one missed day per week
+	// is forgiven.
+	Current int `json:"current" example:"12"`
+	Longest int `json:"longest" example:"30"`
 }
 
 type UpdateProfileBody struct {
@@ -52,6 +61,7 @@ func toProfileResponse(p Profile) ProfileResponse {
 			BestGameScore: p.Stats.BestGameScore,
 			BestMoveScore: p.Stats.BestMoveScore,
 			BestMoveWord:  p.Stats.BestMoveWord,
+			Streak:        StreakStatsResponse{Current: p.Stats.StreakCurrent, Longest: p.Stats.StreakLongest},
 		},
 	}
 }

@@ -1,0 +1,368 @@
+package sowiemark.us.schmubble.ui.screens
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.api.DailyCardDto
+import sowiemark.us.schmubble.api.DailyChallengeDto
+import sowiemark.us.schmubble.api.DailyEventDto
+import sowiemark.us.schmubble.api.EventDayDto
+import sowiemark.us.schmubble.api.EventStates
+import sowiemark.us.schmubble.api.StreakDto
+import sowiemark.us.schmubble.api.skinUrl
+import sowiemark.us.schmubble.game.BoardLayout
+import sowiemark.us.schmubble.game.Cell
+import sowiemark.us.schmubble.online.OnlineGames
+import sowiemark.us.schmubble.ui.Avatar
+import sowiemark.us.schmubble.ui.DailyChallengeViewModel
+import sowiemark.us.schmubble.ui.DailyViewModel
+import sowiemark.us.schmubble.ui.board.BoardState
+import sowiemark.us.schmubble.ui.board.GamePlay
+import sowiemark.us.schmubble.ui.board.JokerSheet
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
+import sowiemark.us.schmubble.ui.i18n.Texts
+import sowiemark.us.schmubble.ui.kit.Button
+import sowiemark.us.schmubble.ui.kit.ButtonSize
+import sowiemark.us.schmubble.ui.kit.Chip
+import sowiemark.us.schmubble.ui.kit.EmptyState
+import sowiemark.us.schmubble.ui.kit.Icon
+import sowiemark.us.schmubble.ui.kit.IconButton
+import sowiemark.us.schmubble.ui.kit.Icons
+import sowiemark.us.schmubble.ui.kit.ListRow
+import sowiemark.us.schmubble.ui.kit.LocalToaster
+import sowiemark.us.schmubble.ui.kit.ProgressBar
+import sowiemark.us.schmubble.ui.kit.Schmubble
+import sowiemark.us.schmubble.ui.kit.SectionTitle
+import sowiemark.us.schmubble.ui.kit.Sheet
+import sowiemark.us.schmubble.ui.kit.Skeleton
+import sowiemark.us.schmubble.ui.kit.Text
+import sowiemark.us.schmubble.ui.kit.TileBack
+import sowiemark.us.schmubble.ui.kit.Tone
+import sowiemark.us.schmubble.ui.shell.Page
+import sowiemark.us.schmubble.ui.shell.TopBar
+
+/** "Advent #3" on event days, "Challenge of 2026-12-03" otherwise. */
+internal fun challengeTitle(t: Texts, date: String, event: EventDayDto?): String =
+    if (event != null) t.dailyEventTitle(event.name.of(t.code), event.day) else t.dailyDateTitle(date)
+
+@Composable
+private fun StreakPanel(streak: StreakDto) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Icon(Icons.Flame, size = 40.dp, color = if (streak.current > 0) c.gold else c.fgSubtle)
+        Column(Modifier.weight(1f)) {
+            Text(t.streakDays(streak.current), style = Schmubble.type.pageTitle)
+            Text(t.streakLongest(streak.longest), style = Schmubble.type.small, color = c.fgMuted)
+        }
+    }
+    Text(if (streak.playedToday) t.streakPlayedToday else t.streakNotToday, style = Schmubble.type.small, color = if (streak.playedToday) c.primaryInk else c.fgMuted)
+    Text(if (streak.freezeUsedThisWeek) t.streakFreeUsed else t.streakFreeAvailable, style = Schmubble.type.small, color = c.fgMuted)
+}
+
+@Composable
+private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val status = when (event.status) {
+        EventStates.UPCOMING -> t.eventUpcoming(event.from)
+        EventStates.COMPLETED -> t.eventCompleted
+        EventStates.FAILED -> t.eventFailed
+        else -> t.eventProgress(event.played, event.total)
+    }
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Gift, size = 22.dp, color = c.primaryInk)
+            Text(event.name.of(t.code), style = Schmubble.type.heading, modifier = Modifier.weight(1f))
+            Text(status, style = Schmubble.type.small, color = c.fgMuted)
+        }
+        if (event.status != EventStates.UPCOMING) {
+            ProgressBar(if (event.total > 0) event.played.toFloat() / event.total else 0f, color = c.gold)
+            if (event.missed > 0) Text(t.eventMissed(event.missed), style = Schmubble.type.caption, color = c.fgSubtle)
+        }
+        if (event.skin.isNotEmpty() && event.status != EventStates.FAILED) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (event.awarded) t.eventRewardEarned else t.eventReward, style = Schmubble.type.small, color = c.fgMuted, modifier = Modifier.weight(1f))
+                TileBack(44.dp, skinUrl = graph.account.api().skinUrl(event.skin))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChallengeRow(card: DailyCardDto, revealed: Boolean, onOpen: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val detail = when {
+        !card.available -> t.dailyNotAvailable
+        card.best != null -> t.dailyYourScore(card.best.score)
+        else -> t.dailyNotPlayed
+    } + if (revealed && card.available && card.solutionScore > 0) " · ${t.dailyBest(card.solutionScore)}" else ""
+    ListRow(
+        "${t.languageName(card.language)} · ${challengeTitle(t, card.date, card.event)}",
+        subtitle = detail,
+        onClick = if (card.available) onOpen else null,
+        trailing = {
+            if (card.available) {
+                Text(
+                    when {
+                        revealed -> t.dailyReveal
+                        card.best != null -> t.dailyPlayAgain
+                        else -> t.dailyPlay
+                    },
+                    style = Schmubble.type.label,
+                    color = c.primaryInk,
+                )
+                Icon(Icons.ChevronRight, color = c.fgSubtle)
+            }
+        },
+    )
+}
+
+/** The daily challenges of today and yesterday with the streak. Online only. */
+@Composable
+fun DailyScreen(graph: AppGraph, viewModel: DailyViewModel, onChallenge: (String, String) -> Unit, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val toaster = LocalToaster.current
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(state.awarded) {
+        val overview = state.overview ?: return@LaunchedEffect
+        for (id in state.awarded) overview.events.firstOrNull { it.id == id }?.let { toaster.show(t.eventAwarded(it.name.of(t.code)), Tone.Primary) }
+        if (state.awarded.isNotEmpty()) viewModel.awardedShown()
+    }
+    Page(t.dailyTitle, onBack = onBack, tabbed = false) {
+        Text(t.dailyIntro, color = c.fgMuted, style = Schmubble.type.small)
+        state.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }
+        val overview = state.overview
+        if (overview == null) {
+            if (state.loading) repeat(3) { Skeleton(Modifier.fillMaxWidth().height(56.dp)) }
+            return@Page
+        }
+        StreakPanel(overview.streak)
+        for (event in overview.events) EventBanner(graph, event)
+        SectionTitle(t.dailyToday)
+        for (card in overview.challenges) ChallengeRow(card, revealed = false) { onChallenge(card.language, card.date) }
+        val yesterday = overview.yesterday.filter { it.available }
+        if (yesterday.isNotEmpty()) {
+            SectionTitle(t.dailyYesterday)
+            for (card in yesterday) ChallengeRow(card, revealed = true) { onChallenge(card.language, card.date) }
+        }
+    }
+}
+
+/** The daily challenge on the play tab: the streak and a way in. */
+@Composable
+fun DailyTeaser(streak: StreakDto, today: List<DailyCardDto>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val first = today.firstOrNull { it.available } ?: return
+    val played = today.any { it.best != null }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, c.line, RoundedCornerShape(12.dp))
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Flame, size = 22.dp, color = if (streak.current > 0) c.gold else c.fgSubtle)
+            Text(streak.current.toString(), style = Schmubble.type.heading)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(t.dailyTitle, style = Schmubble.type.heading, maxLines = 1)
+            Text(
+                "${challengeTitle(t, first.date, first.event)} · ${if (played) t.streakPlayedToday else t.streakNotToday}",
+                style = Schmubble.type.small,
+                color = c.fgMuted,
+                maxLines = 1,
+            )
+        }
+        Icon(Icons.ChevronRight, color = c.fgSubtle)
+    }
+}
+
+/** Plays the challenge of today, or shows the result of a day that is over. */
+@Composable
+fun DailyChallengeScreen(graph: AppGraph, viewModel: DailyChallengeViewModel, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val challenge = state.challenge
+    if (challenge == null) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(null, onBack)
+            state.error?.let { EmptyState(it(t)) }
+        }
+        return
+    }
+    if (challenge.revealed) DailyReveal(graph, challenge, state.showMine, state.ranking, viewModel::showMine, onBack)
+    else DailyPlay(challenge, viewModel, onBack)
+}
+
+@Composable
+private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeViewModel, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val builder = state.builder
+    val board = remember { BoardState() }
+    val tiles = remember(challenge) { OnlineGames.tiles(challenge.board.tiles) }
+    val (status, tone) = previewText(t, state.preview)
+    var showResult by remember { mutableStateOf(false) }
+    LaunchedEffect(state.result) {
+        showResult = state.result != null
+        if (state.result != null) board.viewport.showAll()
+    }
+    LaunchedEffect(builder.draft.isEmpty) { if (!builder.draft.isEmpty) showResult = false }
+    val shown = state.result?.takeIf { showResult && builder.draft.isEmpty }
+
+    GamePlay(
+        layout = remember(challenge) { BoardLayout(challenge.board.layout.joinToString("\n")) },
+        tiles = tiles,
+        builder = builder,
+        onChange = viewModel::update,
+        board = board,
+        preview = state.preview,
+        topBar = {
+            TopBar(
+                challengeTitle(t, challenge.date, challenge.event),
+                onBack,
+                actions = {
+                    challenge.best?.let { Text(t.dailyYourScore(it.score), style = Schmubble.type.label, color = c.fgMuted, modifier = Modifier.padding(end = 12.dp), maxLines = 1) }
+                },
+            )
+        },
+        panelTop = {
+            // Only the score: how good the move is stays a secret until tomorrow.
+            if (shown != null) {
+                Column(Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(10.dp)) {
+                    Text("${shown.score}", style = Schmubble.type.pageTitle)
+                    Text(if (shown.newBest) t.dailyNewBest else t.dailyKeptBest(shown.best.score), style = Schmubble.type.small, color = c.primaryInk)
+                    Text(t.dailyTomorrow, style = Schmubble.type.small, color = c.fgMuted)
+                }
+            }
+        },
+        status = {
+            if (shown == null) StatusLine(if (builder.draft.isEmpty && state.preview == null) t.dailyHint else status, tone)
+            state.error?.let { Text(it(t), style = Schmubble.type.small, color = c.danger, maxLines = 1) }
+        },
+        actions = {
+            RecallOrShuffle(builder, true, viewModel::update)
+            Spacer(Modifier.width(4.dp))
+            PlayButton(state.preview, true, false, viewModel::play)
+        },
+    )
+    JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })
+}
+
+@Composable
+private fun DailyReveal(
+    graph: AppGraph,
+    challenge: DailyChallengeDto,
+    showMine: Boolean,
+    ranking: List<sowiemark.us.schmubble.api.DailyRankingDto>?,
+    onShowMine: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    var rankingOpen by remember { mutableStateOf(false) }
+    val move = if (showMine) challenge.best?.placements.orEmpty() else challenge.solution?.placements.orEmpty()
+    val base = remember(challenge) { OnlineGames.tiles(challenge.board.tiles) }
+    val tiles = remember(challenge, showMine) { base + OnlineGames.tiles(move) }
+    val highlighted = remember(challenge, showMine) { move.map { Cell(it.row, it.column) }.toSet() }
+    val builder = remember(challenge) { sowiemark.us.schmubble.game.MoveBuilder(emptyList()) }
+    val solution = challenge.solution
+    val best = challenge.best
+
+    GamePlay(
+        layout = remember(challenge) { BoardLayout(challenge.board.layout.joinToString("\n")) },
+        tiles = tiles,
+        builder = builder,
+        onChange = {},
+        interactive = false,
+        showRack = false,
+        highlighted = highlighted,
+        topBar = {
+            TopBar(
+                challengeTitle(t, challenge.date, challenge.event),
+                onBack,
+                actions = { if (ranking != null) IconButton(Icons.Users, { rankingOpen = true }, badge = ranking.count { !it.me }) },
+            )
+        },
+        panelTop = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(t.dailySolution, style = Schmubble.type.small, color = c.fgMuted)
+                Text("${solution?.score ?: 0} · ${solution?.words?.joinToString().orEmpty()}", style = Schmubble.type.heading, maxLines = 1)
+                when {
+                    best == null -> Text(t.dailyMissed, style = Schmubble.type.small, color = c.fgMuted)
+                    else -> {
+                        Text(t.dailyYourScore(best.score), style = Schmubble.type.small)
+                        if (solution != null && best.score >= solution.score) Text(t.dailyFound, style = Schmubble.type.small, color = c.primaryInk)
+                        challenge.result?.let { r ->
+                            Text(t.dailyRank(r.rank, challenge.players), style = Schmubble.type.small, color = c.fgMuted)
+                            if (challenge.players > 1) Text(t.dailyBetterThan(r.betterThan), style = Schmubble.type.small, color = c.fgMuted)
+                        }
+                    }
+                }
+                Text(t.dailyPlayers(challenge.players), style = Schmubble.type.caption, color = c.fgSubtle)
+            }
+        },
+        status = {},
+        actions = {
+            if (best != null) {
+                Chip(t.dailyShowSolution, !showMine, { onShowMine(false) })
+                Spacer(Modifier.width(8.dp))
+                Chip(t.dailyShowMine, showMine, { onShowMine(true) })
+            } else {
+                Button(t.dailyTitle, onBack, Modifier.weight(1f), size = ButtonSize.Lg, icon = Icons.ArrowLeft)
+            }
+        },
+    )
+
+    Sheet(open = rankingOpen, onDismiss = { rankingOpen = false }, title = t.friendsRanking) {
+        ranking?.let { rows ->
+            if (rows.none { !it.me }) Text(t.dailyFriendsEmpty, style = Schmubble.type.small, color = c.fgMuted)
+            for (row in rows) {
+                ListRow(
+                    if (row.me) t.you else row.user.displayName,
+                    leading = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${row.rank}.", style = Schmubble.type.label, color = c.fgMuted, modifier = Modifier.width(24.dp))
+                            Avatar(graph, row.user.avatar, row.user.displayName, size = 32.dp)
+                        }
+                    },
+                    trailing = { Text(row.score.toString(), style = Schmubble.type.score) },
+                )
+            }
+        }
+    }
+}

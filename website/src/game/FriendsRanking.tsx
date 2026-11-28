@@ -1,22 +1,29 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import type { LevelRanking } from '@/api/types'
+import type { LevelRanking, Medal } from '@/api/types'
 import { UserAvatar } from '@/components/Avatar'
 import { MedalBadge } from '@/components/Medal'
 import { Spinner } from '@/components/ui'
 import { cn } from '@/lib/cn'
 
+/** A row of a ranking: levels have medals, daily challenges do not. */
+type RankingRow = Omit<LevelRanking, 'medal'> & { medal?: Medal }
+
 /**
- * Best scores of the player and their friends in a level. With limit set,
+ * Best scores of the player and their friends in a level or a daily
+ * challenge. With limit set,
  * only the top rows are shown, plus the player's own row if it is further
  * down.
  */
 export function FriendsRanking({
   ranking,
   limit,
+  emptyText,
 }: {
-  ranking: LevelRanking[] | undefined
+  ranking: RankingRow[] | undefined
+  /** Shown instead of the default text when no friend played. */
+  emptyText?: string
   limit?: number
 }) {
   const { t } = useTranslation()
@@ -52,7 +59,7 @@ export function FriendsRanking({
               >
                 {r.me ? t('levels.you') : r.user.displayName}
               </Link>
-              <MedalBadge medal={r.medal} className="size-4" />
+              {r.medal && <MedalBadge medal={r.medal} className="size-4" />}
               <span className="w-16 shrink-0 text-right tabular">
                 {t('game.points', { count: r.score })}
               </span>
@@ -62,7 +69,7 @@ export function FriendsRanking({
       )}
       {!friendsPlayed && (
         <p className="mt-2 text-center text-sm text-fg-muted">
-          {t('levels.friendsEmpty')}{' '}
+          {emptyText ?? t('levels.friendsEmpty')}{' '}
           <Link to="/friends" className="font-medium text-primary-ink hover:underline">
             {t('levels.findFriends')}
           </Link>

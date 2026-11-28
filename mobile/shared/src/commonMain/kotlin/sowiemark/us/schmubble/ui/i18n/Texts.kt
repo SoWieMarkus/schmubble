@@ -80,6 +80,49 @@ interface Texts {
     val friendsRanking: String
     val friendsEmpty: String
 
+    // Daily challenge.
+    val dailyTitle: String
+    val dailyIntro: String
+    fun dailyEventTitle(name: String, day: Int): String
+    fun dailyDateTitle(date: String): String
+    val dailyToday: String
+    val dailyYesterday: String
+    val dailyPlay: String
+    val dailyPlayAgain: String
+    val dailyReveal: String
+    val dailyNotAvailable: String
+    val dailyNotPlayed: String
+    fun dailyYourScore(score: Int): String
+    fun dailyBest(score: Int): String
+    val dailyHint: String
+    val dailyNewBest: String
+    fun dailyKeptBest(score: Int): String
+    val dailyTomorrow: String
+    fun streakDays(count: Int): String
+    fun streakLongest(count: Int): String
+    val streakPlayedToday: String
+    val streakNotToday: String
+    val streakFreeAvailable: String
+    val streakFreeUsed: String
+    val statsStreak: String
+    val dailySolution: String
+    val dailyShowSolution: String
+    val dailyShowMine: String
+    fun dailyRank(rank: Int, players: Int): String
+    fun dailyBetterThan(percent: Int): String
+    fun dailyPlayers(count: Int): String
+    val dailyMissed: String
+    val dailyFound: String
+    val dailyFriendsEmpty: String
+    fun eventUpcoming(date: String): String
+    fun eventProgress(played: Int, total: Int): String
+    fun eventMissed(count: Int): String
+    val eventCompleted: String
+    val eventFailed: String
+    val eventReward: String
+    val eventRewardEarned: String
+    fun eventAwarded(name: String): String
+
     // Building a move.
     val tapHint: String
     fun previewScore(score: Int, words: String): String

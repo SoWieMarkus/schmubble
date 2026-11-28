@@ -23,6 +23,11 @@ type Config struct {
 	// on a persistent volume.
 	DataDir string `env:"DATA_DIR" envDefault:"data"`
 
+	// DailyDir holds the daily challenges written by tools/level_generator
+	// -daily, one file per language and day (<dir>/<language>/<date>.json).
+	// It is read only and usually a mounted volume.
+	DailyDir string `env:"DAILY_DIR" envDefault:"daily"`
+
 	// PublicURL is where users reach the website. Its scheme decides
 	// whether cookies are marked Secure, its origin is trusted for
 	// cross origin requests.

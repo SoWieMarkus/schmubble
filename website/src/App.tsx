@@ -26,6 +26,8 @@ const Settings = lazy(() => import('./pages/Settings'))
 const GamePage = lazy(() => import('./pages/GamePage'))
 const Levels = lazy(() => import('./pages/Levels'))
 const LevelPage = lazy(() => import('./pages/LevelPage'))
+const Daily = lazy(() => import('./pages/Daily'))
+const DailyPage = lazy(() => import('./pages/DailyPage'))
 const Progress = lazy(() => import('./pages/Progress'))
 
 /** Opens the live event stream for the logged in user. */
@@ -115,11 +117,13 @@ const router = createBrowserRouter([
       // The game and level pages fill the screen with their own header.
       { path: 'games/:id', element: <GamePage /> },
       { path: 'levels/:language/:number', element: <LevelPage /> },
+      { path: 'daily/:language/:date', element: <DailyPage /> },
       {
         element: <Layout />,
         children: [
           { path: 'play', element: <Dashboard /> },
           { path: 'levels', element: <Levels /> },
+          { path: 'daily', element: <Daily /> },
           { path: 'progress', element: <Progress /> },
           { path: 'friends', element: <Friends /> },
           { path: 'u/:username', element: <Profile /> },

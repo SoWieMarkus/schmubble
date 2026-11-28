@@ -1,34 +1,26 @@
-import { ArrowLeft, ChevronRight, Maximize2, RotateCcw, Shuffle, Users, X } from 'lucide-react'
-import { type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, ChevronRight, Users, X } from 'lucide-react'
+import { type ReactNode, Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import {
   previewLevelMove,
-  useLanguages,
   useLevel,
   useLevelAttempt,
   useLevelFriends,
   useLevels,
 } from '@/api/hooks'
-import type { BoardTile, Level, LevelAttempt, LevelRanking, Medal } from '@/api/types'
+import type { Level, LevelAttempt, LevelRanking, Medal } from '@/api/types'
 import { XPAmount } from '@/components/LevelBadge'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { MedalBadge } from '@/components/Medal'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
-import { ActionButton } from '@/game/ActionButton'
-import { Board } from '@/game/Board'
-import { JokerPicker } from '@/game/Dialogs'
-import { DragGhost } from '@/game/DragGhost'
 import { FriendsRanking } from '@/game/FriendsRanking'
-import { useDraft } from '@/game/draft'
-import { cellKey, parseLayout } from '@/game/geometry'
 import { MedalTrack } from '@/game/MedalTrack'
-import { moveError, previewText } from '@/game/moveErrors'
-import { Rack } from '@/game/Rack'
-import { useDraftTiles, useMoveBuilder, vibrate } from '@/game/useMoveBuilder'
-import { usePreview } from '@/game/usePreview'
+import { moveError } from '@/game/moveErrors'
+import { PuzzlePlay } from '@/game/PuzzlePlay'
+import { vibrate } from '@/game/useMoveBuilder'
 import { errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { useMediaQuery } from '@/lib/hooks'
@@ -126,191 +118,62 @@ function Play({
   const { t } = useTranslation()
   const desktop = useMediaQuery('(min-width: 1024px)')
   const navigate = useNavigate()
-  const languages = useLanguages()
   const attempt = useLevelAttempt(level.language, level.number)
-  const alphabet = languages.data?.find((l) => l.code === level.language)?.alphabet ?? []
-
-  const layout = useMemo(
-    () => parseLayout(level.board.layout, level.board.width, level.board.height),
-    [level.board.layout, level.board.width, level.board.height],
-  )
-  // The board takes tiles of games, which know the move that placed them.
-  const tiles: BoardTile[] = useMemo(
-    () => level.board.tiles.map((x) => ({ ...x, turnNumber: 0 })),
-    [level.board.tiles],
-  )
-  const occupied = useMemo(() => new Set(tiles.map((x) => cellKey(x.row, x.column))), [tiles])
-  const { draft, dispatch, clear } = useDraft(`level:${level.language}:${level.number}`, level.rack)
-  const { draftTiles, placements, jokersOpen } = useDraftTiles(draft, level.rack)
-  const { preview } = usePreview(
-    ['level', level.language, level.number],
-    (p, signal) => previewLevelMove(level.language, level.number, p, signal),
-    placements,
-    !jokersOpen,
-  )
-  const { container, rackRef, pz, drag, bind, jokerKey, setJokerKey } = useMoveBuilder({
-    layout,
-    occupied,
-    rack: level.rack,
-    draft,
-    dispatch,
-  })
-
   const [result, setResult] = useState<LevelAttempt | null>(null)
   const [raining, setRaining] = useState(false)
-
-  const submit = () =>
-    attempt.mutate(placements, {
-      onSuccess: (a) => {
-        vibrate()
-        setResult(a)
-        clear()
-        pz.showAll()
-        if (a.newBest && a.medal === 'champion' && canAnimate3D()) setRaining(true)
-      },
-      onError: (err) => toast.error(moveError(err, t)),
-    })
-
-  const next = () => void navigate(`/levels/${level.language}/${level.number + 1}`)
-
-  const hasDraft = draftTiles.length > 0
-  // A new try starts with the first tile: the result makes room for the preview.
-  // Reset during render, so a recalled draft does not bring the old result back.
-  if (hasDraft && result) setResult(null)
-  const shown = hasDraft ? null : result
-  const lastDraft = draftTiles.at(-1)
-  const badge =
-    preview && lastDraft ? (
-      <span
-        className={cn(
-          'inline-flex h-[1.7em] min-w-[1.7em] items-center justify-center rounded-full px-[0.45em] font-semibold shadow-md tabular',
-          preview.valid ? 'bg-primary text-on-primary' : 'bg-danger text-white',
-        )}
-      >
-        {preview.valid ? preview.score : '!'}
-      </span>
-    ) : null
-
-  let status: ReactNode
-  if (jokersOpen) status = t('game.moveErrors.chooseJoker')
-  else if (hasDraft) status = preview ? previewText(preview, t, false) : '…'
-  else if (draft.selected !== null) status = t('game.tapHint')
-  else status = t('levels.hint')
+  const dropResult = useCallback(() => setResult(null), [])
 
   return (
     <>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="relative min-h-0 flex-1 p-2 sm:p-4">
-            <Board
-              container={container}
-              layout={layout}
-              view={pz.view}
-              animating={pz.animating}
-              handlers={pz.handlers}
-              tiles={tiles}
-              lastTurn={null}
-              flip={null}
-              draft={draftTiles}
-              drag={drag}
-              bind={bind}
-              badge={badge}
-              badgeAt={lastDraft ? { row: lastDraft.row, col: lastDraft.col } : null}
-              placing={draft.selected !== null}
-            />
-          </div>
-          <div className="border-t border-line bg-surface safe-bottom">
-            {shown ? (
-              <ResultCard level={level} attempt={shown} onClose={() => setResult(null)} />
-            ) : (
-              <>
-                <div className="mx-auto max-w-xl">
-                  <MedalTrack
-                    thresholds={level.thresholds}
-                    score={preview?.valid ? preview.score : null}
-                    best={level.best?.score ?? null}
-                  />
-                </div>
-                <div
-                  className={cn(
-                    'min-h-6 truncate px-4 text-center text-sm',
-                    preview && !preview.valid && hasDraft ? 'text-danger' : 'text-fg-muted',
-                  )}
-                  aria-live="polite"
-                >
-                  {status}
-                </div>
-              </>
-            )}
-            <Rack
-              rackRef={rackRef}
-              rack={level.rack}
-              order={draft.order}
-              selected={draft.selected}
-              drag={drag}
-              bind={bind}
-            />
-            <div className="mx-auto flex max-w-xl items-center gap-1 px-2 pb-2">
-              {hasDraft ? (
-                <ActionButton
-                  icon={<RotateCcw className="size-5" />}
-                  label={t('game.recall')}
-                  onClick={() => dispatch({ type: 'recall' })}
-                />
-              ) : (
-                <ActionButton
-                  icon={<Shuffle className="size-5" />}
-                  label={t('game.shuffle')}
-                  onClick={() => dispatch({ type: 'shuffle' })}
-                />
-              )}
-              <ActionButton
-                icon={<Maximize2 className="size-5" />}
-                label={t('levels.overview')}
-                onClick={pz.showAll}
-              />
-              {shown && hasNext ? (
-                <Button size="lg" className="mx-1 flex-1" onClick={next}>
-                  {t('levels.next')}
-                  <ChevronRight className="size-5" />
-                </Button>
-              ) : (
-                <Button
-                  size="lg"
-                  className="mx-1 flex-1"
-                  disabled={preview?.valid !== true}
-                  loading={attempt.isPending}
-                  onClick={submit}
-                >
-                  {preview?.valid ? t('game.playScore', { count: preview.score }) : t('game.play')}
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-        {desktop && (
-          <aside className="flex w-[340px] shrink-0 flex-col overflow-y-auto border-l border-line bg-surface p-4">
-            <h2 className="mb-2 text-sm font-semibold tracking-wide text-fg-muted uppercase">
-              {t('levels.friends')}
-            </h2>
-            <FriendsRanking ranking={ranking} />
-          </aside>
+      <PuzzlePlay
+        position={level}
+        draftKey={`level:${level.language}:${level.number}`}
+        previewKey={['level', level.language, level.number]}
+        previewMove={(p, signal) => previewLevelMove(level.language, level.number, p, signal)}
+        hint={t('levels.hint')}
+        renderPanel={(score) => (
+          <MedalTrack
+            thresholds={level.thresholds}
+            score={score}
+            best={level.best?.score ?? null}
+          />
         )}
-      </div>
-
-      <DragGhost drag={drag} />
-      <JokerPicker
-        open={jokerKey !== null}
-        alphabet={alphabet}
-        onPick={(letter) => {
-          if (jokerKey) dispatch({ type: 'joker', key: jokerKey, letter })
-          setJokerKey(null)
-        }}
-        onCancel={() => {
-          if (jokerKey && !draft.placed[jokerKey]?.letter)
-            dispatch({ type: 'return', key: jokerKey })
-          setJokerKey(null)
-        }}
+        result={result ? <ResultCard level={level} attempt={result} onClose={dropResult} /> : null}
+        onDraftStart={dropResult}
+        submitting={attempt.isPending}
+        onSubmit={(placements, played) =>
+          attempt.mutate(placements, {
+            onSuccess: (a) => {
+              vibrate()
+              setResult(a)
+              played()
+              if (a.newBest && a.medal === 'champion' && canAnimate3D()) setRaining(true)
+            },
+            onError: (err) => toast.error(moveError(err, t)),
+          })
+        }
+        resultAction={
+          hasNext ? (
+            <Button
+              size="lg"
+              className="mx-1 flex-1"
+              onClick={() => void navigate(`/levels/${level.language}/${level.number + 1}`)}
+            >
+              {t('levels.next')}
+              <ChevronRight className="size-5" />
+            </Button>
+          ) : undefined
+        }
+        aside={
+          desktop ? (
+            <>
+              <h2 className="mb-2 text-sm font-semibold tracking-wide text-fg-muted uppercase">
+                {t('levels.friends')}
+              </h2>
+              <FriendsRanking ranking={ranking} />
+            </>
+          ) : undefined
+        }
       />
       {raining && (
         <Suspense fallback={null}>

@@ -1,0 +1,133 @@
+package sowiemark.us.schmubble.api
+
+import io.ktor.http.encodeURLPathPart
+import kotlinx.serialization.Serializable
+import sowiemark.us.schmubble.core.PreviewResult
+import sowiemark.us.schmubble.core.Word
+
+// The daily challenges, see the swagger docs of internal/daily. They are
+// played online only: the position of a day is not known before it starts.
+
+@Serializable
+data class DailyBestDto(
+    val score: Int,
+    val attempts: Int = 1,
+    val placements: List<BoardTileDto> = emptyList(),
+    val achievedAt: String = "",
+)
+
+@Serializable
+data class EventNameDto(val en: String, val de: String = en) {
+    fun of(code: String): String = if (code == "de") de else en
+}
+
+@Serializable
+data class EventDayDto(val id: String, val name: EventNameDto, val day: Int, val days: Int = 0)
+
+@Serializable
+data class StreakDto(
+    val current: Int = 0,
+    val longest: Int = 0,
+    val playedToday: Boolean = false,
+    val freezeUsedThisWeek: Boolean = false,
+)
+
+@Serializable
+data class DailyCardDto(
+    val language: String,
+    val date: String,
+    val available: Boolean = false,
+    val event: EventDayDto? = null,
+    val best: DailyBestDto? = null,
+    val solutionScore: Int = 0,
+)
+
+/** Event states, see EventResponse.status. */
+object EventStates {
+    const val UPCOMING = "upcoming"
+    const val ACTIVE = "active"
+    const val COMPLETED = "completed"
+    const val FAILED = "failed"
+}
+
+@Serializable
+data class DailyEventDto(
+    val id: String,
+    val name: EventNameDto,
+    val from: String,
+    val to: String,
+    val skin: String = "",
+    val status: String = EventStates.ACTIVE,
+    val played: Int = 0,
+    val total: Int = 0,
+    val missed: Int = 0,
+    val awarded: Boolean = false,
+    val justAwarded: Boolean = false,
+)
+
+@Serializable
+data class DailyOverviewDto(
+    val today: String,
+    val nextAt: String = "",
+    val challenges: List<DailyCardDto> = emptyList(),
+    val yesterday: List<DailyCardDto> = emptyList(),
+    val streak: StreakDto = StreakDto(),
+    val events: List<DailyEventDto> = emptyList(),
+)
+
+@Serializable
+data class DailyBoardDto(val width: Int, val height: Int, val layout: List<String>, val tiles: List<BoardTileDto> = emptyList())
+
+@Serializable
+data class DailySolutionDto(val score: Int, val placements: List<BoardTileDto> = emptyList(), val words: List<String> = emptyList())
+
+@Serializable
+data class DailyResultDto(val rank: Int, val betterThan: Int)
+
+@Serializable
+data class DailyChallengeDto(
+    val language: String,
+    val date: String,
+    val event: EventDayDto? = null,
+    val board: DailyBoardDto,
+    val rack: List<TileDto>,
+    val best: DailyBestDto? = null,
+    val revealed: Boolean = false,
+    val solution: DailySolutionDto? = null,
+    val players: Int = 0,
+    val result: DailyResultDto? = null,
+)
+
+@Serializable
+data class DailyAttemptDto(
+    val score: Int,
+    val words: List<Word> = emptyList(),
+    val newBest: Boolean = false,
+    val best: DailyBestDto,
+    val awarded: List<String> = emptyList(),
+)
+
+@Serializable
+data class DailyRankingDto(
+    val rank: Int,
+    val user: UserSummary,
+    val score: Int,
+    val achievedAt: String = "",
+    val me: Boolean = false,
+)
+
+private fun dailyPath(language: String, date: String) = "/daily/${language.encodeURLPathPart()}/${date.encodeURLPathPart()}"
+
+suspend fun SchmubbleApi.daily(): DailyOverviewDto = get("/daily", DailyOverviewDto.serializer())
+
+suspend fun SchmubbleApi.dailyChallenge(language: String, date: String): DailyChallengeDto =
+    get(dailyPath(language, date), DailyChallengeDto.serializer())
+
+suspend fun SchmubbleApi.dailyPreview(language: String, date: String, placements: List<PlacementBody>): PreviewResult =
+    post("${dailyPath(language, date)}/preview", PreviewBody(placements), PreviewBody.serializer(), PreviewResult.serializer())
+
+suspend fun SchmubbleApi.dailyAttempt(language: String, date: String, placements: List<PlacementBody>): DailyAttemptDto =
+    post("${dailyPath(language, date)}/attempts", PreviewBody(placements), PreviewBody.serializer(), DailyAttemptDto.serializer())
+
+suspend fun SchmubbleApi.dailyFriends(language: String, date: String): List<DailyRankingDto> =
+    get("${dailyPath(language, date)}/friends", ItemList.serializer(DailyRankingDto.serializer())).items

@@ -58,8 +58,14 @@ func TestLockedSkins(t *testing.T) {
 	if list[0].Name != skins.DefaultSkin || !list[0].Unlocked {
 		t.Fatalf("expected the unlocked default skin first, got %+v", list[0])
 	}
-	if len(list) != len(skins.GetAvailableSkins())+1 {
-		t.Fatalf("expected default plus all embedded skins, got %d", len(list))
+	visible := 0
+	for _, name := range skins.GetAvailableSkins() {
+		if !s.exclusive(name) || name == "gold" {
+			visible++
+		}
+	}
+	if len(list) != visible+1 {
+		t.Fatalf("expected default plus all non-exclusive embedded skins, got %d want %d", len(list), visible+1)
 	}
 	for _, sk := range list[1:] {
 		if sk.Unlocked != (sk.Name == "gold") {

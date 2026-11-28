@@ -103,13 +103,12 @@ function Reveal({ challenge }: { challenge: DailyChallenge }) {
     [board.layout, board.width, board.height],
   )
   const shownMove = mine ? challenge.best?.placements : challenge.solution?.placements
-  const tiles: BoardTile[] = useMemo(
-    () => [
-      ...board.tiles.map((x) => ({ ...x, turnNumber: 0 })),
-      ...(shownMove ?? []).map((x) => ({ ...x, turnNumber: 1 })),
-    ],
-    [board.tiles, shownMove],
-  )
+  const tiles: BoardTile[] = useMemo(() => {
+    const all: BoardTile[] = []
+    for (const x of board.tiles) all.push(Object.assign({}, x, { turnNumber: 0 }))
+    for (const x of shownMove ?? []) all.push(Object.assign({}, x, { turnNumber: 1 }))
+    return all
+  }, [board.tiles, shownMove])
   const container = useRef<HTMLDivElement | null>(null)
   const size = boardSize(layout)
   const pz = usePanZoom(container, { width: size.width, height: size.height, onTap: noop })

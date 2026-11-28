@@ -183,14 +183,11 @@ private fun NewGameSheet(open: Boolean, loggedIn: Boolean, onDismiss: () -> Unit
     }
 }
 
-/** Rows of a list, a thin line between them, without boxes around. */
+/** Rows of a list, without boxes around or lines between them. */
 @Composable
 private fun Rows(rows: List<@Composable () -> Unit>) {
     Column {
-        rows.forEachIndexed { i, row ->
-            if (i > 0) Divider()
-            row()
-        }
+        rows.forEach { row -> row() }
     }
 }
 

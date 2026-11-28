@@ -68,7 +68,6 @@ object EnglishTexts : Texts {
     override fun logoutLoses(count: Long) =
         if (count == 1L) "1 level move has not reached the server yet and will be lost." else "$count level moves have not reached the server yet and will be lost."
 
-    override fun medalsOf(count: Int, total: Int) = "$count of $total levels with a medal"
     override fun levelTitle(number: Int) = "Level $number"
     override fun best(score: Int) = "Best $score"
     override fun medal(medal: Medal) = when (medal) {

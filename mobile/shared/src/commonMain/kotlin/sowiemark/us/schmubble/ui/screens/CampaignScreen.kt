@@ -58,7 +58,6 @@ fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit)
     val c = Schmubble.colors
     val state by viewModel.state.collectAsStateWithLifecycle()
     val language = state.language
-    val medals = state.levels.count { it.medal != Medal.None }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(76.dp),
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
@@ -74,7 +73,7 @@ fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                PageTitle(t.campaign, subtitle = t.medalsOf(medals, state.levels.size))
+                PageTitle(t.campaign)
                 if (state.levels.isNotEmpty()) {
                     val progress = medalProgress(state.levels.map { it.medal })
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

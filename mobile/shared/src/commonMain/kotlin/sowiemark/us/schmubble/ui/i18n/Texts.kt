@@ -68,7 +68,6 @@ interface Texts {
     fun logoutLoses(count: Long): String
 
     // Campaign.
-    fun medalsOf(count: Int, total: Int): String
     fun levelTitle(number: Int): String
     fun best(score: Int): String
     fun medal(medal: Medal): String

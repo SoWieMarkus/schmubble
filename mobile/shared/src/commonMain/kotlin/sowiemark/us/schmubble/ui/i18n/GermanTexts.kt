@@ -68,7 +68,6 @@ object GermanTexts : Texts {
     override fun logoutLoses(count: Long) =
         if (count == 1L) "1 Level-Zug ist noch nicht beim Server und geht verloren." else "$count Level-Züge sind noch nicht beim Server und gehen verloren."
 
-    override fun medalsOf(count: Int, total: Int) = "$count von $total Levels mit Medaille"
     override fun levelTitle(number: Int) = "Level $number"
     override fun best(score: Int) = "Bestwert $score"
     override fun medal(medal: Medal) = when (medal) {

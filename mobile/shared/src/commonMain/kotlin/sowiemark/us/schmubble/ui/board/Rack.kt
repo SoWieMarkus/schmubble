@@ -143,7 +143,14 @@ private fun RackTile(
     val currentEnabled by rememberUpdatedState(enabled)
     val lastX = remember { mutableStateOf(x ?: 0.dp) }
     if (x != null) lastX.value = x
-    val animatedX by animateDpAsState(lastX.value, Motion.bouncy(), label = "rackX")
+    // A dropped tile is already where the finger left it, so it starts at its
+    // new place instead of sliding there from where it was picked up.
+    val track = remember { DropTrack() }
+    if (x == null) track.hidden = true else if (track.hidden) {
+        track.hidden = false
+        track.drops++
+    }
+    val animatedX = key(track.drops) { animateDpAsState(lastX.value, Motion.bouncy(), label = "rackX").value }
     val lift by animateFloatAsState(if (selected) 1f else 0f, Motion.bouncy(), label = "lift")
     val appear = remember { Animatable(0.6f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, Motion.bouncy()) }
@@ -195,4 +202,10 @@ private fun RackTile(
         TileFace(tile.letter, tile.score, size, joker = tile.isJoker)
         if (selected) Box(Modifier.fillMaxSize().border(2.5.dp, c.primaryInk, RoundedCornerShape(size * 0.14f)))
     }
+}
+
+/** Whether a rack tile was in the air, and how often it was dropped since. */
+private class DropTrack {
+    var hidden = false
+    var drops = 0
 }

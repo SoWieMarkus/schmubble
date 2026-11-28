@@ -78,6 +78,8 @@ data class MoveDto(
     val createdAt: String = "",
     val placements: List<BoardTileDto> = emptyList(),
     val exchangedCount: Int = 0,
+    /** The server gave up for the player because the turn timed out. */
+    val timedOut: Boolean = false,
 )
 
 object GameStates {
@@ -105,6 +107,8 @@ data class GameDto(
     val rack: List<TileDto> = emptyList(),
     val bagCount: Int = 0,
     val lastMove: MoveDto? = null,
+    /** When the game is given up for the human on turn unless they move (ISO 8601); null when a bot or nobody is on turn. */
+    val forfeitAt: String? = null,
 ) {
     val me: PlayerDto? get() = players.firstOrNull { it.id == myPlayerId }
     val myTurn: Boolean get() = state == GameStates.IN_PROGRESS && currentPlayerId == myPlayerId
@@ -121,6 +125,8 @@ data class GameSummaryDto(
     val currentPlayerId: Long? = null,
     val creatorPlayerId: Long? = null,
     val myPlayerId: Long = 0,
+    /** When the game is given up for the human on turn unless they move (ISO 8601); null when a bot or nobody is on turn. */
+    val forfeitAt: String? = null,
 ) {
     val me: PlayerDto? get() = players.firstOrNull { it.id == myPlayerId }
     val myTurn: Boolean get() = state == GameStates.IN_PROGRESS && currentPlayerId == myPlayerId

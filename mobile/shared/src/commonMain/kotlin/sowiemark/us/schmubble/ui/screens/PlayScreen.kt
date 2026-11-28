@@ -58,6 +58,7 @@ import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.playerName
 import sowiemark.us.schmubble.ui.shell.Page
 import sowiemark.us.schmubble.ui.shell.appear
+import sowiemark.us.schmubble.ui.forfeitWarning
 import sowiemark.us.schmubble.ui.status
 import sowiemark.us.schmubble.ui.syncSummary
 
@@ -226,15 +227,24 @@ private fun OnlineGameCard(
     val others = game.players.filter { it.id != game.myPlayerId }
     val me = game.me
     val leading = me != null && game.players.all { it.score <= me.score } && me.score > 0
+    // The player on turn is close to having the game given up for them by the server.
+    val warning = game.state == GameStates.IN_PROGRESS && forfeitWarning(game.forfeitAt) != null
     GameRow({ onGame(game.id) }, modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AvatarStack(others.size) { i, m -> PlayerAvatar(graph, others[i], m) }
             Column(Modifier.weight(1f)) {
-                Text(others.joinToString { it.name }, style = Schmubble.type.bodyStrong, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(others.joinToString { it.name }, style = Schmubble.type.bodyStrong, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    if (warning) Icon(Icons.Hourglass, size = 15.dp, color = c.danger)
+                }
                 Text(
                     status(t, game),
                     style = Schmubble.type.small,
-                    color = if (game.myTurn || game.invited) c.primaryInk else c.fgMuted,
+                    color = when {
+                        warning -> c.danger
+                        game.myTurn || game.invited -> c.primaryInk
+                        else -> c.fgMuted
+                    },
                     maxLines = 1,
                 )
             }

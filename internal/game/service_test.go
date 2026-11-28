@@ -515,3 +515,77 @@ func TestLeaveAll(t *testing.T) {
 		t.Fatalf("markus has no active games left, got %d %v", len(list), err)
 	}
 }
+
+func TestForfeitOverdueEndsDuel(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, id := startDuel(f)
+	start := f.svc.now()
+
+	g := f.view(me, id)
+	if g.ForfeitAt == nil || !g.ForfeitAt.Equal(start.Add(TurnTimeout)) {
+		t.Fatalf("expected a deadline %v, got %v", start.Add(TurnTimeout), g.ForfeitAt)
+	}
+	list, err := f.svc.List(f.ctx, anna, FilterActive)
+	if err != nil || len(list) != 1 || list[0].Summary().ForfeitAt == nil {
+		t.Fatalf("summary must carry the deadline: %v %v", err, list)
+	}
+
+	// Just before the deadline nothing happens.
+	f.svc.now = func() time.Time { return start.Add(TurnTimeout - time.Minute) }
+	if n, err := f.svc.ForfeitOverdue(f.ctx); err != nil || n != 0 {
+		t.Fatalf("too early: n=%d err=%v", n, err)
+	}
+
+	f.svc.now = func() time.Time { return start.Add(TurnTimeout + time.Minute) }
+	if n, err := f.svc.ForfeitOverdue(f.ctx); err != nil || n != 1 {
+		t.Fatalf("expected one forfeited game: n=%d err=%v", n, err)
+	}
+	g = f.view(anna, id)
+	if g.State != string(match.GameStateCompleted) || !g.Players[1].Won || g.Players[0].Active {
+		t.Fatalf("anna must win after markus timed out: %+v", g.Players)
+	}
+	if g.LastMove == nil || g.LastMove.Type != string(match.MoveTypeForfeit) || !g.LastMove.TimedOut {
+		t.Fatalf("expected a timed out forfeit, got %+v", g.LastMove)
+	}
+	if g.ForfeitAt != nil {
+		t.Fatalf("finished game has no deadline, got %v", g.ForfeitAt)
+	}
+	if kinds := f.rec.kinds(); kinds[len(kinds)-1] != EventFinished {
+		t.Fatalf("expected a finished event, got %v", kinds)
+	}
+	// Running it again finds nothing.
+	if n, err := f.svc.ForfeitOverdue(f.ctx); err != nil || n != 0 {
+		t.Fatalf("second run: n=%d err=%v", n, err)
+	}
+}
+
+func TestForfeitOverdueKeepsBiggerGameGoing(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, ben := f.user("markus"), f.user("anna"), f.user("ben")
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}, {UserID: ben}}, assist.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []int64{anna, ben} {
+		if err := f.svc.Accept(f.ctx, u, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start := f.svc.now()
+	f.svc.now = func() time.Time { return start.Add(TurnTimeout + time.Minute) }
+	if n, err := f.svc.ForfeitOverdue(f.ctx); err != nil || n != 1 {
+		t.Fatalf("expected one forfeited game: n=%d err=%v", n, err)
+	}
+	g := f.view(anna, id)
+	if g.State != string(match.GameStateInProgress) || g.Players[0].Active {
+		t.Fatalf("game must go on without markus: state=%s players=%+v", g.State, g.Players)
+	}
+	if g.CurrentPlayerID == nil || *g.CurrentPlayerID == g.Players[0].ID {
+		t.Fatalf("the turn must pass on, got %v", g.CurrentPlayerID)
+	}
+	if g.ForfeitAt == nil || !g.ForfeitAt.Equal(f.svc.now().Add(TurnTimeout)) {
+		t.Fatalf("the next player gets a fresh deadline, got %v", g.ForfeitAt)
+	}
+}

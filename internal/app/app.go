@@ -37,6 +37,9 @@ import (
 
 const shutdownTimeout = 20 * time.Second
 
+// forfeitInterval is how often games past game.TurnTimeout are forfeited.
+const forfeitInterval = 10 * time.Minute
+
 // Run starts the application and blocks until it receives SIGINT or SIGTERM.
 func Run(version string) error {
 	cfg, err := loadConfig()
@@ -114,6 +117,17 @@ func Run(version string) error {
 			n, err := c.auth.PurgeExpiredSessions(ctx)
 			if n > 0 {
 				slog.InfoContext(ctx, "purged expired sessions", "count", n)
+			}
+			return err
+		})
+	})
+	// Turns time out on a schedule rather than when games are loaded, so
+	// the other players get the result and a push without opening the app.
+	g.Go(func() error {
+		return jobs.Every(ctx, forfeitInterval, "forfeit overdue games", func(ctx context.Context) error {
+			n, err := c.games.ForfeitOverdue(ctx)
+			if n > 0 {
+				slog.InfoContext(ctx, "forfeited overdue games", "count", n)
 			}
 			return err
 		})

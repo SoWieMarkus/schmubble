@@ -143,6 +143,17 @@ interface Texts {
     fun moveExchange(count: Int): String
     val movePass: String
     val moveForfeit: String
+
+    // Turns time out after a few days without a move, see GameDto.forfeitAt.
+    /** Compact time left, like "5 h" or "40 min". */
+    fun timeLeft(hours: Long, minutes: Long): String
+    fun forfeitSoonYou(left: String): String
+    fun forfeitSoon(name: String, left: String): String
+    val forfeitWarningHint: String
+    val moveTimedOut: String
+    val resultTimedOutYou: String
+    fun resultTimedOutOther(name: String): String
+    val youGaveUp: String
     val somebody: String
 
     // Friends.

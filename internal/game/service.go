@@ -31,6 +31,17 @@ import (
 // MaxPlayers is the largest number of seats in a game.
 const MaxPlayers = 4
 
+// TurnTimeout is how long a human may take for a turn. After it the game is
+// forfeited for them automatically, see ForfeitOverdue. Apps show the
+// deadline from forfeitAt and never need this value themselves.
+const TurnTimeout = 72 * time.Hour
+
+// timeoutPayload marks forfeit moves the server made because the turn timed out.
+const timeoutPayload = "timeout"
+
+// errNotOverdue skips a game that is no longer overdue.
+var errNotOverdue = errors.New("game is not overdue")
+
 // Event kinds pushed to the players of a game.
 const (
 	EventInvited   = "invited"
@@ -384,6 +395,46 @@ func (s *Service) ResumeBots(ctx context.Context) error {
 		s.bots.Schedule(id)
 	}
 	return nil
+}
+
+// ForfeitOverdue forfeits every game for the human on turn who has not moved
+// for TurnTimeout. A background job calls it regularly, so the other players
+// learn of the result right away and not only when somebody opens the game.
+// It returns the number of forfeited games.
+func (s *Service) ForfeitOverdue(ctx context.Context) (int, error) {
+	ids, err := s.repo.overdueGameIDs(ctx, s.now().Add(-TurnTimeout))
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	var errs []error
+	for _, id := range ids {
+		err := s.change(ctx, id, func(st *state, now time.Time) (Event, error) {
+			cur := st.current()
+			deadline := st.forfeitAt()
+			// The player may have moved since the games were listed.
+			if cur == nil || deadline == nil || now.Before(*deadline) {
+				return Event{}, errNotOverdue
+			}
+			m := st.addMove(cur, match.MoveTypeForfeit, timeoutPayload, now)
+			if err := st.engine().ApplyMove(cur.row.ID, false, &moveAdapter{m}); err != nil {
+				return Event{}, applyError(err)
+			}
+			s.metrics.Move(string(match.MoveTypeForfeit))
+			if err := s.finishOrAdvance(st, now, true); err != nil {
+				return Event{}, err
+			}
+			return Event{Kind: EventMove, ActorPlayerID: cur.row.ID}, nil
+		})
+		switch {
+		case err == nil:
+			n++
+		case errors.Is(err, errNotOverdue), errors.Is(err, ErrChanged):
+		default:
+			errs = append(errs, fmt.Errorf("forfeit game %d: %w", id, err))
+		}
+	}
+	return n, errors.Join(errs...)
 }
 
 // change loads a game in a transaction, applies fn, saves the result and

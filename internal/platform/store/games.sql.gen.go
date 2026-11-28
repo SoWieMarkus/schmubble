@@ -420,6 +420,41 @@ func (q *Queries) ListMoves(ctx context.Context, gameID int64) ([]Move, error) {
 	return items, nil
 }
 
+const listOverdueGames = `-- name: ListOverdueGames :many
+SELECT g.id
+FROM games g
+JOIN game_players p ON p.game_id = g.id AND p.turn_order = g.current_turn_order
+WHERE g.state = 'in_progress'
+  AND p.bot_level IS NULL
+  AND p.active = 1
+  AND g.turn_started_at < ?1
+`
+
+// In progress games where a human is on turn since before cutoff, see
+// game.TurnTimeout.
+func (q *Queries) ListOverdueGames(ctx context.Context, cutoff *time.Time) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listOverdueGames, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPlayersOfGames = `-- name: ListPlayersOfGames :many
 SELECT id, game_id, seat, user_id, bot_level, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned FROM game_players WHERE game_id IN (/*SLICE:game_ids*/?) ORDER BY game_id, seat
 `

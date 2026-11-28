@@ -2898,6 +2898,11 @@ export interface components {
        */
       dictionaryId: string
       finishedAt?: string
+      /**
+       * @description When the game is forfeited for the human on turn unless they move.
+       *     Missing when a bot or nobody is on turn.
+       */
+      forfeitAt?: string
       /** @example 1 */
       id: number
       /** @example de */
@@ -2923,6 +2928,11 @@ export interface components {
       createdAt: string
       creatorPlayerId?: number
       currentPlayerId?: number
+      /**
+       * @description When the game is forfeited for the human on turn unless they move.
+       *     Missing when a bot or nobody is on turn.
+       */
+      forfeitAt?: string
       /** @example 1 */
       id: number
       /** @example de */
@@ -2932,6 +2942,7 @@ export interface components {
       players: components['schemas']['game.PlayerResponse'][]
       /** @enum {string} */
       state: 'waiting_for_players' | 'in_progress' | 'abandoned' | 'completed'
+      turnStartedAt?: string
       updatedAt: string
       /** @example 4 */
       version: number
@@ -2966,6 +2977,11 @@ export interface components {
       playerId: number
       /** @example 18 */
       score: number
+      /**
+       * @description The server forfeited the turn because the player did not move for
+       *     too long, for type forfeit.
+       */
+      timedOut: boolean
       /** @example 3 */
       turnNumber: number
       /** @enum {string} */

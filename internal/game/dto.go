@@ -137,6 +137,9 @@ type MoveResponse struct {
 	Placements []BoardTileResponse `json:"placements"`
 	// Number of tiles swapped, for type exchange. Which tiles stays secret.
 	ExchangedCount int `json:"exchangedCount" example:"0"`
+	// The server forfeited the turn because the player did not move for
+	// too long, for type forfeit.
+	TimedOut bool `json:"timedOut"`
 }
 
 type GameResponse struct {
@@ -147,13 +150,16 @@ type GameResponse struct {
 	DictionaryID string `json:"dictionaryId" example:"088a1b860e19eeb2"`
 	State        string `json:"state"    enums:"waiting_for_players,in_progress,abandoned,completed"`
 	// Changes with every update. Compare it with websocket events.
-	Version       int64            `json:"version" example:"4"`
-	CreatedAt     time.Time        `json:"createdAt"`
-	UpdatedAt     time.Time        `json:"updatedAt"`
-	StartedAt     *time.Time       `json:"startedAt,omitempty"     binding:"optional"`
-	TurnStartedAt *time.Time       `json:"turnStartedAt,omitempty" binding:"optional"`
-	FinishedAt    *time.Time       `json:"finishedAt,omitempty"    binding:"optional"`
-	Players       []PlayerResponse `json:"players"`
+	Version       int64      `json:"version" example:"4"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	UpdatedAt     time.Time  `json:"updatedAt"`
+	StartedAt     *time.Time `json:"startedAt,omitempty"     binding:"optional"`
+	TurnStartedAt *time.Time `json:"turnStartedAt,omitempty" binding:"optional"`
+	FinishedAt    *time.Time `json:"finishedAt,omitempty"    binding:"optional"`
+	// When the game is forfeited for the human on turn unless they move.
+	// Missing when a bot or nobody is on turn.
+	ForfeitAt *time.Time       `json:"forfeitAt,omitempty" binding:"optional"`
+	Players   []PlayerResponse `json:"players"`
 	// Player on turn while the game is in progress.
 	CurrentPlayerID *int64 `json:"currentPlayerId,omitempty" binding:"optional"`
 	MyPlayerID      int64  `json:"myPlayerId" example:"11"`
@@ -177,12 +183,16 @@ type AssistResponse struct {
 }
 
 type GameSummaryResponse struct {
-	ID              int64            `json:"id"       example:"1"`
-	Language        string           `json:"language" example:"de"`
-	State           string           `json:"state"    enums:"waiting_for_players,in_progress,abandoned,completed"`
-	Version         int64            `json:"version"  example:"4"`
-	CreatedAt       time.Time        `json:"createdAt"`
-	UpdatedAt       time.Time        `json:"updatedAt"`
+	ID            int64      `json:"id"       example:"1"`
+	Language      string     `json:"language" example:"de"`
+	State         string     `json:"state"    enums:"waiting_for_players,in_progress,abandoned,completed"`
+	Version       int64      `json:"version"  example:"4"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	UpdatedAt     time.Time  `json:"updatedAt"`
+	TurnStartedAt *time.Time `json:"turnStartedAt,omitempty" binding:"optional"`
+	// When the game is forfeited for the human on turn unless they move.
+	// Missing when a bot or nobody is on turn.
+	ForfeitAt       *time.Time       `json:"forfeitAt,omitempty" binding:"optional"`
 	Players         []PlayerResponse `json:"players"`
 	CurrentPlayerID *int64           `json:"currentPlayerId,omitempty" binding:"optional"`
 	CreatorPlayerID *int64           `json:"creatorPlayerId,omitempty" binding:"optional"`
@@ -249,6 +259,7 @@ func toMoveResponse(m *move) MoveResponse {
 		Words:      m.words,
 		CreatedAt:  m.row.CreatedAt,
 		Placements: []BoardTileResponse{},
+		TimedOut:   m.timedOut(),
 	}
 	if r.Words == nil {
 		r.Words = []Word{}
@@ -311,6 +322,8 @@ func (v *View) Summary() GameSummaryResponse {
 		Version:         g.Version,
 		CreatedAt:       g.CreatedAt,
 		UpdatedAt:       g.UpdatedAt,
+		TurnStartedAt:   g.TurnStartedAt,
+		ForfeitAt:       v.st.forfeitAt(),
 		Players:         v.players(),
 		CurrentPlayerID: v.currentPlayerID(),
 		CreatorPlayerID: v.creatorPlayerID(),
@@ -334,6 +347,7 @@ func (v *View) Response() GameResponse {
 		StartedAt:       g.StartedAt,
 		TurnStartedAt:   g.TurnStartedAt,
 		FinishedAt:      g.FinishedAt,
+		ForfeitAt:       v.st.forfeitAt(),
 		Players:         v.players(),
 		CurrentPlayerID: v.currentPlayerID(),
 		CreatorPlayerID: v.creatorPlayerID(),

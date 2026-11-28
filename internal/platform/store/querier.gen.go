@@ -60,6 +60,9 @@ type Querier interface {
 	// oldest change first.
 	ListLevelScoresChangedSince(ctx context.Context, arg ListLevelScoresChangedSinceParams) ([]LevelScore, error)
 	ListMoves(ctx context.Context, gameID int64) ([]Move, error)
+	// In progress games where a human is on turn since before cutoff, see
+	// game.TurnTimeout.
+	ListOverdueGames(ctx context.Context, cutoff *time.Time) ([]int64, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
 	// Scores whose medal has not been paid out as XP yet.

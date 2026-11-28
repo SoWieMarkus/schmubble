@@ -302,3 +302,11 @@ func (r *repository) activeGameIDs(ctx context.Context, userID int64) ([]int64, 
 	}
 	return ids, nil
 }
+
+func (r *repository) overdueGameIDs(ctx context.Context, cutoff time.Time) ([]int64, error) {
+	ids, err := r.st.ListOverdueGames(ctx, &cutoff)
+	if err != nil {
+		return nil, fmt.Errorf("list overdue games: %w", err)
+	}
+	return ids, nil
+}

@@ -206,3 +206,19 @@ func (a *moveAdapter) GetType() match.MoveType { return match.MoveType(a.m.row.T
 func (a *moveAdapter) GetPayload() string      { return a.m.row.Payload }
 func (a *moveAdapter) GetTurnNumber() int      { return int(a.m.row.TurnNumber) }
 func (a *moveAdapter) SetTurnNumber(n int)     { a.m.row.TurnNumber = int64(n) }
+
+// forfeitAt is when the game is forfeited for the human on turn, see
+// TurnTimeout. Nil when nobody is on turn or a bot is.
+func (st *state) forfeitAt() *time.Time {
+	cur := st.current()
+	if cur == nil || cur.isBot() || !cur.active() || st.game.TurnStartedAt == nil {
+		return nil
+	}
+	t := st.game.TurnStartedAt.Add(TurnTimeout)
+	return &t
+}
+
+// timedOut tells whether the server forfeited m because the turn timed out.
+func (m *move) timedOut() bool {
+	return m.row.Type == string(match.MoveTypeForfeit) && m.row.Payload == timeoutPayload
+}

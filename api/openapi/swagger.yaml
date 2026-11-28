@@ -431,6 +431,11 @@ definitions:
         type: string
       finishedAt:
         type: string
+      forfeitAt:
+        description: |-
+          When the game is forfeited for the human on turn unless they move.
+          Missing when a bot or nobody is on turn.
+        type: string
       id:
         example: 1
         type: integer
@@ -492,6 +497,11 @@ definitions:
         type: integer
       currentPlayerId:
         type: integer
+      forfeitAt:
+        description: |-
+          When the game is forfeited for the human on turn unless they move.
+          Missing when a bot or nobody is on turn.
+        type: string
       id:
         example: 1
         type: integer
@@ -511,6 +521,8 @@ definitions:
         - in_progress
         - abandoned
         - completed
+        type: string
+      turnStartedAt:
         type: string
       updatedAt:
         type: string
@@ -584,6 +596,11 @@ definitions:
       score:
         example: 18
         type: integer
+      timedOut:
+        description: |-
+          The server forfeited the turn because the player did not move for
+          too long, for type forfeit.
+        type: boolean
       turnNumber:
         example: 3
         type: integer
@@ -604,6 +621,7 @@ definitions:
     - placements
     - playerId
     - score
+    - timedOut
     - turnNumber
     - type
     - words

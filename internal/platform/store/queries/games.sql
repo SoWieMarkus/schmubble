@@ -93,3 +93,14 @@ JOIN game_players p ON p.id = m.game_player_id
 WHERE p.user_id = @user_id AND m.type = 'place'
 ORDER BY m.score DESC, m.created_at
 LIMIT 1;
+
+-- name: ListOverdueGames :many
+-- In progress games where a human is on turn since before cutoff, see
+-- game.TurnTimeout.
+SELECT g.id
+FROM games g
+JOIN game_players p ON p.game_id = g.id AND p.turn_order = g.current_turn_order
+WHERE g.state = 'in_progress'
+  AND p.bot_level IS NULL
+  AND p.active = 1
+  AND g.turn_started_at < @cutoff;

@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.GameStates
 import sowiemark.us.schmubble.api.InviteStatus
+import sowiemark.us.schmubble.api.MoveTypes
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.content.Level
 import sowiemark.us.schmubble.core.MoveRequest
@@ -102,7 +103,9 @@ import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.kit.TileBack
 import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.kit.countUp
+import sowiemark.us.schmubble.ui.forfeitWarning
 import sowiemark.us.schmubble.ui.moveText
+import sowiemark.us.schmubble.ui.timeLeft
 import sowiemark.us.schmubble.ui.playerName
 import sowiemark.us.schmubble.ui.shell.TopBar
 
@@ -500,9 +503,13 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
     }
     val history = state.moves.map { (names[it.playerId] ?: "?") to moveText(t, it) }
     val running = game.state == GameStates.IN_PROGRESS
+    // The player on turn is close to having the game given up for them by the server.
+    val warning = if (running) forfeitWarning(game.forfeitAt) else null
     val (status, tone) = when {
         state.message != null -> state.message!!(t) to Tone.Danger
         !running -> "" to Tone.Neutral
+        warning != null && myTurn && builder.draft.isEmpty -> t.forfeitSoonYou(timeLeft(t, warning)) to Tone.Danger
+        warning != null && !myTurn -> t.forfeitSoon(names[game.currentPlayerId] ?: t.somebody, timeLeft(t, warning)) to Tone.Danger
         myTurn && builder.draft.isEmpty && state.assist?.hasMove == false -> t.noWordFits to Tone.Primary
         myTurn -> previewText(t, state.preview)
         else -> t.waitingFor(names[game.currentPlayerId] ?: t.somebody) to Tone.Neutral
@@ -542,8 +549,11 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
                 }
                 GameStates.WAITING -> Spacer(Modifier.height(4.dp))
                 else -> {
+                    val timedOut = game.lastMove?.takeIf { it.type == MoveTypes.FORFEIT && it.timedOut }
                     val text = when {
                         game.state == GameStates.ABANDONED -> t.cancelled
+                        timedOut?.playerId == game.myPlayerId -> t.resultTimedOutYou
+                        timedOut != null && game.me?.won == true -> t.resultTimedOutOther(names[timedOut.playerId] ?: t.somebody)
                         game.me?.won == true -> t.resultWon
                         else -> t.resultLost(game.players.filter { it.won }.joinToString { names.getValue(it.id) })
                     }

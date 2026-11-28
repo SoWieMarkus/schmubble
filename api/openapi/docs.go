@@ -2680,6 +2680,10 @@ const docTemplate = `{
                 "finishedAt": {
                     "type": "string"
                 },
+                "forfeitAt": {
+                    "description": "When the game is forfeited for the human on turn unless they move.\nMissing when a bot or nobody is on turn.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "integer",
                     "example": 1
@@ -2758,6 +2762,10 @@ const docTemplate = `{
                 "currentPlayerId": {
                     "type": "integer"
                 },
+                "forfeitAt": {
+                    "description": "When the game is forfeited for the human on turn unless they move.\nMissing when a bot or nobody is on turn.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "integer",
                     "example": 1
@@ -2784,6 +2792,9 @@ const docTemplate = `{
                         "abandoned",
                         "completed"
                     ]
+                },
+                "turnStartedAt": {
+                    "type": "string"
                 },
                 "updatedAt": {
                     "type": "string"
@@ -2852,6 +2863,7 @@ const docTemplate = `{
                 "placements",
                 "playerId",
                 "score",
+                "timedOut",
                 "turnNumber",
                 "type",
                 "words"
@@ -2879,6 +2891,10 @@ const docTemplate = `{
                 "score": {
                     "type": "integer",
                     "example": 18
+                },
+                "timedOut": {
+                    "description": "The server forfeited the turn because the player did not move for\ntoo long, for type forfeit.",
+                    "type": "boolean"
                 },
                 "turnNumber": {
                     "type": "integer",

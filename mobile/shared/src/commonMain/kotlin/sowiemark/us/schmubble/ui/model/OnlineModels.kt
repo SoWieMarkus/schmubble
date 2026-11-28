@@ -34,11 +34,31 @@ import sowiemark.us.schmubble.online.RealtimeEvent
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Message
 import sowiemark.us.schmubble.ui.i18n.Texts
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+
+/** How long before the server gives up a game for the player on turn the app warns about it. The timeout itself lives on the server. */
+internal val FORFEIT_WARNING: Duration = 24.hours
+
+/** Time left until [forfeitAt], or null when there is no deadline or it is further away than [FORFEIT_WARNING]. */
+internal fun forfeitWarning(forfeitAt: String?, now: Instant = Clock.System.now()): Duration? {
+    val deadline = forfeitAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
+    val left = (deadline - now).coerceAtLeast(Duration.ZERO)
+    return left.takeIf { it <= FORFEIT_WARNING }
+}
+
+internal fun timeLeft(t: Texts, left: Duration): String = t.timeLeft(left.inWholeHours, left.inWholeMinutes)
 
 internal fun status(t: Texts, game: GameSummaryDto): String {
     val current = game.players.firstOrNull { it.id == game.currentPlayerId }
+    val warning = forfeitWarning(game.forfeitAt)
     return when (game.state) {
         GameStates.WAITING -> if (game.invited) t.invitedBy(game.players.firstOrNull { it.id == game.creatorPlayerId }?.name ?: t.somebody) else t.waitingPlayers
+        GameStates.IN_PROGRESS if game.me?.active == false -> t.youGaveUp
+        GameStates.IN_PROGRESS if warning != null ->
+            if (game.myTurn) t.forfeitSoonYou(timeLeft(t, warning)) else t.forfeitSoon(current?.name ?: t.somebody, timeLeft(t, warning))
         GameStates.IN_PROGRESS -> if (game.myTurn) t.yourTurn else t.onTurn(current?.name ?: t.somebody)
         GameStates.COMPLETED -> if (game.me?.won == true) t.won else t.finished
         else -> t.cancelled
@@ -297,6 +317,6 @@ internal fun moveText(t: Texts, move: MoveDto): String = when (move.type) {
     MoveTypes.PLACE -> t.movePlace(move.words.joinToString { it.word }, move.score)
     MoveTypes.EXCHANGE -> t.moveExchange(move.exchangedCount)
     MoveTypes.PASS -> t.movePass
-    MoveTypes.FORFEIT -> t.moveForfeit
+    MoveTypes.FORFEIT -> if (move.timedOut) t.moveTimedOut else t.moveForfeit
     else -> move.type
 }

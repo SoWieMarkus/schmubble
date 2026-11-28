@@ -2673,6 +2673,10 @@
                 "finishedAt": {
                     "type": "string"
                 },
+                "forfeitAt": {
+                    "description": "When the game is forfeited for the human on turn unless they move.\nMissing when a bot or nobody is on turn.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "integer",
                     "example": 1
@@ -2751,6 +2755,10 @@
                 "currentPlayerId": {
                     "type": "integer"
                 },
+                "forfeitAt": {
+                    "description": "When the game is forfeited for the human on turn unless they move.\nMissing when a bot or nobody is on turn.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "integer",
                     "example": 1
@@ -2777,6 +2785,9 @@
                         "abandoned",
                         "completed"
                     ]
+                },
+                "turnStartedAt": {
+                    "type": "string"
                 },
                 "updatedAt": {
                     "type": "string"
@@ -2845,6 +2856,7 @@
                 "placements",
                 "playerId",
                 "score",
+                "timedOut",
                 "turnNumber",
                 "type",
                 "words"
@@ -2872,6 +2884,10 @@
                 "score": {
                     "type": "integer",
                     "example": 18
+                },
+                "timedOut": {
+                    "description": "The server forfeited the turn because the player did not move for\ntoo long, for type forfeit.",
+                    "type": "boolean"
                 },
                 "turnNumber": {
                     "type": "integer",

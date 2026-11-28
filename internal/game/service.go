@@ -441,8 +441,9 @@ func (s *Service) ForfeitOverdue(ctx context.Context) (int, error) {
 			if cur == nil || deadline == nil || now.Before(*deadline) {
 				return Event{}, errNotOverdue
 			}
+			eng := st.engine()
 			m := st.addMove(cur, match.MoveTypeForfeit, timeoutPayload, now)
-			if err := st.engine().ApplyMove(cur.row.ID, false, &moveAdapter{m}); err != nil {
+			if err := eng.ApplyMove(cur.row.ID, false, &moveAdapter{m}); err != nil {
 				return Event{}, applyError(err)
 			}
 			s.metrics.Move(string(match.MoveTypeForfeit))

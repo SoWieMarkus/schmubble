@@ -630,3 +630,41 @@ func TestForfeitOverdueKeepsBiggerGameGoing(t *testing.T) {
 		t.Fatalf("the next player gets a fresh deadline, got %v", g.ForfeitAt)
 	}
 }
+
+// A timed out forfeit once got a turn number one too high, so the next move
+// of the game collided with it and the game got stuck.
+func TestMoveAfterForfeitOverdue(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, nobodyIsFriends{})
+	me := f.user("markus")
+	id, err := f.svc.Create(f.ctx, me, "en", "", []Opponent{{Bot: "quill"}, {Bot: "pip"}}, assist.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := f.svc.now()
+	f.svc.now = func() time.Time { return start.Add(TurnTimeout + time.Minute) }
+	if n, err := f.svc.ForfeitOverdue(f.ctx); err != nil || n != 1 {
+		t.Fatalf("expected one forfeited game: n=%d err=%v", n, err)
+	}
+
+	turn, err := f.svc.BotTurn(f.ctx, id)
+	if err != nil || turn == nil {
+		t.Fatalf("a bot must be on turn: %v %v", turn, err)
+	}
+	if err := f.svc.PlayBot(f.ctx, turn, MoveInput{Type: match.MoveTypePass}); err != nil {
+		t.Fatalf("the bot must be able to move after the forfeit: %v", err)
+	}
+
+	moves, err := f.st.ListMoves(f.ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(moves) != 2 {
+		t.Fatalf("expected two moves, got %d", len(moves))
+	}
+	for i, m := range moves {
+		if m.TurnNumber != int64(i) {
+			t.Fatalf("move %d has turn number %d", i, m.TurnNumber)
+		}
+	}
+}

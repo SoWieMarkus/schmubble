@@ -159,7 +159,9 @@ func (st *state) engine() *match.Match {
 	return match.New(&gameAdapter{st}, players, moves, st.lang)
 }
 
-// addMove creates a move the engine will append and number.
+// addMove creates a move the engine will append and number. Create the
+// engine before calling it: an engine built afterwards already counts the
+// move and numbers it one too high.
 func (st *state) addMove(p *player, t match.MoveType, payload string, now time.Time) *move {
 	m := &move{row: store.Move{
 		GameID:       st.game.ID,

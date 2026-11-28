@@ -371,6 +371,8 @@ const en = {
     game_not_found: 'This game does not exist.',
     not_a_player: 'You do not take part in this game.',
     too_many_players: 'A game has at most four players.',
+    too_many_games: 'You already have 30 active games. Finish one first.',
+    opponent_too_many_games: 'A friend already has 30 active games.',
     not_enough_players: 'Choose at least one opponent.',
     duplicate_player: 'A player can only be invited once.',
     unknown_bot: 'This bot does not exist.',

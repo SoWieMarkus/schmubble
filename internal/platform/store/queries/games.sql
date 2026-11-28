@@ -70,6 +70,16 @@ WHERE p.user_id = @user_id
   AND p.invite_status <> 'declined'
   AND g.state IN ('waiting_for_players', 'in_progress');
 
+-- name: CountActiveGamesOfUser :one
+-- Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
+SELECT CAST(COUNT(*) AS INTEGER) AS active_games
+FROM games g
+JOIN game_players p ON p.game_id = g.id
+WHERE p.user_id = @user_id
+  AND p.active = 1
+  AND p.invite_status <> 'declined'
+  AND g.state IN ('waiting_for_players', 'in_progress');
+
 -- name: ListGamesWaitingForBot :many
 -- In progress games where a bot is on turn, used to resume bots on start.
 SELECT g.id

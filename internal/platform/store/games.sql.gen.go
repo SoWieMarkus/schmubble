@@ -11,6 +11,24 @@ import (
 	"time"
 )
 
+const countActiveGamesOfUser = `-- name: CountActiveGamesOfUser :one
+SELECT CAST(COUNT(*) AS INTEGER) AS active_games
+FROM games g
+JOIN game_players p ON p.game_id = g.id
+WHERE p.user_id = ?1
+  AND p.active = 1
+  AND p.invite_status <> 'declined'
+  AND g.state IN ('waiting_for_players', 'in_progress')
+`
+
+// Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
+func (q *Queries) CountActiveGamesOfUser(ctx context.Context, userID *int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countActiveGamesOfUser, userID)
+	var active_games int64
+	err := row.Scan(&active_games)
+	return active_games, err
+}
+
 const createGame = `-- name: CreateGame :one
 INSERT INTO games (language, dictionary, board, created_by, assist_move_rating, assist_no_move, created_at, updated_at)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)

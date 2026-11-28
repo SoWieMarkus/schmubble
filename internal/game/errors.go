@@ -13,6 +13,8 @@ var (
 	ErrTooManyPlayers       = apperr.New(apperr.KindInvalid, "too_many_players", "a game has at most four players")
 	ErrNotEnoughPlayers     = apperr.New(apperr.KindInvalid, "not_enough_players", "a game needs at least one opponent")
 	ErrDuplicatePlayer      = apperr.New(apperr.KindInvalid, "duplicate_player", "a player can only be invited once")
+	ErrTooManyGames         = apperr.New(apperr.KindConflict, "too_many_games", "you already have the maximum number of active games")
+	ErrOpponentTooManyGames = apperr.New(apperr.KindConflict, "opponent_too_many_games", "a friend already has the maximum number of active games")
 	ErrInviteNotFriend      = apperr.New(apperr.KindForbidden, "invite_not_friend", "you can only invite friends")
 	ErrInviteNotPending     = apperr.New(apperr.KindConflict, "invite_not_pending", "you already answered this invitation")
 	ErrCreatorCannotDecline = apperr.New(apperr.KindConflict, "creator_cannot_decline", "the creator cannot decline, cancel the game instead")

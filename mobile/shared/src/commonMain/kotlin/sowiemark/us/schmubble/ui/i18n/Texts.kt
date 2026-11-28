@@ -154,6 +154,11 @@ interface Texts {
     val resultTimedOutYou: String
     fun resultTimedOutOther(name: String): String
     val youGaveUp: String
+
+    // Archive of ended games.
+    val archive: String
+    val archiveHint: String
+    val archiveEmpty: String
     val somebody: String
 
     // Friends.

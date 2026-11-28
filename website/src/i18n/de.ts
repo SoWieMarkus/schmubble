@@ -376,6 +376,8 @@ const de: Translation = {
     game_not_found: 'Dieses Spiel gibt es nicht.',
     not_a_player: 'Du spielst in diesem Spiel nicht mit.',
     too_many_players: 'Ein Spiel hat höchstens vier Spieler.',
+    too_many_games: 'Du hast schon 30 aktive Spiele. Beende zuerst eins.',
+    opponent_too_many_games: 'Ein Freund hat schon 30 aktive Spiele.',
     not_enough_players: 'Wähle mindestens einen Gegner.',
     duplicate_player: 'Jeder Spieler kann nur einmal eingeladen werden.',
     unknown_bot: 'Diesen Bot gibt es nicht.',

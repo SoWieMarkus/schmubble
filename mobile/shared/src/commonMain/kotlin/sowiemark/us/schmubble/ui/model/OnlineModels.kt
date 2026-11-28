@@ -105,6 +105,33 @@ class OnlineGamesViewModel(private val graph: AppGraph) : ViewModel() {
     }
 }
 
+// Archive of ended games.
+
+data class ArchiveState(
+    val loading: Boolean = true,
+    /** Completed and cancelled online games, most recently changed first. */
+    val online: List<GameSummaryDto> = emptyList(),
+    val error: Message? = null,
+)
+
+class ArchiveViewModel(private val graph: AppGraph) : ViewModel() {
+    private val _state = MutableStateFlow(ArchiveState())
+    val state: StateFlow<ArchiveState> = _state
+
+    init {
+        if (graph.account.user == null) _state.value = ArchiveState(loading = false)
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            graph.call({ e -> _state.update { it.copy(loading = false, error = e) } }) {
+                val finished = graph.online.list(GameFilter.Finished)
+                _state.update { ArchiveState(loading = false, online = finished) }
+            }
+        }
+    }
+}
+
 // New game.
 
 data class NewOnlineGameState(

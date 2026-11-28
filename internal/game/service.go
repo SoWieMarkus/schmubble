@@ -31,6 +31,10 @@ import (
 // MaxPlayers is the largest number of seats in a game.
 const MaxPlayers = 4
 
+// MaxActiveGames is the most waiting or running games a human may take part
+// in at once, pending invitations included. Bots have no limit.
+const MaxActiveGames = 30
+
 // TurnTimeout is how long a human may take for a turn. After it the game is
 // forfeited for them automatically, see ForfeitOverdue. Apps show the
 // deadline from forfeitAt and never need this value themselves.
@@ -188,6 +192,14 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 	var st *state
 	now := s.now()
 	err = s.repo.inTx(ctx, func(q *store.Queries) error {
+		if err := s.checkActiveGames(ctx, q, creatorID, ErrTooManyGames); err != nil {
+			return err
+		}
+		for _, id := range invited {
+			if err := s.checkActiveGames(ctx, q, id, ErrOpponentTooManyGames); err != nil {
+				return err
+			}
+		}
 		id, err := s.repo.create(ctx, q, lang, layout.Encode(), creatorID, seats, opts, now)
 		if err != nil {
 			return err
@@ -212,6 +224,19 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 	}
 	s.afterChange(st)
 	return st.game.ID, nil
+}
+
+// checkActiveGames fails with full when userID already takes part in
+// MaxActiveGames games.
+func (s *Service) checkActiveGames(ctx context.Context, q *store.Queries, userID int64, full error) error {
+	n, err := s.repo.activeGameCount(ctx, q, userID)
+	if err != nil {
+		return err
+	}
+	if n >= MaxActiveGames {
+		return full
+	}
+	return nil
 }
 
 // Accept accepts the invitation of userID.

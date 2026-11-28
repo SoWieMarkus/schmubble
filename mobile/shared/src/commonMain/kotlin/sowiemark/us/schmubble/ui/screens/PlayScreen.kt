@@ -74,6 +74,7 @@ fun PlayScreen(
     onOfflineGame: (Long) -> Unit,
     onLogin: () -> Unit,
     onProfile: () -> Unit,
+    onArchive: () -> Unit,
 ) {
     val t = LocalTexts.current
     val c = Schmubble.colors
@@ -146,6 +147,15 @@ fun PlayScreen(
             SectionTitle(t.waitingAnswers, count = waiting.size)
             Rows(waiting.map { game -> @Composable { onlineRow(game) } })
         }
+        // Ended games leave this list and are kept in the archive.
+        ListRow(
+            t.archive,
+            subtitle = t.archiveHint,
+            onClick = onArchive,
+            leading = { Icon(Icons.History, color = c.fgMuted) },
+            trailing = { Icon(Icons.ChevronRight, color = c.fgSubtle) },
+            modifier = Modifier.appear(index++),
+        )
         if (user != null) {
             Text(syncSummary(t, sync, loggedIn = true), style = Schmubble.type.caption, color = c.fgSubtle, modifier = Modifier.padding(top = 8.dp))
         }
@@ -186,7 +196,7 @@ private fun NewGameSheet(open: Boolean, loggedIn: Boolean, onDismiss: () -> Unit
 
 /** Rows of a list, without boxes around or lines between them. */
 @Composable
-private fun Rows(rows: List<@Composable () -> Unit>) {
+internal fun Rows(rows: List<@Composable () -> Unit>) {
     Column {
         rows.forEach { row -> row() }
     }
@@ -214,7 +224,7 @@ private fun PlayerAvatar(graph: AppGraph, player: PlayerDto, modifier: Modifier 
 }
 
 @Composable
-private fun OnlineGameCard(
+internal fun OnlineGameCard(
     graph: AppGraph,
     game: GameSummaryDto,
     onGame: (Long) -> Unit,
@@ -269,7 +279,7 @@ private fun OnlineGameCard(
 }
 
 @Composable
-private fun OfflineGameCard(
+internal fun OfflineGameCard(
     graph: AppGraph,
     t: Texts,
     game: OfflineGame,
@@ -281,8 +291,12 @@ private fun OfflineGameCard(
     val view = game.state.view
     val me = view.players.firstOrNull { it.id == HUMAN }
     val opponents = view.players.filter { it.id != HUMAN }
-    val myTurn = view.currentPlayer?.id == HUMAN
-    val status = if (myTurn) t.yourTurn else t.botsThinking
+    val myTurn = view.inProgress && view.currentPlayer?.id == HUMAN
+    val status = when {
+        !view.inProgress -> if (me?.won == true) t.won else t.finished
+        myTurn -> t.yourTurn
+        else -> t.botsThinking
+    }
     GameRow({ onGame(game.id) }, modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AvatarStack(opponents.size) { i, m ->

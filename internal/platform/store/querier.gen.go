@@ -15,6 +15,8 @@ type Querier interface {
 	AddUserXP(ctx context.Context, arg AddUserXPParams) error
 	// Affects no row when the seat was paid out already.
 	AwardGamePlayerXP(ctx context.Context, arg AwardGamePlayerXPParams) (int64, error)
+	// Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
+	CountActiveGamesOfUser(ctx context.Context, userID *int64) (int64, error)
 	CreateFriendRequest(ctx context.Context, arg CreateFriendRequestParams) (Friendship, error)
 	CreateGame(ctx context.Context, arg CreateGameParams) (Game, error)
 	CreateGamePlayer(ctx context.Context, arg CreateGamePlayerParams) (GamePlayer, error)

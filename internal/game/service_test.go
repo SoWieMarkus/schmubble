@@ -309,6 +309,47 @@ func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 	}
 }
 
+func TestActiveGameLimit(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna := f.user("markus"), f.user("anna")
+
+	ids := []int64{}
+	for range MaxActiveGames {
+		id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{}); !errors.Is(err, ErrTooManyGames) {
+		t.Fatalf("creator over the limit: %v", err)
+	}
+	if _, err := f.svc.Create(f.ctx, anna, "de", "", []Opponent{{UserID: me}}, assist.Options{}); !errors.Is(err, ErrOpponentTooManyGames) {
+		t.Fatalf("inviting a player over the limit: %v", err)
+	}
+
+	// A finished game frees a slot, a pending invitation takes it again.
+	if err := f.svc.Play(f.ctx, me, ids[0], MoveInput{Type: match.MoveTypeForfeit}); err != nil {
+		t.Fatal(err)
+	}
+	invite, err := f.svc.Create(f.ctx, anna, "de", "", []Opponent{{UserID: me}}, assist.Options{})
+	if err != nil {
+		t.Fatalf("a finished game must free a slot: %v", err)
+	}
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{}); !errors.Is(err, ErrTooManyGames) {
+		t.Fatalf("a pending invitation counts: %v", err)
+	}
+
+	// A declined invitation frees the slot again.
+	if err := f.svc.Decline(f.ctx, me, invite); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{}); err != nil {
+		t.Fatalf("a declined invitation must not count: %v", err)
+	}
+}
+
 // startDuel creates a running game of markus against anna, markus moves first.
 func startDuel(f *fixture) (me, anna, id int64) {
 	f.t.Helper()

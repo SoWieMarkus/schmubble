@@ -190,6 +190,9 @@ object EnglishTexts : Texts {
     override val resultTimedOutYou = "Time ran out – the game was given up for you"
     override fun resultTimedOutOther(name: String) = "$name ran out of time – you won!"
     override val youGaveUp = "You gave up"
+    override val archive = "Archive"
+    override val archiveHint = "Your ended games"
+    override val archiveEmpty = "No ended games yet"
     override val somebody = "Somebody"
 
     override val search = "Find players"
@@ -285,6 +288,8 @@ object EnglishTexts : Texts {
         "game_not_found" -> "This game does not exist."
         "not_a_player" -> "You do not take part in this game."
         "too_many_players" -> "A game has at most four players."
+        "too_many_games" -> "You already have 30 active games. Finish one first."
+        "opponent_too_many_games" -> "A friend already has 30 active games."
         "not_enough_players" -> "Choose at least one opponent."
         "duplicate_player" -> "A player can only be invited once."
         "unknown_bot" -> "This bot does not exist."

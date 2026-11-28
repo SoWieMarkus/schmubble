@@ -53,6 +53,7 @@ import sowiemark.us.schmubble.ui.kit.OverlayRoot
 import sowiemark.us.schmubble.ui.kit.SchmubbleTheme
 import sowiemark.us.schmubble.ui.screens.AccountScreen
 import sowiemark.us.schmubble.ui.screens.AccountSection
+import sowiemark.us.schmubble.ui.screens.ArchiveScreen
 import sowiemark.us.schmubble.ui.screens.CampaignScreen
 import sowiemark.us.schmubble.ui.screens.DiagnosticsScreen
 import sowiemark.us.schmubble.ui.screens.FriendsScreen
@@ -89,6 +90,8 @@ import sowiemark.us.schmubble.ui.shell.TabItem
 @Serializable private data object NewOnlineGameRoute
 
 @Serializable private data class OnlineGameRoute(val id: Long)
+
+@Serializable private data object ArchiveRoute
 
 @Serializable private data object AccountRoute
 
@@ -255,6 +258,21 @@ private fun AppContent(graph: AppGraph) {
                     onOfflineGame = { nav.navigate(GameRoute(it)) },
                     onLogin = { nav.navigate(AccountRoute) },
                     onProfile = { nav.openTab(ProfileTab) },
+                    onArchive = { nav.navigate(ArchiveRoute) },
+                )
+            }
+            screen<ArchiveRoute> { entry ->
+                val archive = viewModel { ArchiveViewModel(graph) }
+                val offline = viewModel { GamesViewModel(graph) }
+                // Coming back from a game reloads, so a game that just ended shows up.
+                WhenSettled(entry, loggedIn) { if (loggedIn) archive.refresh() }
+                ArchiveScreen(
+                    graph,
+                    archive,
+                    offline,
+                    onOnlineGame = { nav.navigate(OnlineGameRoute(it)) },
+                    onOfflineGame = { nav.navigate(GameRoute(it)) },
+                    onBack = { nav.popBackStack() },
                 )
             }
             screen<LevelsTab>(bottomBar = { tabBar(1) }) { entry ->

@@ -1,107 +1,41 @@
 # ![Header](docs/header.svg)
 
-A word game for 2 to 4 players, friends and bots, played asynchronously in the browser.
+A word game for 2 to 4 players, friends and bots, played asynchronously in the browser and on Android.
 
-## Layout
+<p align="center">
+  <img src="docs/screenshots/game.png" width="200" alt="A game against bots and a friend, with a move being scored">
+  <img src="docs/screenshots/levels.png" width="200" alt="Single player levels with medals">
+  <img src="docs/screenshots/daily.png" width="200" alt="Daily challenge with streak">
+  <img src="docs/screenshots/profile.png" width="200" alt="Profile with XP level and tile skins">
+</p>
 
-```
-├── pkg/                  game engine: board, tiles, rules (match), solver, single player levels
-├── assets/               embedded languages and dictionaries, avatars, skins, levels
-├── tools/                board builder, dictionary generator, level generator, solver example
-├── cmd/schmubble/        main.go: API annotations for swag, calls app.Run
-├── api/openapi/          generated OpenAPI spec (swag), served at /api/docs
-├── internal/
-│   ├── app/              config, wiring, router, health checks, background jobs, shutdown
-│   ├── auth/             accounts, argon2id passwords, server side sessions (cookie or bearer token), RequireUser
-│   ├── user/             public profiles, user search, profile changes
-│   ├── friend/           friend requests and friendships
-│   ├── game/             games, invitations, moves, previews; adapters to the pkg/match rules
-│   ├── bot/              bot worker: picks moves with pkg/solver at three levels
-│   ├── level/            single player levels: serves assets/levels, checks moves, keeps best scores, syncs offline attempts
-│   ├── daily/            daily challenges from DAILY_DIR: best scores, reveal the day after, streaks, event rewards
-│   ├── content/          content manifest and files apps keep offline (dictionaries, letters, levels, bots), by content id
-│   ├── realtime/         websocket hub: presence, friend and game events
-│   ├── meta/             languages (letters, scores, flags) and avatars
-│   ├── domain/           business errors with stable codes, mapped to HTTP status codes
-│   └── platform/
-│       ├── store/        SQLite: goose migrations, SQL queries, sqlc generated code, transactions
-│       ├── httpx/        JSON decoding and validation, problem+json errors
-│       └── metrics/      Prometheus metrics
-├── mobile/               Kotlin Multiplatform app (Android), with its Go core in mobile/core (gomobile), see mobile/README.md
-├── website/              React 19, Vite, Tailwind 4, TanStack Query, react-router, i18next (de, en), three.js
-├── deploy/               Dockerfiles for the backend (context: repository root) and the website (nginx)
-├── dev/                  Docker Compose stack: app, Prometheus, Grafana
-└── monitoring/           Prometheus config, alert rules, Grafana dashboard
+## Features
+
+- Online games for 2 to 4 players with friends and bots in three strengths
+- Asynchronous turns with live updates, play whenever you have a minute
+- Several board layouts, from the classic board to small quick ones
+- Live preview of every move: legality, words and score while you drag tiles
+- Optional assists: a move rating against the best possible move and a hint when no word fits
+- Single player levels: one move per puzzle, earn bronze, silver, gold or champion
+- Daily challenge in German and English with streaks, the best move revealed the next day and a ranking among friends
+- Events with exclusive tile skins
+- XP levels that unlock skins and avatars
+- Friends, profiles and statistics
+- German and English, for the game and the interface
+- Android app with offline levels, synced with your account
+
+## Try it yourself
+
+- Play in the browser at [schmubble.sowiemark.us](https://schmubble.sowiemark.us)
+- Get the Android app from the [releases](https://github.com/SoWieMarkus/schmubble/releases)
+- Run it yourself with Docker:
+
+```bash
+git clone https://github.com/SoWieMarkus/schmubble.git
+cd schmubble
+make up    # app on http://localhost:3000
 ```
 
 ## Development
 
-Run everything from the repository root:
-
-```bash
-make up         # whole stack in Docker: app :3000, Grafana :3001 (admin/admin), Prometheus :9090
-make down       # stop it, data volumes stay
-make install    # website dependencies
-make backend    # API on :8080, metrics on :9091, data in ./.data
-make website    # website on :5173, proxies /api (and the websocket) to the backend
-make test       # Go tests (including pkg/) and the website tests
-make generate   # after changing SQL or handler annotations, also refreshes the website API types
-```
-
-Configuration comes from environment variables, see `.env.example`.
-
-## API
-
-- Base path `/api/v1`, docs at `/api/docs/index.html`.
-- Auth is an HttpOnly session cookie from `POST /auth/login` or `POST /auth/register`.
-- State changing requests must come from `PUBLIC_URL` (cross origin protection).
-- Errors are RFC 9457 problem details. The `code` field is stable, and the website translates it.
-- `GET /ws` is a websocket of JSON events `{type, data}`: `presence`, `friend.request`, `friend.accepted` and `game.invited|updated|started|move|finished|abandoned`. Events only say what changed, the client refetches over HTTP.
-
-## Games
-
-- A game has 2 to 4 seats: the creator, invited friends and bots (`easy`, `medium`, `hard`). It starts once every invitation is answered. With fewer than two players left it is abandoned.
-- The board is chosen from the presets in `pkg/board/boards` (`GET /boards`, `board` on `POST /games`, the classic board when empty). Each game stores its layout, so later changes to a preset leave running games alone.
-- The rules run in `pkg/match`. The game package stores state in the pkg encodings: board layout, bag and racks, and moves as payload strings. Tiles on the board are replayed from the place moves.
-- `POST /games/{id}/preview` checks and scores a placement without playing it. Invalid placements answer `200` with `valid: false` and a code such as `not_connected` or `invalid_word`.
-- Forfeiting works at any time, every other move only on your turn.
-- Bots think outside of transactions and play with an optimistic version check. Games waiting for a bot are resumed when the server starts.
-
-## Levels
-
-- Single player puzzles: a board with a few words on it and a rack of 7 tiles. The player makes one move, its score earns a medal: bronze, silver, gold or champion (the best possible move).
-- Levels are generated offline by `tools/level_generator` (see `docs/tools/level_generator.md`) and embedded from `assets/levels/<language>.json`. The medal thresholds come from the scores of every legal move of the position.
-- `GET /levels/{language}` lists them with the player's best move, `GET /levels/{language}/{number}` returns board, tiles and rack, `POST .../preview` scores a move without recording it and `POST .../attempts` plays it. Levels can be replayed, the best move per player and level is kept in `level_scores`.
-
-## Daily challenges
-
-- One single player position per UTC day and language, played like a level but without medals. While the day runs, players see the score of their moves and nothing else. They can play as often as they like, and the best move is kept.
-- The day after, `GET /daily/{language}/{date}` reveals the best possible move, the player's rank and percentile among everyone, and `.../friends` the ranking among friends.
-- Playing either language keeps the streak, shown on profiles. One missed day per ISO week (Monday to Sunday) is forgiven.
-- Challenges are generated with `tools/level_generator -daily` and read from `DAILY_DIR` (a volume, `dev/daily` holds an example), see `docs/tools/level_generator.md`. Events (`assets/events/events.json`) title their days ("Advent #1") and can reward an exclusive skin, which is hidden from players who do not own it.
-
-## Website
-
-- `src/api`: fetch client, generated types (`schema.gen.ts`), TanStack Query hooks and the websocket client (`realtime.ts`), which invalidates queries and shows toasts.
-- `src/i18n`: `en.ts` defines every text, `de.ts` must match it (enforced by the type). API error codes translate via `errors.<code>`.
-- `src/components/Tile.tsx`: `Tile` and `TileBack`. `TileBack` takes a `skin` prop: the default skin draws the theme colour, every other skin an image from `assets/skins`.
-- Dialogs are bottom sheets on phones (vaul) and centered dialogs on larger screens (Radix).
-- `src/game`: the game page parts. `geometry.ts` maps board units to cells, `usePanZoom` handles pinch, pan, wheel and double tap, `useTileDrag` drags tiles with pointer events (tiles float above the finger on touch), `draft.ts` keeps the move being built in localStorage, `usePreview` asks the server for legality and score while tiles move.
-- `src/three`: `Tile3D` is the 3D tile (wooden body, letter texture, skin on the back). It powers the rain after a won game and the turnable tile on the own profile, which previews the selected skin. three.js loads lazily, and without WebGL or with reduced motion the pages fall back to flat tiles.
-
-## Operations
-
-- `deploy/backend.Dockerfile` builds from the repository root (`go.mod`, `pkg/`, `assets/`, `cmd/`, `api/` and `internal/`), `backend.Dockerfile.dockerignore` keeps the context small. The image is distroless and stores the database in `/data`.
-- `deploy/website.Dockerfile` serves the build with nginx and proxies `/api/` and the websocket (`/api/v1/ws`, long timeouts, upgrade headers) to `BACKEND_URL`.
-- Metrics are served on `:9091/metrics`: HTTP, logins, friend requests, games, moves, bot thinking time, websocket connections and events, Go runtime and database pool. `monitoring/alerts.yml` alerts on a down backend, 5xx rate, slow requests, slow bots and dropped live events.
-
-## Tools
-
-Run them from their own folder, they work relative to it:
-
-```bash
-cd tools/board_builder && go run .         # web editor for custom boards on :8080
-cd tools/dictionary_generator && go run .  # compiles assets/words/*.words into binary DAWG dictionaries
-cd tools/level_generator && go run .       # appends single player levels to assets/levels/<language>.json
-cd tools/solver_example && go run .        # prints the best moves for a sample rack
-```
+Project layout, API, game rules, operations and tools are described in [docs/development.md](docs/development.md).

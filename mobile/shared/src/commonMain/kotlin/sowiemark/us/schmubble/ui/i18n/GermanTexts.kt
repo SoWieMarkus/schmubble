@@ -83,7 +83,7 @@ object GermanTexts : Texts {
     override fun earned(medal: Medal) = "Du hast ${medal(medal)} geholt!"
     override val levels = "Levels"
     override fun continueLevel(number: Int) = "Weiter mit Level $number"
-    override val playAgain = "Nochmal"
+    override val keepSearching = "Geht’s besser? Leg ein neues Wort."
     override val friendsRanking = "Unter Freunden"
     override val friendsEmpty = "Noch keiner deiner Freunde hat dieses Level gespielt."
 
@@ -231,7 +231,6 @@ object GermanTexts : Texts {
     override val thisDevice = "Dieses Gerät"
     override fun lastSeen(time: String) = "zuletzt aktiv $time"
     override val revoke = "Abmelden"
-    override val danger = "Konto löschen"
     override val dangerHint = "Laufende Spiele werden aufgegeben und dein Konto entfernt. Das lässt sich nicht rückgängig machen."
     override val deleteConfirm = "Gib dein Passwort ein, um dein Konto zu löschen."
     override val deleteAccount = "Konto löschen"

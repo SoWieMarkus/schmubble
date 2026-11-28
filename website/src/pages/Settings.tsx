@@ -1,4 +1,4 @@
-import { Lock, Monitor, Moon, Sun } from 'lucide-react'
+import { Lock, LogOut, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -295,25 +295,28 @@ function SessionsSection() {
   )
 }
 
-function DangerSection() {
+/** Logging out and deleting the account; the dialog explains what deleting costs. */
+function AccountSection() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const del = useDeleteAccount()
   const logout = useLogout()
+  const del = useDeleteAccount()
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
 
   return (
-    <Section title={t('settings.danger')}>
-      <p className="mb-4 text-sm text-fg-muted">{t('settings.dangerHint')}</p>
+    <Section title={t('settings.account')}>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
+          loading={logout.isPending}
           onClick={() => logout.mutate(undefined, { onSettled: () => void navigate('/') })}
         >
+          <LogOut className="size-4" />
           {t('nav.logout')}
         </Button>
         <Button variant="danger" onClick={() => setOpen(true)}>
+          <Trash2 className="size-4" />
           {t('settings.delete')}
         </Button>
       </div>
@@ -364,7 +367,7 @@ export default function Settings() {
       <AppearanceSection />
       <PasswordSection />
       <SessionsSection />
-      <DangerSection />
+      <AccountSection />
     </div>
   )
 }

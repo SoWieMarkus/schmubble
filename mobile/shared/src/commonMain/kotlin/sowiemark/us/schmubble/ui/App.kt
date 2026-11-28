@@ -286,7 +286,7 @@ private fun AppContent(graph: AppGraph) {
                 SettingsScreen(
                     graph,
                     viewModel(key = "settings-$loggedIn") { SettingsViewModel(graph) },
-                    account = { AccountSection(graph, account, onLogin = { nav.navigate(AccountRoute) }) },
+                    account = { onDelete -> AccountSection(graph, account, onLogin = { nav.navigate(AccountRoute) }, onDelete = onDelete) },
                     onDiagnostics = { nav.navigate(DiagnosticsRoute) },
                 )
             }

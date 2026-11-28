@@ -22,3 +22,13 @@ export const medalBg: Record<EarnedMedal, string> = {
 export function rank(medal: Medal): number {
   return medal === 'none' ? 0 : medals.indexOf(medal) + 1
 }
+
+/**
+ * Share of all medal points earned over the levels, 0 to 1. The best medal of
+ * a level counts 1 (bronze) to 4 (champion) points, no medal 0.
+ */
+export function medalProgress(levels: readonly { medal: Medal }[]): number {
+  if (levels.length === 0) return 0
+  const points = levels.reduce((sum, l) => sum + rank(l.medal), 0)
+  return points / (medals.length * levels.length)
+}

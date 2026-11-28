@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -350,10 +351,19 @@ private fun BoardContent(
             }
         }
 
+        // Earlier moves grow together into one wooden surface; the last move
+        // stays separate tiles.
+        val merged = remember(tiles, highlighted) { tiles.keys - highlighted }
+        MergedSurface(merged, geometry)
+
         // Played tiles; the last move glows, an incoming one drops in and turns over.
         val incomingKey = remember { mutableStateOf(highlighted) }
         val fresh = animateIncoming && highlighted != incomingKey.value
         for ((cell, tile) in tiles) {
+            if (cell in merged) {
+                key(cell) { MergedTile(geometry.origin(cell), tile) }
+                continue
+            }
             key(cell) {
                 PlacedTile(
                     geometry.origin(cell),
@@ -368,12 +378,17 @@ private fun BoardContent(
         }
         LaunchedEffect(highlighted) { incomingKey.value = highlighted }
 
+        // Only tiles that just came from the rack pop in; one moved to another
+        // cell, swapped or dropped back where it was stays quiet.
+        val previousDraft = remember { arrayOf(draft) }
+        val arrivals = draft.arrivalsSince(previousDraft[0])
+        SideEffect { previousDraft[0] = draft }
         for (tile in draft.tiles) {
             if (drag.isDragged(DragSource.Board(tile.cell))) continue
             // Not keyed by the rack index: taking another tile back renumbers the
             // rack, and the tile would pop in again.
             key("draft", tile.cell, tile.tile) {
-                DraftTile(geometry.origin(tile.cell), tile.tile)
+                DraftTile(geometry.origin(tile.cell), tile.tile, popIn = tile.cell in arrivals)
             }
         }
     }
@@ -452,11 +467,25 @@ private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Bool
     }
 }
 
+/** The letter of a tile that is part of the merged surface. */
 @Composable
-private fun DraftTile(origin: Offset, tile: Tile) {
+private fun MergedTile(origin: Offset, tile: Tile) {
+    Box(
+        Modifier
+            .zIndex(origin.y)
+            .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
+            .size(TileSize),
+    ) {
+        TileFace(tile.letter, tile.score, TileSize, joker = tile.isJoker, bare = true)
+    }
+}
+
+@Composable
+private fun DraftTile(origin: Offset, tile: Tile, popIn: Boolean) {
     val c = Schmubble.colors
-    val pop = remember { Animatable(0.7f) }
-    LaunchedEffect(Unit) { pop.animateTo(1f, Motion.bouncy()) }
+    // Decided when the tile appears: later recompositions do not pop it again.
+    val pop = remember { Animatable(if (popIn) 0.7f else 1f) }
+    LaunchedEffect(Unit) { if (pop.value < 1f) pop.animateTo(1f, Motion.bouncy()) }
     Box(
         Modifier
             .zIndex(origin.y)
@@ -472,6 +501,22 @@ private fun DraftTile(origin: Offset, tile: Tile) {
     }
 }
 
+/**
+ * Where the score badge goes: centred on the top right corner of the tile
+ * between [tileTopLeft] and [tileBottomRight]. Past the right edge of the
+ * [viewport] it moves to the left corner, past the top to the bottom one, and
+ * it always stays [margin] inside.
+ */
+internal fun badgePosition(tileTopLeft: Offset, tileBottomRight: Offset, badge: Size, viewport: Size, margin: Float): Offset {
+    var x = tileBottomRight.x - badge.width / 2
+    var y = tileTopLeft.y - badge.height / 2
+    if (x + badge.width > viewport.width - margin) x = tileTopLeft.x - badge.width / 2
+    if (y < margin) y = tileBottomRight.y - badge.height / 2
+    val maxX = (viewport.width - badge.width - margin).coerceAtLeast(margin)
+    val maxY = (viewport.height - badge.height - margin).coerceAtLeast(margin)
+    return Offset(x.coerceIn(margin, maxX), y.coerceIn(margin, maxY))
+}
+
 /** The score of the draft at its last tile; the same size at every zoom. */
 @Composable
 private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult?) {
@@ -482,12 +527,16 @@ private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult
     val viewport = state.viewport
     val appear = remember(preview.valid, preview.score) { Animatable(0.4f) }
     LaunchedEffect(preview.valid, preview.score) { appear.animateTo(1f, Motion.bouncy()) }
+    var badgeSize by remember { mutableStateOf(Size.Zero) }
     Box(
         Modifier
             .offset {
-                val corner = viewport.toViewport((geometry.origin(last) + Offset(BoardGeometry.CELL, 0f)) * density)
-                IntOffset(corner.x.roundToInt() - 13.dp.roundToPx(), corner.y.roundToInt() - 13.dp.roundToPx())
+                val topLeft = viewport.toViewport(geometry.origin(last) * density)
+                val bottomRight = viewport.toViewport((geometry.origin(last) + Offset(BoardGeometry.CELL, BoardGeometry.CELL)) * density)
+                val position = badgePosition(topLeft, bottomRight, badgeSize, viewport.size, 4.dp.toPx())
+                IntOffset(position.x.roundToInt(), position.y.roundToInt())
             }
+            .onSizeChanged { badgeSize = Size(it.width.toFloat(), it.height.toFloat()) }
             .graphicsLayer { scaleX = appear.value; scaleY = appear.value }
             .defaultMinSize(26.dp, 26.dp)
             .shadow(4.dp, CircleShape)

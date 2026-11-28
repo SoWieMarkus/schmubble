@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.game.LevelSummary
 import sowiemark.us.schmubble.game.Medal
+import sowiemark.us.schmubble.game.medalProgress
 import sowiemark.us.schmubble.ui.CampaignViewModel
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.kit.Icon
@@ -74,7 +75,13 @@ fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit)
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                 PageTitle(t.campaign, subtitle = t.medalsOf(medals, state.levels.size))
-                if (state.levels.isNotEmpty()) ProgressBar(medals.toFloat() / state.levels.size)
+                if (state.levels.isNotEmpty()) {
+                    val progress = medalProgress(state.levels.map { it.medal })
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ProgressBar(progress, Modifier.weight(1f))
+                        Text("${(progress * 100).toInt()} %", style = Schmubble.type.caption.copy(fontWeight = FontWeight.Medium), color = c.fgMuted)
+                    }
+                }
                 if (state.languages.size > 1 && language != null) {
                     Segmented(state.languages.map { it to t.languageName(it) }, language, viewModel::select)
                 }

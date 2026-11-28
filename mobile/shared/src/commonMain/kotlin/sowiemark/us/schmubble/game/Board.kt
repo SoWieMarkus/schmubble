@@ -80,4 +80,23 @@ data class Draft(val tiles: List<DraftTile> = emptyList()) {
         tiles.map { Placement(row = it.cell.row, column = it.cell.column, letter = it.tile.letter, isJoker = it.tile.isJoker) }
 
     val isEmpty: Boolean get() = tiles.isEmpty()
+
+    /**
+     * The cells whose tiles came onto the board since [previous], from the
+     * rack or as a joker that got its letter. A tile that only moved to
+     * another cell, or swapped with another, does not count.
+     */
+    fun arrivalsSince(previous: Draft): Set<Cell> {
+        val before = previous.tiles.groupingBy { it.tile }.eachCount().toMutableMap()
+        val known = previous.tiles.mapTo(HashSet()) { it.cell to it.tile }
+        // Tiles that stayed on their cell use up their count first.
+        for (t in tiles) if (t.cell to t.tile in known) before[t.tile] = (before[t.tile] ?: 0) - 1
+        val arrivals = HashSet<Cell>()
+        for (t in tiles) {
+            if (t.cell to t.tile in known) continue
+            val left = before[t.tile] ?: 0
+            if (left > 0) before[t.tile] = left - 1 else arrivals += t.cell
+        }
+        return arrivals
+    }
 }

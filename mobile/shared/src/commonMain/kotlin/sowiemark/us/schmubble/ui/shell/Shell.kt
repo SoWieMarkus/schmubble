@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -151,6 +152,9 @@ fun Page(
         Column(
             modifier
                 .fillMaxSize()
+                // Edge to edge the window does not shrink for the keyboard: the page does, so the
+                // focused field scrolls into view above it.
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .then(if (onBack == null) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
                 .padding(horizontal = 16.dp),

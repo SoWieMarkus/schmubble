@@ -30,6 +30,18 @@ fun Thresholds.medal(score: Int): Medal = when {
     else -> Medal.None
 }
 
+/** Points of the medal towards the campaign progress: 0 for none, 1 (bronze) to 4 (champion). */
+val Medal.points: Int get() = ordinal
+
+/**
+ * Share of all medal points earned over the levels, 0 to 1, like medalProgress
+ * in website/src/lib/medals.ts: the sum of the points / (4 × number of levels).
+ */
+fun medalProgress(medals: List<Medal>): Float {
+    if (medals.isEmpty()) return 0f
+    return medals.sumOf { it.points }.toFloat() / (Medal.Champion.points * medals.size)
+}
+
 /** The best move of the player in a level on this device. */
 data class Best(val score: Int, val medal: Medal, val attempts: Int, val placements: List<Placement>, val playedAt: Instant)
 

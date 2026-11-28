@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -190,6 +192,7 @@ fun TextField(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     var reveal by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     val borderColor by animateColorAsState(
         when {
             error != null -> c.danger
@@ -216,7 +219,14 @@ fun TextField(
                 imeAction = imeAction,
                 autoCorrectEnabled = !password && keyboardType == KeyboardType.Text,
             ),
-            keyboardActions = KeyboardActions(onAny = { onImeAction?.invoke() }),
+            // Without an own action the key does what it says: Next moves on, Done closes the keyboard.
+            keyboardActions = KeyboardActions(onAny = {
+                when {
+                    onImeAction != null -> onImeAction()
+                    imeAction == ImeAction.Next -> focusManager.moveFocus(FocusDirection.Down)
+                    else -> focusManager.clearFocus()
+                }
+            }),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
                 Row(

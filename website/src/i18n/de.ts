@@ -178,7 +178,7 @@ const de: Translation = {
     thisDevice: 'Dieses Gerät',
     lastSeen: 'zuletzt aktiv {{time}}',
     revoke: 'Abmelden',
-    danger: 'Konto löschen',
+    account: 'Konto',
     dangerHint:
       'Laufende Spiele werden aufgegeben und dein Konto entfernt. Das lässt sich nicht rückgängig machen.',
     deleteConfirm: 'Gib dein Passwort ein, um dein Konto zu löschen.',
@@ -280,6 +280,7 @@ const de: Translation = {
       'Ein Brett, sieben Steine, ein Zug. Je besser dein Zug, desto besser die Medaille. Champion ist, wer den besten Zug überhaupt findet.',
     empty: 'In dieser Sprache gibt es noch keine Levels',
     played: '{{count}} von {{total}} gespielt',
+    progress: '{{percent}} %',
     start: 'Level {{number}} starten',
     continue: 'Weiter mit Level {{number}}',
     levelTitle: 'Level {{number}}',
@@ -300,7 +301,8 @@ const de: Translation = {
     friendsTitle: 'Level {{number}} unter Freunden',
     friendsEmpty: 'Noch keiner deiner Freunde hat dieses Level gespielt.',
     findFriends: 'Freunde finden',
-    again: 'Nochmal',
+    keepSearching: 'Geht’s besser? Leg ein neues Wort.',
+    close: 'Schließen',
     next: 'Nächstes Level',
     medals: {
       none: 'Keine Medaille',

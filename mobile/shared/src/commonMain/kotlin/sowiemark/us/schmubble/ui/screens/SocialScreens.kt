@@ -351,7 +351,8 @@ private fun SkinCell(graph: AppGraph, skin: SkinDto, unlockLevel: Int?, selected
 fun SettingsScreen(
     graph: AppGraph,
     viewModel: SettingsViewModel,
-    account: @Composable () -> Unit,
+    /** The account card; logged in it also offers to delete the account. */
+    account: @Composable (onDelete: (() -> Unit)?) -> Unit,
     onDiagnostics: () -> Unit,
 ) {
     val t = LocalTexts.current
@@ -364,7 +365,37 @@ fun SettingsScreen(
     Toasts(state.message.takeIf { state.deletePassword == null }, state.notice)
 
     Page(t.settings) {
-        account()
+        // Logged out, the login comes first: there is no profile yet.
+        if (!loggedIn) account(null)
+
+        if (loggedIn) SettingsCard(t.profile) {
+            TextField(state.displayName, { v -> viewModel.edit { it.copy(displayName = v) } }, label = t.displayName)
+            Text(t.avatar, style = Schmubble.type.label)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (avatar in state.avatars) {
+                    val selected = avatar == state.avatar
+                    val owned = viewModel.owns(avatar)
+                    val scale by animateFloatAsState(if (selected) 1f else 0.9f, Motion.bouncy(), label = "avatar")
+                    Box(
+                        Modifier
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .clip(CircleShape)
+                            .border(2.dp, if (selected) c.primaryInk else c.surface, CircleShape)
+                            .clickable { viewModel.pickAvatar(avatar) }
+                            .padding(4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.alpha(if (owned) 1f else 0.35f)) { Avatar(graph, avatar, avatar, size = 56.dp) }
+                        if (!owned) {
+                            Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
+                                sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
+                            }
+                        }
+                    }
+                }
+            }
+            Button(t.save, viewModel::saveProfile, enabled = state.displayName.isNotBlank(), loading = state.busy)
+        }
 
         SettingsCard(t.appearance) {
             Text(t.uiLanguage, style = Schmubble.type.label)
@@ -379,35 +410,6 @@ fun SettingsScreen(
         }
 
         if (loggedIn) {
-            SettingsCard(t.profile) {
-                TextField(state.displayName, { v -> viewModel.edit { it.copy(displayName = v) } }, label = t.displayName)
-                Text(t.avatar, style = Schmubble.type.label)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (avatar in state.avatars) {
-                        val selected = avatar == state.avatar
-                        val owned = viewModel.owns(avatar)
-                        val scale by animateFloatAsState(if (selected) 1f else 0.9f, Motion.bouncy(), label = "avatar")
-                        Box(
-                            Modifier
-                                .graphicsLayer { scaleX = scale; scaleY = scale }
-                                .clip(CircleShape)
-                                .border(2.dp, if (selected) c.primaryInk else c.surface, CircleShape)
-                                .clickable { viewModel.pickAvatar(avatar) }
-                                .padding(4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(Modifier.alpha(if (owned) 1f else 0.35f)) { Avatar(graph, avatar, avatar, size = 56.dp) }
-                            if (!owned) {
-                                Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
-                                    sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
-                                }
-                            }
-                        }
-                    }
-                }
-                Button(t.save, viewModel::saveProfile, enabled = state.displayName.isNotBlank(), loading = state.busy)
-            }
-
             SettingsCard(t.password) {
                 TextField(state.currentPassword, { v -> viewModel.edit { it.copy(currentPassword = v) } }, label = t.currentPassword, password = true)
                 TextField(state.newPassword, { v -> viewModel.edit { it.copy(newPassword = v) } }, label = t.newPassword, hint = t.passwordHint, password = true)
@@ -437,14 +439,7 @@ fun SettingsScreen(
                 }
             }
 
-            Divider()
-            Card(highlight = c.danger.copy(alpha = 0.35f)) {
-                Text(t.danger, style = Schmubble.type.title.copy(fontSize = 20.sp), color = c.danger)
-                Spacer(Modifier.height(6.dp))
-                Text(t.dangerHint, style = Schmubble.type.small, color = c.fgMuted)
-                Spacer(Modifier.height(12.dp))
-                Button(t.deleteAccount, { viewModel.askDelete(true) }, variant = ButtonVariant.Danger, icon = Icons.Trash2)
-            }
+            account { viewModel.askDelete(true) }
         }
 
         Button(t.diagnostics, onDiagnostics, variant = ButtonVariant.Ghost, size = ButtonSize.Sm, icon = Icons.Info)
@@ -459,6 +454,7 @@ fun SettingsScreen(
             Button(t.deleteAccount, viewModel::delete, variant = ButtonVariant.Danger, enabled = !state.deletePassword.isNullOrEmpty(), loading = state.busy)
         },
     ) {
+        Text(t.dangerHint, color = c.fgMuted)
         Text(t.deleteConfirm, color = c.fgMuted)
         TextField(
             state.deletePassword.orEmpty(),

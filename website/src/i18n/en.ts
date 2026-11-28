@@ -177,7 +177,7 @@ const en = {
     thisDevice: 'This device',
     lastSeen: 'last active {{time}}',
     revoke: 'Log out',
-    danger: 'Delete account',
+    account: 'Account',
     dangerHint:
       'Your running games are forfeited and your account is removed. This cannot be undone.',
     deleteConfirm: 'Enter your password to delete your account.',
@@ -277,6 +277,7 @@ const en = {
       'One board, seven tiles, one move. The better your move, the better the medal. The champion found the best move there is.',
     empty: 'No levels in this language yet',
     played: '{{count}} of {{total}} played',
+    progress: '{{percent}} %',
     start: 'Start level {{number}}',
     continue: 'Continue with level {{number}}',
     levelTitle: 'Level {{number}}',
@@ -297,7 +298,8 @@ const en = {
     friendsTitle: 'Level {{number}} among friends',
     friendsEmpty: 'None of your friends played this level yet.',
     findFriends: 'Find friends',
-    again: 'Try again',
+    keepSearching: 'Can you beat it? Lay a new word.',
+    close: 'Close',
     next: 'Next level',
     medals: {
       none: 'No medal',

@@ -42,4 +42,27 @@ class BoardTest {
         )
         assertTrue(draft.remove(Cell(7, 6)).remove(Cell(7, 8)).isEmpty)
     }
+
+    @Test
+    fun findsTilesThatArrived() {
+        val a = Tile("A", 1)
+        val b = Tile("B", 3)
+        val one = Draft().place(0, Cell(7, 7), a)
+        assertEquals(setOf(Cell(7, 7)), one.arrivalsSince(Draft()))
+        val two = one.place(1, Cell(7, 8), b)
+        assertEquals(setOf(Cell(7, 8)), two.arrivalsSince(one))
+        // Moving or swapping is no arrival.
+        val moved = Draft(listOf(DraftTile(0, Cell(8, 7), a), DraftTile(1, Cell(7, 8), b)))
+        assertEquals(emptySet(), moved.arrivalsSince(two))
+        val swapped = Draft(listOf(DraftTile(0, Cell(7, 8), a), DraftTile(1, Cell(7, 7), b)))
+        assertEquals(emptySet(), swapped.arrivalsSince(two))
+        // Taking one back leaves the other quiet.
+        assertEquals(emptySet(), two.remove(Cell(7, 7)).arrivalsSince(two))
+        // A second tile with the same letter is new.
+        val twin = two.place(2, Cell(7, 9), a)
+        assertEquals(setOf(Cell(7, 9)), twin.arrivalsSince(two))
+        // A joker with its letter chosen arrives.
+        val joker = two.place(3, Cell(6, 7), Tile("Q", 0, isJoker = true))
+        assertEquals(setOf(Cell(6, 7)), joker.arrivalsSince(two))
+    }
 }

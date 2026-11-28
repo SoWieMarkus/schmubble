@@ -3,11 +3,12 @@ import { Link } from 'react-router'
 
 import { useLanguages, useLevels } from '@/api/hooks'
 import type { LevelSummary } from '@/api/types'
+import { XPBar } from '@/components/LevelBadge'
 import { MedalBadge } from '@/components/Medal'
 import { EmptyState, PageTitle, Spinner } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { useLevelLanguage } from '@/lib/levels'
-import { medals, rank } from '@/lib/medals'
+import { medalProgress, rank } from '@/lib/medals'
 
 function LevelTile({ level }: { level: LevelSummary }) {
   const { t } = useTranslation()
@@ -33,19 +34,20 @@ function LevelTile({ level }: { level: LevelSummary }) {
   )
 }
 
-/** How many levels earned at least each medal. */
+/** How far the medals of all levels are, as a bar with percent. */
 function Progress({ levels }: { levels: LevelSummary[] }) {
   const { t } = useTranslation()
   const played = levels.filter((l) => l.best !== undefined).length
+  const share = medalProgress(levels)
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-fg-muted">
-      <span>{t('levels.played', { count: played, total: levels.length })}</span>
-      {medals.map((m) => (
-        <span key={m} className="inline-flex items-center gap-1.5" title={t(`levels.medals.${m}`)}>
-          <MedalBadge medal={m} className="size-4" />
-          <span className="tabular">{levels.filter((l) => l.medal === m).length}</span>
+    <div className="mb-6 max-w-xl text-sm text-fg-muted">
+      <div className="mb-1.5 flex items-baseline justify-between gap-4">
+        <span>{t('levels.played', { count: played, total: levels.length })}</span>
+        <span className="font-medium text-fg tabular">
+          {t('levels.progress', { percent: Math.floor(share * 100) })}
         </span>
-      ))}
+      </div>
+      <XPBar share={share} />
     </div>
   )
 }

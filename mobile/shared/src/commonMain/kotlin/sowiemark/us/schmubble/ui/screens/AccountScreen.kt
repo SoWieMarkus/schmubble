@@ -33,7 +33,6 @@ import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
-import sowiemark.us.schmubble.ui.kit.Divider
 import sowiemark.us.schmubble.ui.kit.Icon
 import sowiemark.us.schmubble.ui.kit.ListRow
 import sowiemark.us.schmubble.ui.kit.Spinner
@@ -115,7 +114,7 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit, onDone: () ->
 
 /** The account card of the settings: who is logged in, the sync, logging out. */
 @Composable
-fun AccountSection(graph: AppGraph, viewModel: AccountViewModel, onLogin: () -> Unit) {
+fun AccountSection(graph: AppGraph, viewModel: AccountViewModel, onLogin: () -> Unit, onDelete: (() -> Unit)? = null) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -152,13 +151,20 @@ fun AccountSection(graph: AppGraph, viewModel: AccountViewModel, onLogin: () -> 
                     onClick = if (state.busy || sync.running) null else viewModel::syncNow,
                     leading = { if (sync.running) Spinner(size = 20.dp) else Icon(Icons.RefreshCw, color = c.primaryInk) },
                 )
-                Divider()
                 ListRow(
                     t.logout,
                     onClick = if (state.busy) null else ({ viewModel.signOut() }),
                     leading = { Icon(Icons.LogOut, color = c.danger) },
                     titleColor = c.danger,
                 )
+                if (onDelete != null) {
+                    ListRow(
+                        t.deleteAccount,
+                        onClick = if (state.busy) null else onDelete,
+                        leading = { Icon(Icons.Trash2, color = c.danger) },
+                        titleColor = c.danger,
+                    )
+                }
             }
         }
     }

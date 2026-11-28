@@ -46,24 +46,26 @@ fun TileFace(
     size: Dp,
     modifier: Modifier = Modifier,
     joker: Boolean = false,
+    /** Only the letter and score, for a tile drawn as part of a merged surface. */
+    bare: Boolean = false,
 ) {
     val c = Schmubble.colors
     val type = Schmubble.type
     val density = LocalDensity.current
     val radius = size * 0.14f
     val shape = RoundedCornerShape(radius)
+    val wood = if (bare) Modifier else Modifier
+        .drawBehind {
+            val r = CornerRadius(radius.toPx())
+            val edge = size.toPx() * 0.06f
+            // A soft shadow, then the wooden edge, below the face.
+            drawRoundRect(c.shadow.copy(alpha = if (c.dark) 0.45f else 0.22f), Offset(0f, edge * 1.6f), this.size, r)
+            drawRoundRect(c.tileEdge, Offset(0f, edge), this.size, r)
+        }
+        .clip(shape)
+        .background(Brush.verticalGradient(listOf(c.tileTop, c.tile)))
     Box(
-        modifier
-            .size(size)
-            .drawBehind {
-                val r = CornerRadius(radius.toPx())
-                val edge = size.toPx() * 0.06f
-                // A soft shadow, then the wooden edge, below the face.
-                drawRoundRect(c.shadow.copy(alpha = if (c.dark) 0.45f else 0.22f), Offset(0f, edge * 1.6f), this.size, r)
-                drawRoundRect(c.tileEdge, Offset(0f, edge), this.size, r)
-            }
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(c.tileTop, c.tile))),
+        modifier.size(size).then(wood),
         contentAlignment = Alignment.Center,
     ) {
         if (letter.isNotEmpty() && letter != "*") {

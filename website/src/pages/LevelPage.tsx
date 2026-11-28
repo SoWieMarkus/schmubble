@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Maximize2, RotateCcw, Shuffle, Users } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Maximize2, RotateCcw, Shuffle, Users, X } from 'lucide-react'
 import { type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -47,80 +47,68 @@ function nextGoal(
   return { medal: next, missing: thresholds[next] - best.score }
 }
 
-function Result({
+/** The outcome of the last move, in the panel: the board stays free for the next try. */
+function ResultCard({
   level,
   attempt,
-  ranking,
-  hasNext,
-  onAgain,
-  onNext,
+  onClose,
 }: {
   level: Level
   attempt: LevelAttempt
-  ranking: LevelRanking[] | undefined
-  hasNext: boolean
-  onAgain: () => void
-  onNext: () => void
+  onClose: () => void
 }) {
   const { t } = useTranslation()
   const goal = nextGoal(level.thresholds, attempt.best)
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
-      <MedalBadge medal={attempt.medal} className="size-16" />
-      <div className="font-display text-4xl font-semibold tabular">
-        {t('game.points', { count: attempt.score })}
-      </div>
-      <div className="text-fg-muted">
-        {attempt.medal === 'none'
-          ? t('levels.noMedal')
-          : t('levels.earned', { medal: t(`levels.medals.${attempt.medal}`) })}
-      </div>
-      <div className="text-sm text-fg-muted">
-        {attempt.words.map((w) => `${w.word} ${w.score}`).join(' · ')}
-      </div>
-      {attempt.xpEarned > 0 && (
-        <Link
-          to="/progress"
-          className="inline-flex items-center gap-1.5 rounded-full bg-medal-gold/15 px-3 py-1 text-sm font-medium text-fg"
-        >
-          {t('levels.xpEarned')}
-          <XPAmount amount={attempt.xpEarned} />
-        </Link>
-      )}
-      <div
-        className={cn(
-          'rounded-full px-3 py-1 text-sm font-medium',
-          attempt.newBest ? 'bg-primary-soft text-on-primary-soft' : 'bg-surface-2 text-fg-muted',
-        )}
-      >
-        {attempt.newBest
-          ? t('levels.newBest')
-          : t('levels.yourBest', { count: attempt.best.score })}
-      </div>
-      {goal && (
-        <div className="text-sm text-fg-muted">
-          {t('levels.nextGoal', {
-            count: goal.missing,
-            medal: t(`levels.medals.${goal.medal}`),
-          })}
+    <div className="mx-auto max-w-xl px-3 pt-2" aria-live="polite">
+      <div className="relative flex animate-pop items-center gap-3 rounded-lg border border-line bg-surface-2 py-2.5 pr-10 pl-3">
+        <MedalBadge medal={attempt.medal} className="size-11 shrink-0" />
+        <div className="min-w-0 flex-1 text-left">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-display text-xl font-semibold tabular">
+              {t('game.points', { count: attempt.score })}
+            </span>
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs font-medium',
+                attempt.newBest
+                  ? 'bg-primary-soft text-on-primary-soft'
+                  : 'bg-surface-3 text-fg-muted',
+              )}
+            >
+              {attempt.newBest
+                ? t('levels.newBest')
+                : t('levels.yourBest', { count: attempt.best.score })}
+            </span>
+            {attempt.xpEarned > 0 && (
+              <Link
+                to="/progress"
+                className="inline-flex items-center gap-1 rounded-full bg-medal-gold/15 px-2 py-0.5 text-xs font-medium text-fg"
+              >
+                <XPAmount amount={attempt.xpEarned} />
+              </Link>
+            )}
+          </div>
+          {/* The medal shows what was earned; the text points at the next one. */}
+          <div className="truncate text-sm text-fg-muted">
+            {goal
+              ? t('levels.nextGoal', {
+                  count: goal.missing,
+                  medal: t(`levels.medals.${goal.medal}`),
+                })
+              : t('levels.earned', { medal: t(`levels.medals.${attempt.medal}`) })}
+          </div>
+          {goal && (
+            <div className="truncate text-xs text-fg-subtle">{t('levels.keepSearching')}</div>
+          )}
         </div>
-      )}
-      <div className="mt-1 w-full border-t border-line pt-3">
-        <h3 className="mb-1 text-left text-sm font-semibold tracking-wide text-fg-muted uppercase">
-          {t('levels.friends')}
-        </h3>
-        <FriendsRanking ranking={ranking} limit={5} />
-      </div>
-      <div className="mt-2 flex w-full gap-2">
-        <Button variant="secondary" className="flex-1" onClick={onAgain}>
-          {t('levels.again')}
-        </Button>
-        {hasNext && (
-          <Button className="flex-1" onClick={onNext}>
-            {t('levels.next')}
-            <ChevronRight className="size-4" />
-          </Button>
-        )}
+        <IconButton
+          label={t('levels.close')}
+          onClick={onClose}
+          className="absolute top-1 right-1 size-8 text-fg-muted"
+        >
+          <X className="size-4" />
+        </IconButton>
       </div>
     </div>
   )
@@ -176,22 +164,20 @@ function Play({
       onSuccess: (a) => {
         vibrate()
         setResult(a)
+        clear()
+        pz.showAll()
         if (a.newBest && a.medal === 'champion' && canAnimate3D()) setRaining(true)
       },
       onError: (err) => toast.error(moveError(err, t)),
     })
 
-  const again = () => {
-    setResult(null)
-    clear()
-    pz.showAll()
-  }
-  const next = () => {
-    setResult(null)
-    void navigate(`/levels/${level.language}/${level.number + 1}`)
-  }
+  const next = () => void navigate(`/levels/${level.language}/${level.number + 1}`)
 
   const hasDraft = draftTiles.length > 0
+  // A new try starts with the first tile: the result makes room for the preview.
+  // Reset during render, so a recalled draft does not bring the old result back.
+  if (hasDraft && result) setResult(null)
+  const shown = hasDraft ? null : result
   const lastDraft = draftTiles.at(-1)
   const badge =
     preview && lastDraft ? (
@@ -234,22 +220,28 @@ function Play({
             />
           </div>
           <div className="border-t border-line bg-surface safe-bottom">
-            <div className="mx-auto max-w-xl">
-              <MedalTrack
-                thresholds={level.thresholds}
-                score={preview?.valid ? preview.score : null}
-                best={level.best?.score ?? null}
-              />
-            </div>
-            <div
-              className={cn(
-                'min-h-6 truncate px-4 text-center text-sm',
-                preview && !preview.valid && hasDraft ? 'text-danger' : 'text-fg-muted',
-              )}
-              aria-live="polite"
-            >
-              {status}
-            </div>
+            {shown ? (
+              <ResultCard level={level} attempt={shown} onClose={() => setResult(null)} />
+            ) : (
+              <>
+                <div className="mx-auto max-w-xl">
+                  <MedalTrack
+                    thresholds={level.thresholds}
+                    score={preview?.valid ? preview.score : null}
+                    best={level.best?.score ?? null}
+                  />
+                </div>
+                <div
+                  className={cn(
+                    'min-h-6 truncate px-4 text-center text-sm',
+                    preview && !preview.valid && hasDraft ? 'text-danger' : 'text-fg-muted',
+                  )}
+                  aria-live="polite"
+                >
+                  {status}
+                </div>
+              </>
+            )}
             <Rack
               rackRef={rackRef}
               rack={level.rack}
@@ -277,15 +269,22 @@ function Play({
                 label={t('levels.overview')}
                 onClick={pz.showAll}
               />
-              <Button
-                size="lg"
-                className="mx-1 flex-1"
-                disabled={preview?.valid !== true}
-                loading={attempt.isPending}
-                onClick={submit}
-              >
-                {preview?.valid ? t('game.playScore', { count: preview.score }) : t('game.play')}
-              </Button>
+              {shown && hasNext ? (
+                <Button size="lg" className="mx-1 flex-1" onClick={next}>
+                  {t('levels.next')}
+                  <ChevronRight className="size-5" />
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  className="mx-1 flex-1"
+                  disabled={preview?.valid !== true}
+                  loading={attempt.isPending}
+                  onClick={submit}
+                >
+                  {preview?.valid ? t('game.playScore', { count: preview.score }) : t('game.play')}
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -313,24 +312,6 @@ function Play({
           setJokerKey(null)
         }}
       />
-      <ResponsiveDialog
-        open={result !== null}
-        onOpenChange={(open) => {
-          if (!open) again()
-        }}
-        title={t('levels.levelTitle', { number: level.number })}
-      >
-        {result && (
-          <Result
-            level={level}
-            attempt={result}
-            ranking={ranking}
-            hasNext={hasNext}
-            onAgain={again}
-            onNext={next}
-          />
-        )}
-      </ResponsiveDialog>
       {raining && (
         <Suspense fallback={null}>
           <TileRain
@@ -389,14 +370,28 @@ export default function LevelPage() {
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate font-display text-lg font-semibold">
+        <h1 className="shrink-0 font-display text-lg font-semibold">
           {t('levels.levelTitle', { number })}
         </h1>
-        {l && (
-          <div className="flex shrink-0 items-center gap-1.5 pr-2 text-sm text-fg-muted tabular">
-            <MedalBadge medal={l.medal} />
-            {l.best ? t('levels.yourBest', { count: l.best.score }) : t('levels.notPlayed')}
-          </div>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 pr-1 text-sm text-fg-muted tabular">
+          {l && (
+            <>
+              <MedalBadge medal={l.medal} className="shrink-0" />
+              <span className="truncate">
+                {l.best ? t('levels.yourBest', { count: l.best.score }) : t('levels.notPlayed')}
+              </span>
+            </>
+          )}
+        </div>
+        {hasNext && (
+          <Link
+            to={`/levels/${language}/${number + 1}`}
+            aria-label={t('levels.next')}
+            title={t('levels.next')}
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <ChevronRight className="size-5" />
+          </Link>
         )}
         {l && !desktop && (
           <IconButton

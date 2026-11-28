@@ -77,7 +77,7 @@ interface Texts {
     fun earned(medal: Medal): String
     val levels: String
     fun continueLevel(number: Int): String
-    val playAgain: String
+    val keepSearching: String
     val friendsRanking: String
     val friendsEmpty: String
 
@@ -197,7 +197,6 @@ interface Texts {
     val thisDevice: String
     fun lastSeen(time: String): String
     val revoke: String
-    val danger: String
     val dangerHint: String
     val deleteConfirm: String
     val deleteAccount: String

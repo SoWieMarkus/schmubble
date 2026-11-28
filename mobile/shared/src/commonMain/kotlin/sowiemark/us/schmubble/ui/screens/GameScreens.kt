@@ -618,11 +618,17 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
     val board = remember { BoardState() }
     val (status, tone) = previewText(t, state.preview)
     var showResult by remember { mutableStateOf(false) }
+    var rankingOpen by remember { mutableStateOf(false) }
     LaunchedEffect(state.result) {
         showResult = state.result != null
         // The move counted: the whole board again, like after a move in a game.
         if (state.result != null) board.viewport.showAll()
     }
+    // A new try starts with the first tile: the old result does not come back on recall.
+    LaunchedEffect(builder.draft.isEmpty) { if (!builder.draft.isEmpty) showResult = false }
+    // The result sits in the panel, the board stays free to search on.
+    val shown = state.result?.takeIf { showResult && builder.draft.isEmpty }
+    val next = state.next
 
     GamePlay(
         layout = remember(level) { BoardLayout(level.board) },
@@ -654,38 +660,40 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
                                 style = Schmubble.type.label,
                                 color = c.fgMuted,
                                 maxLines = 1,
-                                modifier = Modifier.widthIn(max = 180.dp),
+                                modifier = Modifier.widthIn(max = 140.dp),
                             )
                         }
                     }
+                    state.ranking?.let { ranking ->
+                        IconButton(Icons.Users, { rankingOpen = true }, badge = ranking.count { !it.me })
+                    }
+                    if (next != null) IconButton(Icons.ChevronRight, { onNext(next) }, tint = c.fg)
                 },
             )
         },
-        panelTop = { MedalTrack(level, score = state.preview?.takeIf { it.valid }?.score, best = summary.best?.score) },
-        status = { StatusLine(status, tone) },
+        panelTop = {
+            if (shown != null) LevelResultCard(shown.score, shown.medal, shown.newBest, shown.best.score) { showResult = false }
+            else MedalTrack(level, score = state.preview?.takeIf { it.valid }?.score, best = summary.best?.score)
+        },
+        status = {
+            if (shown != null && shown.medal != Medal.Champion) Text(t.keepSearching, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+            else if (shown == null) StatusLine(status, tone)
+        },
         actions = {
             RecallOrShuffle(builder, true, viewModel::update)
             Spacer(Modifier.width(4.dp))
-            PlayButton(state.preview, true, false, viewModel::play)
+            when {
+                shown != null && next != null -> Button(t.continueLevel(next), { onNext(next) }, Modifier.weight(1f), size = ButtonSize.Lg, icon = Icons.ChevronRight)
+                shown != null -> Button(t.levels, onBack, Modifier.weight(1f), size = ButtonSize.Lg, icon = Icons.LayoutGrid)
+                else -> PlayButton(state.preview, true, false, viewModel::play)
+            }
         },
     )
 
     JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })
 
-    val result = state.result
-    Sheet(
-        open = showResult && result != null,
-        onDismiss = { showResult = false },
-        footer = {
-            Button(t.playAgain, { showResult = false }, variant = ButtonVariant.Ghost, icon = Icons.RotateCcw)
-            val next = state.next
-            if (next != null) Button(t.continueLevel(next), { onNext(next) }, icon = Icons.ChevronRight)
-            else Button(t.levels, onBack, icon = Icons.LayoutGrid)
-        },
-    ) {
-        if (result != null) LevelResult(result.score, result.medal, result.newBest)
+    Sheet(open = rankingOpen, onDismiss = { rankingOpen = false }, title = t.friendsRanking) {
         state.ranking?.let { ranking ->
-            SectionTitle(t.friendsRanking)
             if (ranking.none { !it.me }) Text(t.friendsEmpty, style = Schmubble.type.small, color = c.fgMuted)
             for (row in ranking) {
                 val medal = Medal.entries.firstOrNull { m -> m.name.equals(row.medal, ignoreCase = true) } ?: Medal.None
@@ -704,24 +712,31 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
     }
 }
 
-/** Score, medal and personal best of a played level, with a little show. */
+/** Score, medal and personal best of a played level, compact in the panel, with a little show. */
 @Composable
-private fun LevelResult(score: Int, medal: Medal, newBest: Boolean) {
+private fun LevelResultCard(score: Int, medal: Medal, newBest: Boolean, best: Int, onClose: () -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val medalIn = remember(score, medal) { Animatable(0f) }
     var shown by remember(score) { mutableStateOf(0) }
     LaunchedEffect(score, medal) {
         shown = score
-        delay(450)
+        delay(250)
         medalIn.animateTo(1f, Motion.bouncy())
     }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(140.dp), contentAlignment = Alignment.Center) {
-            if (medal != Medal.None) Burst(medal to score, Modifier.fillMaxSize(), colors = listOf(c.medal(medal), c.gold, c.primaryInk, c.tileEdge))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .border(1.dp, c.line, RoundedCornerShape(12.dp))
+            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+            if (medal != Medal.None) Burst(medal to score, Modifier.size(96.dp), colors = listOf(c.medal(medal), c.gold, c.primaryInk, c.tileEdge), count = 16)
             Box(
                 Modifier
-                    .size(84.dp)
+                    .size(44.dp)
                     .graphicsLayer {
                         scaleX = medalIn.value
                         scaleY = medalIn.value
@@ -732,12 +747,22 @@ private fun LevelResult(score: Int, medal: Medal, newBest: Boolean) {
                     .border(2.dp, c.medal(medal), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 40.dp, color = c.medal(medal))
+                Icon(if (medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 22.dp, color = c.medal(medal))
             }
         }
-        Text(t.points(countUp(shown, 900)), style = Schmubble.type.pageTitle)
-        Text(if (medal == Medal.None) t.noMedal else t.earned(medal), style = Schmubble.type.bodyStrong, color = if (medal == Medal.None) c.fgMuted else c.medal(medal))
-        if (newBest) Badge(t.newBest, tone = Tone.Primary)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t.points(countUp(shown, 900)), style = Schmubble.type.heading)
+                if (newBest) Badge(t.newBest, tone = Tone.Primary) else Badge(t.best(best))
+            }
+            Text(
+                if (medal == Medal.None) t.noMedal else t.earned(medal),
+                style = Schmubble.type.small,
+                color = if (medal == Medal.None) c.fgMuted else c.medal(medal),
+                maxLines = 1,
+            )
+        }
+        IconButton(Icons.X, onClose, size = 36.dp, tint = c.fgSubtle)
     }
 }
 

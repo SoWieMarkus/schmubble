@@ -83,7 +83,7 @@ object EnglishTexts : Texts {
     override fun earned(medal: Medal) = "You earned ${medal(medal)}!"
     override val levels = "Levels"
     override fun continueLevel(number: Int) = "Continue with level $number"
-    override val playAgain = "Play again"
+    override val keepSearching = "Can you beat it? Lay a new word."
     override val friendsRanking = "Among friends"
     override val friendsEmpty = "None of your friends played this level yet."
 
@@ -231,7 +231,6 @@ object EnglishTexts : Texts {
     override val thisDevice = "This device"
     override fun lastSeen(time: String) = "last active $time"
     override val revoke = "Log out"
-    override val danger = "Delete account"
     override val dangerHint = "Your running games are forfeited and your account is removed. This cannot be undone."
     override val deleteConfirm = "Enter your password to delete your account."
     override val deleteAccount = "Delete account"

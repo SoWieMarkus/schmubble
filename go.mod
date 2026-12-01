@@ -1,6 +1,6 @@
 module github.com/SoWieMarkus/schmubble
 
-go 1.27.1
+go 1.27.4
 
 require (
 	github.com/SoWieMarkus/gokit v0.2.0

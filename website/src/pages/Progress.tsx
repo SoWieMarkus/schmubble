@@ -29,7 +29,6 @@ const gameXP = [
   { key: 'bingo', xp: 10 },
 ] as const
 
-
 function ItemButton({
   item,
   inUse,

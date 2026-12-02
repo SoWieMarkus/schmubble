@@ -50,6 +50,9 @@ class DailyViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch {
             graph.call({ e -> _state.update { it.copy(error = e) } }) {
                 val overview = graph.account.api().daily()
+                // Loading the overview pays the days that are over.
+                val paid = overview.yesterday.sumOf { it.xpEarned }
+                if (paid > 0 && paid != _state.value.overview?.yesterday?.sumOf { it.xpEarned }) graph.progress.request()
                 _state.update { s ->
                     s.copy(overview = overview, awarded = overview.events.filter { it.justAwarded }.map { it.id })
                 }

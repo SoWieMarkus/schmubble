@@ -394,6 +394,8 @@ const de: Translation = {
       winHard: 'Sieg gegen einen schweren Bot',
       bingo: 'Jedes Bingo (alle sieben Steine in einem Zug)',
     },
+    howDaily:
+      'Tägliche Challenge: bis zu 50 EP am nächsten Tag, je nachdem, wie nah dein bester Zug am bestmöglichen war. Nur deine beste Sprache zählt.',
     howAssists:
       'Bei einem Sieg zählt der stärkste Gegner. Spiele mit Hilfen geben die Hälfte der EP.',
     toLevels: 'Levels spielen',
@@ -406,6 +408,13 @@ const de: Translation = {
     nowInUse: '{{name}} ist jetzt aktiv',
     skinHint: 'Die Rückseite deiner Steine. Alle in deinen Spielen sehen sie.',
     avatarHint: 'Dein Bild neben deinem Namen.',
+    levelUp: {
+      title: 'Aufgestiegen!',
+      reached: 'Du hast Level {{level}} erreicht',
+      unlocked: 'Freigeschaltet',
+      continue: 'Super!',
+      toProgress: 'Zum Fortschritt',
+    },
   },
   events: {
     friendRequest: '{{name}} möchte mit dir befreundet sein',

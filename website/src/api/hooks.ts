@@ -469,11 +469,23 @@ export function previewLevelMove(
 const dailyPath = (language: string, date: string) =>
   `/daily/${encodeURIComponent(language)}/${encodeURIComponent(date)}`
 
+/** XP the days that are over paid, as shown in an overview. */
+function paidXP(o?: DailyOverview): number | undefined {
+  return o?.yesterday.reduce((n, c) => n + (c.xpEarned ?? 0), 0)
+}
+
 /** Today's and yesterday's daily challenges, my streak and the events around today. */
 export function useDaily() {
+  const qc = useQueryClient()
   return useQuery({
     queryKey: keys.dailyOverview,
-    queryFn: () => api<DailyOverview>('/daily'),
+    queryFn: async () => {
+      const before = qc.getQueryData<DailyOverview>(keys.dailyOverview)
+      const overview = await api<DailyOverview>('/daily')
+      // Loading the overview pays the XP of the days that are over.
+      if ((paidXP(overview) ?? 0) > 0 && paidXP(overview) !== paidXP(before)) invalidateProgress(qc)
+      return overview
+    },
     // A new day starts at midnight UTC.
     refetchInterval: 5 * 60_000,
   })

@@ -61,3 +61,30 @@ ON CONFLICT (user_id, kind, name) DO NOTHING;
 SELECT * FROM user_rewards
 WHERE user_id = @user_id AND kind = @kind
 ORDER BY awarded_at, name;
+
+-- name: ListUnpaidDailyDays :many
+-- Days before today on which users played and got no XP yet, oldest first.
+SELECT DISTINCT s.user_id, s.day
+FROM daily_scores s
+LEFT JOIN daily_xp x ON x.user_id = s.user_id AND x.day = s.day
+WHERE s.day < @today AND x.user_id IS NULL
+ORDER BY s.day, s.user_id
+LIMIT @lim;
+
+-- name: ListUnpaidDailyDaysOfUser :many
+-- Days before today on which a user played and got no XP yet, oldest first.
+SELECT DISTINCT s.day
+FROM daily_scores s
+LEFT JOIN daily_xp x ON x.user_id = s.user_id AND x.day = s.day
+WHERE s.user_id = @user_id AND s.day < @today AND x.user_id IS NULL
+ORDER BY s.day;
+
+-- name: CreateDailyXP :execrows
+-- Records the XP of a day. Affects no row when the day was paid already.
+INSERT INTO daily_xp (user_id, day, language, xp, paid_at)
+VALUES (@user_id, @day, @language, @xp, @paid_at)
+ON CONFLICT (user_id, day) DO NOTHING;
+
+-- name: ListDailyXPOfDays :many
+SELECT * FROM daily_xp
+WHERE user_id = @user_id AND day IN (sqlc.slice(days));

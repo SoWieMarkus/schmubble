@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import okio.FileSystem
 import okio.Path
 import sowiemark.us.schmubble.account.Account
+import sowiemark.us.schmubble.account.ProgressTracker
 import sowiemark.us.schmubble.account.SecretStore
 import sowiemark.us.schmubble.api.User
 import sowiemark.us.schmubble.content.BundledContent
@@ -57,6 +58,7 @@ class AppGraph(
     val sync = Syncer(account, content, levelSync, httpClient, scope)
     val online = OnlineGames(account, languages, core)
     val realtime = Realtime(account, httpClient, scope)
+    val progress = ProgressTracker(database, account, scope)
 
     private val prepareLock = Mutex()
     private var prepared = false

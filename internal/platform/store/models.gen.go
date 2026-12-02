@@ -19,6 +19,14 @@ type DailyScore struct {
 	ChangedAt  time.Time
 }
 
+type DailyXp struct {
+	UserID   int64
+	Day      string
+	Language string
+	Xp       int64
+	PaidAt   time.Time
+}
+
 type Friendship struct {
 	UserLow     int64
 	UserHigh    int64

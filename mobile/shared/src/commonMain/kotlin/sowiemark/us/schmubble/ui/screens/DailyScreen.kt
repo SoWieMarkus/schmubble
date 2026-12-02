@@ -248,7 +248,8 @@ private fun YesterdayRow(card: DailyCardDto, onOpen: () -> Unit) {
     val found = card.best != null && best > 0 && card.best.score >= best
     ListRow(
         challengeTitle(t, card.date, card.event),
-        subtitle = card.best?.let { t.dailyYesterdayScore(it.score, best) } ?: "${t.dailyNotPlayed} · ${t.dailyBest(best)}",
+        subtitle = (card.best?.let { t.dailyYesterdayScore(it.score, best) } ?: "${t.dailyNotPlayed} · ${t.dailyBest(best)}") +
+            if (card.xpEarned > 0) " · ${t.xpGained(card.xpEarned)}" else "",
         onClick = onOpen,
         trailing = {
             if (found) Icon(Icons.Check, color = c.primaryInk)

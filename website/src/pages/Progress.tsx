@@ -7,16 +7,14 @@ import { toast } from 'sonner'
 import { useCurrentUser, useProgress, useSelectSkin, useUpdateProfile } from '@/api/hooks'
 import type { UnlockItem } from '@/api/types'
 import { ResponsiveDialog } from '@/components/Dialog'
-import { XPAmount, XPBar } from '@/components/LevelBadge'
+import { UnlockPreview, XPAmount, XPBar } from '@/components/LevelBadge'
 import { MedalBadge } from '@/components/Medal'
-import { TileBack } from '@/components/Tile'
 import { Badge, Button, Card, EmptyState, FullPageSpinner, PageTitle } from '@/components/ui'
 import { errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { medals } from '@/lib/medals'
 import { levelShare } from '@/lib/progress'
 import { itemLabel } from '@/lib/skins'
-import { avatarUrl } from '@/lib/urls'
 
 /** XP a medal is worth in total, as paid out by the server (pkg/level). */
 const medalXP = { bronze: 20, silver: 40, gold: 60, champion: 100 } as const
@@ -31,22 +29,6 @@ const gameXP = [
   { key: 'bingo', xp: 10 },
 ] as const
 
-function Preview({ item, size }: { item: UnlockItem; size: 'sm' | 'lg' }) {
-  if (item.kind === 'skin') {
-    return <TileBack skin={item.name} className={size === 'lg' ? 'text-[88px]' : 'text-[44px]'} />
-  }
-  return (
-    <img
-      src={avatarUrl(item.name)}
-      alt=""
-      className={cn(
-        'rounded-full bg-surface-2 object-cover',
-        size === 'lg' ? 'size-24' : 'size-11',
-      )}
-      loading="lazy"
-    />
-  )
-}
 
 function ItemButton({
   item,
@@ -73,7 +55,7 @@ function ItemButton({
         !item.unlocked && 'opacity-60 grayscale hover:opacity-90',
       )}
     >
-      <Preview item={item} size="sm" />
+      <UnlockPreview item={item} size="sm" />
       {!item.unlocked && (
         <Lock className="absolute inset-0 m-auto size-4 text-white drop-shadow" aria-hidden />
       )}
@@ -140,7 +122,7 @@ function ItemDialog({
       }
     >
       <div className="flex flex-col items-center gap-3 py-2">
-        <Preview item={item} size="lg" />
+        <UnlockPreview item={item} size="lg" />
         {item.unlocked ? (
           <Badge tone="primary">
             <Check className="mr-1 size-3.5" />
@@ -212,6 +194,7 @@ export default function ProgressPage() {
             </li>
           ))}
         </ul>
+        <p className="mt-4 text-sm text-fg-muted">{t('progress.howDaily')}</p>
         <p className="mt-3 text-sm text-fg-muted">
           {t('progress.howAssists')}{' '}
           <Link

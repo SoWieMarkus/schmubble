@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,13 @@ import sowiemark.us.schmubble.ui.kit.Text
 /** The height the tab bar covers above the navigation bar; pages leave room for it. */
 val TabBarHeight = 64.dp
 
-data class TabItem(val icon: ImageVector, val label: String, val badge: Int = 0)
+/** A tab; [content] replaces the icon, drawn in the ink of the tab. */
+data class TabItem(
+    val icon: ImageVector,
+    val label: String,
+    val badge: Int = 0,
+    val content: (@Composable (ink: Color) -> Unit)? = null,
+)
 
 /** The bottom tabs; an indicator slides to the chosen one, from the tab [from] shown before. */
 @Composable
@@ -92,7 +99,8 @@ fun TabBar(items: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifie
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(Modifier.padding(top = 11.dp).height(24.dp), contentAlignment = Alignment.Center) {
-                            Icon(item.icon, size = 22.dp, color = if (active) c.onPrimarySoft else ink)
+                            val tint = if (active) c.onPrimarySoft else ink
+                            if (item.content != null) item.content.invoke(tint) else Icon(item.icon, size = 22.dp, color = tint)
                             if (item.badge > 0) CountDot(item.badge, Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-4).dp))
                         }
                         Spacer(Modifier.height(7.dp))

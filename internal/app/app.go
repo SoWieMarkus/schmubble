@@ -90,6 +90,14 @@ func Run(version string) error {
 	if n > 0 {
 		slog.InfoContext(ctx, "paid out xp for games", "games", n)
 	}
+	// Daily challenges pay once their day is over.
+	n, err = c.daily.PayOut(ctx)
+	if err != nil {
+		return fmt.Errorf("pay out xp for daily challenges: %w", err)
+	}
+	if n > 0 {
+		slog.InfoContext(ctx, "paid out xp for daily challenges", "days", n)
+	}
 
 	apiServer := &http.Server{
 		Addr:              cfg.HTTPAddr,
@@ -122,6 +130,16 @@ func Run(version string) error {
 			return err
 		})
 	})
+	// Daily challenges pay their XP soon after their day ends.
+	g.Go(func() error {
+		return jobs.Every(ctx, time.Hour, "pay out daily xp", func(ctx context.Context) error {
+			n, err := c.daily.PayOut(ctx)
+			if n > 0 {
+				slog.InfoContext(ctx, "paid out daily xp", "days", n)
+			}
+			return err
+		})
+	})
 	// Turns time out on a schedule rather than when games are loaded, so
 	// the other players get the result and a push without opening the app.
 	g.Go(func() error {
@@ -148,6 +166,7 @@ type components struct {
 	auth   *auth.Service
 	games  *game.Service
 	levels *level.Service
+	daily  *daily.Service
 	bots   *bot.Worker
 	hub    *realtime.Hub
 }
@@ -209,5 +228,5 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 	if err != nil {
 		return components{}, err
 	}
-	return components{router: router, auth: authService, games: gameService, levels: levelService, bots: botWorker, hub: hub}, nil
+	return components{router: router, auth: authService, games: gameService, levels: levelService, daily: dailyService, bots: botWorker, hub: hub}, nil
 }

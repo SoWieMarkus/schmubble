@@ -3150,6 +3150,12 @@ export interface components {
        * @example 64
        */
       solutionScore?: number
+      /**
+       * @description XP the day paid with this challenge once it was over: up to 50 for the
+       *     best possible move, for the language with the best result only.
+       * @example 38
+       */
+      xpEarned?: number
     }
     'daily.ChallengeResponse': {
       /** @description The player's best move. Missing when not played. */

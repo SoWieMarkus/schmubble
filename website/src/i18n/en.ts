@@ -390,6 +390,8 @@ const en = {
       winHard: 'Win against a hard bot',
       bingo: 'Every bingo (all seven tiles in one move)',
     },
+    howDaily:
+      'Daily challenge: up to 50 XP the next day, by how close your best move came to the best possible one. Only your best language counts.',
     howAssists: 'A win counts the strongest opponent. Games with assists give half the XP.',
     toLevels: 'Play levels',
     unlocked: 'Unlocked',
@@ -401,6 +403,13 @@ const en = {
     nowInUse: 'Now using {{name}}',
     skinHint: 'The back of your tiles. Everyone in your games sees it.',
     avatarHint: 'Your picture next to your name.',
+    levelUp: {
+      title: 'Level up!',
+      reached: 'You reached level {{level}}',
+      unlocked: 'Unlocked',
+      continue: 'Nice!',
+      toProgress: 'See your progress',
+    },
   },
   events: {
     friendRequest: '{{name}} wants to be your friend',

@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import kotlinx.coroutines.flow.first
@@ -46,6 +47,8 @@ import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.textsFor
 import sowiemark.us.schmubble.ui.kit.Icons
+import sowiemark.us.schmubble.ui.kit.LevelRing
+import sowiemark.us.schmubble.online.RealtimeEvent
 import sowiemark.us.schmubble.ui.kit.LocalToaster
 import sowiemark.us.schmubble.ui.kit.Toaster
 import sowiemark.us.schmubble.ui.kit.Tone
@@ -210,7 +213,18 @@ private fun AppContent(graph: AppGraph) {
     LaunchedEffect(synced.lastSynced) {
         val xp = synced.xpEarned
         if (xp > 0 && !toaster.attach(Toaster.LevelResult, t.xpGained(xp))) toaster.show(t.xpEarned(xp), Tone.Primary)
+        if (xp > 0) graph.progress.refresh()
     }
+
+    // XP also comes with finished online games, and from other devices
+    // while the connection was closed.
+    if (loggedIn) LaunchedEffect(Unit) {
+        graph.realtime.events.collect { event ->
+            if (event.type == "game.finished" || event.type == RealtimeEvent.CONNECTED) graph.progress.request()
+        }
+    }
+    val progress by graph.progress.progress.collectAsStateWithLifecycle()
+    val levelUp by graph.progress.levelUp.collectAsStateWithLifecycle()
 
     // The tab shown before, the indicator of the tab bar slides from there.
     var lastTab by remember { mutableIntStateOf(0) }
@@ -220,7 +234,8 @@ private fun AppContent(graph: AppGraph) {
             TabItem(Icons.Gamepad2, t.tabPlay, badges.games),
             TabItem(Icons.LayoutGrid, t.levels),
             TabItem(Icons.Users, t.friends, badges.friends),
-            TabItem(Icons.User, t.profile),
+            // The level of the player, filling up towards the next one.
+            TabItem(Icons.User, t.profile, content = progress?.let { p -> { ink -> LevelRing(p.level, p.share, size = 24.dp, ink = ink) } }),
             TabItem(Icons.Settings, t.settings),
         )
         TabBar(
@@ -305,12 +320,15 @@ private fun AppContent(graph: AppGraph) {
                     FriendsScreen(graph, vm, onProfile = { nav.navigate(ProfileRoute(it)) })
                 }
             }
-            screen<ProfileTab>(bottomBar = { tabBar(3) }) {
+            screen<ProfileTab>(bottomBar = { tabBar(3) }) { entry ->
                 if (!loggedIn) {
                     LoginPrompt(t.profile, t.loginForProfile) { nav.navigate(AccountRoute) }
                 } else {
                     val user = graph.account.user
-                    ProfileScreen(graph, viewModel(key = "profile-me-${user?.id}") { ProfileViewModel(graph, null) }, onSettings = { nav.openTab(SettingsTab) }, onBack = null)
+                    val vm = viewModel(key = "profile-me-${user?.id}") { ProfileViewModel(graph, null) }
+                    // Coming back to the tab shows the XP earned meanwhile.
+                    WhenSettled(entry) { vm.refresh() }
+                    ProfileScreen(graph, vm, onSettings = { nav.openTab(SettingsTab) }, onBack = null)
                 }
             }
             screen<SettingsTab>(bottomBar = { tabBar(4) }) {
@@ -376,6 +394,6 @@ private fun AppContent(graph: AppGraph) {
                 DiagnosticsScreen(viewModel { DiagnosticsViewModel(graph) }, onBack = { nav.popBackStack() })
             }
         }
-
+        LevelUpOverlay(graph, levelUp, onDismiss = graph.progress::dismissLevelUp)
     }
 }

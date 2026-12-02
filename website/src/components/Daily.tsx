@@ -16,7 +16,7 @@ import { Link } from 'react-router'
 import type { DailyCard, DailyEvent, DailyStreak, DailyStreakDay } from '@/api/types'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { TileBack } from '@/components/Tile'
-import { XPBar } from '@/components/LevelBadge'
+import { XPAmount, XPBar } from '@/components/LevelBadge'
 import { IconButton } from '@/components/ui'
 import { currentLocale } from '@/i18n'
 import { cn } from '@/lib/cn'
@@ -320,6 +320,9 @@ export function YesterdayRow({ card }: { card: DailyCard }) {
             : `${t('daily.notPlayed')} · ${t('daily.best', { count: best })}`}
           {found && (
             <Check className="size-4 text-primary-ink" aria-label={t('daily.result.found')} />
+          )}
+          {(card.xpEarned ?? 0) > 0 && (
+            <XPAmount amount={card.xpEarned ?? 0} className="ml-1 text-fg" />
           )}
         </div>
       </div>

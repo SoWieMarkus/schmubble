@@ -252,6 +252,9 @@ interface Texts {
     fun levelOf(level: Int): String
     fun unlocksAt(level: Int): String
     val levelsHint: String
+    val levelUpTitle: String
+    val levelUpUnlocked: String
+    val levelUpContinue: String
 
     // Settings.
     val avatar: String

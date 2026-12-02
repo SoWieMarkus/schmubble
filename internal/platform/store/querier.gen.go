@@ -17,6 +17,8 @@ type Querier interface {
 	AwardGamePlayerXP(ctx context.Context, arg AwardGamePlayerXPParams) (int64, error)
 	// Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
 	CountActiveGamesOfUser(ctx context.Context, userID *int64) (int64, error)
+	// Records the XP of a day. Affects no row when the day was paid already.
+	CreateDailyXP(ctx context.Context, arg CreateDailyXPParams) (int64, error)
 	CreateFriendRequest(ctx context.Context, arg CreateFriendRequestParams) (Friendship, error)
 	CreateGame(ctx context.Context, arg CreateGameParams) (Game, error)
 	CreateGamePlayer(ctx context.Context, arg CreateGamePlayerParams) (GamePlayer, error)
@@ -54,6 +56,7 @@ type Querier interface {
 	ListDailyLeaderboard(ctx context.Context, arg ListDailyLeaderboardParams) ([]ListDailyLeaderboardRow, error)
 	// The scores of a user on some days, in every language.
 	ListDailyScoresOfDays(ctx context.Context, arg ListDailyScoresOfDaysParams) ([]DailyScore, error)
+	ListDailyXPOfDays(ctx context.Context, arg ListDailyXPOfDaysParams) ([]DailyXp, error)
 	ListFriendIDs(ctx context.Context, userID int64) ([]int64, error)
 	// Every relation of a user (friends and open requests in both directions)
 	// together with the other user.
@@ -80,6 +83,10 @@ type Querier interface {
 	ListOverdueGames(ctx context.Context, cutoff *time.Time) ([]int64, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
+	// Days before today on which users played and got no XP yet, oldest first.
+	ListUnpaidDailyDays(ctx context.Context, arg ListUnpaidDailyDaysParams) ([]ListUnpaidDailyDaysRow, error)
+	// Days before today on which a user played and got no XP yet, oldest first.
+	ListUnpaidDailyDaysOfUser(ctx context.Context, arg ListUnpaidDailyDaysOfUserParams) ([]string, error)
 	// Scores whose medal has not been paid out as XP yet.
 	ListUnrewardedLevelScores(ctx context.Context, max int64) ([]LevelScore, error)
 	ListUserRewards(ctx context.Context, arg ListUserRewardsParams) ([]UserReward, error)

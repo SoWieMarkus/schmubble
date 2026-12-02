@@ -10,6 +10,7 @@ import { groupOf } from '@/lib/games'
 
 import { UserAvatar } from './Avatar'
 import { LevelBadge } from './LevelBadge'
+import { LevelUpCelebration } from './LevelUp'
 import { Logo } from './Logo'
 
 /** Number shown on the play tab: invitations and games waiting for my move. */
@@ -171,6 +172,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <LevelUpCelebration />
       <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/85 safe-top backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
           <Link to="/play" className="mr-2">

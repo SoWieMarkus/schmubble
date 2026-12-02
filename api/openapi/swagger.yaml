@@ -282,6 +282,12 @@ definitions:
         description: Score of the best possible move, only once the day is over.
         example: 64
         type: integer
+      xpEarned:
+        description: |-
+          XP the day paid with this challenge once it was over: up to 50 for the
+          best possible move, for the language with the best result only.
+        example: 38
+        type: integer
     required:
     - available
     - date

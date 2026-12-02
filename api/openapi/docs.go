@@ -2749,6 +2749,11 @@ const docTemplate = `{
                     "description": "Score of the best possible move, only once the day is over.",
                     "type": "integer",
                     "example": 64
+                },
+                "xpEarned": {
+                    "description": "XP the day paid with this challenge once it was over: up to 50 for the\nbest possible move, for the language with the best result only.",
+                    "type": "integer",
+                    "example": 38
                 }
             }
         },

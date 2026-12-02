@@ -47,6 +47,19 @@ type Entry struct {
 	Score Score
 }
 
+// UserDay is a day a user played the daily challenge.
+type UserDay struct {
+	UserID int64
+	Day    time.Time
+}
+
+// Payout is the XP a user got for a day, paid by one language.
+type Payout struct {
+	Day      time.Time
+	Language string
+	XP       int
+}
+
 // Reward is an item a user earned.
 type Reward struct {
 	Kind   string
@@ -70,6 +83,16 @@ type Repository interface {
 	Award(ctx context.Context, userID int64, r Reward, now time.Time) (bool, error)
 	// Rewards lists the names of the items of kind userID earned.
 	Rewards(ctx context.Context, userID int64, kind string) ([]string, error)
+	// UnpaidDays lists up to limit days before today that users played and
+	// got no XP for yet, oldest first.
+	UnpaidDays(ctx context.Context, today time.Time, limit int) ([]UserDay, error)
+	// UnpaidDaysOf is UnpaidDays for a single user.
+	UnpaidDaysOf(ctx context.Context, userID int64, today time.Time) ([]time.Time, error)
+	// Pay records the XP of a day and adds it to the user once. It reports
+	// whether this call paid it.
+	Pay(ctx context.Context, userID int64, p Payout, now time.Time) (bool, error)
+	// Payouts lists the XP userID got on days.
+	Payouts(ctx context.Context, userID int64, days []time.Time) ([]Payout, error)
 }
 
 type SQLRepository struct {
@@ -203,6 +226,83 @@ func (r *SQLRepository) Rewards(ctx context.Context, userID int64, kind string) 
 		names[i] = row.Name
 	}
 	return names, nil
+}
+
+func (r *SQLRepository) UnpaidDays(ctx context.Context, today time.Time, limit int) ([]UserDay, error) {
+	rows, err := r.st.ListUnpaidDailyDays(ctx, store.ListUnpaidDailyDaysParams{Today: pkgdaily.FormatDate(today), Lim: int64(limit)})
+	if err != nil {
+		return nil, fmt.Errorf("list unpaid daily days: %w", err)
+	}
+	out := make([]UserDay, 0, len(rows))
+	for _, row := range rows {
+		d, err := pkgdaily.ParseDate(row.Day)
+		if err != nil {
+			return nil, fmt.Errorf("parse daily day %q: %w", row.Day, err)
+		}
+		out = append(out, UserDay{UserID: row.UserID, Day: d})
+	}
+	return out, nil
+}
+
+func (r *SQLRepository) UnpaidDaysOf(ctx context.Context, userID int64, today time.Time) ([]time.Time, error) {
+	rows, err := r.st.ListUnpaidDailyDaysOfUser(ctx, store.ListUnpaidDailyDaysOfUserParams{UserID: userID, Today: pkgdaily.FormatDate(today)})
+	if err != nil {
+		return nil, fmt.Errorf("list unpaid daily days: %w", err)
+	}
+	out := make([]time.Time, 0, len(rows))
+	for _, s := range rows {
+		d, err := pkgdaily.ParseDate(s)
+		if err != nil {
+			return nil, fmt.Errorf("parse daily day %q: %w", s, err)
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
+func (r *SQLRepository) Pay(ctx context.Context, userID int64, p Payout, now time.Time) (bool, error) {
+	paid := false
+	err := r.st.InTx(ctx, func(q *store.Queries) error {
+		n, err := q.CreateDailyXP(ctx, store.CreateDailyXPParams{
+			UserID:   userID,
+			Day:      pkgdaily.FormatDate(p.Day),
+			Language: p.Language,
+			Xp:       int64(p.XP),
+			PaidAt:   now,
+		})
+		if err != nil {
+			return fmt.Errorf("create daily xp: %w", err)
+		}
+		if n == 0 {
+			return nil
+		}
+		paid = true
+		if p.XP == 0 {
+			return nil
+		}
+		if err := q.AddUserXP(ctx, store.AddUserXPParams{Amount: int64(p.XP), ID: userID}); err != nil {
+			return fmt.Errorf("add user xp: %w", err)
+		}
+		return nil
+	})
+	return paid, err
+}
+
+func (r *SQLRepository) Payouts(ctx context.Context, userID int64, days []time.Time) ([]Payout, error) {
+	formatted := make([]string, len(days))
+	for i, d := range days {
+		formatted[i] = pkgdaily.FormatDate(d)
+	}
+	rows, err := r.st.ListDailyXPOfDays(ctx, store.ListDailyXPOfDaysParams{UserID: userID, Days: formatted})
+	if err != nil {
+		return nil, fmt.Errorf("list daily xp: %w", err)
+	}
+	out := make([]Payout, 0, len(rows))
+	for _, row := range rows {
+		d, _ := pkgdaily.ParseDate(row.Day)
+		out = append(out, Payout{Day: d, Language: row.Language, XP: int(row.Xp)})
+	}
+	return out, nil
 }
 
 func fromStore(row store.DailyScore) Score {

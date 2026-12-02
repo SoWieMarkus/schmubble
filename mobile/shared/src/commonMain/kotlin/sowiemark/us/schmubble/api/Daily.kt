@@ -59,6 +59,8 @@ data class DailyCardDto(
     val event: EventDayDto? = null,
     val best: DailyBestDto? = null,
     val solutionScore: Int = 0,
+    /** XP the day paid with this challenge once it was over. */
+    val xpEarned: Int = 0,
 )
 
 /** Event states, see EventResponse.status. */

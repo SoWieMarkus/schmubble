@@ -439,3 +439,70 @@
 @utility animate-bingo-backdrop {
   animation: bingo-backdrop 3.8s ease-out both;
 }
+
+/* Level up: the ring fills once, the new level pops in, sparks fly. */
+@keyframes level-fill {
+  from {
+    stroke-dashoffset: var(--ring);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@utility animate-level-fill {
+  animation: level-fill 0.9s var(--ease-out-quick) 0.2s both;
+}
+
+@keyframes level-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@utility animate-level-pop {
+  display: inline-block;
+  animation: level-pop 0.5s var(--ease-out-quick) both;
+}
+
+@keyframes level-spark {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(0) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--distance)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@utility animate-level-spark {
+  animation: level-spark 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+/* The header badge after a level up. */
+@keyframes level-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-medal-gold) 45%, transparent);
+  }
+}
+
+@utility animate-level-glow {
+  animation: level-glow 1.2s ease-in-out 3;
+}

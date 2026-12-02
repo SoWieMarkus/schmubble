@@ -30,7 +30,6 @@ import sowiemark.us.schmubble.api.searchUsers
 import sowiemark.us.schmubble.api.selectSkin
 import sowiemark.us.schmubble.api.sendFriendRequest
 import sowiemark.us.schmubble.api.sessions
-import sowiemark.us.schmubble.api.progress
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.api.skins
 import sowiemark.us.schmubble.api.updateProfile
@@ -145,6 +144,22 @@ class ProfileViewModel(private val graph: AppGraph, private val username: String
 
     init {
         load()
+        // The own XP comes from the shared tracker, so it follows every level and game.
+        if (username == null) viewModelScope.launch {
+            var level: Int? = null
+            graph.progress.progress.collect { progress ->
+                _state.update { it.copy(progress = progress) }
+                // A new level may unlock skins.
+                if (progress != null && level != null && progress.level != level) load()
+                level = progress?.level
+            }
+        }
+    }
+
+    /** Reloads the profile, and the XP of the own one. */
+    fun refresh() {
+        load()
+        if (username == null) graph.progress.request()
     }
 
     private fun load() {
@@ -154,8 +169,7 @@ class ProfileViewModel(private val graph: AppGraph, private val username: String
                 val profile = graph.account.api().profile(name)
                 val self = profile.relation == Relations.SELF
                 val skins = if (self) graph.account.api().skins() else emptyList()
-                val progress = if (self) graph.account.api().progress() else null
-                _state.update { it.copy(profile = profile, skins = skins, progress = progress) }
+                _state.update { it.copy(profile = profile, skins = skins) }
             }
         }
     }
@@ -228,10 +242,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 graph.call(::fail) {
                     val avatars = graph.account.api().avatars()
                     val sessions = graph.account.api().sessions()
-                    val progress = graph.account.api().progress()
-                    _state.update { it.copy(avatars = avatars, sessions = sessions, progress = progress) }
+                    _state.update { it.copy(avatars = avatars, sessions = sessions) }
                 }
             }
+            viewModelScope.launch { graph.progress.progress.collect { progress -> _state.update { it.copy(progress = progress) } } }
         }
     }
 

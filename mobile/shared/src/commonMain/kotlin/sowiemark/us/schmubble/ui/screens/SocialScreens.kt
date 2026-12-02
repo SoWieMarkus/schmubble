@@ -58,6 +58,7 @@ import sowiemark.us.schmubble.ui.kit.ListGroup
 import sowiemark.us.schmubble.ui.kit.ListRow
 import sowiemark.us.schmubble.ui.kit.LocalToaster
 import sowiemark.us.schmubble.ui.kit.Motion
+import sowiemark.us.schmubble.ui.kit.countUp
 import sowiemark.us.schmubble.ui.kit.Radii
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.SectionTitle
@@ -284,15 +285,18 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
 private fun LevelLine(progress: ProgressDto) {
     val t = LocalTexts.current
     val c = Schmubble.colors
+    // New XP counts up and fills the bar, instead of jumping.
+    val xp = countUp(progress.xp)
+    val share by animateFloatAsState(progress.share, Motion.tween(Motion.Slow), label = "levelShare")
     Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
-            "${t.levelOf(progress.level)} · ${t.xp(progress.xp)}",
+            "${t.levelOf(progress.level)} · ${t.xp(xp)}",
             style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold),
             color = c.primaryInk,
             maxLines = 1,
         )
         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(c.surface2)) {
-            Box(Modifier.fillMaxWidth(progress.share).height(4.dp).clip(CircleShape).background(c.primaryInk))
+            Box(Modifier.fillMaxWidth(share).height(4.dp).clip(CircleShape).background(c.primaryInk))
         }
     }
 }

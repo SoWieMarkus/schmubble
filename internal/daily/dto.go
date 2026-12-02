@@ -70,6 +70,9 @@ type CardResponse struct {
 	Best *BestResponse `json:"best,omitempty" binding:"optional"`
 	// Score of the best possible move, only once the day is over.
 	SolutionScore int `json:"solutionScore,omitempty" binding:"optional" example:"64"`
+	// XP the day paid with this challenge once it was over: up to 50 for the
+	// best possible move, for the language with the best result only.
+	XPEarned int `json:"xpEarned,omitempty" binding:"optional" example:"38"`
 }
 
 type EventResponse struct {
@@ -221,6 +224,7 @@ func toCardResponse(c Card) CardResponse {
 		Event:         toEventDayResponse(c.Event),
 		Best:          toBestResponse(c.Best),
 		SolutionScore: c.SolutionScore,
+		XPEarned:      c.XPEarned,
 	}
 }
 

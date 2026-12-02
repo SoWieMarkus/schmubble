@@ -87,6 +87,8 @@ type Card struct {
 	Best      *Best
 	// Score of the best possible move, only for days that are over.
 	SolutionScore int
+	// XP the day paid with this challenge, only for days that are over.
+	XPEarned int
 }
 
 // EventInfo is the progress of the player in an event with its reward.
@@ -156,6 +158,14 @@ func (s *Service) today() time.Time {
 func (s *Service) Overview(ctx context.Context, userID int64) (Overview, error) {
 	today := s.today()
 	yesterday := today.AddDate(0, 0, -1)
+	// Days that are over pay their XP before they are shown.
+	if err := s.PayOutUser(ctx, userID); err != nil {
+		return Overview{}, err
+	}
+	payouts, err := s.repo.Payouts(ctx, userID, []time.Time{yesterday})
+	if err != nil {
+		return Overview{}, err
+	}
 	played, err := s.repo.Days(ctx, userID)
 	if err != nil {
 		return Overview{}, err
@@ -171,7 +181,13 @@ func (s *Service) Overview(ctx context.Context, userID int64) (Overview, error) 
 	}
 	for _, code := range languageCodes() {
 		o.Challenges = append(o.Challenges, s.card(code, today, scores, false))
-		o.Yesterday = append(o.Yesterday, s.card(code, yesterday, scores, true))
+		card := s.card(code, yesterday, scores, true)
+		for _, p := range payouts {
+			if p.Language == code {
+				card.XPEarned = p.XP
+			}
+		}
+		o.Yesterday = append(o.Yesterday, card)
 	}
 	o.Events, err = s.events(ctx, userID, played, today)
 	if err != nil {

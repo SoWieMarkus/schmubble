@@ -11,6 +11,35 @@ import (
 	"time"
 )
 
+const createDailyXP = `-- name: CreateDailyXP :execrows
+INSERT INTO daily_xp (user_id, day, language, xp, paid_at)
+VALUES (?1, ?2, ?3, ?4, ?5)
+ON CONFLICT (user_id, day) DO NOTHING
+`
+
+type CreateDailyXPParams struct {
+	UserID   int64
+	Day      string
+	Language string
+	Xp       int64
+	PaidAt   time.Time
+}
+
+// Records the XP of a day. Affects no row when the day was paid already.
+func (q *Queries) CreateDailyXP(ctx context.Context, arg CreateDailyXPParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, createDailyXP,
+		arg.UserID,
+		arg.Day,
+		arg.Language,
+		arg.Xp,
+		arg.PaidAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const createUserReward = `-- name: CreateUserReward :execrows
 INSERT INTO user_rewards (user_id, kind, name, source, awarded_at)
 VALUES (?1, ?2, ?3, ?4, ?5)
@@ -239,6 +268,136 @@ func (q *Queries) ListDailyScoresOfDays(ctx context.Context, arg ListDailyScores
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDailyXPOfDays = `-- name: ListDailyXPOfDays :many
+SELECT user_id, day, language, xp, paid_at FROM daily_xp
+WHERE user_id = ?1 AND day IN (/*SLICE:days*/?)
+`
+
+type ListDailyXPOfDaysParams struct {
+	UserID int64
+	Days   []string
+}
+
+func (q *Queries) ListDailyXPOfDays(ctx context.Context, arg ListDailyXPOfDaysParams) ([]DailyXp, error) {
+	query := listDailyXPOfDays
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.UserID)
+	if len(arg.Days) > 0 {
+		for _, v := range arg.Days {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:days*/?", strings.Repeat(",?", len(arg.Days))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:days*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DailyXp{}
+	for rows.Next() {
+		var i DailyXp
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Day,
+			&i.Language,
+			&i.Xp,
+			&i.PaidAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnpaidDailyDays = `-- name: ListUnpaidDailyDays :many
+SELECT DISTINCT s.user_id, s.day
+FROM daily_scores s
+LEFT JOIN daily_xp x ON x.user_id = s.user_id AND x.day = s.day
+WHERE s.day < ?1 AND x.user_id IS NULL
+ORDER BY s.day, s.user_id
+LIMIT ?2
+`
+
+type ListUnpaidDailyDaysParams struct {
+	Today string
+	Lim   int64
+}
+
+type ListUnpaidDailyDaysRow struct {
+	UserID int64
+	Day    string
+}
+
+// Days before today on which users played and got no XP yet, oldest first.
+func (q *Queries) ListUnpaidDailyDays(ctx context.Context, arg ListUnpaidDailyDaysParams) ([]ListUnpaidDailyDaysRow, error) {
+	rows, err := q.db.QueryContext(ctx, listUnpaidDailyDays, arg.Today, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnpaidDailyDaysRow{}
+	for rows.Next() {
+		var i ListUnpaidDailyDaysRow
+		if err := rows.Scan(&i.UserID, &i.Day); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnpaidDailyDaysOfUser = `-- name: ListUnpaidDailyDaysOfUser :many
+SELECT DISTINCT s.day
+FROM daily_scores s
+LEFT JOIN daily_xp x ON x.user_id = s.user_id AND x.day = s.day
+WHERE s.user_id = ?1 AND s.day < ?2 AND x.user_id IS NULL
+ORDER BY s.day
+`
+
+type ListUnpaidDailyDaysOfUserParams struct {
+	UserID int64
+	Today  string
+}
+
+// Days before today on which a user played and got no XP yet, oldest first.
+func (q *Queries) ListUnpaidDailyDaysOfUser(ctx context.Context, arg ListUnpaidDailyDaysOfUserParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listUnpaidDailyDaysOfUser, arg.UserID, arg.Today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var day string
+		if err := rows.Scan(&day); err != nil {
+			return nil, err
+		}
+		items = append(items, day)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

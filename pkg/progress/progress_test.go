@@ -71,3 +71,20 @@ func TestGameXP(t *testing.T) {
 		}
 	}
 }
+
+func TestDailyXP(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ score, solution, want int }{
+		{64, 64, 50},
+		{32, 64, 25},
+		{63, 64, 49},
+		{1, 64, 1},
+		{0, 64, 0},
+		{10, 0, 0},
+		{70, 64, 50},
+	} {
+		if got := DailyXP(c.score, c.solution); got != c.want {
+			t.Errorf("DailyXP(%d, %d) = %d, want %d", c.score, c.solution, got, c.want)
+		}
+	}
+}

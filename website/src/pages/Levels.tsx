@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { useLanguages, useLevels } from '@/api/hooks'
 import type { LevelSummary } from '@/api/types'
+import { LanguageTabs } from '@/components/Daily'
 import { XPBar } from '@/components/LevelBadge'
 import { MedalBadge } from '@/components/Medal'
 import { EmptyState, PageTitle, Spinner } from '@/components/ui'
@@ -63,31 +64,9 @@ export default function Levels() {
 
   return (
     <>
-      <PageTitle
-        action={
-          codes.length > 1 && (
-            <div className="inline-flex rounded-md border border-line bg-surface p-0.5">
-              {codes.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLanguage(code)}
-                  aria-pressed={language === code}
-                  className={cn(
-                    'h-8 cursor-pointer rounded px-3 text-sm font-medium transition-colors',
-                    language === code ? 'bg-surface-2 text-fg' : 'text-fg-subtle hover:text-fg',
-                  )}
-                >
-                  {t(`common.languages.${code}`, { defaultValue: code })}
-                </button>
-              ))}
-            </div>
-          )
-        }
-      >
+      <PageTitle action={<LanguageTabs codes={codes} value={language} onChange={setLanguage} />}>
         {t('levels.title')}
       </PageTitle>
-      <p className="-mt-3 mb-5 max-w-xl text-fg-muted">{t('levels.intro')}</p>
 
       {levels.isPending ? (
         <div className="flex justify-center py-16">

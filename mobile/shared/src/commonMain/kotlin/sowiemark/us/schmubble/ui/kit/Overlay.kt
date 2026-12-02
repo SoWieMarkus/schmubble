@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -60,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -229,15 +231,40 @@ fun ConfirmSheet(
 /** Short notices at the top of the screen, like sonner on the website. */
 @Stable
 class Toaster {
-    internal data class Toast(val id: Long, val message: String, val tone: Tone)
+    internal data class Toast(
+        val id: Long,
+        val message: String,
+        val tone: Tone,
+        val icon: ImageVector? = null,
+        val iconColor: Color? = null,
+        val group: String? = null,
+        val extra: String? = null,
+        // Counts up when [extra] arrives, so the toast stays a while longer.
+        val version: Int = 0,
+    )
 
     internal val toasts = mutableStateListOf<Toast>()
     private var next = 0L
 
-    fun show(message: String, tone: Tone = Tone.Neutral) {
-        toasts.removeAll { it.message == message }
-        toasts += Toast(next++, message, tone)
+    /** Shows [message]; a toast of the same [group] is replaced. */
+    fun show(message: String, tone: Tone = Tone.Neutral, icon: ImageVector? = null, iconColor: Color? = null, group: String? = null) {
+        toasts.removeAll { it.message == message || (group != null && it.group == group) }
+        toasts += Toast(next++, message, tone, icon, iconColor, group)
         while (toasts.size > 3) toasts.removeAt(0)
+    }
+
+    /** Adds a small chip like "+20 XP" to the toast of [group]; false when there is none to add it to. */
+    fun attach(group: String, extra: String): Boolean {
+        val index = toasts.indexOfLast { it.group == group }
+        if (index < 0) return false
+        val toast = toasts[index]
+        toasts[index] = toast.copy(extra = extra, version = toast.version + 1)
+        return true
+    }
+
+    companion object {
+        /** The result of a played level, which the XP of its medal joins once synced. */
+        const val LevelResult = "level-result"
     }
 
     fun error(message: String) = show(message, Tone.Danger)
@@ -260,7 +287,7 @@ fun ToastLayer(toaster: Toaster) {
         for (toast in toaster.toasts) {
             key(toast.id) {
                 val visible = remember { MutableTransitionState(false) }
-                LaunchedEffect(Unit) {
+                LaunchedEffect(toast.version) {
                     visible.targetState = true
                     delay(if (toast.tone == Tone.Danger) 4500 else 3000)
                     visible.targetState = false
@@ -285,12 +312,45 @@ fun ToastLayer(toaster: Toaster) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        when (toast.tone) {
-                            Tone.Danger -> Icon(Icons.CircleAlert, size = 18.dp, color = c.danger)
-                            Tone.Primary -> Icon(Icons.Check, size = 18.dp, color = c.primaryInk)
-                            Tone.Neutral -> Icon(Icons.Info, size = 18.dp, color = c.fgMuted)
+                        if (toast.icon != null) {
+                            // A medal or the like springs in a moment after the toast.
+                            val pop = remember { Animatable(0f) }
+                            LaunchedEffect(Unit) {
+                                delay(120)
+                                pop.animateTo(1f, Motion.bouncy())
+                            }
+                            Icon(
+                                toast.icon,
+                                Modifier.graphicsLayer {
+                                    scaleX = pop.value
+                                    scaleY = pop.value
+                                    rotationZ = (1f - pop.value) * -40f
+                                },
+                                size = 20.dp,
+                                color = toast.iconColor ?: c.fg,
+                            )
+                        } else {
+                            when (toast.tone) {
+                                Tone.Danger -> Icon(Icons.CircleAlert, size = 18.dp, color = c.danger)
+                                Tone.Primary -> Icon(Icons.Check, size = 18.dp, color = c.primaryInk)
+                                Tone.Neutral -> Icon(Icons.Info, size = 18.dp, color = c.fgMuted)
+                            }
                         }
                         Text(toast.message, style = Schmubble.type.label, color = c.fg)
+                        AnimatedVisibility(
+                            toast.extra != null,
+                            enter = scaleIn(Motion.bouncy(), initialScale = 0.4f) + fadeIn(Motion.tween(Motion.Fast)),
+                        ) {
+                            Text(
+                                toast.extra.orEmpty(),
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(c.primaryInk.copy(alpha = 0.14f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                                style = Schmubble.type.label,
+                                color = c.primaryInk,
+                            )
+                        }
                     }
                 }
             }

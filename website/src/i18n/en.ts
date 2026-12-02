@@ -275,8 +275,6 @@ const en = {
   },
   levels: {
     title: 'Levels',
-    intro:
-      'One board, seven tiles, one move. The better your move, the better the medal. The champion found the best move there is.',
     empty: 'No levels in this language yet',
     played: '{{count}} of {{total}} played',
     progress: '{{percent}} %',
@@ -289,12 +287,9 @@ const en = {
     overview: 'Board',
     notPlayed: 'Not played yet',
     yourBest: 'Best: {{count}} pts',
-    newBest: 'New personal best!',
-    noMedal: 'Not enough for a medal yet.',
-    earned: 'You earned {{medal}}!',
+    newBest: 'New best',
+    noMedal: 'no medal',
     xpEarned: 'You got',
-    nextGoal_one: '{{count}} more point for {{medal}}',
-    nextGoal_other: '{{count}} more points for {{medal}}',
     friends: 'Friends',
     you: 'You',
     friendsTitle: 'Level {{number}} among friends',

@@ -77,9 +77,11 @@ object GermanTexts : Texts {
         Medal.Gold -> "Gold"
         Medal.Champion -> "Champion"
     }
-    override val newBest = "Neue Bestleistung!"
-    override val noMedal = "Das reicht noch für keine Medaille."
-    override fun earned(medal: Medal) = "Du hast ${medal(medal)} geholt!"
+    override fun levelPlayed(medal: Medal, score: Int, newBest: Boolean) = listOfNotNull(
+        if (medal == Medal.None) null else medal(medal),
+        points(score),
+        if (newBest) "Bestleistung" else if (medal == Medal.None) "keine Medaille" else null,
+    ).joinToString(" · ")
     override val levels = "Levels"
     override fun continueLevel(number: Int) = "Weiter mit Level $number"
     override val keepSearching = "Geht’s besser? Leg ein neues Wort."
@@ -277,6 +279,7 @@ object GermanTexts : Texts {
 
     override fun xp(count: Int) = "$count EP"
     override fun xpEarned(count: Int) = "+${xp(count)} für deine Medaillen"
+    override fun xpGained(count: Int) = "+${xp(count)}"
     override fun levelOf(level: Int) = "Level $level"
     override fun unlocksAt(level: Int) = "Ab Level $level"
     override val levelsHint = "Mit Erfahrungspunkten (EP) steigst du auf: Medaillen in den Levels (Bronze 20, Silber 40, Gold 60, Champion 100) und beendete Spiele (10, dazu 20 bis 80 für einen Sieg, je nach stärkstem Gegner, und 10 für jedes Bingo; mit Hilfen die Hälfte). Neue Level schalten Skins und Avatare frei."

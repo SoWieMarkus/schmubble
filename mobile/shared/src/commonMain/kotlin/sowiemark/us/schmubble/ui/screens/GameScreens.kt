@@ -101,6 +101,8 @@ import sowiemark.us.schmubble.ui.kit.Sheet
 import sowiemark.us.schmubble.ui.kit.Spinner
 import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.kit.TileBack
+import sowiemark.us.schmubble.ui.kit.LocalToaster
+import sowiemark.us.schmubble.ui.kit.Toaster
 import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.kit.countUp
 import sowiemark.us.schmubble.ui.forfeitWarning
@@ -629,10 +631,22 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
     val (status, tone) = previewText(t, state.preview)
     var showResult by remember { mutableStateOf(false) }
     var rankingOpen by remember { mutableStateOf(false) }
+    val toaster = LocalToaster.current
     LaunchedEffect(state.result) {
-        showResult = state.result != null
-        // The move counted: the whole board again, like after a move in a game.
-        if (state.result != null) board.viewport.showAll()
+        val result = state.result
+        showResult = result != null
+        if (result != null) {
+            // A short toast that goes by itself; the XP of the medal joins it once synced.
+            toaster.show(
+                t.levelPlayed(result.medal, result.score, result.newBest),
+                if (result.medal == Medal.None) Tone.Neutral else Tone.Primary,
+                icon = if (result.medal == Medal.None) null else if (result.medal == Medal.Champion) Icons.Crown else Icons.Medal,
+                iconColor = c.medal(result.medal),
+                group = Toaster.LevelResult,
+            )
+            // The move counted: the whole board again, like after a move in a game.
+            board.viewport.showAll()
+        }
     }
     // A new try starts with the first tile: the old result does not come back on recall.
     LaunchedEffect(builder.draft.isEmpty) { if (!builder.draft.isEmpty) showResult = false }
@@ -677,14 +691,10 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
                     state.ranking?.let { ranking ->
                         IconButton(Icons.Users, { rankingOpen = true }, badge = ranking.count { !it.me })
                     }
-                    if (next != null) IconButton(Icons.ChevronRight, { onNext(next) }, tint = c.fg)
                 },
             )
         },
-        panelTop = {
-            if (shown != null) LevelResultCard(shown.score, shown.medal, shown.newBest, shown.best.score) { showResult = false }
-            else MedalTrack(level, score = state.preview?.takeIf { it.valid }?.score, best = summary.best?.score)
-        },
+        panelTop = { MedalTrack(level, score = state.preview?.takeIf { it.valid }?.score, best = summary.best?.score) },
         status = {
             if (shown != null && shown.medal != Medal.Champion) Text(t.keepSearching, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
             else if (shown == null) StatusLine(status, tone)
@@ -719,60 +729,6 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
                 )
             }
         }
-    }
-}
-
-/** Score, medal and personal best of a played level, compact in the panel, with a little show. */
-@Composable
-private fun LevelResultCard(score: Int, medal: Medal, newBest: Boolean, best: Int, onClose: () -> Unit) {
-    val t = LocalTexts.current
-    val c = Schmubble.colors
-    val medalIn = remember(score, medal) { Animatable(0f) }
-    var shown by remember(score) { mutableStateOf(0) }
-    LaunchedEffect(score, medal) {
-        shown = score
-        delay(250)
-        medalIn.animateTo(1f, Motion.bouncy())
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .border(1.dp, c.line, RoundedCornerShape(12.dp))
-            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-            if (medal != Medal.None) Burst(medal to score, Modifier.size(96.dp), colors = listOf(c.medal(medal), c.gold, c.primaryInk, c.tileEdge), count = 16)
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .graphicsLayer {
-                        scaleX = medalIn.value
-                        scaleY = medalIn.value
-                        rotationZ = (1f - medalIn.value) * -40f
-                    }
-                    .clip(CircleShape)
-                    .background(c.medal(medal).copy(alpha = 0.16f))
-                    .border(2.dp, c.medal(medal), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(if (medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 22.dp, color = c.medal(medal))
-            }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t.points(countUp(shown, 900)), style = Schmubble.type.heading)
-                if (newBest) Badge(t.newBest, tone = Tone.Primary) else Badge(t.best(best))
-            }
-            Text(
-                if (medal == Medal.None) t.noMedal else t.earned(medal),
-                style = Schmubble.type.small,
-                color = if (medal == Medal.None) c.fgMuted else c.medal(medal),
-                maxLines = 1,
-            )
-        }
-        IconButton(Icons.X, onClose, size = 36.dp, tint = c.fgSubtle)
     }
 }
 

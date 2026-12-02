@@ -47,6 +47,7 @@ import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.textsFor
 import sowiemark.us.schmubble.ui.kit.Icons
 import sowiemark.us.schmubble.ui.kit.LocalToaster
+import sowiemark.us.schmubble.ui.kit.Toaster
 import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.OverlayRoot
@@ -205,7 +206,11 @@ private fun AppContent(graph: AppGraph) {
     // Levels played offline pay their XP once they reached the server.
     val synced by graph.sync.status.collectAsStateWithLifecycle()
     val toaster = LocalToaster.current
-    LaunchedEffect(synced.lastSynced) { if (synced.xpEarned > 0) toaster.show(t.xpEarned(synced.xpEarned), Tone.Primary) }
+    // Right after a level, the XP joins the toast of its result.
+    LaunchedEffect(synced.lastSynced) {
+        val xp = synced.xpEarned
+        if (xp > 0 && !toaster.attach(Toaster.LevelResult, t.xpGained(xp))) toaster.show(t.xpEarned(xp), Tone.Primary)
+    }
 
     // The tab shown before, the indicator of the tab bar slides from there.
     var lastTab by remember { mutableIntStateOf(0) }
@@ -289,7 +294,7 @@ private fun AppContent(graph: AppGraph) {
                 // Played levels change their medals, and so does a sync.
                 val synced by graph.sync.status.collectAsStateWithLifecycle()
                 WhenSettled(entry, synced.lastSynced) { vm.refresh() }
-                CampaignScreen(vm, onLevel = { language, number -> nav.navigate(LevelRoute(language, number)) })
+                CampaignScreen(graph, vm, onLevel = { language, number -> nav.navigate(LevelRoute(language, number)) })
             }
             screen<FriendsTab>(bottomBar = { tabBar(2) }) { entry ->
                 if (!loggedIn) {

@@ -77,9 +77,11 @@ object EnglishTexts : Texts {
         Medal.Gold -> "Gold"
         Medal.Champion -> "Champion"
     }
-    override val newBest = "New personal best!"
-    override val noMedal = "Not enough for a medal yet."
-    override fun earned(medal: Medal) = "You earned ${medal(medal)}!"
+    override fun levelPlayed(medal: Medal, score: Int, newBest: Boolean) = listOfNotNull(
+        if (medal == Medal.None) null else medal(medal),
+        points(score),
+        if (newBest) "New best" else if (medal == Medal.None) "no medal" else null,
+    ).joinToString(" · ")
     override val levels = "Levels"
     override fun continueLevel(number: Int) = "Continue with level $number"
     override val keepSearching = "Can you beat it? Lay a new word."
@@ -277,6 +279,7 @@ object EnglishTexts : Texts {
 
     override fun xp(count: Int) = "$count XP"
     override fun xpEarned(count: Int) = "+${xp(count)} for your medals"
+    override fun xpGained(count: Int) = "+${xp(count)}"
     override fun levelOf(level: Int) = "Level $level"
     override fun unlocksAt(level: Int) = "Unlocks at level $level"
     override val levelsHint = "Earn XP to level up: medals in the levels (bronze 20, silver 40, gold 60, champion 100) and completed games (10, plus 20 to 80 for a win, by the strongest opponent, and 10 for every bingo; half with assists). New levels unlock skins and avatars."

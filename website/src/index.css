@@ -252,6 +252,24 @@
   animation: pop 0.28s var(--ease-out-quick) both;
 }
 
+/* A medal springing in with a little turn, like in the app. */
+@keyframes medal-in {
+  0% {
+    transform: scale(0) rotate(-40deg);
+  }
+  60% {
+    transform: scale(1.25) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@utility animate-medal-in {
+  display: inline-flex;
+  animation: medal-in 0.5s var(--ease-out-quick) 0.12s both;
+}
+
 /* A tile drawn from the bag rises into the rack, overshoots a little and settles. */
 @keyframes draw {
   0% {

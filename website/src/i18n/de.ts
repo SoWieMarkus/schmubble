@@ -278,8 +278,6 @@ const de: Translation = {
   },
   levels: {
     title: 'Levels',
-    intro:
-      'Ein Brett, sieben Steine, ein Zug. Je besser dein Zug, desto besser die Medaille. Champion ist, wer den besten Zug überhaupt findet.',
     empty: 'In dieser Sprache gibt es noch keine Levels',
     played: '{{count}} von {{total}} gespielt',
     progress: '{{percent}} %',
@@ -292,12 +290,9 @@ const de: Translation = {
     overview: 'Brett',
     notPlayed: 'Noch nicht gespielt',
     yourBest: 'Bestwert: {{count}} Pkt.',
-    newBest: 'Neue Bestleistung!',
-    noMedal: 'Das reicht noch für keine Medaille.',
-    earned: 'Du hast {{medal}} geholt!',
+    newBest: 'Bestleistung',
+    noMedal: 'keine Medaille',
     xpEarned: 'Du bekommst',
-    nextGoal_one: 'Noch {{count}} Punkt bis {{medal}}',
-    nextGoal_other: 'Noch {{count}} Punkte bis {{medal}}',
     friends: 'Freunde',
     you: 'Du',
     friendsTitle: 'Level {{number}} unter Freunden',

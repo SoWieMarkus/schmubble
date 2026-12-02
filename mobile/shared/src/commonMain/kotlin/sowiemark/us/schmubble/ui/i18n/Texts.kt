@@ -71,9 +71,8 @@ interface Texts {
     fun levelTitle(number: Int): String
     fun best(score: Int): String
     fun medal(medal: Medal): String
-    val newBest: String
-    val noMedal: String
-    fun earned(medal: Medal): String
+    /** The short toast after a played level, like "Silver · 42 points · New best". */
+    fun levelPlayed(medal: Medal, score: Int, newBest: Boolean): String
     val levels: String
     fun continueLevel(number: Int): String
     val keepSearching: String
@@ -248,6 +247,8 @@ interface Texts {
     // Levels and XP.
     fun xp(count: Int): String
     fun xpEarned(count: Int): String
+    /** The XP of a medal as a chip on the level toast, like "+20 XP". */
+    fun xpGained(count: Int): String
     fun levelOf(level: Int): String
     fun unlocksAt(level: Int): String
     val levelsHint: String

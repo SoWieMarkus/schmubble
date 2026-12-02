@@ -23,12 +23,19 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,10 +43,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.game.LevelSummary
 import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.game.medalProgress
+import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.ui.CampaignViewModel
+import sowiemark.us.schmubble.ui.LanguageFlag
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.kit.Icon
 import sowiemark.us.schmubble.ui.kit.Icons
+import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.PageTitle
 import sowiemark.us.schmubble.ui.kit.ProgressBar
 import sowiemark.us.schmubble.ui.kit.Radii
@@ -49,15 +59,25 @@ import sowiemark.us.schmubble.ui.kit.Skeleton
 import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.kit.pressScale
 import sowiemark.us.schmubble.ui.shell.TabBarHeight
-import sowiemark.us.schmubble.ui.shell.appear
 
 /** The levels of a language as a grid with their medals, like website/src/pages/Levels.tsx. */
 @Composable
-fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit) {
+fun CampaignScreen(graph: AppGraph, viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val state by viewModel.state.collectAsStateWithLifecycle()
     val language = state.language
+    // The whole grid fades in at once when the levels arrive, rather than cell by cell. Only the
+    // first time for a language: coming back to the tab, the levels are just there.
+    val loaded = state.levels.isNotEmpty()
+    var shown by rememberSaveable(language) { mutableStateOf(false) }
+    val reveal = remember(language) { Animatable(if (shown) 1f else 0f) }
+    LaunchedEffect(language, loaded) {
+        if (loaded && reveal.value < 1f) {
+            reveal.animateTo(1f, Motion.tween(Motion.Normal))
+            shown = true
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(76.dp),
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
@@ -82,7 +102,12 @@ fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit)
                     }
                 }
                 if (state.languages.size > 1 && language != null) {
-                    Segmented(state.languages.map { it to t.languageName(it) }, language, viewModel::select)
+                    Segmented(
+                        state.languages.map { it to "" },
+                        language,
+                        viewModel::select,
+                        leading = { code, chosen -> LanguageFlag(graph, code, Modifier.alpha(if (chosen) 1f else 0.45f)) },
+                    )
                 }
             }
         }
@@ -90,7 +115,12 @@ fun CampaignScreen(viewModel: CampaignViewModel, onLevel: (String, Int) -> Unit)
             items(16) { Skeleton(Modifier.aspectRatio(1f), Radii.Lg) }
         }
         items(state.levels, key = { "${language}-${it.level.number}" }) { summary ->
-            LevelCell(summary, Modifier.appear(summary.level.number % 24)) { language?.let { onLevel(it, summary.level.number) } }
+            val cellModifier = Modifier.graphicsLayer {
+                val p = reveal.value
+                alpha = p
+                translationY = (1f - p) * 8.dp.toPx()
+            }
+            LevelCell(summary, cellModifier) { language?.let { onLevel(it, summary.level.number) } }
         }
     }
 }

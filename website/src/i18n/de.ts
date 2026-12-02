@@ -288,6 +288,7 @@ const de: Translation = {
     back: 'Zurück zu den Levels',
     hint: 'Finde den besten Zug mit deinen Steinen',
     overview: 'Brett',
+    showBest: 'Besten Zug aufs Brett legen',
     notPlayed: 'Noch nicht gespielt',
     yourBest: 'Bestwert: {{count}} Pkt.',
     newBest: 'Bestleistung',

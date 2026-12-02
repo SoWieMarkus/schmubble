@@ -285,6 +285,7 @@ const en = {
     back: 'Back to the levels',
     hint: 'Find the best move with your tiles',
     overview: 'Board',
+    showBest: 'Lay your best move on the board',
     notPlayed: 'Not played yet',
     yourBest: 'Best: {{count}} pts',
     newBest: 'New best',

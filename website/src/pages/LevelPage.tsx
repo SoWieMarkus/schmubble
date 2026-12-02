@@ -11,11 +11,12 @@ import {
   useLevelFriends,
   useLevels,
 } from '@/api/hooks'
-import type { Level, LevelAttempt, LevelRanking } from '@/api/types'
+import type { Level, LevelAttempt, LevelRanking, Placement } from '@/api/types'
 import { XPAmount } from '@/components/LevelBadge'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { MedalBadge } from '@/components/Medal'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
+import { BestMoveButton } from '@/game/BestMove'
 import { FriendsRanking } from '@/game/FriendsRanking'
 import { MedalTrack } from '@/game/MedalTrack'
 import { moveError } from '@/game/moveErrors'
@@ -72,10 +73,12 @@ function Play({
   level,
   hasNext,
   ranking,
+  show,
 }: {
   level: Level
   hasNext: boolean
   ranking: LevelRanking[] | undefined
+  show: { placements: Placement[]; at: number } | null
 }) {
   const { t } = useTranslation()
   const desktop = useMediaQuery('(min-width: 1024px)')
@@ -127,6 +130,7 @@ function Play({
             </Button>
           ) : undefined
         }
+        show={show}
         aside={
           desktop ? (
             <>
@@ -161,6 +165,7 @@ export default function LevelPage() {
   const friends = useLevelFriends(language, number)
   const desktop = useMediaQuery('(min-width: 1024px)')
   const [rankingOpen, setRankingOpen] = useState(false)
+  const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
   const friendCount = friends.data?.filter((r) => !r.me).length ?? 0
 
   // The board takes every touch, the page itself must not bounce or reload.
@@ -182,6 +187,7 @@ export default function LevelPage() {
         level={level.data}
         hasNext={hasNext}
         ranking={friends.data}
+        show={show}
       />
     )
 
@@ -200,13 +206,22 @@ export default function LevelPage() {
           {t('levels.levelTitle', { number })}
         </h1>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 pr-1 text-sm text-fg-muted tabular">
-          {l && (
-            <>
-              <MedalBadge medal={l.medal} className="shrink-0" />
-              <span className="truncate">
-                {l.best ? t('levels.yourBest', { count: l.best.score }) : t('levels.notPlayed')}
-              </span>
-            </>
+          {l?.best ? (
+            <BestMoveButton
+              score={l.best.score}
+              placements={l.best.placements}
+              queryKey={['level', language, number]}
+              preview={(p) => previewLevelMove(language, number, p)}
+              icon={<MedalBadge medal={l.medal} label={false} />}
+              onShow={() => l.best && setShow({ placements: l.best.placements, at: Date.now() })}
+            />
+          ) : (
+            l && (
+              <>
+                <MedalBadge medal={l.medal} className="shrink-0" />
+                <span className="truncate">{t('levels.notPlayed')}</span>
+              </>
+            )
           )}
         </div>
         {l && !desktop && (

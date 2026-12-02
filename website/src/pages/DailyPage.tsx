@@ -5,8 +5,9 @@ import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { previewDailyMove, useDailyAttempt, useDailyChallenge, useDailyFriends } from '@/api/hooks'
-import type { BoardTile, DailyAttempt, DailyChallenge } from '@/api/types'
+import type { BoardTile, DailyAttempt, DailyChallenge, Placement } from '@/api/types'
 import { EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
+import { BestMoveButton } from '@/game/BestMove'
 import { Board } from '@/game/Board'
 import { FriendsRanking } from '@/game/FriendsRanking'
 import { boardSize, parseLayout } from '@/game/geometry'
@@ -60,7 +61,13 @@ function ResultCard({ attempt, onClose }: { attempt: DailyAttempt; onClose: () =
   )
 }
 
-function Play({ challenge }: { challenge: DailyChallenge }) {
+function Play({
+  challenge,
+  show,
+}: {
+  challenge: DailyChallenge
+  show: { placements: Placement[]; at: number } | null
+}) {
   const { t } = useTranslation()
   const attempt = useDailyAttempt(challenge.language, challenge.date)
   const [result, setResult] = useState<DailyAttempt | null>(null)
@@ -75,6 +82,7 @@ function Play({ challenge }: { challenge: DailyChallenge }) {
       hint={t('daily.hint')}
       result={result ? <ResultCard attempt={result} onClose={dropResult} /> : null}
       onDraftStart={dropResult}
+      show={show}
       submitting={attempt.isPending}
       onSubmit={(placements, played) =>
         attempt.mutate(placements, {
@@ -223,6 +231,7 @@ export default function DailyPage() {
   const language = params.language ?? ''
   const date = params.date ?? ''
   const challenge = useDailyChallenge(language, date)
+  const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
 
   // The board takes every touch, the page itself must not bounce or reload.
   useEffect(() => {
@@ -247,7 +256,7 @@ export default function DailyPage() {
       />
     )
   else if (challenge.data.revealed) content = <Reveal challenge={challenge.data} />
-  else content = <Play key={`${language}:${date}`} challenge={challenge.data} />
+  else content = <Play key={`${language}:${date}`} challenge={challenge.data} show={show} />
 
   const c = challenge.data
   return (
@@ -263,10 +272,21 @@ export default function DailyPage() {
         <h1 className="min-w-0 truncate font-display text-lg font-semibold">
           {challengeTitle(t, date, c?.event)}
         </h1>
-        <span className="ml-auto shrink-0 pr-1 text-sm text-fg-muted">
-          {t(`common.languages.${language}`, { defaultValue: language })}
-          {c?.best && !c.revealed && <> · {t('daily.yourScore', { count: c.best.score })}</>}
-        </span>
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-1">
+          <span className="shrink-0 text-sm text-fg-muted">
+            {t(`common.languages.${language}`, { defaultValue: language })}
+          </span>
+          {c?.best && !c.revealed && (
+            // Like in the levels: a tap lays the best move out on the board again.
+            <BestMoveButton
+              score={c.best.score}
+              placements={c.best.placements}
+              queryKey={['daily', language, date]}
+              preview={(p) => previewDailyMove(language, date, p)}
+              onShow={() => c.best && setShow({ placements: c.best.placements, at: Date.now() })}
+            />
+          )}
+        </div>
       </header>
       {content}
     </div>

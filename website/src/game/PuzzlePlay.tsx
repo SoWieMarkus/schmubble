@@ -1,5 +1,5 @@
 import { Maximize2, RotateCcw, Shuffle } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useLanguages } from '@/api/hooks'
@@ -44,6 +44,7 @@ export function PuzzlePlay({
   onSubmit,
   resultAction,
   aside,
+  show,
 }: {
   position: PuzzlePosition
   /** Where the draft is kept in localStorage. */
@@ -63,6 +64,8 @@ export function PuzzlePlay({
   resultAction?: ReactNode
   /** Side panel on large screens. */
   aside?: ReactNode
+  /** A saved move to lay out on the board, like the best one; again whenever at changes. */
+  show?: { placements: Placement[]; at: number } | null
 }) {
   const { t } = useTranslation()
   const languages = useLanguages()
@@ -89,6 +92,15 @@ export function PuzzlePlay({
     draft,
     dispatch,
   })
+
+  // The tap on the best score lays that move out again and shows the whole board.
+  const shownAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (!show || shownAt.current === show.at) return
+    shownAt.current = show.at
+    dispatch({ type: 'lay', rack, placements: show.placements })
+    pz.showAll()
+  }, [show, rack, dispatch, pz])
 
   const hasDraft = draftTiles.length > 0
   // A new try starts with the first tile: the result makes room for the

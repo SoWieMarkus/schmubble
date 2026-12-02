@@ -75,6 +75,8 @@ data class DailyChallengeState(
     val ranking: List<DailyRankingDto>? = null,
     /** On a revealed day: show my move instead of the best one. */
     val showMine: Boolean = false,
+    /** The words of my best move, to show it with its score like in the levels. */
+    val bestWords: List<String> = emptyList(),
     val error: Message? = null,
 )
 
@@ -92,6 +94,13 @@ class DailyChallengeViewModel(private val graph: AppGraph, private val language:
                 if (challenge.revealed) {
                     val ranking = graph.account.api().dailyFriends(language, date)
                     _state.update { it.copy(ranking = ranking) }
+                } else {
+                    challenge.best?.takeIf { it.placements.isNotEmpty() }?.let { best ->
+                        // The best move comes as tiles only; scoring it again gives its words.
+                        val words = runCatching { graph.account.api().dailyPreview(language, challenge.date, best.placements.map { PlacementBody(it.row, it.column, it.letter, it.isJoker) }).words }
+                            .getOrDefault(emptyList())
+                        _state.update { it.copy(bestWords = words.map { w -> w.word }) }
+                    }
                 }
             }
         }
@@ -111,6 +120,13 @@ class DailyChallengeViewModel(private val graph: AppGraph, private val language:
 
     fun showMine(mine: Boolean) = _state.update { it.copy(showMine = mine) }
 
+    /** Lays my best move out on the board again, like in the levels. */
+    fun showBest() {
+        val best = _state.value.challenge?.best ?: return
+        val placements = best.placements.map { Placement(it.row, it.column, it.letter, isJoker = it.isJoker) }
+        _state.update { s -> s.builder.withPlacements(placements)?.let { s.copy(builder = it, result = null) } ?: s }
+    }
+
     fun play() {
         val s = _state.value
         val challenge = s.challenge ?: return
@@ -122,6 +138,7 @@ class DailyChallengeViewModel(private val graph: AppGraph, private val language:
                     it.copy(
                         result = result,
                         challenge = it.challenge?.copy(best = result.best),
+                        bestWords = if (result.newBest) result.words.map { w -> w.word } else it.bestWords,
                         builder = it.builder.recall(),
                         preview = null,
                     )

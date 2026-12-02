@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -384,7 +385,26 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
                 challengeTitle(t, challenge.date, challenge.event),
                 onBack,
                 actions = {
-                    challenge.best?.let { Text(t.dailyYourScore(it.score), style = Schmubble.type.label, color = c.fgMuted, modifier = Modifier.padding(end = 12.dp), maxLines = 1) }
+                    // The best move with its word; a tap lays it out on the board again, like in the levels.
+                    challenge.best?.let { best ->
+                        Row(
+                            Modifier
+                                .padding(end = 8.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = viewModel::showBest)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val word = state.bestWords.firstOrNull()
+                            Text(
+                                if (word != null) "${word.uppercase()} · ${best.score}" else t.dailyYourScore(best.score),
+                                style = Schmubble.type.label,
+                                color = c.fgMuted,
+                                maxLines = 1,
+                                modifier = Modifier.widthIn(max = 160.dp),
+                            )
+                        }
+                    }
                 },
             )
         },

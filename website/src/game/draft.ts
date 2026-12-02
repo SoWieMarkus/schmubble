@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 
-import type { Tile } from '@/api/types'
+import type { Placement, Tile } from '@/api/types'
+
+import { cellKey } from './geometry'
 
 /**
  * The move a player is putting together: which rack tiles lie on which
@@ -32,6 +34,7 @@ export type DraftAction =
   | { type: 'joker'; key: string; letter: string }
   | { type: 'select'; rack: number | null }
   | { type: 'drop'; keys: string[] }
+  | { type: 'lay'; rack: Tile[]; placements: Placement[] }
 
 export function rackSignature(rack: Tile[]): string {
   return rack.map((t) => (t.isJoker ? '*' : t.letter)).join('')
@@ -81,6 +84,32 @@ function insertAt(list: number[], value: number, index: number | undefined): num
   const without = list.filter((v) => v !== value)
   const at = index === undefined ? without.length : Math.max(0, Math.min(index, without.length))
   return [...without.slice(0, at), value, ...without.slice(at)]
+}
+
+/**
+ * A saved move laid out on the board again with the tiles of the rack, to
+ * look at it or play it once more. Null when the rack lacks a tile of it.
+ */
+export function layDraft(state: Draft, rack: Tile[], placements: Placement[]): Draft | null {
+  const placed: Draft['placed'] = {}
+  const used = new Set<number>()
+  for (const p of placements) {
+    const index = rack.findIndex(
+      (tile, i) =>
+        !used.has(i) &&
+        (p.isJoker
+          ? tile.isJoker
+          : !tile.isJoker && tile.letter.toLowerCase() === p.letter.toLowerCase()),
+    )
+    if (index < 0) return null
+    used.add(index)
+    placed[cellKey(p.row, p.column)] = { rack: index, letter: p.isJoker ? p.letter : null }
+  }
+  // The rest of the rack keeps its order.
+  const order = [...state.order, ...Object.values(state.placed).map((x) => x.rack)].filter(
+    (i) => !used.has(i),
+  )
+  return { ...state, order, placed, selected: null, drawn: undefined }
 }
 
 export function draftReducer(state: Draft, action: DraftAction): Draft {
@@ -146,6 +175,8 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
     }
     case 'select':
       return { ...state, selected: action.rack }
+    case 'lay':
+      return layDraft(state, action.rack, action.placements) ?? state
     case 'drop': {
       // Cells taken by a move of somebody else: those tiles go back.
       let next = state

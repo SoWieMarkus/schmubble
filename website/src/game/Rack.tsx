@@ -14,12 +14,19 @@ interface Props {
   rack: TileData[]
   order: number[]
   selected: number | null
+  /** Rack indices just drawn from the bag: they rise in one after another. */
+  drawn?: number[]
   drag: DragState | null
   bind: (
     source: DragSource,
     tile: TileData,
   ) => Record<string, (e: React.PointerEvent<HTMLElement>) => void>
 }
+
+/** Milliseconds before the first drawn tile rises, after the move landed. */
+const DRAW_DELAY = 150
+/** Milliseconds between drawn tiles. */
+const DRAW_STAGGER = 80
 
 function Gap() {
   return (
@@ -31,7 +38,7 @@ function Gap() {
  * The player's tiles. While a tile is dragged over the rack, a gap shows
  * where it will be inserted.
  */
-export function Rack({ rackRef, rack, order, selected, drag, bind }: Props) {
+export function Rack({ rackRef, rack, order, selected, drawn, drag, bind }: Props) {
   const gapAt = drag?.target?.kind === 'rack' ? drag.target.index : null
   const visible = order.filter((i) => !isDragged(drag, { kind: 'rack', rack: i }))
   // Position among the visible tiles, the dragged tile does not count.
@@ -48,6 +55,7 @@ export function Rack({ rackRef, rack, order, selected, drag, bind }: Props) {
         if (!tile) return null
         const source: DragSource = { kind: 'rack', rack: i }
         const dragged = isDragged(drag, source)
+        const drawnAt = drawn?.indexOf(i) ?? -1
         return (
           <Fragment key={i}>
             {!dragged && gapAt === positions.get(i) && <Gap />}
@@ -66,7 +74,15 @@ export function Rack({ rackRef, rack, order, selected, drag, bind }: Props) {
                 letter={tile.isJoker ? '' : tile.letter}
                 score={tile.score}
                 isJoker={tile.isJoker}
-                className={cn(selected === i && 'ring-[0.05em] ring-primary-ink')}
+                className={cn(
+                  selected === i && 'ring-[0.05em] ring-primary-ink',
+                  drawnAt >= 0 && 'animate-draw',
+                )}
+                style={
+                  drawnAt >= 0
+                    ? { animationDelay: `${DRAW_DELAY + drawnAt * DRAW_STAGGER}ms` }
+                    : undefined
+                }
               />
             </span>
           </Fragment>

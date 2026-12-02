@@ -1,6 +1,7 @@
 package sowiemark.us.schmubble.ui.board
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.repeatable
 import androidx.compose.animation.core.tween
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -351,24 +354,16 @@ private fun BoardContent(
             }
         }
 
-        // Earlier moves grow together into one wooden surface; the last move
-        // stays separate tiles.
-        val merged = remember(tiles, highlighted) { tiles.keys - highlighted }
-        MergedSurface(merged, geometry)
-
-        // Played tiles; the last move glows, an incoming one drops in and turns over.
+        // Played tiles; an incoming move drops in and turns over. The last move
+        // stays marked until the player lays a tile of their own.
         val incomingKey = remember { mutableStateOf(highlighted) }
         val fresh = animateIncoming && highlighted != incomingKey.value
         for ((cell, tile) in tiles) {
-            if (cell in merged) {
-                key(cell) { MergedTile(geometry.origin(cell), tile) }
-                continue
-            }
             key(cell) {
                 PlacedTile(
                     geometry.origin(cell),
                     tile,
-                    glow = cell in highlighted,
+                    glow = cell in highlighted && draft.isEmpty,
                     incoming = fresh && cell in highlighted,
                     incomingIndex = highlighted.sortedWith(compareBy({ it.row }, { it.column })).indexOf(cell),
                     glowKey = highlighted,
@@ -382,13 +377,24 @@ private fun BoardContent(
         // cell, swapped or dropped back where it was stays quiet.
         val previousDraft = remember { arrayOf(draft) }
         val arrivals = draft.arrivalsSince(previousDraft[0])
+        // A tile dropped onto another one lands where it was let go; the
+        // other one slides over to the cell the dropped tile came from.
+        val dragFrom = remember { arrayOfNulls<Cell>(1) }
+        (drag.item?.source as? DragSource.Board)?.let { dragFrom[0] = it.cell }
+        val swaps = draft.swapsSince(previousDraft[0])
         SideEffect { previousDraft[0] = draft }
         for (tile in draft.tiles) {
             if (drag.isDragged(DragSource.Board(tile.cell))) continue
+            val from = swaps[tile.cell]?.takeIf { it != dragFrom[0] }
             // Not keyed by the rack index: taking another tile back renumbers the
             // rack, and the tile would pop in again.
             key("draft", tile.cell, tile.tile) {
-                DraftTile(geometry.origin(tile.cell), tile.tile, popIn = tile.cell in arrivals)
+                DraftTile(
+                    geometry.origin(tile.cell),
+                    tile.tile,
+                    popIn = tile.cell in arrivals,
+                    slideFrom = from?.let { geometry.origin(it) },
+                )
             }
         }
     }
@@ -416,23 +422,28 @@ private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Bool
     val c = Schmubble.colors
     // Only a tile that is new on the board turns over, decided when it appears.
     val turnsOver = remember { incoming }
-    val turn = remember { Animatable(if (turnsOver) 0f else 1f) }
+    val landing = remember { Animatable(if (turnsOver) 0f else 1f) }
     val pulse = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (turnsOver) {
-            turn.snapTo(0f)
-            delay(90L * incomingIndex)
-            turn.animateTo(1f, tween(700, easing = Motion.Ease))
+            landing.snapTo(0f)
+            delay(LANDING_STAGGER_MS * incomingIndex)
+            landing.animateTo(1f, tween(LANDING_MS, easing = LinearEasing))
         }
     }
-    LaunchedEffect(glow, glowKey) {
+    // Pulses once per move. The ring itself follows glow: it goes while the
+    // player lays tiles and comes back calm when they take them back.
+    LaunchedEffect(glowKey) {
         if (glow) {
-            if (turnsOver) delay(700L + 90L * incomingIndex)
+            if (turnsOver) delay(LANDING_MS + LANDING_STAGGER_MS * incomingIndex)
             pulse.snapTo(0f)
             pulse.animateTo(1f, repeatable(2, tween(800, easing = Motion.Ease), RepeatMode.Reverse))
             pulse.animateTo(0f, tween(400))
         }
     }
+    // Read per frame only in the layer and draw blocks below; composition
+    // only runs again when the face comes up.
+    val showBack by remember { derivedStateOf { landingFrame(landing.value).showBack } }
     Box(
         Modifier
             // Lower rows lie in front: their tiles cover the edge of the tile above.
@@ -440,15 +451,17 @@ private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Bool
             .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
             .size(TileSize)
             .graphicsLayer {
-                // Drops from above while it turns from its back to the letter.
-                val t = turn.value
-                translationY = (1f - t).coerceIn(0f, 1f) * -18.dp.toPx()
-                rotationY = (1f - t) * 180f
+                // Drops in skin up, rests a moment and turns over to the letter.
+                val f = landingFrame(landing.value)
+                translationY = f.drop * TileSize.toPx()
+                scaleX = f.scale
+                scaleY = f.scale
+                rotationY = f.rotation
                 cameraDistance = 12f * density
-                alpha = (t * 3f).coerceIn(0f, 1f)
+                alpha = f.alpha
             },
     ) {
-        if (turn.value < 0.5f) {
+        if (showBack) {
             TileBack(TileSize, Modifier.graphicsLayer { rotationY = 180f }, skinUrl = skinUrl)
         } else {
             TileFace(tile.letter, tile.score, TileSize, joker = tile.isJoker)
@@ -456,40 +469,86 @@ private fun PlacedTile(origin: Offset, tile: Tile, glow: Boolean, incoming: Bool
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .border(
-                            (2f + 2f * pulse.value).dp,
-                            c.primaryInk.copy(alpha = 0.55f + 0.35f * pulse.value),
-                            RoundedCornerShape(TileSize * 0.14f),
-                        ),
+                        .drawBehind {
+                            // The pulse is read while drawing, so it never relayouts.
+                            val p = pulse.value
+                            val width = (2f + 2f * p).dp.toPx()
+                            val radius = (TileSize * 0.14f).toPx() - width / 2
+                            drawRoundRect(
+                                c.primaryInk.copy(alpha = 0.55f + 0.35f * p),
+                                topLeft = Offset(width / 2, width / 2),
+                                size = Size(size.width - width, size.height - width),
+                                cornerRadius = CornerRadius(radius.coerceAtLeast(0f)),
+                                style = Stroke(width),
+                            )
+                        },
                 )
             }
         }
     }
 }
 
-/** The letter of a tile that is part of the merged surface. */
-@Composable
-private fun MergedTile(origin: Offset, tile: Tile) {
-    Box(
-        Modifier
-            .zIndex(origin.y)
-            .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
-            .size(TileSize),
-    ) {
-        TileFace(tile.letter, tile.score, TileSize, joker = tile.isJoker, bare = true)
-    }
+/** How long an incoming tile takes to land and turn over; PLACE_FLIP_SECONDS on the website. */
+internal const val LANDING_MS = 1100
+
+/** Milliseconds between the tiles of one move landing; FLIP_STAGGER on the website. */
+private const val LANDING_STAGGER_MS = 90L
+
+/**
+ * One moment of an incoming tile landing, as the website's place-drop and
+ * place-flip keyframes: [drop] in tile sizes (negative is up), [rotation] in
+ * degrees around the vertical axis, 180 while the skin side is up.
+ */
+internal data class LandingFrame(val drop: Float, val scale: Float, val rotation: Float, val alpha: Float) {
+    val showBack: Boolean get() = rotation > 90f
 }
 
+/**
+ * The landing at progress [p] (0..1): dropping in for the first 30 %, resting
+ * skin up until 55 %, then turning over by 100 % in one smooth motion, a
+ * little larger at 90° halfway through the turn. Unlike the website's
+ * keyframes the turn does not stop at 90° and has no long tail: on a phone
+ * that read as a hang at the end.
+ */
+internal fun landingFrame(p: Float): LandingFrame {
+    val drop = Motion.Ease.transform(segment(p, 0f, 0.3f))
+    val turn = segment(p, 0.55f, 1f)
+    val eased = 0.5f - 0.5f * cos(PI * turn).toFloat()
+    val swell = sin(PI * turn).toFloat()
+    return LandingFrame(
+        drop = -0.4f * (1f - drop),
+        scale = if (p < 0.55f) 1.3f - 0.3f * drop else 1f + 0.12f * swell,
+        rotation = 180f * (1f - eased),
+        alpha = drop,
+    )
+}
+
+/** Progress at which an incoming tile stands on its edge, halfway through the turn. */
+internal const val LANDING_EDGE = 0.775f
+
+/** Where [p] lies between [from] and [to], clamped to 0..1. */
+private fun segment(p: Float, from: Float, to: Float): Float = ((p - from) / (to - from)).coerceIn(0f, 1f)
+
+/** How long a draft tile slides to the cell of the tile it swapped with; SLIDE_MS on the website. */
+private const val SLIDE_MS = 260
+
 @Composable
-private fun DraftTile(origin: Offset, tile: Tile, popIn: Boolean) {
+private fun DraftTile(origin: Offset, tile: Tile, popIn: Boolean, slideFrom: Offset? = null) {
     val c = Schmubble.colors
     // Decided when the tile appears: later recompositions do not pop it again.
     val pop = remember { Animatable(if (popIn) 0.7f else 1f) }
     LaunchedEffect(Unit) { if (pop.value < 1f) pop.animateTo(1f, Motion.bouncy()) }
+    // A tile that swapped with a dropped one slides over from its old cell.
+    val start = remember { slideFrom }
+    val slide = remember { Animatable(if (start != null) 0f else 1f) }
+    LaunchedEffect(Unit) { if (slide.value < 1f) slide.animateTo(1f, tween(SLIDE_MS, easing = Motion.Ease)) }
     Box(
         Modifier
             .zIndex(origin.y)
-            .offset { IntOffset((origin.x * density).roundToInt(), (origin.y * density).roundToInt()) }
+            .offset {
+                val at = if (start == null) origin else start + (origin - start) * slide.value
+                IntOffset((at.x * density).roundToInt(), (at.y * density).roundToInt())
+            }
             .size(TileSize)
             .graphicsLayer {
                 scaleX = pop.value

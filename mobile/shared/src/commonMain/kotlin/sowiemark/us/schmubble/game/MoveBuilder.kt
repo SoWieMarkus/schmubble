@@ -20,6 +20,8 @@ data class MoveBuilder(
      * so the UI can animate a tile from its old place to its new one.
      */
     val ids: List<Int> = rack.indices.toList(),
+    /** Ids of the tiles just drawn from the bag, they rise into the rack. */
+    val drawn: Set<Int> = emptySet(),
 ) {
     data class PendingJoker(val rackIndex: Int, val cell: Cell)
 
@@ -116,6 +118,29 @@ data class MoveBuilder(
         }
         return copy(draft = draft, selected = null, pendingJoker = null)
     }
+
+    /**
+     * The builder for the rack [next] after a move or an exchange. Tiles that
+     * stayed on the rack keep their order and id; the tiles drawn from the
+     * bag come at the end with new ids, listed in [drawn]. The draft is gone.
+     */
+    fun refill(next: List<Tile>): MoveBuilder {
+        val pool = next.toMutableList()
+        val keptTiles = mutableListOf<Tile>()
+        val keptIds = mutableListOf<Int>()
+        for (index in free) {
+            val at = pool.indexOfFirst { it.sameAs(rack[index]) }
+            if (at < 0) continue
+            keptTiles += pool.removeAt(at)
+            keptIds += ids[index]
+        }
+        val first = (ids.maxOrNull() ?: -1) + 1
+        val newIds = pool.indices.map { first + it }
+        return MoveBuilder(rack = keptTiles + pool, ids = keptIds + newIds, drawn = newIds.toSet())
+    }
+
+    private fun Tile.sameAs(other: Tile): Boolean =
+        isJoker == other.isJoker && (isJoker || letter == other.letter)
 
     /** Takes every draft tile back; they keep their places in the rack. */
     fun recall(): MoveBuilder = copy(draft = Draft(), selected = null, pendingJoker = null)

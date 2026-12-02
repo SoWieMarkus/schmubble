@@ -46,15 +46,13 @@ fun TileFace(
     size: Dp,
     modifier: Modifier = Modifier,
     joker: Boolean = false,
-    /** Only the letter and score, for a tile drawn as part of a merged surface. */
-    bare: Boolean = false,
 ) {
     val c = Schmubble.colors
     val type = Schmubble.type
     val density = LocalDensity.current
     val radius = size * 0.14f
     val shape = RoundedCornerShape(radius)
-    val wood = if (bare) Modifier else Modifier
+    val wood = Modifier
         .drawBehind {
             val r = CornerRadius(radius.toPx())
             val edge = size.toPx() * 0.06f

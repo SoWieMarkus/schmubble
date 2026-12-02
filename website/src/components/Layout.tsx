@@ -1,8 +1,8 @@
-import { Flame, Gamepad2, LogOut, Medal, Settings, Sparkles, User, Users } from 'lucide-react'
+import { Gamepad2, LogOut, Medal, Settings, Sparkles, User, Users } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { useCurrentUser, useFriends, useGames, useLogout } from '@/api/hooks'
 import { cn } from '@/lib/cn'
@@ -39,14 +39,33 @@ function CountDot({ count, className }: { count: number; className?: string }) {
   )
 }
 
-function DesktopLink({ to, children, count }: { to: string; children: ReactNode; count: number }) {
+/** The daily challenge opens from the play page, so its pages belong to the play tab. */
+const PLAY_SUBPAGES = ['/daily']
+
+function useAlsoActive(paths: string[] | undefined): boolean {
+  const { pathname } = useLocation()
+  return (paths ?? []).some((p) => pathname === p || pathname.startsWith(`${p}/`))
+}
+
+function DesktopLink({
+  to,
+  children,
+  count,
+  alsoActive,
+}: {
+  to: string
+  children: ReactNode
+  count: number
+  alsoActive?: string[]
+}) {
+  const extra = useAlsoActive(alsoActive)
   return (
     <NavLink
       to={to}
       className={({ isActive }) =>
         cn(
           'inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors',
-          isActive ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:text-fg',
+          isActive || extra ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:text-fg',
         )
       }
     >
@@ -62,13 +81,16 @@ function MobileTab({
   label,
   count = 0,
   end,
+  alsoActive,
 }: {
   to: string
   icon: ReactNode
   label: string
   count?: number
   end?: boolean
+  alsoActive?: string[]
 }) {
+  const extra = useAlsoActive(alsoActive)
   return (
     <NavLink
       to={to}
@@ -76,7 +98,7 @@ function MobileTab({
       className={({ isActive }) =>
         cn(
           'relative flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium transition-colors',
-          isActive ? 'text-primary-ink' : 'text-fg-muted',
+          isActive || extra ? 'text-primary-ink' : 'text-fg-muted',
         )
       }
     >
@@ -155,14 +177,11 @@ export function Layout() {
             <Logo />
           </Link>
           <nav className="hidden items-center gap-1 sm:flex">
-            <DesktopLink to="/play" count={attention}>
+            <DesktopLink to="/play" count={attention} alsoActive={PLAY_SUBPAGES}>
               {t('nav.play')}
             </DesktopLink>
             <DesktopLink to="/levels" count={0}>
               {t('nav.levels')}
-            </DesktopLink>
-            <DesktopLink to="/daily" count={0}>
-              {t('nav.daily')}
             </DesktopLink>
             <DesktopLink to="/friends" count={requests}>
               {t('nav.friends')}
@@ -187,9 +206,9 @@ export function Layout() {
           icon={<Gamepad2 className="size-6" />}
           label={t('nav.play')}
           count={attention}
+          alsoActive={PLAY_SUBPAGES}
         />
         <MobileTab to="/levels" icon={<Medal className="size-6" />} label={t('nav.levels')} />
-        <MobileTab to="/daily" icon={<Flame className="size-6" />} label={t('nav.daily')} />
         <MobileTab
           to="/friends"
           icon={<Users className="size-6" />}

@@ -14,24 +14,19 @@ export function Tile({
   isJoker = false,
   className,
   style,
-  bare = false,
 }: {
   letter: string
   score?: number
   isJoker?: boolean
   className?: string
   style?: CSSProperties
-  /** Only the letter and score, for tiles drawn as part of a merged surface. */
-  bare?: boolean
 }) {
   return (
     <span
       className={cn(
         'relative inline-flex size-[1em] shrink-0 items-center justify-center rounded-[0.14em] text-tile-ink select-none',
-        !bare && [
-          'bg-linear-to-b from-tile-top to-tile',
-          'shadow-[0_0.06em_0_var(--tile-edge),0_0.1em_0.18em_rgb(40_25_10/0.25)]',
-        ],
+        'bg-linear-to-b from-tile-top to-tile',
+        'shadow-[0_0.06em_0_var(--tile-edge),0_0.1em_0.18em_rgb(40_25_10/0.25)]',
         className,
       )}
       style={style}

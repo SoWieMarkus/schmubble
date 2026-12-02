@@ -218,7 +218,10 @@ class GameViewModel(private val graph: AppGraph, private val gameId: Long) : Vie
     private fun show(game: OfflineGame) {
         val rack = game.state.view.players.firstOrNull { it.id == HUMAN }?.rack.orEmpty()
         _state.update {
-            it.copy(game = game, builder = MoveBuilder(Encoding.tiles(rack)), preview = null, assist = null)
+            val tiles = Encoding.tiles(rack)
+            // A new rack keeps the order of the tiles that stayed; drawn ones rise in.
+            val builder = if (it.game == null) MoveBuilder(tiles) else it.builder.refill(tiles)
+            it.copy(game = game, builder = builder, preview = null, assist = null)
         }
         if (game.state.view.currentPlayer?.id != HUMAN) return
         viewModelScope.launch {

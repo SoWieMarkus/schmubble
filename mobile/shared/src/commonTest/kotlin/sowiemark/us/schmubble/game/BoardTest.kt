@@ -65,4 +65,20 @@ class BoardTest {
         val joker = two.place(3, Cell(6, 7), Tile("Q", 0, isJoker = true))
         assertEquals(setOf(Cell(6, 7)), joker.arrivalsSince(two))
     }
+
+    @Test
+    fun swapsAreFoundBothWays() {
+        val a = Tile("A", 1)
+        val b = Tile("B", 3)
+        val two = Draft().place(0, Cell(7, 7), a).place(1, Cell(7, 8), b)
+        val swapped = two.moveDraftSwap(Cell(7, 7), Cell(7, 8))
+        assertEquals(mapOf(Cell(7, 8) to Cell(7, 7), Cell(7, 7) to Cell(7, 8)), swapped.swapsSince(two))
+        // A move to an empty cell is no swap.
+        val moved = Draft(listOf(DraftTile(0, Cell(8, 7), a), DraftTile(1, Cell(7, 8), b)))
+        assertEquals(emptyMap(), moved.swapsSince(two))
+        assertEquals(emptyMap(), two.swapsSince(two))
+    }
+
+    private fun Draft.moveDraftSwap(from: Cell, to: Cell): Draft =
+        Draft(tiles.map { if (it.cell == from) it.copy(cell = to) else if (it.cell == to) it.copy(cell = from) else it })
 }

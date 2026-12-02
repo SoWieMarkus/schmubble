@@ -1,5 +1,7 @@
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { useDaily } from '@/api/hooks'
@@ -43,6 +45,13 @@ export default function Daily() {
   const yesterday = d.yesterday.filter((c) => c.available)
   return (
     <>
+      <Link
+        to="/play"
+        className="-mt-2 mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+      >
+        <ArrowLeft className="size-4" />
+        {t('game.backToGames')}
+      </Link>
       <PageTitle>{t('daily.title')}</PageTitle>
       <p className="-mt-3 mb-4 max-w-xl text-fg-muted">{t('daily.intro')}</p>
 

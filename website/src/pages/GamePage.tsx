@@ -86,7 +86,7 @@ function Play({ game }: { game: Game }) {
     () => new Set(game.board.tiles.map((x) => cellKey(x.row, x.column))),
     [game.board.tiles],
   )
-  const { draft, dispatch, clear } = useDraft(game.id, game.rack)
+  const { draft, dispatch } = useDraft(game.id, game.rack)
 
   const me = game.players.find((p) => p.id === game.myPlayerId)
   const running = game.state === 'in_progress'
@@ -135,8 +135,9 @@ function Play({ game }: { game: Game }) {
     play.mutate(body, {
       onSuccess: (g) => {
         after?.()
+        // The new rack refills the draft (useDraft): kept tiles stay where
+        // they were, drawn ones rise in.
         if (body.type === 'place') {
-          clear()
           vibrate()
           toast.success(t('game.scored', { count: g.lastMove?.score ?? 0 }))
           showAll()
@@ -222,6 +223,7 @@ function Play({ game }: { game: Game }) {
         rack={game.rack}
         order={draft.order}
         selected={draft.selected}
+        drawn={draft.drawn}
         drag={drag}
         bind={bind}
       />
@@ -374,7 +376,6 @@ function Play({ game }: { game: Game }) {
             },
             () => {
               setExchanging(false)
-              clear()
             },
           )
         }

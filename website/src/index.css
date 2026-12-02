@@ -252,6 +252,26 @@
   animation: pop 0.28s var(--ease-out-quick) both;
 }
 
+/* A tile drawn from the bag rises into the rack, overshoots a little and settles. */
+@keyframes draw {
+  0% {
+    transform: translateY(80%) scale(0.7) rotate(-8deg);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-10%) scale(1.04) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@utility animate-draw {
+  animation: draw 0.5s var(--ease-out-quick) both;
+}
+
 /* Fresh tiles of the last move glow for a moment. */
 @keyframes glow {
   0%,

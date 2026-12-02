@@ -122,7 +122,8 @@ export function useMoveBuilder({ layout, occupied, rack, draft, dispatch }: Opti
       if (!cell) return null
       const key = cellKey(cell.row, cell.col)
       if (occupied.has(key)) return null
-      if (draft.placed[key] && !(source.kind === 'board' && source.key === key)) return null
+      // A draft tile dragged onto another one swaps with it.
+      if (draft.placed[key] && source.kind !== 'board') return null
       return { kind: 'cell', key }
     },
     [layout, occupied, draft.placed, toBoard],

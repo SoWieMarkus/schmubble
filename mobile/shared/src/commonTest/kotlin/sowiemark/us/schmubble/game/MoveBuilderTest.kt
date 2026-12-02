@@ -127,4 +127,25 @@ class MoveBuilderTest {
         assertEquals("BCDEA", b.recall().letters())
         assertTrue(b.recall().draft.isEmpty)
     }
+
+    @Test
+    fun refillKeepsTheTilesThatStayedAndAddsDrawnOnes() {
+        // ABCDE arranged as EABCD; B and D go on the board.
+        val b = MoveBuilder(five).reorder(4, 0).placeAt(2, Cell(7, 7), false).placeAt(4, Cell(7, 8), false)
+        // The server sends its own order, with F and another A drawn.
+        val next = b.refill(listOf(Tile("A", 1), Tile("C", 3), Tile("A", 1), Tile("E", 1), Tile("F", 4)))
+        assertEquals("EACAF", next.letters())
+        assertEquals(listOf(4, 0, 2, 5, 6), next.ids)
+        assertEquals(setOf(5, 6), next.drawn)
+        assertTrue(next.draft.isEmpty)
+    }
+
+    @Test
+    fun refillWithTheSameRackDrawsNothing() {
+        val b = MoveBuilder(five).reorder(4, 0)
+        val next = b.refill(five)
+        assertEquals("EABCD", next.letters())
+        assertEquals(b.ids, next.ids)
+        assertTrue(next.drawn.isEmpty())
+    }
 }

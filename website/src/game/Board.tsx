@@ -5,7 +5,6 @@ import {
   lazy,
   memo,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -27,8 +26,6 @@ import {
   boardSize,
   cellKey,
   cellOrigin,
-  mergedPath,
-  mergedPieces,
 } from './geometry'
 import type { LandingFlip } from './useLandingFlip'
 import type { View } from './usePanZoom'
@@ -144,46 +141,42 @@ function Positioned({
   )
 }
 
+/** How long a draft tile slides to the cell of a tile it swapped with. */
+const SLIDE_MS = 260
+
 /**
- * Played tiles of earlier moves as one wooden surface: a soft shadow, the
- * wooden edge below, and the face on top. Letters are drawn as bare tiles.
+ * A draft tile that slides from its old cell when it moves without being
+ * dragged, which happens when another tile is dropped onto it and they swap.
+ * The tile dragged from the cell dropped stays where it was let go.
  */
-const MergedSurface = memo(function MergedSurface({
-  path,
-  width,
-  height,
+function SlidingTile({
+  cell,
+  row,
+  col,
+  dropped,
+  ...props
 }: {
-  path: string
-  width: number
-  height: number
-}) {
-  // React ids carry characters that url(#…) does not take.
-  const shadow = `merged-shadow-${useId().replace(/[^\w-]/g, '')}`
-  if (!path) return null
-  return (
-    <svg
-      className="pointer-events-none absolute inset-0 overflow-visible"
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      aria-hidden
-    >
-      <defs>
-        <filter id={shadow} x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur stdDeviation={CELL * 0.06} />
-        </filter>
-      </defs>
-      <path
-        d={path}
-        transform={`translate(0 ${CELL * 0.1})`}
-        filter={`url(#${shadow})`}
-        className="fill-[rgb(40_25_10/0.25)]"
-      />
-      <path d={path} transform={`translate(0 ${CELL * 0.06})`} className="fill-tile-edge" />
-      <path d={path} className="fill-[color-mix(in_oklab,var(--tile-top),var(--tile))]" />
-    </svg>
-  )
-})
+  cell: string
+  row: number
+  col: number
+  dropped: string | null
+} & React.HTMLAttributes<HTMLDivElement>) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const last = useRef({ cell, row, col })
+  useLayoutEffect(() => {
+    const from = last.current
+    last.current = { cell, row, col }
+    const el = ref.current
+    if (!el || from.cell === cell || from.cell === dropped) return
+    const a = cellOrigin(from.row, from.col)
+    const b = cellOrigin(row, col)
+    el.animate(
+      [{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px)` }, { transform: 'none' }],
+      { duration: SLIDE_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    )
+  }, [cell, row, col, dropped])
+  return <div ref={ref} {...props} />
+}
 
 /**
  * The score of the draft at its last tile, outside the scaled board so it
@@ -267,20 +260,13 @@ export function Board({
     () => new Map(flipTiles.map((t, i) => [cellKey(t.row, t.column), i])),
     [flipTiles],
   )
-  // Earlier moves grow together into one wooden surface; the last move (and
-  // one still landing) stays separate tiles that glow and flip.
-  const flipTurn = flip?.turn
-  const merged = useMemo(
-    () => tiles.filter((t) => t.turnNumber !== lastTurn && t.turnNumber !== flipTurn),
-    [tiles, lastTurn, flipTurn],
-  )
-  const mergedSurface = useMemo(
-    () => mergedPath(mergedPieces(merged.map((t) => ({ row: t.row, col: t.column })))),
-    [merged],
-  )
-  const isMerged = (t: BoardTile) => t.turnNumber !== lastTurn && t.turnNumber !== flipTurn
-
   // The 3D overlay follows panning and zooming while it plays.
+  // Cell the last dragged draft tile came from: that tile lands where it
+  // was dropped, a tile it swapped with slides over.
+  const [dragFrom, setDragFrom] = useState<string | null>(null)
+  const dragKey = drag?.source.kind === 'board' ? drag.source.key : null
+  if (dragKey !== null && dragKey !== dragFrom) setDragFrom(dragKey)
+
   const viewRef = useRef(view)
   useEffect(() => {
     viewRef.current = view
@@ -323,22 +309,9 @@ export function Board({
         }}
       >
         <Grid layout={layout} />
-        <MergedSurface path={mergedSurface} width={size.width} height={size.height} />
 
         {tiles.map((t) => {
           const key = cellKey(t.row, t.column)
-          if (isMerged(t)) {
-            return (
-              <Positioned key={key} row={t.row} col={t.column}>
-                <Tile
-                  bare
-                  letter={t.letter}
-                  score={t.isJoker ? undefined : t.score}
-                  isJoker={t.isJoker}
-                />
-              </Positioned>
-            )
-          }
           const order = flipOrder.get(key)
           // Tiles of the incoming move hide while their 3D twins fly in. Once
           // those landed they show at once, right under the 3D tiles, and the
@@ -349,9 +322,14 @@ export function Board({
             score: t.isJoker ? undefined : t.score,
             isJoker: t.isJoker,
             className: cn(
+              t.turnNumber === lastTurn && !hidden && 'animate-glow',
+              // The ring marks the last move until the player lays a tile of
+              // their own. Only the ring toggles: adding animate-glow again
+              // would restart the pulse.
               t.turnNumber === lastTurn &&
                 !hidden &&
-                'animate-glow ring-[0.05em] ring-primary-ink/70',
+                draft.length === 0 &&
+                'ring-[0.05em] ring-primary-ink/70',
               hidden && 'opacity-0',
             ),
           }
@@ -378,7 +356,11 @@ export function Board({
             // Keyed by the rack tile, not the cell: a tile moved to another
             // cell keeps its element and does not pop in again.
             <Positioned key={`rack-${d.rack}`} row={d.row} col={d.col}>
-              <div
+              <SlidingTile
+                cell={d.key}
+                row={d.row}
+                col={d.col}
+                dropped={dragFrom}
                 {...bind(source, d.tile)}
                 data-draggable
                 className={cn(
@@ -392,7 +374,7 @@ export function Board({
                   isJoker={d.tile.isJoker}
                   className="animate-pop ring-[0.06em] ring-primary-ink"
                 />
-              </div>
+              </SlidingTile>
             </Positioned>
           )
         })}

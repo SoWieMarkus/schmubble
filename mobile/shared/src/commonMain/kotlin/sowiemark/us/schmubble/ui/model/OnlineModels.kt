@@ -257,8 +257,13 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
     private fun show(game: GameDto, moves: List<MoveDto>? = null) {
         _state.update {
             val rack = OnlineGames.rack(game.rack)
-            // Another player's move keeps the draft; a new rack starts over.
-            val builder = if (it.builder.rack.sortedBy(Any::toString) == rack.sortedBy(Any::toString) && it.game != null) it.builder else MoveBuilder(rack)
+            // Another player's move keeps the draft; a new rack keeps the
+            // tiles that stayed and lets the drawn ones rise in.
+            val builder = when {
+                it.game == null -> MoveBuilder(rack)
+                it.builder.rack.sortedBy(Any::toString) == rack.sortedBy(Any::toString) -> it.builder
+                else -> it.builder.refill(rack)
+            }
             val assist = it.assist.takeIf { _ -> it.game?.version == game.version }
             it.copy(game = game, moves = moves ?: it.moves, builder = builder, assist = assist)
         }
@@ -324,8 +329,13 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
             graph.call({ e -> _state.update { it.copy(message = e) } }) {
                 when (val result = block(game)) {
                     is OnlineMoveResult.Played -> {
-                        _state.update { it.copy(builder = MoveBuilder(OnlineGames.rack(result.game.rack)), preview = null) }
-                        show(result.game, graph.online.moves(gameId))
+                        // The draft goes and the played tiles come in the same
+                        // frame; the move list follows once it has loaded, or
+                        // the tiles would vanish for that request.
+                        _state.update { it.copy(builder = it.builder.refill(OnlineGames.rack(result.game.rack)), preview = null) }
+                        show(result.game)
+                        val moves = graph.online.moves(gameId)
+                        _state.update { it.copy(moves = moves) }
                     }
                     is OnlineMoveResult.Rejected -> {
                         val error = result.error

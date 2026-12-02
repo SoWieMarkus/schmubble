@@ -99,4 +99,19 @@ data class Draft(val tiles: List<DraftTile> = emptyList()) {
         }
         return arrivals
     }
+
+    /**
+     * The tiles that swapped cells with another since [previous]: their new
+     * cell to the one they came from. Both tiles of a swap are in it.
+     */
+    fun swapsSince(previous: Draft): Map<Cell, Cell> {
+        val swaps = HashMap<Cell, Cell>()
+        for (t in tiles) {
+            val before = previous.at(t.cell) ?: continue
+            if (before.tile == t.tile) continue
+            val from = previous.tiles.firstOrNull { it.tile == t.tile && at(it.cell)?.tile == before.tile } ?: continue
+            swaps[t.cell] = from.cell
+        }
+        return swaps
+    }
 }

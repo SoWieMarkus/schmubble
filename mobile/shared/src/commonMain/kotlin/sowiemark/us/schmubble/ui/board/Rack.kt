@@ -1,8 +1,10 @@
 package sowiemark.us.schmubble.ui.board
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -39,6 +41,7 @@ import sowiemark.us.schmubble.game.MoveBuilder
 import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.TileFace
+import kotlinx.coroutines.delay
 import kotlin.math.floor
 
 /** Where the rack lies, to find the gap a dragged tile would drop into. */
@@ -97,6 +100,10 @@ fun Rack(
         state.count = shown.size
         state.tileSize = tile
 
+        // Drawn tiles rise once: one put on the board and taken back pops in
+        // like any other.
+        val rose = remember { mutableSetOf<Int>() }
+        val drawnOrder = builder.free.map { builder.ids[it] }.filter { it in builder.drawn }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -107,10 +114,13 @@ fun Rack(
             for (index in builder.free) {
                 val position = shown.indexOf(index)
                 val slot = position + if (opening != null && position >= opening) 1 else 0
-                key(builder.ids[index]) {
+                val id = builder.ids[index]
+                key(id) {
+                    val rise = remember { if (id in builder.drawn && rose.add(id)) drawnOrder.indexOf(id) else -1 }
                     RackTile(
                         builder = builder,
                         index = index,
+                        rise = rise,
                         x = if (position < 0) null else start + (tile + gap) * slot,
                         size = tile,
                         selected = builder.selected == index,
@@ -128,6 +138,8 @@ fun Rack(
 private fun RackTile(
     builder: MoveBuilder,
     index: Int,
+    /** Its place among the tiles just drawn from the bag, -1 for any other tile. */
+    rise: Int,
     /** Null while the tile is dragged. */
     x: Dp?,
     size: Dp,
@@ -152,8 +164,18 @@ private fun RackTile(
     }
     val animatedX = key(track.drops) { animateDpAsState(lastX.value, Motion.bouncy(), label = "rackX").value }
     val lift by animateFloatAsState(if (selected) 1f else 0f, Motion.bouncy(), label = "lift")
-    val appear = remember { Animatable(0.6f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, Motion.bouncy()) }
+    // A tile drawn from the bag rises from below one after another; any
+    // other tile that appears pops in.
+    val appear = remember { Animatable(if (rise >= 0) 1f else 0.6f) }
+    val risen = remember { Animatable(if (rise >= 0) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (rise >= 0) {
+            delay(DRAW_DELAY_MS + DRAW_STAGGER_MS * rise)
+            risen.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
+        } else {
+            appear.animateTo(1f, Motion.bouncy())
+        }
+    }
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
     Box(
@@ -162,9 +184,13 @@ private fun RackTile(
             .size(size)
             .graphicsLayer {
                 alpha = if (x == null) 0f else 1f
-                translationY = -lift * size.toPx() * 0.18f
-                scaleX = appear.value
-                scaleY = appear.value
+                val r = risen.value
+                translationY = -lift * size.toPx() * 0.18f + (1f - r) * size.toPx() * 0.8f
+                rotationZ = (1f - r) * -8f
+                val scale = appear.value * (0.7f + 0.3f * r)
+                scaleX = scale
+                scaleY = scale
+                if (x != null) alpha = (r * 2f).coerceIn(0f, 1f)
             }
             .onGloballyPositioned { place[0] = it }
             .pointerInput(Unit) {
@@ -203,6 +229,12 @@ private fun RackTile(
         if (selected) Box(Modifier.fillMaxSize().border(2.5.dp, c.primaryInk, RoundedCornerShape(size * 0.14f)))
     }
 }
+
+/** Milliseconds before the first drawn tile rises, after the move landed. */
+private const val DRAW_DELAY_MS = 150L
+
+/** Milliseconds between drawn tiles. */
+private const val DRAW_STAGGER_MS = 80L
 
 /** Whether a rack tile was in the air, and how often it was dropped since. */
 private class DropTrack {

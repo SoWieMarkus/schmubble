@@ -112,8 +112,8 @@ object EnglishTexts : Texts {
     override fun dailyBest(score: Int) = "Best move: $score pts"
     override fun dailyYesterdayScore(mine: Int, best: Int) = "$mine / $best pts"
     override val dailyHint = "Find your best move. You will see how good it was tomorrow."
-    override val dailyNewBest = "New best for today!"
-    override fun dailyKeptBest(score: Int) = "Your best stays at $score pts"
+    override fun dailyPlayed(score: Int, newBest: Boolean, best: Int) =
+        if (newBest) "${points(score)} · New best today" else "${points(score)} · your best: $best"
     override val dailyTomorrow = "Come back tomorrow for the best move."
     override fun streakDays(count: Int) = if (count == 1) "1 day" else "$count days"
     override fun streakLongest(count: Int) = "Longest: $count"

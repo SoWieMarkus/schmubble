@@ -323,8 +323,8 @@ const en = {
     dateTitle: 'Challenge of {{date}}',
     back: 'Back to the daily challenge',
     hint: 'Find your best move. You will see how good it was tomorrow.',
-    keptBest: 'Your best stays at {{count}} pts',
-    newBest: 'New best for today!',
+    keptBest: 'your best: {{count}}',
+    newBest: 'New best today',
     tomorrow: 'Come back tomorrow for the best move.',
     streak: {
       days_one: '{{count}} day',

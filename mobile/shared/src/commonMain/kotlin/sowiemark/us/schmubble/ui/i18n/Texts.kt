@@ -105,8 +105,8 @@ interface Texts {
     fun dailyBest(score: Int): String
     fun dailyYesterdayScore(mine: Int, best: Int): String
     val dailyHint: String
-    val dailyNewBest: String
-    fun dailyKeptBest(score: Int): String
+    /** The short toast after a move, like "42 points · New best today". */
+    fun dailyPlayed(score: Int, newBest: Boolean, best: Int): String
     val dailyTomorrow: String
     fun streakDays(count: Int): String
     fun streakLongest(count: Int): String

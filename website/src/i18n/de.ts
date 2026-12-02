@@ -326,8 +326,8 @@ const de: Translation = {
     dateTitle: 'Challenge vom {{date}}',
     back: 'Zurück zur Tageschallenge',
     hint: 'Finde deinen besten Zug. Wie gut er war, siehst du morgen.',
-    keptBest: 'Dein Bestes bleibt bei {{count}} Pkt.',
-    newBest: 'Neues Tagesbestes!',
+    keptBest: 'dein Bestes: {{count}}',
+    newBest: 'Neues Tagesbestes',
     tomorrow: 'Komm morgen wieder für den besten Zug.',
     streak: {
       days_one: '{{count}} Tag',

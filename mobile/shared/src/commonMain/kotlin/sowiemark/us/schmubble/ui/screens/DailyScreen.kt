@@ -366,9 +366,21 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
     val tiles = remember(challenge) { OnlineGames.tiles(challenge.board.tiles) }
     val (status, tone) = previewText(t, state.preview)
     var showResult by remember { mutableStateOf(false) }
+    val toaster = LocalToaster.current
     LaunchedEffect(state.result) {
-        showResult = state.result != null
-        if (state.result != null) board.viewport.showAll()
+        val result = state.result
+        showResult = result != null
+        if (result != null) {
+            // A short toast like after a level; how good the move is stays a secret until tomorrow.
+            toaster.show(
+                t.dailyPlayed(result.score, result.newBest, result.best.score),
+                Tone.Primary,
+                icon = Icons.Sparkles,
+                iconColor = if (result.newBest) c.gold else c.fgMuted,
+                group = "daily-result",
+            )
+            board.viewport.showAll()
+        }
     }
     LaunchedEffect(builder.draft.isEmpty) { if (!builder.draft.isEmpty) showResult = false }
     val shown = state.result?.takeIf { showResult && builder.draft.isEmpty }
@@ -408,18 +420,10 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
                 },
             )
         },
-        panelTop = {
-            // Only the score: how good the move is stays a secret until tomorrow.
-            if (shown != null) {
-                Column(Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(10.dp)) {
-                    Text("${shown.score}", style = Schmubble.type.pageTitle)
-                    Text(if (shown.newBest) t.dailyNewBest else t.dailyKeptBest(shown.best.score), style = Schmubble.type.small, color = c.primaryInk)
-                    Text(t.dailyTomorrow, style = Schmubble.type.small, color = c.fgMuted)
-                }
-            }
-        },
+        panelTop = {},
         status = {
-            if (shown == null) StatusLine(if (builder.draft.isEmpty && state.preview == null) t.dailyHint else status, tone)
+            if (shown != null) Text(t.dailyTomorrow, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+            else StatusLine(if (builder.draft.isEmpty && state.preview == null) t.dailyHint else status, tone)
             state.error?.let { Text(it(t), style = Schmubble.type.small, color = c.danger, maxLines = 1) }
         },
         actions = {

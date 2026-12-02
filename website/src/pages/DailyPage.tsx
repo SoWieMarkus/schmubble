@@ -1,4 +1,4 @@
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft, Sparkles } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 
 import { previewDailyMove, useDailyAttempt, useDailyChallenge, useDailyFriends } from '@/api/hooks'
 import type { BoardTile, DailyAttempt, DailyChallenge, Placement } from '@/api/types'
-import { EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
+import { EmptyState, FullPageSpinner } from '@/components/ui'
 import { BestMoveButton } from '@/game/BestMove'
 import { Board } from '@/game/Board'
 import { FriendsRanking } from '@/game/FriendsRanking'
@@ -23,40 +23,22 @@ import { useMediaQuery } from '@/lib/hooks'
 const noop = () => undefined
 const noBind = () => ({})
 
-/** The outcome of the last move: only its score, never how good it is. */
-function ResultCard({ attempt, onClose }: { attempt: DailyAttempt; onClose: () => void }) {
+/** The short toast after a move, like after a level: only the score, never how good it is. */
+function DailyToast({ attempt }: { attempt: DailyAttempt }) {
   const { t } = useTranslation()
   return (
-    <div className="mx-auto max-w-xl px-3 pt-2" aria-live="polite">
-      <div className="relative flex animate-pop items-center gap-3 rounded-lg border border-line bg-surface-2 py-2.5 pr-10 pl-3">
-        <div className="min-w-0 flex-1 text-left">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-display text-xl font-semibold tabular">
-              {t('game.points', { count: attempt.score })}
-            </span>
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 text-xs font-medium',
-                attempt.newBest
-                  ? 'bg-primary-soft text-on-primary-soft'
-                  : 'bg-surface-3 text-fg-muted',
-              )}
-            >
-              {attempt.newBest
-                ? t('daily.newBest')
-                : t('daily.keptBest', { count: attempt.best.score })}
-            </span>
-          </div>
-          <div className="truncate text-sm text-fg-muted">{t('daily.tomorrow')}</div>
-        </div>
-        <IconButton
-          label={t('levels.close')}
-          onClick={onClose}
-          className="absolute top-1 right-1 size-8 text-fg-muted"
-        >
-          <X className="size-4" />
-        </IconButton>
-      </div>
+    <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 font-sans text-sm font-medium text-fg shadow-overlay">
+      <span className="animate-medal-in">
+        <Sparkles
+          className={cn('size-5', attempt.newBest ? 'text-medal-gold' : 'text-fg-muted')}
+          strokeWidth={2.25}
+          aria-hidden
+        />
+      </span>
+      <span>
+        {t('game.points', { count: attempt.score })} ·{' '}
+        {attempt.newBest ? t('daily.newBest') : t('daily.keptBest', { count: attempt.best.score })}
+      </span>
     </div>
   )
 }
@@ -80,7 +62,13 @@ function Play({
       previewKey={['daily', challenge.language, challenge.date]}
       previewMove={(p, signal) => previewDailyMove(challenge.language, challenge.date, p, signal)}
       hint={t('daily.hint')}
-      result={result ? <ResultCard attempt={result} onClose={dropResult} /> : null}
+      result={
+        result ? (
+          <div className="min-h-6 truncate px-4 pt-2 text-center text-sm text-fg-muted">
+            {t('daily.tomorrow')}
+          </div>
+        ) : null
+      }
       onDraftStart={dropResult}
       show={show}
       submitting={attempt.isPending}
@@ -89,6 +77,7 @@ function Play({
           onSuccess: (a) => {
             vibrate()
             setResult(a)
+            toast.custom(() => <DailyToast attempt={a} />, { id: 'daily-result', duration: 3500 })
             played()
             if (a.awarded.length > 0) toast.success(t('daily.event.completed'))
           },

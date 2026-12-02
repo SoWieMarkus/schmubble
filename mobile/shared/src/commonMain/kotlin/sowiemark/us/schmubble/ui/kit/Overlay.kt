@@ -336,7 +336,8 @@ fun ToastLayer(toaster: Toaster) {
                                 Tone.Neutral -> Icon(Icons.Info, size = 18.dp, color = c.fgMuted)
                             }
                         }
-                        Text(toast.message, style = Schmubble.type.label, color = c.fg)
+                        // The message wraps if it must, the chip next to it stays on one line.
+                        Text(toast.message, Modifier.weight(1f, fill = false), style = Schmubble.type.label, color = c.fg)
                         AnimatedVisibility(
                             toast.extra != null,
                             enter = scaleIn(Motion.bouncy(), initialScale = 0.4f) + fadeIn(Motion.tween(Motion.Fast)),
@@ -349,6 +350,7 @@ fun ToastLayer(toaster: Toaster) {
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                                 style = Schmubble.type.label,
                                 color = c.primaryInk,
+                                maxLines = 1,
                             )
                         }
                     }

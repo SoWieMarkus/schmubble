@@ -80,7 +80,12 @@ object GermanTexts : Texts {
     override fun levelPlayed(medal: Medal, score: Int, newBest: Boolean) = listOfNotNull(
         if (medal == Medal.None) null else medal(medal),
         points(score),
-        if (newBest) "Bestleistung" else if (medal == Medal.None) "keine Medaille" else null,
+        // A new best needs no words, its XP chip shows it.
+        when {
+            medal == Medal.None -> "keine Medaille"
+            !newBest -> "keine Verbesserung"
+            else -> null
+        },
     ).joinToString(" · ")
     override val levels = "Levels"
     override fun continueLevel(number: Int) = "Weiter mit Level $number"
@@ -277,7 +282,8 @@ object GermanTexts : Texts {
     override val relationIncoming = "Möchte mit dir befreundet sein"
     override val relationOutgoing = "Anfrage gesendet"
 
-    override fun xp(count: Int) = "$count EP"
+    // A no-break space keeps the number and the unit on one line.
+    override fun xp(count: Int) = "$count EP"
     override fun xpEarned(count: Int) = "+${xp(count)} für deine Medaillen"
     override fun xpGained(count: Int) = "+${xp(count)}"
     override fun levelOf(level: Int) = "Level $level"

@@ -1,7 +1,8 @@
 // Package events holds the special periods of the daily challenges, such as
 // an Advent calendar. The challenges of an event day get its name and a
-// number ("Advent #1"), and players who play every day of an event (missing
-// at most one day per ISO week, like the streak) earn its skin. Event skins
+// number ("Advent #1"), and players who play every day of an event (with
+// forgiven misses at least 7 days apart, like the streak) earn its skin. A
+// played event day shows the icon of the event instead of the flame. Event skins
 // cannot be unlocked with XP and stay hidden from everyone who does not own
 // them.
 package events
@@ -18,6 +19,10 @@ import (
 
 const dateLayout = "2006-01-02"
 
+// Icons are the icons an event can have. The clients draw them, so a new one
+// needs a drawing in the website and the app first.
+var Icons = []string{"santa-hat"}
+
 // Event is a period of daily challenges.
 type Event struct {
 	ID string
@@ -27,6 +32,9 @@ type Event struct {
 	From, To time.Time
 	// Skin earned by completing the event. Empty when there is none (yet).
 	Skin string
+	// Icon shown instead of the flame on played event days, one of Icons.
+	// Empty for the flame.
+	Icon string
 }
 
 // Contains reports whether day lies within the event.
@@ -59,6 +67,7 @@ type rawEvent struct {
 	From string            `json:"from"`
 	To   string            `json:"to"`
 	Skin string            `json:"skin"`
+	Icon string            `json:"icon"`
 }
 
 //go:embed events.json
@@ -75,7 +84,7 @@ func init() {
 }
 
 // Parse reads an event file and checks it: unique ids, an English name,
-// valid periods that do not overlap and skins that exist.
+// valid periods that do not overlap, skins that exist and known icons.
 func Parse(raw []byte) ([]Event, error) {
 	var file struct {
 		Events []rawEvent `json:"events"`
@@ -108,7 +117,10 @@ func Parse(raw []byte) ([]Event, error) {
 		if r.Skin != "" && (r.Skin == skins.DefaultSkin || !skins.Exists(r.Skin)) {
 			return nil, fmt.Errorf("event %s: skin %q does not exist in assets/skins", r.ID, r.Skin)
 		}
-		e := Event{ID: r.ID, Name: r.Name, From: from, To: to, Skin: r.Skin}
+		if r.Icon != "" && !slices.Contains(Icons, r.Icon) {
+			return nil, fmt.Errorf("event %s: unknown icon %q", r.ID, r.Icon)
+		}
+		e := Event{ID: r.ID, Name: r.Name, From: from, To: to, Skin: r.Skin, Icon: r.Icon}
 		for _, other := range list {
 			if !e.To.Before(other.From) && !other.To.Before(e.From) {
 				return nil, fmt.Errorf("event %s overlaps %s", e.ID, other.ID)

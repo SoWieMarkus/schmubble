@@ -36,13 +36,27 @@ type EventDayResponse struct {
 }
 
 type StreakResponse struct {
-	// Days played in a row, one missed day per week is forgiven.
+	// Days played in a row. A missed day is forgiven when no other missed
+	// day was forgiven in the 6 days before it.
 	Current int `json:"current" example:"12"`
 	Longest int `json:"longest" example:"30"`
 	// Whether a challenge was played today.
 	PlayedToday bool `json:"playedToday"`
-	// Whether the forgiven day of this week (Monday to Sunday, UTC) is used.
-	FreezeUsedThisWeek bool `json:"freezeUsedThisWeek"`
+	// Whether a day missed now would be forgiven.
+	FreezeAvailable bool `json:"freezeAvailable"`
+	// The last 7 days, oldest first, ending today.
+	Days []StreakDayResponse `json:"days"`
+}
+
+type StreakDayResponse struct {
+	// UTC day as YYYY-MM-DD.
+	Date string `json:"date" example:"2026-12-02"`
+	// played; frozen: missed but forgiven; missed: the streak broke; none:
+	// no challenge or before the first played day; open: today, not played yet.
+	State string `json:"state" enums:"played,frozen,missed,none,open"`
+	// Icon of the event of the day, shown instead of the flame when played.
+	// Missing outside events.
+	Icon string `json:"icon,omitempty" binding:"optional" enums:"santa-hat"`
 }
 
 type CardResponse struct {
@@ -64,7 +78,9 @@ type EventResponse struct {
 	From string            `json:"from" example:"2026-12-01"`
 	To   string            `json:"to"   example:"2026-12-24"`
 	// Skin earned by completing the event, empty when there is none.
-	Skin   string `json:"skin" example:"advent"`
+	Skin string `json:"skin" example:"advent"`
+	// Icon of the event, missing for the default one.
+	Icon   string `json:"icon,omitempty" binding:"optional" enums:"santa-hat"`
 	Status string `json:"status" enums:"upcoming,active,completed,failed"`
 	// Days played so far.
 	Played int `json:"played" example:"5"`
@@ -184,7 +200,17 @@ func toEventDayResponse(e *EventDay) *EventDayResponse {
 }
 
 func toStreakResponse(s Streak) StreakResponse {
-	return StreakResponse(s)
+	r := StreakResponse{
+		Current:         s.Current,
+		Longest:         s.Longest,
+		PlayedToday:     s.PlayedToday,
+		FreezeAvailable: s.FreezeAvailable,
+		Days:            make([]StreakDayResponse, len(s.Days)),
+	}
+	for i, d := range s.Days {
+		r.Days[i] = StreakDayResponse{Date: pkgdaily.FormatDate(d.Date), State: string(d.State), Icon: d.Icon}
+	}
+	return r
 }
 
 func toCardResponse(c Card) CardResponse {
@@ -220,6 +246,7 @@ func toOverviewResponse(o Overview) OverviewResponse {
 			From:        pkgdaily.FormatDate(e.Event.From),
 			To:          pkgdaily.FormatDate(e.Event.To),
 			Skin:        e.Event.Skin,
+			Icon:        e.Event.Icon,
 			Status:      string(e.Status),
 			Played:      e.Played,
 			Total:       e.Total,

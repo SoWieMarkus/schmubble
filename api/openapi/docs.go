@@ -2897,6 +2897,13 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2026-12-01"
                 },
+                "icon": {
+                    "description": "Icon of the event, missing for the default one.",
+                    "type": "string",
+                    "enum": [
+                        "santa-hat"
+                    ]
+                },
                 "id": {
                     "type": "string",
                     "example": "advent-2026"
@@ -3059,22 +3066,62 @@ const docTemplate = `{
                 }
             }
         },
+        "daily.StreakDayResponse": {
+            "type": "object",
+            "required": [
+                "date",
+                "state"
+            ],
+            "properties": {
+                "date": {
+                    "description": "UTC day as YYYY-MM-DD.",
+                    "type": "string",
+                    "example": "2026-12-02"
+                },
+                "icon": {
+                    "description": "Icon of the event of the day, shown instead of the flame when played.\nMissing outside events.",
+                    "type": "string",
+                    "enum": [
+                        "santa-hat"
+                    ]
+                },
+                "state": {
+                    "description": "played; frozen: missed but forgiven; missed: the streak broke; none:\nno challenge or before the first played day; open: today, not played yet.",
+                    "type": "string",
+                    "enum": [
+                        "played",
+                        "frozen",
+                        "missed",
+                        "none",
+                        "open"
+                    ]
+                }
+            }
+        },
         "daily.StreakResponse": {
             "type": "object",
             "required": [
                 "current",
-                "freezeUsedThisWeek",
+                "days",
+                "freezeAvailable",
                 "longest",
                 "playedToday"
             ],
             "properties": {
                 "current": {
-                    "description": "Days played in a row, one missed day per week is forgiven.",
+                    "description": "Days played in a row. A missed day is forgiven when no other missed\nday was forgiven in the 6 days before it.",
                     "type": "integer",
                     "example": 12
                 },
-                "freezeUsedThisWeek": {
-                    "description": "Whether the forgiven day of this week (Monday to Sunday, UTC) is used.",
+                "days": {
+                    "description": "The last 7 days, oldest first, ending today.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/daily.StreakDayResponse"
+                    }
+                },
+                "freezeAvailable": {
+                    "description": "Whether a day missed now would be forgiven.",
                     "type": "boolean"
                 },
                 "longest": {

@@ -316,8 +316,6 @@ const de: Translation = {
   },
   daily: {
     title: 'Tageschallenge',
-    intro:
-      'Jeden Tag ein neues Brett, auf Deutsch und Englisch. Spiel eins davon, um deine Serie zu halten. Keine Medaillen, keine Hinweise: Du siehst nur deine Punkte. Morgen erfährst du, was der beste Zug war.',
     today: 'Heute',
     yesterday: 'Gestern',
     play: 'Spielen',
@@ -336,14 +334,25 @@ const de: Translation = {
     newBest: 'Neues Tagesbestes!',
     tomorrow: 'Komm morgen wieder für den besten Zug.',
     streak: {
-      title: 'Serie',
       days_one: '{{count}} Tag',
       days_other: '{{count}} Tage',
       longest: 'Längste: {{count}}',
-      freeAvailable: 'Ein verpasster Tag pro Woche wird verziehen',
-      freeUsed: 'Der freie Tag dieser Woche ist verbraucht',
       playedToday: 'Heute gespielt',
       notToday: 'Spiel heute, um sie zu halten',
+    },
+    day: {
+      played: 'Gespielt',
+      frozen: 'Verpasst, verziehen',
+      missed: 'Verpasst',
+      none: 'Keine Challenge',
+      open: 'Noch nicht gespielt',
+    },
+    info: {
+      title: 'So funktioniert’s',
+      board: 'Jeden Tag ein neues Brett, auf Deutsch und Englisch.',
+      streak: 'Spiel eins davon, um deine Serie zu halten.',
+      score: 'Du siehst nur deine Punkte. Den besten Zug erfährst du morgen.',
+      freeze: 'Ein verpasster Tag innerhalb von 7 Tagen wird verziehen, auch bei Events.',
     },
     result: {
       solution: 'Bester möglicher Zug',
@@ -361,13 +370,12 @@ const de: Translation = {
     event: {
       upcoming: 'Beginnt am {{date}}',
       progress: '{{played}} von {{total}} Tagen',
-      missed_one: '{{count}} Tag verpasst',
-      missed_other: '{{count}} Tage verpasst',
+      missed_one: '{{count}} verpasst',
+      missed_other: '{{count}} verpasst',
       completed: 'Geschafft!',
       failed: 'Diesmal zu viele Tage verpasst',
-      reward:
-        'Spiel jeden Tag (ein verpasster Tag pro Woche ist okay), um diesen Skin zu bekommen:',
-      rewardEarned: 'Du hast diesen Skin bekommen:',
+      reward: 'Belohnung',
+      rewardEarned: 'Bekommen',
       awardedToast: 'Du hast {{name}} geschafft und einen neuen Skin bekommen!',
     },
   },

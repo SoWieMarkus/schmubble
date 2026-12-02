@@ -1,8 +1,10 @@
 package sowiemark.us.schmubble.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
@@ -29,6 +38,8 @@ import sowiemark.us.schmubble.api.DailyChallengeDto
 import sowiemark.us.schmubble.api.DailyEventDto
 import sowiemark.us.schmubble.api.EventDayDto
 import sowiemark.us.schmubble.api.EventStates
+import sowiemark.us.schmubble.api.StreakDayDto
+import sowiemark.us.schmubble.api.StreakDayStates
 import sowiemark.us.schmubble.api.StreakDto
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.game.BoardLayout
@@ -66,19 +77,110 @@ import sowiemark.us.schmubble.ui.shell.TopBar
 internal fun challengeTitle(t: Texts, date: String, event: EventDayDto?): String =
     if (event != null) t.dailyEventTitle(event.name.of(t.code), event.day) else t.dailyDateTitle(date)
 
+/** Monday is 0. [date] is YYYY-MM-DD. */
+internal fun weekdayIndex(date: String): Int {
+    val parts = date.split("-")
+    if (parts.size != 3) return 0
+    var y = parts[0].toIntOrNull() ?: return 0
+    val m = parts[1].toIntOrNull() ?: return 0
+    val d = parts[2].toIntOrNull() ?: return 0
+    // Sakamoto: 0 is Sunday.
+    val offsets = intArrayOf(0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4)
+    if (m < 3) y -= 1
+    val sunday = (y + y / 4 - y / 100 + y / 400 + offsets[(m - 1).coerceIn(0, 11)] + d) % 7
+    return (sunday + 6) % 7
+}
+
+private fun dayLabel(t: Texts, state: String): String = when (state) {
+    StreakDayStates.PLAYED -> t.dayPlayed
+    StreakDayStates.FROZEN -> t.dayFrozen
+    StreakDayStates.MISSED -> t.dayMissed
+    StreakDayStates.OPEN -> t.dayOpen
+    else -> t.dayNone
+}
+
+/** A day in the streak strip: flame, snowflake, cross, dashed circle or a dot. */
+@Composable
+private fun DayIcon(state: String, event: String? = null) {
+    val c = Schmubble.colors
+    val base = Modifier.size(36.dp).clip(CircleShape)
+    when (state) {
+        StreakDayStates.PLAYED -> Box(base.background(c.gold.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(Icons.event(event) ?: Icons.Flame, size = 20.dp, color = c.gold) }
+        StreakDayStates.FROZEN -> Box(base.background(c.primarySoft), contentAlignment = Alignment.Center) { Icon(Icons.Snowflake, size = 20.dp, color = c.primaryInk) }
+        StreakDayStates.MISSED -> Box(base.background(c.dangerSoft), contentAlignment = Alignment.Center) { Icon(Icons.X, size = 20.dp, color = c.danger) }
+        StreakDayStates.OPEN -> Box(
+            base.drawBehind {
+                val stroke = 2.dp.toPx()
+                drawCircle(c.lineStrong, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+            },
+        )
+        else -> Box(base, contentAlignment = Alignment.Center) { Box(Modifier.size(6.dp).clip(CircleShape).background(c.lineStrong)) }
+    }
+}
+
+/** The last 7 days, today last. */
+@Composable
+private fun StreakStrip(days: List<StreakDayDto>) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    Row(Modifier.fillMaxWidth()) {
+        days.forEachIndexed { i, day ->
+            val today = i == days.lastIndex
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = dayLabel(t, day.state) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(t.weekdaysShort[weekdayIndex(day.date)], style = Schmubble.type.caption, color = if (today) c.fg else c.fgSubtle)
+                DayIcon(day.state, day.icon)
+            }
+        }
+    }
+}
+
 @Composable
 private fun StreakPanel(streak: StreakDto) {
     val t = LocalTexts.current
     val c = Schmubble.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Icon(Icons.Flame, size = 40.dp, color = if (streak.current > 0) c.gold else c.fgSubtle)
-        Column(Modifier.weight(1f)) {
-            Text(t.streakDays(streak.current), style = Schmubble.type.pageTitle)
-            Text(t.streakLongest(streak.longest), style = Schmubble.type.small, color = c.fgMuted)
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(Icons.Flame, size = 40.dp, color = if (streak.current > 0) c.gold else c.fgSubtle)
+            Column(Modifier.weight(1f)) {
+                Text(t.streakDays(streak.current), style = Schmubble.type.pageTitle)
+                Text(t.streakLongest(streak.longest), style = Schmubble.type.small, color = c.fgMuted)
+            }
+        }
+        if (streak.days.isNotEmpty()) StreakStrip(streak.days)
+    }
+}
+
+/** The rules in a few lines and what the icons of the strip mean. */
+@Composable
+private fun DailyInfoSheet(open: Boolean, onDismiss: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    Sheet(open = open, onDismiss = onDismiss, title = t.dailyInfoTitle) {
+        for (line in listOf(t.dailyInfoBoard, t.dailyInfoStreak, t.dailyInfoScore, t.dailyInfoFreeze)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("•", color = c.fgMuted)
+                Text(line)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        for (pair in listOf(StreakDayStates.PLAYED, StreakDayStates.FROZEN, StreakDayStates.MISSED, StreakDayStates.OPEN).chunked(2)) {
+            Row(Modifier.fillMaxWidth()) {
+                for (state in pair) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DayIcon(state)
+                        Text(dayLabel(t, state), style = Schmubble.type.small, color = c.fgMuted)
+                    }
+                }
+            }
         }
     }
-    Text(if (streak.playedToday) t.streakPlayedToday else t.streakNotToday, style = Schmubble.type.small, color = if (streak.playedToday) c.primaryInk else c.fgMuted)
-    Text(if (streak.freezeUsedThisWeek) t.streakFreeUsed else t.streakFreeAvailable, style = Schmubble.type.small, color = c.fgMuted)
 }
 
 @Composable
@@ -89,20 +191,19 @@ private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
         EventStates.UPCOMING -> t.eventUpcoming(event.from)
         EventStates.COMPLETED -> t.eventCompleted
         EventStates.FAILED -> t.eventFailed
-        else -> t.eventProgress(event.played, event.total)
+        else -> t.eventProgress(event.played, event.total) + if (event.missed > 0) " · ${t.eventMissed(event.missed)}" else ""
     }
     Column(
         Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Gift, size = 22.dp, color = c.primaryInk)
+            Icon(Icons.event(event.icon) ?: Icons.Gift, size = 22.dp, color = c.primaryInk)
             Text(event.name.of(t.code), style = Schmubble.type.heading, modifier = Modifier.weight(1f))
             Text(status, style = Schmubble.type.small, color = c.fgMuted)
         }
         if (event.status != EventStates.UPCOMING) {
             ProgressBar(if (event.total > 0) event.played.toFloat() / event.total else 0f, color = c.gold)
-            if (event.missed > 0) Text(t.eventMissed(event.missed), style = Schmubble.type.caption, color = c.fgSubtle)
         }
         if (event.skin.isNotEmpty() && event.status != EventStates.FAILED) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -156,8 +257,8 @@ fun DailyScreen(graph: AppGraph, viewModel: DailyViewModel, onChallenge: (String
         for (id in state.awarded) overview.events.firstOrNull { it.id == id }?.let { toaster.show(t.eventAwarded(it.name.of(t.code)), Tone.Primary) }
         if (state.awarded.isNotEmpty()) viewModel.awardedShown()
     }
-    Page(t.dailyTitle, onBack = onBack, tabbed = false) {
-        Text(t.dailyIntro, color = c.fgMuted, style = Schmubble.type.small)
+    var info by remember { mutableStateOf(false) }
+    Page(t.dailyTitle, onBack = onBack, tabbed = false, header = { IconButton(Icons.Info, { info = true }) }) {
         state.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }
         val overview = state.overview
         if (overview == null) {
@@ -174,6 +275,7 @@ fun DailyScreen(graph: AppGraph, viewModel: DailyViewModel, onChallenge: (String
             for (card in yesterday) ChallengeRow(card, revealed = true) { onChallenge(card.language, card.date) }
         }
     }
+    DailyInfoSheet(info) { info = false }
 }
 
 /** The daily challenge on the play tab: the streak and a way in. */

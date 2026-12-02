@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 
 import { useDaily } from '@/api/hooks'
 import type { DailyEvent } from '@/api/types'
-import { ChallengeCard, EventBanner, StreakPanel } from '@/components/Daily'
+import { ChallengeCard, DailyInfo, EventBanner, StreakPanel } from '@/components/Daily'
 import { EmptyState, PageTitle, SectionTitle, Spinner } from '@/components/ui'
 import { currentLocale, errorMessage } from '@/i18n'
 import { useCountdown } from '@/lib/daily'
@@ -52,8 +52,7 @@ export default function Daily() {
         <ArrowLeft className="size-4" />
         {t('game.backToGames')}
       </Link>
-      <PageTitle>{t('daily.title')}</PageTitle>
-      <p className="-mt-3 mb-4 max-w-xl text-fg-muted">{t('daily.intro')}</p>
+      <PageTitle action={<DailyInfo />}>{t('daily.title')}</PageTitle>
 
       <StreakPanel streak={d.streak} />
       {d.events.map((e) => (

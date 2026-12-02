@@ -375,6 +375,11 @@ definitions:
       from:
         example: "2026-12-01"
         type: string
+      icon:
+        description: Icon of the event, missing for the default one.
+        enum:
+        - santa-hat
+        type: string
       id:
         example: advent-2026
         type: string
@@ -505,15 +510,49 @@ definitions:
     - score
     - words
     type: object
+  daily.StreakDayResponse:
+    properties:
+      date:
+        description: UTC day as YYYY-MM-DD.
+        example: "2026-12-02"
+        type: string
+      icon:
+        description: |-
+          Icon of the event of the day, shown instead of the flame when played.
+          Missing outside events.
+        enum:
+        - santa-hat
+        type: string
+      state:
+        description: |-
+          played; frozen: missed but forgiven; missed: the streak broke; none:
+          no challenge or before the first played day; open: today, not played yet.
+        enum:
+        - played
+        - frozen
+        - missed
+        - none
+        - open
+        type: string
+    required:
+    - date
+    - state
+    type: object
   daily.StreakResponse:
     properties:
       current:
-        description: Days played in a row, one missed day per week is forgiven.
+        description: |-
+          Days played in a row. A missed day is forgiven when no other missed
+          day was forgiven in the 6 days before it.
         example: 12
         type: integer
-      freezeUsedThisWeek:
-        description: Whether the forgiven day of this week (Monday to Sunday, UTC)
-          is used.
+      days:
+        description: The last 7 days, oldest first, ending today.
+        items:
+          $ref: '#/definitions/daily.StreakDayResponse'
+        type: array
+      freezeAvailable:
+        description: Whether a day missed now would be forgiven.
         type: boolean
       longest:
         example: 30
@@ -523,7 +562,8 @@ definitions:
         type: boolean
     required:
     - current
-    - freezeUsedThisWeek
+    - days
+    - freezeAvailable
     - longest
     - playedToday
     type: object

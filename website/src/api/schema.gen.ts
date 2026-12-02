@@ -3201,6 +3201,11 @@ export interface components {
       awarded: boolean
       /** @example 2026-12-01 */
       from: string
+      /**
+       * @description Icon of the event, missing for the default one.
+       * @enum {string}
+       */
+      icon?: 'santa-hat'
       /** @example advent-2026 */
       id: string
       /** @description Whether the skin was awarded just now. */
@@ -3268,14 +3273,36 @@ export interface components {
       score: number
       words: string[]
     }
+    'daily.StreakDayResponse': {
+      /**
+       * @description UTC day as YYYY-MM-DD.
+       * @example 2026-12-02
+       */
+      date: string
+      /**
+       * @description Icon of the event of the day, shown instead of the flame when played.
+       *     Missing outside events.
+       * @enum {string}
+       */
+      icon?: 'santa-hat'
+      /**
+       * @description played; frozen: missed but forgiven; missed: the streak broke; none:
+       *     no challenge or before the first played day; open: today, not played yet.
+       * @enum {string}
+       */
+      state: 'played' | 'frozen' | 'missed' | 'none' | 'open'
+    }
     'daily.StreakResponse': {
       /**
-       * @description Days played in a row, one missed day per week is forgiven.
+       * @description Days played in a row. A missed day is forgiven when no other missed
+       *     day was forgiven in the 6 days before it.
        * @example 12
        */
       current: number
-      /** @description Whether the forgiven day of this week (Monday to Sunday, UTC) is used. */
-      freezeUsedThisWeek: boolean
+      /** @description The last 7 days, oldest first, ending today. */
+      days: components['schemas']['daily.StreakDayResponse'][]
+      /** @description Whether a day missed now would be forgiven. */
+      freezeAvailable: boolean
       /** @example 30 */
       longest: number
       /** @description Whether a challenge was played today. */

@@ -24,7 +24,7 @@ class DailyApiTest {
                     """{"today":"2026-12-02","nextAt":"2026-12-03T00:00:00Z",
                     "challenges":[{"language":"de","date":"2026-12-02","available":true,"event":{"id":"advent-2026","name":{"en":"Advent","de":"Advent"},"day":2,"days":24},"best":{"score":31,"attempts":2,"placements":[],"achievedAt":""}}],
                     "yesterday":[{"language":"de","date":"2026-12-01","available":true,"solutionScore":64}],
-                    "streak":{"current":3,"longest":7,"playedToday":true,"freezeUsedThisWeek":false},
+                    "streak":{"current":3,"longest":7,"playedToday":true,"freezeAvailable":true,"days":[{"date":"2026-12-01","state":"frozen"},{"date":"2026-12-02","state":"played","icon":"santa-hat"}]},
                     "events":[{"id":"advent-2026","name":{"en":"Advent","de":"Advent"},"from":"2026-12-01","to":"2026-12-24","skin":"","status":"active","played":2,"total":24,"missed":0,"awarded":false,"justAwarded":false}]}""",
                     HttpStatusCode.OK,
                     json,
@@ -45,6 +45,9 @@ class DailyApiTest {
     fun overview() = runTest {
         val o = api.daily()
         assertEquals(3, o.streak.current)
+        assertEquals(true, o.streak.freezeAvailable)
+        assertEquals(listOf(StreakDayStates.FROZEN, StreakDayStates.PLAYED), o.streak.days.map { it.state })
+        assertEquals(listOf(null, "santa-hat"), o.streak.days.map { it.icon })
         assertEquals(31, o.challenges.single().best?.score)
         assertEquals(64, o.yesterday.single().solutionScore)
         assertEquals(EventStates.ACTIVE, o.events.single().status)

@@ -82,7 +82,18 @@ interface Texts {
 
     // Daily challenge.
     val dailyTitle: String
-    val dailyIntro: String
+    val dailyInfoTitle: String
+    val dailyInfoBoard: String
+    val dailyInfoStreak: String
+    val dailyInfoScore: String
+    val dailyInfoFreeze: String
+    val dayPlayed: String
+    val dayFrozen: String
+    val dayMissed: String
+    val dayNone: String
+    val dayOpen: String
+    /** Two letters per weekday, Monday first. */
+    val weekdaysShort: List<String>
     fun dailyEventTitle(name: String, day: Int): String
     fun dailyDateTitle(date: String): String
     val dailyToday: String
@@ -102,8 +113,6 @@ interface Texts {
     fun streakLongest(count: Int): String
     val streakPlayedToday: String
     val streakNotToday: String
-    val streakFreeAvailable: String
-    val streakFreeUsed: String
     val statsStreak: String
     val dailySolution: String
     val dailyShowSolution: String

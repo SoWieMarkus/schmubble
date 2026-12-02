@@ -5,7 +5,8 @@
       "name": { "en": "Advent", "de": "Advent" },
       "from": "2026-12-01",
       "to": "2026-12-24",
-      "skin": "christmas_26"
+      "skin": "christmas_26",
+      "icon": "santa-hat"
     }
   ]
 }

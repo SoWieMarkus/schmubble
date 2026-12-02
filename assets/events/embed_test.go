@@ -15,6 +15,9 @@ func TestPublishedEvents(t *testing.T) {
 	if !ok {
 		t.Fatal("advent-2026 is published")
 	}
+	if e.Icon != "santa-hat" {
+		t.Errorf("advent shows the santa hat, got %q", e.Icon)
+	}
 	if e.Days() != 24 {
 		t.Errorf("advent has 24 days, got %d", e.Days())
 	}
@@ -36,6 +39,7 @@ func TestParseRejects(t *testing.T) {
 		"no name":   `{"events":[{"id":"a","name":{"de":"A"},"from":"2026-01-01","to":"2026-01-02"}]}`,
 		"skin":      `{"events":[{"id":"a","name":{"en":"A"},"from":"2026-01-01","to":"2026-01-02","skin":"nope"}]}`,
 		"default":   `{"events":[{"id":"a","name":{"en":"A"},"from":"2026-01-01","to":"2026-01-02","skin":"default"}]}`,
+		"icon":      `{"events":[{"id":"a","name":{"en":"A"},"from":"2026-01-01","to":"2026-01-02","icon":"nope"}]}`,
 	}
 	for name, raw := range cases {
 		if _, err := Parse([]byte(raw)); err == nil {

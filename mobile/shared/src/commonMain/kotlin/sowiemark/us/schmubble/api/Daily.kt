@@ -29,8 +29,27 @@ data class StreakDto(
     val current: Int = 0,
     val longest: Int = 0,
     val playedToday: Boolean = false,
-    val freezeUsedThisWeek: Boolean = false,
+    val freezeAvailable: Boolean = false,
+    /** The last 7 days, oldest first, ending today. */
+    val days: List<StreakDayDto> = emptyList(),
 )
+
+@Serializable
+data class StreakDayDto(
+    val date: String,
+    val state: String = StreakDayStates.NONE,
+    /** Icon of the event of the day, shown instead of the flame when played. */
+    val icon: String? = null,
+)
+
+/** Day states, see StreakDayResponse.state. */
+object StreakDayStates {
+    const val PLAYED = "played"
+    const val FROZEN = "frozen"
+    const val MISSED = "missed"
+    const val NONE = "none"
+    const val OPEN = "open"
+}
 
 @Serializable
 data class DailyCardDto(
@@ -57,6 +76,8 @@ data class DailyEventDto(
     val from: String,
     val to: String,
     val skin: String = "",
+    /** Icon of the event, null for the default one. */
+    val icon: String? = null,
     val status: String = EventStates.ACTIVE,
     val played: Int = 0,
     val total: Int = 0,

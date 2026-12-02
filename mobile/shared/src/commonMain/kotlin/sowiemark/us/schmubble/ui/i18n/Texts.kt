@@ -100,11 +100,11 @@ interface Texts {
     val dailyYesterday: String
     val dailyPlay: String
     val dailyPlayAgain: String
-    val dailyReveal: String
     val dailyNotAvailable: String
     val dailyNotPlayed: String
     fun dailyYourScore(score: Int): String
     fun dailyBest(score: Int): String
+    fun dailyYesterdayScore(mine: Int, best: Int): String
     val dailyHint: String
     val dailyNewBest: String
     fun dailyKeptBest(score: Int): String

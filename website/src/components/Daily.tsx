@@ -1,4 +1,5 @@
 import {
+  Check,
   ChevronRight,
   createLucideIcon,
   Flame,
@@ -21,6 +22,7 @@ import { currentLocale } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { challengeTitle } from '@/lib/daily'
 import { longDate } from '@/lib/format'
+import { flagUrl } from '@/lib/urls'
 
 /** The flame with the number of days, small enough for a header or a card. */
 export function StreakFlame({ streak, className }: { streak: DailyStreak; className?: string }) {
@@ -184,7 +186,7 @@ export function DailyInfo() {
   )
 }
 
-/** Progress in an event and the skin it rewards. */
+/** Progress in an event and the skin it rewards, flat below the streak. */
 export function EventBanner({ event }: { event: DailyEvent }) {
   const { t } = useTranslation()
   const name = currentLocale() === 'de' ? event.name.de : event.name.en
@@ -205,78 +207,123 @@ export function EventBanner({ event }: { event: DailyEvent }) {
   }
   const Icon = event.icon ? EVENT_ICONS[event.icon] : Gift
   return (
-    <div className="mt-3 rounded-lg border border-line bg-surface-2 p-4">
-      <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 size-6 shrink-0 text-primary-ink" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h2 className="font-display text-xl font-semibold">{name}</h2>
-            <span className="text-sm text-fg-muted tabular">{status}</span>
-          </div>
-          {event.status !== 'upcoming' && (
-            <div className="mt-2">
-              <XPBar share={event.total > 0 ? event.played / event.total : 0} />
-            </div>
-          )}
-          {event.skin && event.status !== 'failed' && (
-            <div className="mt-3 flex items-center gap-3 text-sm text-fg-muted">
-              <span className="flex-1">
-                {event.awarded ? t('daily.event.rewardEarned') : t('daily.event.reward')}
-              </span>
-              <TileBack skin={event.skin} className="text-[44px]" />
-            </div>
-          )}
+    <div className="mt-5 flex items-center gap-3">
+      <Icon className="size-6 shrink-0 text-primary-ink" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="font-display text-lg font-semibold">{name}</h2>
+          <span className="text-sm text-fg-muted tabular">{status}</span>
         </div>
+        {event.status !== 'upcoming' && (
+          <div className="mt-1.5">
+            <XPBar share={event.total > 0 ? event.played / event.total : 0} />
+          </div>
+        )}
       </div>
+      {event.skin && event.status !== 'failed' && (
+        <div className="flex shrink-0 flex-col items-center gap-0.5">
+          <TileBack skin={event.skin} className="text-[36px]" />
+          <span className="text-[11px] text-fg-subtle">
+            {event.awarded ? t('daily.event.rewardEarned') : t('daily.event.reward')}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
 
-/** A challenge of today or yesterday with a link to play or to its result. */
-export function ChallengeCard({ card, revealed }: { card: DailyCard; revealed: boolean }) {
+/** One flag per language, like the language toggle of the levels. */
+export function LanguageTabs({
+  codes,
+  value,
+  onChange,
+}: {
+  codes: string[]
+  value: string
+  onChange: (code: string) => void
+}) {
   const { t } = useTranslation()
-  const title = challengeTitle(t, card.date, card.event)
-  const language = t(`common.languages.${card.language}`, { defaultValue: card.language })
-  let detail: string
-  if (!card.available) detail = t('daily.notAvailable')
-  else if (card.best) detail = t('daily.yourScore', { count: card.best.score })
-  else detail = t('daily.notPlayed')
-  let action = ''
-  if (card.available) {
-    if (revealed) action = t('daily.reveal')
-    else action = card.best ? t('daily.playAgain') : t('daily.play')
-  }
-  const body = (
-    <>
+  if (codes.length < 2) return null
+  return (
+    <div className="inline-flex rounded-md border border-line bg-surface p-0.5" role="tablist">
+      {codes.map((code) => {
+        const name = t(`common.languages.${code}`, { defaultValue: code })
+        return (
+          <button
+            key={code}
+            type="button"
+            role="tab"
+            onClick={() => onChange(code)}
+            aria-selected={value === code}
+            aria-label={name}
+            title={name}
+            className={cn(
+              'flex h-8 w-14 cursor-pointer items-center justify-center rounded transition-colors',
+              value === code ? 'bg-surface-2' : 'opacity-50 grayscale hover:opacity-80',
+            )}
+          >
+            <img src={flagUrl(code)} alt="" className="h-4 w-6 rounded-[2px] object-cover" />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Today's challenge of a language: title, score and a short button. */
+export function TodayRow({ card }: { card: DailyCard | undefined }) {
+  const { t } = useTranslation()
+  if (!card?.available) return <p className="py-2 text-fg-subtle">{t('daily.notAvailable')}</p>
+  const played = !!card.best
+  return (
+    <div className="flex items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
-          {language}
+        <div className="truncate font-display text-lg font-semibold">
+          {challengeTitle(t, card.date, card.event)}
         </div>
-        <div className="truncate font-display text-lg font-semibold">{title}</div>
         <div className="text-sm text-fg-muted tabular">
-          {detail}
-          {revealed && card.available && card.solutionScore ? (
-            <> · {t('daily.best', { count: card.solutionScore })}</>
-          ) : null}
+          {card.best ? t('daily.yourScore', { count: card.best.score }) : t('daily.notPlayed')}
         </div>
       </div>
-      {action && (
-        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary-ink">
-          {action}
-          <ChevronRight className="size-4" />
-        </span>
-      )}
-    </>
+      <Link
+        to={`/daily/${card.language}/${card.date}`}
+        className={cn(
+          'inline-flex h-9 shrink-0 items-center rounded-md px-4 text-sm font-medium whitespace-nowrap transition-colors',
+          played
+            ? 'bg-surface-2 text-fg hover:bg-line'
+            : 'bg-primary text-on-primary shadow-sm hover:bg-primary-hover',
+        )}
+      >
+        {played ? t('daily.playAgain') : t('daily.play')}
+      </Link>
+    </div>
   )
-  const className =
-    'flex min-w-0 items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors'
-  if (!card.available) return <div className={cn(className, 'opacity-60')}>{body}</div>
+}
+
+/** Yesterday's challenge of a language: my score against the best, opens the result. */
+export function YesterdayRow({ card }: { card: DailyCard }) {
+  const { t } = useTranslation()
+  const best = card.solutionScore ?? 0
+  const found = card.best && best > 0 && card.best.score >= best
   return (
     <Link
       to={`/daily/${card.language}/${card.date}`}
-      className={cn(className, 'hover:border-line-strong hover:bg-surface-2')}
+      className="group flex items-center gap-3 py-2"
     >
-      {body}
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-display text-lg font-semibold group-hover:text-primary-ink">
+          {challengeTitle(t, card.date, card.event)}
+        </div>
+        <div className="flex items-center gap-1.5 text-sm text-fg-muted tabular">
+          {card.best
+            ? t('daily.yesterdayScore', { mine: card.best.score, best })
+            : `${t('daily.notPlayed')} · ${t('daily.best', { count: best })}`}
+          {found && (
+            <Check className="size-4 text-primary-ink" aria-label={t('daily.result.found')} />
+          )}
+        </div>
+      </div>
+      <ChevronRight className="size-5 shrink-0 text-fg-subtle group-hover:text-fg" aria-hidden />
     </Link>
   )
 }

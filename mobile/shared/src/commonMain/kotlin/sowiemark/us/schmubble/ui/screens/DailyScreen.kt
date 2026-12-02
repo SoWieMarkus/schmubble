@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.PathEffect
@@ -48,6 +49,7 @@ import sowiemark.us.schmubble.online.OnlineGames
 import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.DailyChallengeViewModel
 import sowiemark.us.schmubble.ui.DailyViewModel
+import sowiemark.us.schmubble.ui.LanguageFlag
 import sowiemark.us.schmubble.ui.board.BoardState
 import sowiemark.us.schmubble.ui.board.GamePlay
 import sowiemark.us.schmubble.ui.board.JokerSheet
@@ -55,7 +57,9 @@ import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Texts
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
+import sowiemark.us.schmubble.ui.kit.ButtonVariant
 import sowiemark.us.schmubble.ui.kit.Chip
+import sowiemark.us.schmubble.ui.kit.Divider
 import sowiemark.us.schmubble.ui.kit.EmptyState
 import sowiemark.us.schmubble.ui.kit.Icon
 import sowiemark.us.schmubble.ui.kit.IconButton
@@ -65,6 +69,7 @@ import sowiemark.us.schmubble.ui.kit.LocalToaster
 import sowiemark.us.schmubble.ui.kit.ProgressBar
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.SectionTitle
+import sowiemark.us.schmubble.ui.kit.Segmented
 import sowiemark.us.schmubble.ui.kit.Sheet
 import sowiemark.us.schmubble.ui.kit.Skeleton
 import sowiemark.us.schmubble.ui.kit.Text
@@ -183,6 +188,7 @@ private fun DailyInfoSheet(open: Boolean, onDismiss: () -> Unit) {
     }
 }
 
+/** Progress in an event and the skin it rewards, flat below the streak. */
 @Composable
 private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
     val t = LocalTexts.current
@@ -193,53 +199,59 @@ private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
         EventStates.FAILED -> t.eventFailed
         else -> t.eventProgress(event.played, event.total) + if (event.missed > 0) " · ${t.eventMissed(event.missed)}" else ""
     }
-    Column(
-        Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.event(event.icon) ?: Icons.Gift, size = 22.dp, color = c.primaryInk)
-            Text(event.name.of(t.code), style = Schmubble.type.heading, modifier = Modifier.weight(1f))
-            Text(status, style = Schmubble.type.small, color = c.fgMuted)
-        }
-        if (event.status != EventStates.UPCOMING) {
-            ProgressBar(if (event.total > 0) event.played.toFloat() / event.total else 0f, color = c.gold)
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Icons.event(event.icon) ?: Icons.Gift, size = 24.dp, color = c.primaryInk)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(event.name.of(t.code), style = Schmubble.type.heading, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(status, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+            }
+            if (event.status != EventStates.UPCOMING) {
+                ProgressBar(if (event.total > 0) event.played.toFloat() / event.total else 0f, color = c.gold)
+            }
         }
         if (event.skin.isNotEmpty() && event.status != EventStates.FAILED) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (event.awarded) t.eventRewardEarned else t.eventReward, style = Schmubble.type.small, color = c.fgMuted, modifier = Modifier.weight(1f))
-                TileBack(44.dp, skinUrl = graph.account.api().skinUrl(event.skin))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                TileBack(36.dp, skinUrl = graph.account.api().skinUrl(event.skin))
+                Text(if (event.awarded) t.eventRewardEarned else t.eventReward, style = Schmubble.type.caption, color = c.fgSubtle, maxLines = 1)
             }
         }
     }
 }
 
+/** Today's challenge of a language: title, score and a short button. */
 @Composable
-private fun ChallengeRow(card: DailyCardDto, revealed: Boolean, onOpen: () -> Unit) {
+private fun TodayRow(card: DailyCardDto?, onOpen: () -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
-    val detail = when {
-        !card.available -> t.dailyNotAvailable
-        card.best != null -> t.dailyYourScore(card.best.score)
-        else -> t.dailyNotPlayed
-    } + if (revealed && card.available && card.solutionScore > 0) " · ${t.dailyBest(card.solutionScore)}" else ""
+    if (card == null || !card.available) {
+        Text(t.dailyNotAvailable, color = c.fgSubtle, modifier = Modifier.padding(vertical = 8.dp))
+        return
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(challengeTitle(t, card.date, card.event), style = Schmubble.type.heading, maxLines = 1)
+            Text(card.best?.let { t.dailyYourScore(it.score) } ?: t.dailyNotPlayed, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+        }
+        if (card.best != null) Button(t.dailyPlayAgain, onOpen, variant = ButtonVariant.Secondary, size = ButtonSize.Sm)
+        else Button(t.dailyPlay, onOpen, size = ButtonSize.Sm)
+    }
+}
+
+/** Yesterday's challenge of a language: my score against the best, opens the result. */
+@Composable
+private fun YesterdayRow(card: DailyCardDto, onOpen: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val best = card.solutionScore
+    val found = card.best != null && best > 0 && card.best.score >= best
     ListRow(
-        "${t.languageName(card.language)} · ${challengeTitle(t, card.date, card.event)}",
-        subtitle = detail,
-        onClick = if (card.available) onOpen else null,
+        challengeTitle(t, card.date, card.event),
+        subtitle = card.best?.let { t.dailyYesterdayScore(it.score, best) } ?: "${t.dailyNotPlayed} · ${t.dailyBest(best)}",
+        onClick = onOpen,
         trailing = {
-            if (card.available) {
-                Text(
-                    when {
-                        revealed -> t.dailyReveal
-                        card.best != null -> t.dailyPlayAgain
-                        else -> t.dailyPlay
-                    },
-                    style = Schmubble.type.label,
-                    color = c.primaryInk,
-                )
-                Icon(Icons.ChevronRight, color = c.fgSubtle)
-            }
+            if (found) Icon(Icons.Check, color = c.primaryInk)
+            Icon(Icons.ChevronRight, color = c.fgSubtle)
         },
     )
 }
@@ -267,12 +279,26 @@ fun DailyScreen(graph: AppGraph, viewModel: DailyViewModel, onChallenge: (String
         }
         StreakPanel(overview.streak)
         for (event in overview.events) EventBanner(graph, event)
+        // One language at a time: the one picked, else the one played today, else the UI language.
+        val codes = overview.challenges.map { it.language }
+        val language = listOfNotNull(state.picked, overview.challenges.firstOrNull { it.best != null }?.language, t.code, codes.firstOrNull())
+            .firstOrNull { it in codes }
+        if (codes.size > 1 && language != null) {
+            Spacer(Modifier.height(4.dp))
+            Segmented(
+                codes.map { it to "" },
+                language,
+                viewModel::select,
+                leading = { code, chosen -> LanguageFlag(graph, code, Modifier.alpha(if (chosen) 1f else 0.45f)) },
+            )
+        }
+        val today = overview.challenges.firstOrNull { it.language == language }
         SectionTitle(t.dailyToday)
-        for (card in overview.challenges) ChallengeRow(card, revealed = false) { onChallenge(card.language, card.date) }
-        val yesterday = overview.yesterday.filter { it.available }
-        if (yesterday.isNotEmpty()) {
+        TodayRow(today) { today?.let { onChallenge(it.language, it.date) } }
+        overview.yesterday.firstOrNull { it.language == language && it.available }?.let { card ->
+            Divider()
             SectionTitle(t.dailyYesterday)
-            for (card in yesterday) ChallengeRow(card, revealed = true) { onChallenge(card.language, card.date) }
+            YesterdayRow(card) { onChallenge(card.language, card.date) }
         }
     }
     DailyInfoSheet(info) { info = false }

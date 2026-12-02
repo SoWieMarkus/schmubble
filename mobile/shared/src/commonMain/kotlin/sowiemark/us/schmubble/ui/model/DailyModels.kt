@@ -35,6 +35,8 @@ data class DailyState(
     val error: Message? = null,
     /** Names of the events whose skin this load awarded, to celebrate once. */
     val awarded: List<String> = emptyList(),
+    /** The language tab picked in this visit, null until one is picked. */
+    val picked: String? = null,
 )
 
 /** Today's and yesterday's challenges, the streak and the events around today. Online only. */
@@ -57,6 +59,8 @@ class DailyViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     fun awardedShown() = _state.update { it.copy(awarded = emptyList()) }
+
+    fun select(language: String) = _state.update { it.copy(picked = language) }
 }
 
 // A single challenge.

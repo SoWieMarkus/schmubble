@@ -5,11 +5,19 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { useDaily } from '@/api/hooks'
-import type { DailyEvent } from '@/api/types'
-import { ChallengeCard, DailyInfo, EventBanner, StreakPanel } from '@/components/Daily'
+import type { DailyEvent, DailyOverview } from '@/api/types'
+import {
+  DailyInfo,
+  EventBanner,
+  LanguageTabs,
+  StreakPanel,
+  TodayRow,
+  YesterdayRow,
+} from '@/components/Daily'
 import { EmptyState, PageTitle, SectionTitle, Spinner } from '@/components/ui'
 import { currentLocale, errorMessage } from '@/i18n'
 import { useCountdown } from '@/lib/daily'
+import { useStoredLanguage } from '@/lib/levels'
 
 /** Celebrates skins awarded by this load of the overview, once each. */
 function useAwardToasts(events: DailyEvent[] | undefined) {
@@ -27,7 +35,6 @@ function useAwardToasts(events: DailyEvent[] | undefined) {
 }
 
 export default function Daily() {
-  const { t } = useTranslation()
   const daily = useDaily()
   const countdown = useCountdown(daily.data?.nextAt)
   useAwardToasts(daily.data?.events)
@@ -42,7 +49,16 @@ export default function Daily() {
   if (daily.isError) return <EmptyState title={errorMessage(daily.error)} />
 
   const d = daily.data
-  const yesterday = d.yesterday.filter((c) => c.available)
+  return <Overview overview={d} countdown={countdown} />
+}
+
+function Overview({ overview: d, countdown }: { overview: DailyOverview; countdown: string }) {
+  const { t } = useTranslation()
+  const codes = d.challenges.map((c) => c.language)
+  const playedToday = d.challenges.find((c) => c.best)?.language
+  const [language, setLanguage] = useStoredLanguage('daily:language', codes, playedToday)
+  const today = d.challenges.find((c) => c.language === language)
+  const yesterday = d.yesterday.find((c) => c.language === language && c.available)
   return (
     <>
       <Link
@@ -59,25 +75,27 @@ export default function Daily() {
         <EventBanner key={e.id} event={e} />
       ))}
 
-      <section className="mt-6 mb-8">
-        <SectionTitle>{t('daily.today')}</SectionTitle>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {d.challenges.map((c) => (
-            <ChallengeCard key={c.language} card={c} revealed={false} />
-          ))}
+      <div className="mt-7 mb-3">
+        <LanguageTabs codes={codes} value={language} onChange={setLanguage} />
+      </div>
+
+      <section>
+        <div className="flex items-baseline justify-between gap-3">
+          <SectionTitle>{t('daily.today')}</SectionTitle>
+          <span className="text-xs text-fg-subtle tabular">
+            {t('daily.nextShort', { time: countdown })}
+          </span>
         </div>
-        <p className="mt-2 text-sm text-fg-subtle tabular">
-          {t('daily.nextIn', { time: countdown })}
-        </p>
+        <div className="-mt-2">
+          <TodayRow card={today} />
+        </div>
       </section>
 
-      {yesterday.length > 0 && (
-        <section className="mb-8">
+      {yesterday && (
+        <section className="mt-4 border-t border-line pt-4">
           <SectionTitle>{t('daily.yesterday')}</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {yesterday.map((c) => (
-              <ChallengeCard key={c.language} card={c} revealed />
-            ))}
+          <div className="-mt-2">
+            <YesterdayRow card={yesterday} />
           </div>
         </section>
       )}

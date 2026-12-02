@@ -325,6 +325,8 @@ fun <T> Segmented(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 36.dp,
+    /** Drawn before the label, for example a flag; gets whether the option is chosen. */
+    leading: (@Composable (T, Boolean) -> Unit)? = null,
 ) {
     val c = Schmubble.colors
     val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
@@ -359,7 +361,10 @@ fun <T> Segmented(
                         .clickable { onSelect(value) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, style = Schmubble.type.label, color = ink, maxLines = 1, textAlign = TextAlign.Center)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        leading?.invoke(value, i == index)
+                        if (label.isNotEmpty()) Text(label, style = Schmubble.type.label, color = ink, maxLines = 1, textAlign = TextAlign.Center)
+                    }
                 }
             }
         }

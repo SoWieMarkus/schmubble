@@ -64,7 +64,7 @@ export function Rack({ rackRef, rack, order, selected, drawn, drag, bind }: Prop
               data-rack-slot={i}
               data-draggable
               className={cn(
-                'inline-flex cursor-grab touch-none transition-transform duration-150',
+                'inline-flex cursor-grab touch-none transition-transform duration-150 [-webkit-touch-callout:none]',
                 selected === i && '-translate-y-[0.18em]',
                 // The dragged tile stays mounted: it holds the pointer capture.
                 dragged && 'absolute opacity-0',

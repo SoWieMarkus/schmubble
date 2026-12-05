@@ -291,6 +291,7 @@ export function Board({
   return (
     <div
       ref={container}
+      data-gesture-surface
       className={cn(
         'relative h-full w-full touch-none overflow-hidden select-none',
         placing && 'cursor-crosshair',
@@ -364,7 +365,7 @@ export function Board({
                 {...bind(source, d.tile)}
                 data-draggable
                 className={cn(
-                  'flex size-full cursor-grab touch-none',
+                  'flex size-full cursor-grab touch-none [-webkit-touch-callout:none]',
                   isDragged(drag, source) && 'opacity-30',
                 )}
               >

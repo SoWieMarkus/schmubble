@@ -29,6 +29,7 @@ import { ConfirmDialog, ExchangeDialog, JokerPicker } from '@/game/Dialogs'
 import { DragGhost } from '@/game/DragGhost'
 import { useDraft } from '@/game/draft'
 import { cellKey, parseLayout } from '@/game/geometry'
+import { useGameGestureGuards } from '@/game/gestureGuards'
 import { moveError, previewText } from '@/game/moveErrors'
 import { MoveRating } from '@/game/MoveRating'
 import { History, PlayerList, PlayerStrip } from '@/game/Players'
@@ -415,14 +416,8 @@ export default function GamePage() {
   const gameId = Number(id)
   const game = useGame(gameId)
 
-  // The board takes every touch, the page itself must not bounce or reload.
-  useEffect(() => {
-    const prev = document.body.style.overscrollBehavior
-    document.body.style.overscrollBehavior = 'none'
-    return () => {
-      document.body.style.overscrollBehavior = prev
-    }
-  }, [])
+  // The board takes every touch, the page must not bounce, reload or go back.
+  useGameGestureGuards()
 
   let content: ReactNode
   if (game.isPending) content = <FullPageSpinner />

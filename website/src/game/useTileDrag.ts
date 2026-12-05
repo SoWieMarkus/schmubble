@@ -2,6 +2,8 @@ import { type PointerEvent as ReactPointerEvent, useCallback, useRef, useState }
 
 import type { Tile } from '@/api/types'
 
+import { lockSelection } from './gestureGuards'
+
 /** Where a dragged tile comes from. */
 export type DragSource = { kind: 'rack'; rack: number } | { kind: 'board'; key: string }
 
@@ -44,6 +46,8 @@ interface Pending {
   startY: number
   touch: boolean
   dragging: boolean
+  /** Lets the page select text again. */
+  unlock: () => void
 }
 
 /**
@@ -62,6 +66,8 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
         if (e.pointerType === 'mouse' && e.button !== 0) return
         // A second finger belongs to a pinch of the board, not to a drag.
         if (pending.current) return
+        // Without this a mouse drag selects the text it passes over.
+        if (e.pointerType === 'mouse') e.preventDefault()
         e.currentTarget.setPointerCapture(e.pointerId)
         pending.current = {
           pointerId: e.pointerId,
@@ -71,6 +77,7 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
           startY: e.clientY,
           touch: e.pointerType !== 'mouse',
           dragging: false,
+          unlock: lockSelection(),
         }
       },
       onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
@@ -94,6 +101,7 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
         const p = pending.current
         if (!p || p.pointerId !== e.pointerId) return
         pending.current = null
+        p.unlock()
         setDrag(null)
         if (p.dragging) {
           const at = point(e, p.touch)
@@ -104,6 +112,7 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
       },
       onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => {
         if (pending.current?.pointerId !== e.pointerId) return
+        pending.current.unlock()
         pending.current = null
         setDrag(null)
       },
@@ -113,6 +122,7 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
 
   /** Drops a press or drag without placing the tile, when a pinch starts. */
   const cancel = useCallback(() => {
+    pending.current?.unlock()
     pending.current = null
     setDrag(null)
   }, [])

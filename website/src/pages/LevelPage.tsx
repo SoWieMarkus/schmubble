@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Users } from 'lucide-react'
-import { type ReactNode, Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, Suspense, lazy, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -18,6 +18,7 @@ import { MedalBadge } from '@/components/Medal'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
 import { BestMoveButton } from '@/game/BestMove'
 import { FriendsRanking } from '@/game/FriendsRanking'
+import { useGameGestureGuards } from '@/game/gestureGuards'
 import { MedalTrack } from '@/game/MedalTrack'
 import { moveError } from '@/game/moveErrors'
 import { PuzzlePlay } from '@/game/PuzzlePlay'
@@ -168,14 +169,8 @@ export default function LevelPage() {
   const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
   const friendCount = friends.data?.filter((r) => !r.me).length ?? 0
 
-  // The board takes every touch, the page itself must not bounce or reload.
-  useEffect(() => {
-    const prev = document.body.style.overscrollBehavior
-    document.body.style.overscrollBehavior = 'none'
-    return () => {
-      document.body.style.overscrollBehavior = prev
-    }
-  }, [])
+  // The board takes every touch, the page must not bounce, reload or go back.
+  useGameGestureGuards()
 
   let content: ReactNode
   if (level.isPending) content = <FullPageSpinner />

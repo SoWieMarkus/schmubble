@@ -1,5 +1,5 @@
 import { ArrowLeft, Sparkles } from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import { BestMoveButton } from '@/game/BestMove'
 import { Board } from '@/game/Board'
 import { FriendsRanking } from '@/game/FriendsRanking'
 import { boardSize, parseLayout } from '@/game/geometry'
+import { useGameGestureGuards } from '@/game/gestureGuards'
 import { moveError } from '@/game/moveErrors'
 import { PuzzlePlay } from '@/game/PuzzlePlay'
 import { usePanZoom } from '@/game/usePanZoom'
@@ -222,14 +223,8 @@ export default function DailyPage() {
   const challenge = useDailyChallenge(language, date)
   const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
 
-  // The board takes every touch, the page itself must not bounce or reload.
-  useEffect(() => {
-    const prev = document.body.style.overscrollBehavior
-    document.body.style.overscrollBehavior = 'none'
-    return () => {
-      document.body.style.overscrollBehavior = prev
-    }
-  }, [])
+  // The board takes every touch, the page must not bounce, reload or go back.
+  useGameGestureGuards()
 
   let content: ReactNode
   if (challenge.isPending) content = <FullPageSpinner />

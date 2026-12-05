@@ -9,6 +9,7 @@ import {
 } from 'react'
 
 import { CELL } from './geometry'
+import { lockSelection } from './gestureGuards'
 
 export interface View {
   x: number
@@ -67,6 +68,8 @@ export function usePanZoom(
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<Gesture>({ kind: 'none' })
   const lastTap = useRef<{ time: number; x: number; y: number } | null>(null)
+  /** Lets the page select text again once no pointer is down. */
+  const unlockSelection = useRef<(() => void) | null>(null)
   const animationTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const onTapRef = useRef(onTap)
   const onPinchStartRef = useRef(onPinchStart)
@@ -216,6 +219,7 @@ export function usePanZoom(
     const onTile = e.target instanceof Element && e.target.closest('[data-draggable]') !== null
     if (!onTile) e.currentTarget.setPointerCapture(e.pointerId)
     const p = local(e)
+    unlockSelection.current ??= lockSelection()
     pointers.current.set(e.pointerId, p)
     setAnimating(false)
     if (pointers.current.size === 2) {
@@ -264,6 +268,10 @@ export function usePanZoom(
     const g = gesture.current
     const p = local(e)
     pointers.current.delete(e.pointerId)
+    if (pointers.current.size === 0) {
+      unlockSelection.current?.()
+      unlockSelection.current = null
+    }
 
     if (g.kind === 'pinch') {
       // One finger stays down: continue as a pan without a tap at the end.

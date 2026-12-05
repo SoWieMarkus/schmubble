@@ -249,7 +249,7 @@
 }
 
 @utility animate-pop {
-  animation: pop 0.28s var(--ease-out-quick) both;
+  animation: pop 0.28s var(--ease-out-quick) backwards;
 }
 
 /* A medal springing in with a little turn, like in the app. */
@@ -287,7 +287,7 @@
 }
 
 @utility animate-draw {
-  animation: draw 0.5s var(--ease-out-quick) both;
+  animation: draw 0.5s var(--ease-out-quick) backwards;
 }
 
 /* Fresh tiles of the last move glow for a moment. */

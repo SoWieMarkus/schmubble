@@ -301,7 +301,10 @@ export function Board({
       <div
         className={cn(
           'absolute top-0 left-0 origin-top-left rounded-xl bg-board shadow-overlay',
-          animating && 'transition-transform duration-[260ms] ease-out',
+          // will-change only while the view moves: when it goes away, Safari
+          // draws the board again at its final scale. Without that it keeps
+          // the seams of the frames in between, thin lines across the tiles.
+          animating && 'transition-transform duration-[260ms] ease-out will-change-transform',
         )}
         style={{
           width: size.width,

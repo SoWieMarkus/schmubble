@@ -287,6 +287,7 @@ const de: Translation = {
     progress: '{{percent}} %',
     start: 'Level {{number}} starten',
     continue: 'Weiter mit Level {{number}}',
+    sort: { label: 'Levels sortieren', number: 'Nummer', best: 'Beste', worst: 'Schwächste' },
     levelTitle: 'Level {{number}}',
     levelLabel: 'Level {{number}}, {{medal}}',
     back: 'Zurück zu den Levels',

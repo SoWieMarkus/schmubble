@@ -49,6 +49,22 @@ data class LevelSummary(val level: Level, val best: Best?) {
     val medal: Medal get() = best?.medal ?: Medal.None
 }
 
+/** Orders of the level list, like LevelSort in website/src/lib/medals.ts. */
+enum class LevelSort { Number, Best, Worst }
+
+/**
+ * The levels in the order of [sort]. Best: highest medal first. Worst: played
+ * levels with the lowest medal first, levels not played yet at the end. Levels
+ * with the same medal keep their number order.
+ */
+fun List<LevelSummary>.sortedFor(sort: LevelSort): List<LevelSummary> = when (sort) {
+    LevelSort.Number -> sortedBy { it.level.number }
+    LevelSort.Best -> sortedWith(compareByDescending<LevelSummary> { it.medal.points }.thenBy { it.level.number })
+    LevelSort.Worst -> sortedWith(
+        compareBy<LevelSummary> { it.best == null }.thenBy { it.medal.points }.thenBy { it.level.number },
+    )
+}
+
 /** Outcome of a played move. */
 sealed interface AttemptResult {
     data class Played(val score: Int, val medal: Medal, val newBest: Boolean, val best: Best) : AttemptResult

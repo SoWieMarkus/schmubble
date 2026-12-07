@@ -40,9 +40,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sowiemark.us.schmubble.game.LevelSort
 import sowiemark.us.schmubble.game.LevelSummary
 import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.game.medalProgress
+import sowiemark.us.schmubble.game.sortedFor
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.ui.CampaignViewModel
 import sowiemark.us.schmubble.ui.LanguageFlag
@@ -70,6 +72,7 @@ fun CampaignScreen(graph: AppGraph, viewModel: CampaignViewModel, onLevel: (Stri
     // The whole grid fades in at once when the levels arrive, rather than cell by cell. Only the
     // first time for a language: coming back to the tab, the levels are just there.
     val loaded = state.levels.isNotEmpty()
+    val levels = remember(state.levels, state.sort) { state.levels.sortedFor(state.sort) }
     var shown by rememberSaveable(language) { mutableStateOf(false) }
     val reveal = remember(language) { Animatable(if (shown) 1f else 0f) }
     LaunchedEffect(language, loaded) {
@@ -109,12 +112,19 @@ fun CampaignScreen(graph: AppGraph, viewModel: CampaignViewModel, onLevel: (Stri
                         leading = { code, chosen -> LanguageFlag(graph, code, Modifier.alpha(if (chosen) 1f else 0.45f)) },
                     )
                 }
+                if (state.levels.isNotEmpty()) {
+                    Segmented(
+                        listOf(LevelSort.Number to t.sortNumber, LevelSort.Best to t.sortBest, LevelSort.Worst to t.sortWorst),
+                        state.sort,
+                        viewModel::sort,
+                    )
+                }
             }
         }
         if (state.levels.isEmpty()) {
             items(16) { Skeleton(Modifier.aspectRatio(1f), Radii.Lg) }
         }
-        items(state.levels, key = { "${language}-${it.level.number}" }) { summary ->
+        items(levels, key = { "${language}-${it.level.number}" }) { summary ->
             val cellModifier = Modifier.graphicsLayer {
                 val p = reveal.value
                 alpha = p

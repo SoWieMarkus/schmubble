@@ -284,6 +284,7 @@ const en = {
     progress: '{{percent}} %',
     start: 'Start level {{number}}',
     continue: 'Continue with level {{number}}',
+    sort: { label: 'Sort levels', number: 'Number', best: 'Best', worst: 'Worst' },
     levelTitle: 'Level {{number}}',
     levelLabel: 'Level {{number}}, {{medal}}',
     back: 'Back to the levels',

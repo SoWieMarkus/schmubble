@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/mobile/core/schema"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
@@ -35,7 +34,7 @@ func load(t testing.TB, code language.Code) string {
 
 func levelPosition(t testing.TB, code string, number int) schema.PositionRequest {
 	t.Helper()
-	l, err := levels.Get(code, number)
+	l, err := languages.Level(code, number)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +92,7 @@ func TestLoadLanguage(t *testing.T) {
 
 func TestSolveAndPreviewLevel(t *testing.T) {
 	id := load(t, language.DE)
-	l, err := levels.Get("de", 1)
+	l, err := languages.Level("de", 1)
 	if err != nil {
 		t.Fatal(err)
 	}

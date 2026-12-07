@@ -6,8 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/assets/skins"
-	"github.com/SoWieMarkus/schmubble/assets/unlocks"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 )
 
@@ -17,7 +16,7 @@ func TestSelect(t *testing.T) {
 	st := storetest.New(t)
 	s := NewService(NewRepository(st), AllUnlocked)
 	me := storetest.User(t, st, "anna")
-	if me.Skin != skins.DefaultSkin {
+	if me.Skin != cosmetics.DefaultSkin {
 		t.Fatalf("new users must start with the default skin, got %q", me.Skin)
 	}
 
@@ -31,7 +30,7 @@ func TestSelect(t *testing.T) {
 	if _, err := s.Select(ctx, me.ID, "nope"); !errors.Is(err, ErrUnknown) {
 		t.Fatalf("expected unknown skin, got %v", err)
 	}
-	if u, err := s.Select(ctx, me.ID, skins.DefaultSkin); err != nil || u.Skin != skins.DefaultSkin {
+	if u, err := s.Select(ctx, me.ID, cosmetics.DefaultSkin); err != nil || u.Skin != cosmetics.DefaultSkin {
 		t.Fatalf("expected default skin, got %q, %v", u.Skin, err)
 	}
 }
@@ -49,7 +48,7 @@ func TestLockedSkins(t *testing.T) {
 	if _, err := s.Select(ctx, me.ID, "gold"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Select(ctx, me.ID, skins.DefaultSkin); err != nil {
+	if _, err := s.Select(ctx, me.ID, cosmetics.DefaultSkin); err != nil {
 		t.Fatalf("the default skin is always unlocked: %v", err)
 	}
 
@@ -57,11 +56,11 @@ func TestLockedSkins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list[0].Name != skins.DefaultSkin || !list[0].Unlocked {
+	if list[0].Name != cosmetics.DefaultSkin || !list[0].Unlocked {
 		t.Fatalf("expected the unlocked default skin first, got %+v", list[0])
 	}
 	visible := 0
-	for _, name := range skins.GetAvailableSkins() {
+	for _, name := range cosmetics.GetAvailableSkins() {
 		if !s.exclusive(name) || name == "gold" {
 			visible++
 		}
@@ -78,7 +77,7 @@ func TestLockedSkins(t *testing.T) {
 	// The skins follow the level that unlocks them, skins without one last.
 	previous := 0
 	for _, sk := range list[1:] {
-		level, ok := unlocks.Level(unlocks.KindSkin, sk.Name)
+		level, ok := cosmetics.Level(cosmetics.KindSkin, sk.Name)
 		if !ok {
 			level = math.MaxInt
 		}
@@ -109,7 +108,7 @@ func TestExclusiveSkinsAreHidden(t *testing.T) {
 		}
 		return names
 	}
-	if names := listed(); names["wood"] || len(names) != len(skins.GetAvailableSkins()) {
+	if names := listed(); names["wood"] || len(names) != len(cosmetics.GetAvailableSkins()) {
 		t.Fatalf("an exclusive skin is hidden until owned: %v", names)
 	}
 	if _, err := s.Select(ctx, me.ID, "wood"); !errors.Is(err, ErrLocked) {

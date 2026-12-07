@@ -9,5 +9,5 @@
 !internal/
 **/*_test.go
 **/testdata/
-# The word lists are compiled into assets/languages/dictionaries already.
-assets/words/
+# The word lists are compiled into assets/languages/<code>/dictionary.dawg already.
+assets/languages/*/words.txt

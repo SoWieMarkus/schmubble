@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/solver"
 	"github.com/SoWieMarkus/schmubble/pkg/tiles"
@@ -37,7 +36,7 @@ func TestSolverGolden(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, l := range levels.List(string(code)) {
+		for _, l := range languages.Levels(string(code)) {
 			for jokers := range 3 {
 				b, rack, err := l.Position()
 				if err != nil {

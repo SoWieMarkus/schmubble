@@ -9,8 +9,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
-	"github.com/SoWieMarkus/schmubble/assets/unlocks"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	pkglevel "github.com/SoWieMarkus/schmubble/pkg/level"
@@ -20,7 +19,7 @@ import (
 // bestMoveBody returns the attempt body of the best move of a German level.
 func bestMoveBody(t *testing.T, number int) string {
 	t.Helper()
-	l, err := levels.Get("de", number)
+	l, err := languages.Level("de", number)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +97,7 @@ func TestProgressFlow(t *testing.T) {
 	if status := anna.do("GET", "/progress", "", &progress); status != http.StatusOK || progress.XP != earned || progress.Level != 2 || progress.MaxLevel != 50 {
 		t.Fatalf("progress: %d %+v", status, progress)
 	}
-	if len(progress.Items) != len(unlocks.Items()) {
+	if len(progress.Items) != len(cosmetics.Items()) {
 		t.Fatalf("expected every item, got %d", len(progress.Items))
 	}
 	for _, it := range progress.Items {

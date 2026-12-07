@@ -10,7 +10,7 @@ import (
 
 	"github.com/SoWieMarkus/gokit/apperr"
 
-	"github.com/SoWieMarkus/schmubble/assets/avatars"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 )
 
 // searchLimit caps the number of search results.
@@ -80,7 +80,7 @@ type UnlockedFunc func(ctx context.Context, userID int64) ([]string, error)
 
 // AllUnlocked gives every user every avatar.
 func AllUnlocked(context.Context, int64) ([]string, error) {
-	return avatars.GetAvailableAvatars(), nil
+	return cosmetics.GetAvailableAvatars(), nil
 }
 
 type Service struct {
@@ -158,7 +158,7 @@ func (s *Service) UpdateProfile(ctx context.Context, userID int64, currentAvatar
 	if change.DisplayName == "" {
 		return User{}, apperr.Invalid("display_name_empty", "the display name must not be empty")
 	}
-	if !slices.Contains(avatars.GetAvailableAvatars(), change.Avatar) {
+	if !slices.Contains(cosmetics.GetAvailableAvatars(), change.Avatar) {
 		return User{}, ErrUnknownAvatar
 	}
 	if change.Avatar != DefaultAvatar && change.Avatar != currentAvatar {

@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/bots"
-	"github.com/SoWieMarkus/schmubble/assets/skins"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/match"
@@ -231,7 +231,7 @@ func toPlayerResponse(p *player) PlayerResponse {
 		FinalAdjustment: int(p.row.FinalAdjustment),
 		RackCount:       len(p.rack),
 		Won:             p.row.Won == 1,
-		Skin:            skins.DefaultSkin,
+		Skin:            cosmetics.DefaultSkin,
 	}
 	if p.row.XpEarned != nil {
 		xp := int(*p.row.XpEarned)

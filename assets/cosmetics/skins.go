@@ -1,4 +1,4 @@
-package skins
+package cosmetics
 
 import (
 	"embed"
@@ -14,13 +14,13 @@ const skinImageFormat = ".png"
 // it in the theme colours.
 const DefaultSkin = "default"
 
-//go:embed images/*.png
-var levelsFS embed.FS
+//go:embed skins/*.png
+var skinsFS embed.FS
 
 var availableSkins = []string{}
 
 func init() {
-	entries, err := levelsFS.ReadDir("images")
+	entries, err := skinsFS.ReadDir("skins")
 	if err != nil {
 		panic("failed to read embedded skins: " + err.Error())
 	}
@@ -37,16 +37,16 @@ func init() {
 
 // Get a skin by name
 func GetSkin(name string) ([]byte, error) {
-	filename := fmt.Sprintf("images/%s%s", name, skinImageFormat)
-	data, err := levelsFS.ReadFile(filename)
+	filename := fmt.Sprintf("skins/%s%s", name, skinImageFormat)
+	data, err := skinsFS.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}
 	return data, nil
 }
 
-// Exists reports whether name is the default skin or an embedded one.
-func Exists(name string) bool {
+// SkinExists reports whether name is the default skin or an embedded one.
+func SkinExists(name string) bool {
 	return name == DefaultSkin || slices.Contains(availableSkins, name)
 }
 

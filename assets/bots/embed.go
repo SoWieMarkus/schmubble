@@ -12,7 +12,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/assets/skins"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 )
 
 // Levels a bot can play at, equal to the levels of internal/game.
@@ -51,7 +51,7 @@ type Bot struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Avatar string `json:"avatar"`
-	// One of the skins users pick from (assets/skins). Empty means the
+	// One of the skins users pick from (assets/cosmetics). Empty means the
 	// default skin.
 	Skin  string `json:"skin,omitempty"`
 	Level string `json:"level"`
@@ -65,7 +65,7 @@ type Bot struct {
 // TileSkin is the skin on the back of the bot's tiles.
 func (b Bot) TileSkin() string {
 	if b.Skin == "" {
-		return skins.DefaultSkin
+		return cosmetics.DefaultSkin
 	}
 	return b.Skin
 }
@@ -123,7 +123,7 @@ func parse(data []byte) ([]Bot, error) {
 		if _, err := imagesFS.ReadFile("images/" + b.Avatar); err != nil {
 			return nil, fmt.Errorf("bot %q: avatar %q not found", b.ID, b.Avatar)
 		}
-		if !skins.Exists(b.TileSkin()) {
+		if !cosmetics.SkinExists(b.TileSkin()) {
 			return nil, fmt.Errorf("bot %q: skin %q not found", b.ID, b.Skin)
 		}
 		if b.Season != nil && (!validDay(b.Season.From) || !validDay(b.Season.To)) {

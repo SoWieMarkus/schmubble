@@ -16,9 +16,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/assets/events"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/unlocks"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/user"
@@ -214,7 +214,7 @@ func (s *Service) card(code string, day time.Time, scores []Score, revealed bool
 // events grants the skins of completed events and returns the events
 // around today.
 func (s *Service) events(ctx context.Context, userID int64, played []time.Time, today time.Time) ([]EventInfo, error) {
-	owned, err := s.repo.Rewards(ctx, userID, string(unlocks.KindSkin))
+	owned, err := s.repo.Rewards(ctx, userID, string(cosmetics.KindSkin))
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +237,7 @@ func (s *Service) events(ctx context.Context, userID int64, played []time.Time, 
 }
 
 func (s *Service) award(ctx context.Context, userID int64, e events.Event) (bool, error) {
-	return s.repo.Award(ctx, userID, Reward{Kind: string(unlocks.KindSkin), Name: e.Skin, Source: "event:" + e.ID}, s.now().UTC())
+	return s.repo.Award(ctx, userID, Reward{Kind: string(cosmetics.KindSkin), Name: e.Skin, Source: "event:" + e.ID}, s.now().UTC())
 }
 
 // Get returns the challenge of a language on a day with the best move of
@@ -380,7 +380,7 @@ func (s *Service) RewardSkins(ctx context.Context, userID int64) ([]string, erro
 	if _, err := s.grant(ctx, userID); err != nil {
 		return nil, err
 	}
-	return s.repo.Rewards(ctx, userID, string(unlocks.KindSkin))
+	return s.repo.Rewards(ctx, userID, string(cosmetics.KindSkin))
 }
 
 // StreakOf returns the streak of userID.

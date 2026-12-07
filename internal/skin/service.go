@@ -11,9 +11,8 @@ import (
 	"context"
 	"slices"
 
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/assets/events"
-	"github.com/SoWieMarkus/schmubble/assets/skins"
-	"github.com/SoWieMarkus/schmubble/assets/unlocks"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
 
@@ -49,7 +48,7 @@ func Combine(fns ...UnlockedFunc) UnlockedFunc {
 
 // AllUnlocked gives every user every skin.
 func AllUnlocked(context.Context, int64) ([]string, error) {
-	return skins.GetAvailableSkins(), nil
+	return cosmetics.GetAvailableSkins(), nil
 }
 
 type Service struct {
@@ -72,10 +71,10 @@ func (s *Service) List(ctx context.Context, userID int64) ([]Skin, error) {
 	if err != nil {
 		return nil, err
 	}
-	available := slices.Clone(skins.GetAvailableSkins())
-	unlocks.SortByLevel(unlocks.KindSkin, available)
+	available := slices.Clone(cosmetics.GetAvailableSkins())
+	cosmetics.SortByLevel(cosmetics.KindSkin, available)
 	list := make([]Skin, 0, len(available)+1)
-	list = append(list, Skin{Name: skins.DefaultSkin, Unlocked: true})
+	list = append(list, Skin{Name: cosmetics.DefaultSkin, Unlocked: true})
 	for _, name := range available {
 		ownsIt := slices.Contains(owned, name)
 		if !ownsIt && s.exclusive(name) {
@@ -88,10 +87,10 @@ func (s *Service) List(ctx context.Context, userID int64) ([]Skin, error) {
 
 // Select makes name the skin of the user.
 func (s *Service) Select(ctx context.Context, userID int64, name string) (user.User, error) {
-	if !skins.Exists(name) {
+	if !cosmetics.SkinExists(name) {
 		return user.User{}, ErrUnknown
 	}
-	if name != skins.DefaultSkin {
+	if name != cosmetics.DefaultSkin {
 		owned, err := s.unlocked(ctx, userID)
 		if err != nil {
 			return user.User{}, err

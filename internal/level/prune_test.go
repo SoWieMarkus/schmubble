@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/assets/levels"
+	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
@@ -115,8 +115,8 @@ func TestRecordOnNewPositionStartsOver(t *testing.T) {
 
 func TestLevelsHavePositions(t *testing.T) {
 	t.Parallel()
-	for _, code := range levels.Languages() {
-		for _, l := range levels.List(code) {
+	for _, code := range languages.LevelLanguages() {
+		for _, l := range languages.Levels(code) {
 			if l.PositionID == "" {
 				t.Fatalf("%s level %d has no position id", code, l.Number)
 			}

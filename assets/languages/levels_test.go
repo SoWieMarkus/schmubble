@@ -1,4 +1,4 @@
-package levels
+package languages
 
 import (
 	"errors"
@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/level"
@@ -14,8 +13,8 @@ import (
 )
 
 func TestPublishedLevels(t *testing.T) {
-	for _, code := range languages.GetAvailableLanguageCodes() {
-		list := List(string(code))
+	for _, code := range GetAvailableLanguageCodes() {
+		list := Levels(string(code))
 		if len(list) == 0 {
 			t.Errorf("%s: no levels", code)
 		}
@@ -48,8 +47,8 @@ func TestLevelsUseKnownPresets(t *testing.T) {
 	for _, name := range board.Presets() {
 		known[name] = true
 	}
-	for _, code := range languages.GetAvailableLanguageCodes() {
-		for _, l := range List(string(code)) {
+	for _, code := range GetAvailableLanguageCodes() {
+		for _, l := range Levels(string(code)) {
 			if !known[l.Preset] {
 				t.Errorf("%s level %d: unknown board preset %q", code, l.Number, l.Preset)
 			}
@@ -61,13 +60,13 @@ func TestLevelsUseKnownPresets(t *testing.T) {
 // were not rated with it: their thresholds may be wrong. Run
 // `go run ./tools/level_generator -rerate -language <code>` to fix it.
 func TestLevelsMatchDictionary(t *testing.T) {
-	for _, code := range languages.GetAvailableLanguageCodes() {
-		lang, err := languages.GetLanguage(code)
+	for _, code := range GetAvailableLanguageCodes() {
+		lang, err := GetLanguage(code)
 		if err != nil {
 			t.Fatal(err)
 		}
 		stale := 0
-		for _, l := range List(string(code)) {
+		for _, l := range Levels(string(code)) {
 			if l.DictionaryID != lang.DictionaryID {
 				stale++
 			}
@@ -79,19 +78,19 @@ func TestLevelsMatchDictionary(t *testing.T) {
 }
 
 // TestLevelsAvoidBlockedWords checks the words on the board and the words
-// of the best moves of every level against blocklist/<code>.txt.
+// of the best moves of every level against <code>/blocklist.txt.
 func TestLevelsAvoidBlockedWords(t *testing.T) {
-	for _, code := range languages.GetAvailableLanguageCodes() {
-		raw, err := os.ReadFile(filepath.Join("blocklist", string(code)+".txt"))
+	for _, code := range GetAvailableLanguageCodes() {
+		raw, err := os.ReadFile(filepath.Join(string(code), "blocklist.txt"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		blocklist := level.ParseBlocklist(string(raw))
-		lang, err := languages.GetLanguage(code)
+		lang, err := GetLanguage(code)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, l := range List(string(code)) {
+		for _, l := range Levels(string(code)) {
 			b, rack, err := l.Position()
 			if err != nil {
 				t.Fatal(err)
@@ -115,23 +114,23 @@ func TestLevelsAvoidBlockedWords(t *testing.T) {
 	}
 }
 
-func TestGet(t *testing.T) {
-	l, err := Get(string(language.DE), 1)
+func TestLevel(t *testing.T) {
+	l, err := Level(string(language.DE), 1)
 	if err != nil || l.Number != 1 {
 		t.Fatalf("expected level 1, got %d, %v", l.Number, err)
 	}
-	for _, n := range []int{0, len(List(string(language.DE))) + 1} {
-		if _, err := Get(string(language.DE), n); !errors.Is(err, ErrLevelNotFound) {
+	for _, n := range []int{0, len(Levels(string(language.DE))) + 1} {
+		if _, err := Level(string(language.DE), n); !errors.Is(err, ErrLevelNotFound) {
 			t.Errorf("level %d: expected not found, got %v", n, err)
 		}
 	}
-	if _, err := Get("xx", 1); !errors.Is(err, ErrLevelNotFound) {
+	if _, err := Level("xx", 1); !errors.Is(err, ErrLevelNotFound) {
 		t.Errorf("unknown language: expected not found, got %v", err)
 	}
 }
 
-func TestParseRejectsGaps(t *testing.T) {
-	if _, err := Parse([]byte(`{"language":"de","levels":[{"number":2}]}`)); err == nil {
+func TestParseLevelsRejectsGaps(t *testing.T) {
+	if _, err := ParseLevels([]byte(`{"language":"de","levels":[{"number":2}]}`)); err == nil {
 		t.Fatal("expected an error for a level numbered 2 at the first position")
 	}
 }

@@ -19,8 +19,8 @@ import (
 var ErrDictionaryNotFound = errors.New("dictionary not found")
 
 // ArchiveDir is where replaced dictionaries are kept, relative to this
-// package: dictionaries/archive/<language>-<id>.dawg, listed in index.json.
-const ArchiveDir = "dictionaries/archive"
+// package: archive/<language>-<id>.dawg, listed in index.json.
+const ArchiveDir = "archive"
 
 // ArchiveIndex is the file in ArchiveDir that lists the archived dictionaries.
 const ArchiveIndex = "index.json"
@@ -59,7 +59,7 @@ type archive struct {
 var activeArchive atomic.Pointer[archive]
 
 func init() {
-	activeArchive.Store(newArchive(mustSub(archiveFS, ArchiveDir)))
+	activeArchive.Store(newArchive(mustSub(files, ArchiveDir)))
 }
 
 func currentArchive() *archive { return activeArchive.Load() }

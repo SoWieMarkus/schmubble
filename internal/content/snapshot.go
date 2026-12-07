@@ -9,7 +9,6 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
@@ -52,7 +51,7 @@ func WriteSnapshot(dir string) error {
 			return err
 		}
 		if l.Levels != nil {
-			raw, ok := levels.Raw(l.Code)
+			raw, ok := languages.LevelsJSON(l.Code)
 			if !ok {
 				return fmt.Errorf("levels of %s disappeared", l.Code)
 			}

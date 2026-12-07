@@ -1,4 +1,4 @@
-package avatars
+package cosmetics
 
 import (
 	"reflect"

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/assets/skins"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 )
 
 func day(s string) time.Time {
@@ -91,7 +91,7 @@ func TestParseRejectsUnknownSkin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r[0].TileSkin() != skins.DefaultSkin {
+	if r[0].TileSkin() != cosmetics.DefaultSkin {
 		t.Fatalf("a bot without skin must use the default, got %q", r[0].TileSkin())
 	}
 }

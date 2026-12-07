@@ -16,7 +16,6 @@ import (
 	"github.com/SoWieMarkus/gokit/apperr"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
@@ -127,7 +126,7 @@ func (s *Service) syncOne(ctx context.Context, userID int64, a OfflineAttempt, n
 	if _, err := languages.GetLanguage(code); err != nil {
 		return reject(CodeLanguageNotFound, "")
 	}
-	l, err := levels.Get(a.Language, a.Level)
+	l, err := languages.Level(a.Language, a.Level)
 	if err != nil {
 		return reject(CodeLevelNotFound, "")
 	}
@@ -217,7 +216,7 @@ func (s *Service) ScoresSince(ctx context.Context, userID int64, since time.Time
 	page := ScoreChanges{Changes: make([]ScoreChange, 0, len(scores)), Cursor: since, More: len(scores) >= MaxScoreChanges}
 	for _, sc := range scores {
 		page.Cursor = sc.ChangedAt
-		l, err := levels.Get(sc.Language, sc.Level)
+		l, err := languages.Level(sc.Language, sc.Level)
 		if err != nil {
 			// A score of a level that is no longer published.
 			continue

@@ -1,4 +1,4 @@
-package skins
+package cosmetics
 
 import (
 	"slices"
@@ -21,14 +21,14 @@ func Test_GetAvailableSkins(t *testing.T) {
 	}
 }
 
-func Test_Exists(t *testing.T) {
-	if !Exists(DefaultSkin) {
+func Test_SkinExists(t *testing.T) {
+	if !SkinExists(DefaultSkin) {
 		t.Error("default skin must exist")
 	}
-	if !Exists("wood") {
+	if !SkinExists("wood") {
 		t.Error("wood skin must exist")
 	}
-	if Exists("nope") || Exists("") || Exists("../embed") {
+	if SkinExists("nope") || SkinExists("") || SkinExists("../embed") {
 		t.Error("unknown skins must not exist")
 	}
 }

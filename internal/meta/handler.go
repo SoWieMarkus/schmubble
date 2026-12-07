@@ -14,11 +14,9 @@ import (
 
 	"github.com/SoWieMarkus/gokit/httpx"
 
-	"github.com/SoWieMarkus/schmubble/assets/avatars"
 	"github.com/SoWieMarkus/schmubble/assets/bots"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/skins"
-	"github.com/SoWieMarkus/schmubble/assets/unlocks"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
@@ -191,8 +189,8 @@ func (h *Handler) flag(w http.ResponseWriter, r *http.Request) {
 //	@Success	200	{object}	httpx.ListDoc{items=[]AvatarResponse}
 //	@Router		/avatars [get]
 func (h *Handler) avatars(w http.ResponseWriter, _ *http.Request) {
-	names := slices.Clone(avatars.GetAvailableAvatars())
-	unlocks.SortByLevel(unlocks.KindAvatar, names)
+	names := slices.Clone(cosmetics.GetAvailableAvatars())
+	cosmetics.SortByLevel(cosmetics.KindAvatar, names)
 	items := make([]AvatarResponse, len(names))
 	for i, n := range names {
 		items[i] = AvatarResponse{Name: n}
@@ -211,11 +209,11 @@ func (h *Handler) avatars(w http.ResponseWriter, _ *http.Request) {
 //	@Router		/avatars/{name} [get]
 func (h *Handler) avatar(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
-	if !slices.Contains(avatars.GetAvailableAvatars(), name) {
+	if !slices.Contains(cosmetics.GetAvailableAvatars(), name) {
 		httpx.Error(w, r, errAvatarNotFound)
 		return
 	}
-	data, err := avatars.GetAvatar(name)
+	data, err := cosmetics.GetAvatar(name)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
@@ -234,11 +232,11 @@ func (h *Handler) avatar(w http.ResponseWriter, r *http.Request) {
 //	@Router		/skins/{name} [get]
 func (h *Handler) skin(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
-	if !slices.Contains(skins.GetAvailableSkins(), name) {
+	if !slices.Contains(cosmetics.GetAvailableSkins(), name) {
 		httpx.Error(w, r, errSkinNotFound)
 		return
 	}
-	data, err := skins.GetSkin(name)
+	data, err := cosmetics.GetSkin(name)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return

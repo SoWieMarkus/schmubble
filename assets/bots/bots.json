@@ -1,13 +1,18 @@
 [
-  { "id": "pip", "name": "Pip", "avatar": "pip.svg", "skin": "bluebubbles", "level": "easy" },
-  { "id": "greta", "name": "Greta", "avatar": "greta.svg", "skin": "redknit", "level": "medium" },
+  { "id": "pip", "name": "Pip", "avatar": "pip.svg", "skin": "bluebubbles", "level": "easy", "retired": true },
+  { "id": "bot-easy", "name": "Baby Girl", "avatar": "easy.jpg", "skin": "teddy", "level": "easy" },
+  { "id": "greta", "name": "Greta", "avatar": "greta.svg", "skin": "redknit", "level": "medium", "retired": true },
+  { "id": "bot-medium", "name": "Medium Bot", "avatar": "greta.svg", "skin": "redknit", "level": "medium" },
   {
     "id": "quill",
     "name": "Professor Quill",
     "avatar": "quill.svg",
     "skin": "oilpaint",
-    "level": "hard"
+    "level": "hard",
+    "retired": true
   },
+  { "id": "bot-hard", "name": "Hard Bot", "avatar": "quill.svg", "skin": "oilpaint", "level": "hard" },
+  { "id": "bot-expert", "name": "Schmusi", "avatar": "expert.jpg", "skin": "gold", "level": "expert" },
   {
     "id": "jack",
     "name": "Pumpkin Jack",
@@ -18,8 +23,17 @@
   },
   {
     "id": "nicholas",
-    "name": "Nicholas",
-    "avatar": "nicholas.svg",
+    "name": "Santa Chester",
+    "avatar": "christmas-cat.jpg",
+    "skin": "snowflake",
+    "level": "hard",
+    "season": { "from": "12-01", "to": "12-26" },
+    "retired": true
+  },
+  {
+    "id": "christmas",
+    "name": "Santa Chester",
+    "avatar": "christmas-cat.jpg",
     "skin": "snowflake",
     "level": "hard",
     "season": { "from": "12-01", "to": "12-26" }

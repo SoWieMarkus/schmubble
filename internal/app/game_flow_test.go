@@ -105,7 +105,7 @@ func TestRealtimeGameFlow(t *testing.T) {
 	var created struct {
 		ID int64 `json:"id"`
 	}
-	body := `{"language":"en","opponents":[{"userId":` + strconv.FormatInt(aliceMe.ID, 10) + `},{"bot":"quill"}],"assists":{"noMove":true}}`
+	body := `{"language":"en","opponents":[{"userId":` + strconv.FormatInt(aliceMe.ID, 10) + `},{"bot":"bot-hard"}],"assists":{"noMove":true}}`
 	if code := bob.do("POST", "/games", body, &created); code != http.StatusCreated {
 		t.Fatalf("create game: %d", code)
 	}

@@ -151,12 +151,12 @@ func TestCreateValidation(t *testing.T) {
 		opponents []Opponent
 		want      error
 	}{
-		{"unknown language", "xx", []Opponent{{Bot: "pip"}}, meta.ErrLanguageNotFound},
+		{"unknown language", "xx", []Opponent{{Bot: "bot-easy"}}, meta.ErrLanguageNotFound},
 		{"no opponent", "de", nil, ErrNotEnoughPlayers},
-		{"too many", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}, {Bot: "pip"}}, ErrTooManyPlayers},
+		{"too many", "de", []Opponent{{Bot: "bot-easy"}, {Bot: "bot-easy"}, {Bot: "bot-easy"}, {Bot: "bot-easy"}}, ErrTooManyPlayers},
 		{"not a friend", "de", []Opponent{{UserID: other}}, ErrInviteNotFriend},
 		{"myself", "de", []Opponent{{UserID: me}}, ErrDuplicatePlayer},
-		{"same bot twice", "de", []Opponent{{Bot: "pip"}, {Bot: "pip"}}, ErrDuplicatePlayer},
+		{"same bot twice", "de", []Opponent{{Bot: "bot-easy"}, {Bot: "bot-easy"}}, ErrDuplicatePlayer},
 	}
 	for _, c := range cases {
 		if _, err := f.svc.Create(f.ctx, me, c.lang, "", c.opponents, assist.Options{}); !errors.Is(err, c.want) {
@@ -167,12 +167,15 @@ func TestCreateValidation(t *testing.T) {
 	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "genius"}}, assist.Options{}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_bot" {
 		t.Errorf("unknown bot: got %v", err)
 	}
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{}); !errors.As(err, &domainErr) || domainErr.Code != "bot_unavailable" {
+		t.Errorf("retired bot: got %v", err)
+	}
 	f.svc.now = func() time.Time { return time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC) }
-	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "nicholas"}}, assist.Options{}); !errors.As(err, &domainErr) || domainErr.Code != "bot_unavailable" {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "christmas"}}, assist.Options{}); !errors.As(err, &domainErr) || domainErr.Code != "bot_unavailable" {
 		t.Errorf("bot out of season: got %v", err)
 	}
 	f.svc.now = func() time.Time { return time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC) }
-	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "nicholas"}}, assist.Options{}); err != nil {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "christmas"}}, assist.Options{}); err != nil {
 		t.Errorf("bot in season: got %v", err)
 	}
 }
@@ -183,10 +186,10 @@ func TestCreateOnBoardPreset(t *testing.T) {
 	me := f.user("markus")
 
 	var domainErr *apperr.Error
-	if _, err := f.svc.Create(f.ctx, me, "en", "nowhere", []Opponent{{Bot: "pip"}}, assist.Options{}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_board" {
+	if _, err := f.svc.Create(f.ctx, me, "en", "nowhere", []Opponent{{Bot: "bot-easy"}}, assist.Options{}); !errors.As(err, &domainErr) || domainErr.Code != "unknown_board" {
 		t.Fatalf("unknown board: got %v", err)
 	}
-	id, err := f.svc.Create(f.ctx, me, "en", "duel", []Opponent{{Bot: "pip"}}, assist.Options{})
+	id, err := f.svc.Create(f.ctx, me, "en", "duel", []Opponent{{Bot: "bot-easy"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +204,7 @@ func TestGameWithBotsStartsRightAway(t *testing.T) {
 	f := newFixture(t, nobodyIsFriends{})
 	me := f.user("markus")
 
-	id, err := f.svc.Create(f.ctx, me, "en", "", []Opponent{{Bot: "quill"}, {Bot: "pip"}}, assist.Options{})
+	id, err := f.svc.Create(f.ctx, me, "en", "", []Opponent{{Bot: "bot-hard"}, {Bot: "bot-easy"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,8 +226,8 @@ func TestGameWithBotsStartsRightAway(t *testing.T) {
 			t.Fatalf("unexpected bot player %+v", p)
 		}
 	}
-	if p := g.Players[1]; p.Bot != BotHard || p.BotID != "quill" || p.BotName != "Professor Quill" {
-		t.Fatalf("expected the persona Quill playing hard, got %+v", p)
+	if p := g.Players[1]; p.Bot != BotHard || p.BotID != "bot-hard" || p.BotName != "Hard Bot" {
+		t.Fatalf("expected Hard Bot playing hard, got %+v", p)
 	}
 }
 
@@ -233,7 +236,7 @@ func TestInvitations(t *testing.T) {
 	f := newFixture(t, everyoneIsFriends{})
 	me, anna, ben := f.user("markus"), f.user("anna"), f.user("ben")
 
-	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: "greta"}}, assist.Options{})
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: "bot-medium"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,13 +319,13 @@ func TestActiveGameLimit(t *testing.T) {
 
 	ids := []int64{}
 	for range MaxActiveGames {
-		id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{})
+		id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "bot-easy"}}, assist.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
 		ids = append(ids, id)
 	}
-	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{}); !errors.Is(err, ErrTooManyGames) {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "bot-easy"}}, assist.Options{}); !errors.Is(err, ErrTooManyGames) {
 		t.Fatalf("creator over the limit: %v", err)
 	}
 	if _, err := f.svc.Create(f.ctx, anna, "de", "", []Opponent{{UserID: me}}, assist.Options{}); !errors.Is(err, ErrOpponentTooManyGames) {
@@ -337,7 +340,7 @@ func TestActiveGameLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a finished game must free a slot: %v", err)
 	}
-	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{}); !errors.Is(err, ErrTooManyGames) {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "bot-easy"}}, assist.Options{}); !errors.Is(err, ErrTooManyGames) {
 		t.Fatalf("a pending invitation counts: %v", err)
 	}
 
@@ -345,7 +348,7 @@ func TestActiveGameLimit(t *testing.T) {
 	if err := f.svc.Decline(f.ctx, me, invite); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{}); err != nil {
+	if _, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "bot-easy"}}, assist.Options{}); err != nil {
 		t.Fatalf("a declined invitation must not count: %v", err)
 	}
 }
@@ -529,7 +532,7 @@ func TestLeaveAll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	invitedTo, err := f.svc.Create(f.ctx, anna, "de", "", []Opponent{{UserID: me}, {Bot: "pip"}}, assist.Options{})
+	invitedTo, err := f.svc.Create(f.ctx, anna, "de", "", []Opponent{{UserID: me}, {Bot: "bot-easy"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -637,7 +640,7 @@ func TestMoveAfterForfeitOverdue(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nobodyIsFriends{})
 	me := f.user("markus")
-	id, err := f.svc.Create(f.ctx, me, "en", "", []Opponent{{Bot: "quill"}, {Bot: "pip"}}, assist.Options{})
+	id, err := f.svc.Create(f.ctx, me, "en", "", []Opponent{{Bot: "bot-hard"}, {Bot: "bot-easy"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

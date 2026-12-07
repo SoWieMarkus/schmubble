@@ -14,7 +14,7 @@ func TestNewGamePinsCurrentDictionary(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, everyoneIsFriends{})
 	me := f.user("anna")
-	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{})
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "bot-easy"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

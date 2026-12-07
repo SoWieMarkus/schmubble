@@ -70,7 +70,7 @@ func TestFullGameAgainstBots(t *testing.T) {
 			worker := NewWorker(games, m, Options{})
 			me := storetest.User(t, st, "markus").ID
 
-			id, err := games.Create(ctx, me, lang, "", []game.Opponent{{Bot: "quill"}, {Bot: "greta"}, {Bot: "pip"}}, assist.Options{})
+			id, err := games.Create(ctx, me, lang, "", []game.Opponent{{Bot: "bot-hard"}, {Bot: "bot-medium"}, {Bot: "bot-easy"}}, assist.Options{})
 			if err != nil {
 				t.Fatal(err)
 			}

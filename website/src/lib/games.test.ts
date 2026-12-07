@@ -1,6 +1,6 @@
-import type { GameSummary, Player } from '@/api/types'
+import type { GameSummary, Move, Player } from '@/api/types'
 
-import { groupOf, outcomeOf, seatedPlayers } from './games'
+import { groupOf, isSixSeven, outcomeOf, seatedPlayers } from './games'
 
 function player(id: number, extra: Partial<Player> = {}): Player {
   return {
@@ -77,4 +77,49 @@ describe('outcomeOf', () => {
 it('leaves out players who declined', () => {
   const g = game({ players: [player(1), player(2, { inviteStatus: 'declined' }), player(3)] })
   expect(seatedPlayers(g).map((p) => p.id)).toEqual([1, 3])
+})
+
+function move(extra: Partial<Move> = {}): Move {
+  return {
+    createdAt: '2026-11-13T12:00:00Z',
+    exchangedCount: 0,
+    placements: [],
+    playerId: 1,
+    score: 10,
+    timedOut: false,
+    turnNumber: 3,
+    type: 'place',
+    words: [],
+    ...extra,
+  }
+}
+
+describe('isSixSeven', () => {
+  it('fires on a move worth exactly 67', () => {
+    expect(isSixSeven({ lastMove: move({ score: 67 }), players: [player(1, { score: 80 })] })).toBe(
+      true,
+    )
+  })
+
+  it('fires when the mover reaches a total of exactly 67', () => {
+    expect(isSixSeven({ lastMove: move({ score: 20 }), players: [player(1, { score: 67 })] })).toBe(
+      true,
+    )
+  })
+
+  it('ignores near misses and other players at 67', () => {
+    const players = [player(1, { score: 68 }), player(2, { score: 67 })]
+    expect(isSixSeven({ lastMove: move({ score: 66 }), players })).toBe(false)
+    expect(isSixSeven({ lastMove: move({ score: 68 }), players })).toBe(false)
+  })
+
+  it('ignores moves that place no tiles', () => {
+    expect(
+      isSixSeven({
+        lastMove: move({ type: 'pass', score: 0 }),
+        players: [player(1, { score: 67 })],
+      }),
+    ).toBe(false)
+    expect(isSixSeven({ lastMove: undefined, players: [player(1, { score: 67 })] })).toBe(false)
+  })
 })

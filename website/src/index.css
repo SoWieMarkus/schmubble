@@ -405,6 +405,21 @@
   animation: bingo-spark 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
 
+/* "Six seven": two palms weigh up and down out of step, like a scale. */
+@keyframes six-seven-bob {
+  0%,
+  100% {
+    transform: translateY(-14%) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(14%) rotate(4deg);
+  }
+}
+
+@utility animate-six-seven-bob {
+  animation: six-seven-bob 0.64s ease-in-out infinite;
+}
+
 /* The whole overlay fades away at the end; 3.8s matches DURATION_CSS in Bingo.tsx. */
 @keyframes bingo-out {
   0%,

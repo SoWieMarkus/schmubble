@@ -24,6 +24,7 @@ import { TileBack } from '@/components/Tile'
 import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
 import { ActionButton } from '@/game/ActionButton'
 import { BingoBurst } from '@/game/Bingo'
+import { SixSevenBurst } from '@/game/SixSeven'
 import { Board } from '@/game/Board'
 import { ConfirmDialog, ExchangeDialog, JokerPicker } from '@/game/Dialogs'
 import { DragGhost } from '@/game/DragGhost'
@@ -303,6 +304,7 @@ function Play({ game }: { game: Game }) {
   return (
     <>
       <BingoBurst game={game} />
+      <SixSevenBurst game={game} />
       {iWon && (
         <Celebration gameId={game.id} words={game.lastMove?.words.map((w) => w.word) ?? []} />
       )}

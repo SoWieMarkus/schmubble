@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
+	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/level"
 	"github.com/SoWieMarkus/schmubble/pkg/solver"
@@ -35,6 +36,22 @@ func TestPublishedLevels(t *testing.T) {
 			}
 			if l.PositionID != l.ComputePositionID() {
 				t.Errorf("%s level %d: position id %q does not match the position", code, l.Number, l.PositionID)
+			}
+		}
+	}
+}
+
+// TestLevelsUseKnownPresets fails when a level names a board preset that was
+// removed: give such levels a new position with the level generator's -replace.
+func TestLevelsUseKnownPresets(t *testing.T) {
+	known := map[string]bool{}
+	for _, name := range board.Presets() {
+		known[name] = true
+	}
+	for _, code := range languages.GetAvailableLanguageCodes() {
+		for _, l := range List(string(code)) {
+			if !known[l.Preset] {
+				t.Errorf("%s level %d: unknown board preset %q", code, l.Number, l.Preset)
 			}
 		}
 	}

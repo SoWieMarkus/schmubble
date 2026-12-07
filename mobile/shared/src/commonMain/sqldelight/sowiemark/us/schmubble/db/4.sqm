@@ -1,0 +1,13 @@
+-- Version 5 stores the position (positionId of the level) of the best move
+-- of a level. A level can get a new position under the same number: a best
+-- of another position is not shown and is replaced by the next move.
+ALTER TABLE level_best ADD COLUMN position_id TEXT NOT NULL DEFAULT '';
+-- A best played on this device takes the position of its attempt. Bests
+-- that came from the server keep '' and are fetched again with their
+-- position (the cursor is reset).
+UPDATE level_best SET position_id = COALESCE((
+    SELECT a.position_id FROM level_attempt a
+    WHERE a.language = level_best.language AND a.level = level_best.level AND a.placements = level_best.placements
+    ORDER BY a.played_at LIMIT 1
+), '');
+DELETE FROM app_setting WHERE key = 'scores_cursor';

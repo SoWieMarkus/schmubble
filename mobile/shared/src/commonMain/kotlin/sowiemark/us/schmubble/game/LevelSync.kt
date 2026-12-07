@@ -117,7 +117,10 @@ class LevelSync(private val database: SchmubbleDatabase) {
             best.placements.map { Placement(it.row, it.column, it.letter, it.score, it.isJoker) },
         )
         val playedAt = Instant.parse(best.achievedAt).toEpochMilliseconds()
-        play.ensureBest(language, level, best.score.toLong(), placements, playedAt)
+        // The server only keeps bests of the current position of a level, a
+        // local best of another position is replaced, not merged.
+        if (best.positionId.isNotEmpty()) play.dropBestOfOtherPosition(language, level, best.positionId)
+        play.ensureBest(language, level, best.score.toLong(), placements, playedAt, best.positionId)
         play.mergeBest(
             attempts = best.attempts.toLong(),
             score = best.score.toLong(),

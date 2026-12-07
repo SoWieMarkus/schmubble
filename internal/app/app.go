@@ -75,6 +75,15 @@ func Run(version string) error {
 	if err != nil {
 		return err
 	}
+	// Best moves of replaced level positions are dropped before anything
+	// pays out for them.
+	kept, dropped, err := c.levels.Prune(ctx)
+	if err != nil {
+		return fmt.Errorf("prune level scores: %w", err)
+	}
+	if kept > 0 || dropped > 0 {
+		slog.InfoContext(ctx, "pruned level scores of replaced positions", "kept", kept, "dropped", dropped)
+	}
 	// Medals and games from before XP existed are paid out once.
 	n, err := c.levels.Backfill(ctx)
 	if err != nil {

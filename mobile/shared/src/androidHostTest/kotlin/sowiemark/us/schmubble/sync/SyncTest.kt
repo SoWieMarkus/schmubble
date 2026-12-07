@@ -57,13 +57,13 @@ class SyncTest {
     private fun MockRequestHandleScope.json(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
         respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
 
-    private fun best(score: Int, at: String, attempts: Int = 1) =
-        """{"score":$score,"medal":"gold","attempts":$attempts,"placements":[{"row":7,"column":7,"letter":"Q","score":10,"isJoker":false}],"achievedAt":"$at"}"""
+    private fun best(score: Int, at: String, attempts: Int = 1, positionId: String = "") =
+        """{"score":$score,"medal":"gold","attempts":$attempts,"placements":[{"row":7,"column":7,"letter":"Q","score":10,"isJoker":false}],"achievedAt":"$at","positionId":"$positionId"}"""
 
     private fun attempt(id: String, level: Long, score: Long, playedAt: Long) {
         val placements = """[{"row":7,"column":7,"letter":"A"}]"""
         play.recordAttempt(id, "de", level, "pos$level", "dict1", placements, score, playedAt)
-        play.ensureBest("de", level, score, placements, playedAt)
+        play.ensureBest("de", level, score, placements, playedAt, "pos$level")
         play.updateBest(score, playedAt, placements, "de", level)
     }
 
@@ -142,6 +142,21 @@ class SyncTest {
         assertEquals(1_000, best.played_at)
         assertTrue("\"A\"" in best.placements)
         assertEquals(2, best.attempts)
+    }
+
+    @Test
+    fun aServerBestOfANewPositionReplacesTheLocalOne() = runTest {
+        login()
+        // 40 points on the old position of level 1, synced long ago.
+        attempt("a1", level = 1, score = 40, playedAt = 1_000)
+        play.markSynced(1, "a1")
+        handler = {
+            json("""{"items":[{"language":"de","level":1,"best":${best(15, "2026-01-01T00:00:00Z", positionId = "pos1-new")},"changedAt":"2026-01-01T00:00:00Z"}],"cursor":"c","more":false}""")
+        }
+        levelSync.sync(account.api())
+        val best = play.best("de", 1).executeAsOne()
+        assertEquals(15, best.score)
+        assertEquals("pos1-new", best.position_id)
     }
 
     @Test

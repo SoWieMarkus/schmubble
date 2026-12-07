@@ -31,6 +31,8 @@ type Best struct {
 	Attempts   int
 	Placements []board.TilePlacement
 	AchievedAt time.Time
+	// Content id of the position the move was played on.
+	PositionID string
 }
 
 // Summary is a level in the list of levels with the player's best move.
@@ -150,6 +152,7 @@ func (s *Service) Submit(ctx context.Context, userID int64, code string, number 
 	rec, err := s.repo.Record(ctx, userID, Played{
 		Language:   code,
 		Level:      number,
+		PositionID: l.PositionID,
 		Score:      result.Score,
 		Placements: board.EncodeTilePlacements(placements),
 		PlayedAt:   now,
@@ -195,6 +198,50 @@ func (s *Service) Backfill(ctx context.Context) (int, error) {
 	}
 }
 
+// Prune drops the best moves of levels that got a new position under the
+// same number (see tools/level_generator -replace): they were played on
+// another board and say nothing about the current one. XP paid out for them
+// stays with the players, and the new position pays out its medals again.
+// Scores recorded before positions were stored are kept when their move
+// still fits the current position. It is safe to run on every start: once
+// every score carries the current position of its level, nothing changes.
+func (s *Service) Prune(ctx context.Context) (kept, dropped int, err error) {
+	positions := map[string][]string{}
+	for _, code := range levels.Languages() {
+		list := levels.List(code)
+		ids := make([]string, len(list))
+		for i, l := range list {
+			ids[i] = l.PositionID
+		}
+		positions[code] = ids
+	}
+	return s.repo.Prune(ctx, positions, fitsCurrentPosition)
+}
+
+// fitsCurrentPosition reports whether the stored move of sc can be played
+// on the current position of its level: every tile comes from the rack and
+// lands on an empty cell. A replaced level has another board and rack, so a
+// move of the old position practically never fits.
+func fitsCurrentPosition(sc Score) bool {
+	l, err := levels.Get(sc.Language, sc.Level)
+	if err != nil {
+		return false
+	}
+	b, rack, err := l.Position()
+	if err != nil {
+		return false
+	}
+	placements, err := board.DecodeTilePlacements(sc.Placements)
+	if err != nil || len(placements) == 0 {
+		return false
+	}
+	placed := make([]tiles.Tile, len(placements))
+	for i, p := range placements {
+		placed[i] = p.Tile
+	}
+	return rules.CheckRack(rack, placed) == nil && rules.CheckCells(b, placements) == nil
+}
+
 // Friends ranks the best moves of userID and their friends in a level. Only
 // players who played the level are listed. The moves themselves stay
 // private, so nobody can copy the solution of a friend.
@@ -203,7 +250,7 @@ func (s *Service) Friends(ctx context.Context, userID int64, code string, number
 	if err != nil {
 		return nil, err
 	}
-	entries, err := s.repo.Leaderboard(ctx, userID, code, number)
+	entries, err := s.repo.Leaderboard(ctx, userID, code, number, l.PositionID)
 	if err != nil {
 		return nil, err
 	}
@@ -263,5 +310,6 @@ func toBest(l pkglevel.Level, sc Score) *Best {
 		Attempts:   sc.Attempts,
 		Placements: placements,
 		AchievedAt: sc.AchievedAt,
+		PositionID: sc.PositionID,
 	}
 }

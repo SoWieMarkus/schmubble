@@ -89,6 +89,8 @@ data class RemoteBest(
     val attempts: Int,
     val placements: List<RemoteTile>,
     val achievedAt: String,
+    /** positionId of the level the move was played on, empty from servers that did not send it. */
+    val positionId: String = "",
 )
 
 object SyncStatusCodes {

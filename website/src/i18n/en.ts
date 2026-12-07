@@ -103,7 +103,7 @@ const en = {
       crossroads: { name: 'Cross', hint: 'A plus shape, the big prizes wait at the tips.' },
       donut: { name: 'Donut', hint: 'A hole in the middle and four ways to start.' },
       islands: { name: 'Islands', hint: 'Rocks block the way, risky cells reward you.' },
-      pinwheel: { name: 'Pinwheel', hint: 'Walls spin in from every edge.' },
+      gates: { name: 'Gates', hint: 'Four walls fence in the middle, gaps let you through.' },
       blitz: { name: 'Blitz', hint: 'Small, crowded and quick.' },
       duel: { name: 'Duel', hint: 'Wide board, two starts, a jackpot in the middle.' },
     },

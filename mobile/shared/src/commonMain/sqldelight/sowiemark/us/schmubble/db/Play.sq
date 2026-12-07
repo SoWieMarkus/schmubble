@@ -41,6 +41,8 @@ CREATE TABLE level_best (
     placements TEXT NOT NULL,
     played_at INTEGER NOT NULL,
     attempts INTEGER NOT NULL,
+    -- positionId of the level the move was played on, '' when unknown.
+    position_id TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (language, level)
 );
 
@@ -80,8 +82,13 @@ SELECT * FROM level_attempt WHERE synced = 0 ORDER BY played_at;
 -- higher score, of equal scores the one played first. Android 8 ships
 -- SQLite 3.18 without UPSERT, so it takes two statements in a transaction.
 ensureBest:
-INSERT OR IGNORE INTO level_best (language, level, score, placements, played_at, attempts)
-VALUES (:language, :level, :score, :placements, :played_at, 0);
+INSERT OR IGNORE INTO level_best (language, level, score, placements, played_at, attempts, position_id)
+VALUES (:language, :level, :score, :placements, :played_at, 0, :position_id);
+
+-- Drops the best of a level when it was played on another position: the
+-- level got a new one under the same number. Run before ensureBest.
+dropBestOfOtherPosition:
+DELETE FROM level_best WHERE language = :language AND level = :level AND position_id <> :position_id;
 
 updateBest:
 UPDATE level_best

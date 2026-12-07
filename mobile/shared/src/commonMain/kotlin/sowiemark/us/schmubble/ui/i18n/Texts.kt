@@ -29,6 +29,10 @@ interface Texts {
     val playOnline: String
     val playOffline: String
     val campaign: String
+    /** Orders of the level list: by number, best medals first, worst levels first. */
+    val sortNumber: String
+    val sortBest: String
+    val sortWorst: String
     val friends: String
     val profile: String
     val settings: String

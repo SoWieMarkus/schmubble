@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { useMe } from '@/api/hooks'
+import { type LevelSort, levelSorts } from '@/lib/medals'
 
 function stored(key: string): string | null {
   try {
@@ -42,4 +43,22 @@ export function useStoredLanguage(
 /** The language whose levels are shown, see useStoredLanguage. */
 export function useLevelLanguage(available: string[]): [string, (code: string) => void] {
   return useStoredLanguage('levels:language', available)
+}
+
+/** The order of the level list, remembered in this browser. */
+export function useLevelSort(): [LevelSort, (sort: LevelSort) => void] {
+  const key = 'levels:sort'
+  const [sort, setSort] = useState<LevelSort>(() => {
+    const value = stored(key)
+    return levelSorts.find((s) => s === value) ?? 'number'
+  })
+  const choose = useCallback((next: LevelSort) => {
+    setSort(next)
+    try {
+      localStorage.setItem(key, next)
+    } catch {
+      // Not remembered, fine for this visit.
+    }
+  }, [])
+  return [sort, choose]
 }

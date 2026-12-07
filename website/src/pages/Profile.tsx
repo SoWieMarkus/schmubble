@@ -254,9 +254,29 @@ function TileCard({
   )
 }
 
-function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+/**
+ * A number of the stats. On phones a centered card like the centered header
+ * above it, from sm on plain and left aligned.
+ */
+function Stat({
+  label,
+  value,
+  sub,
+  className,
+}: {
+  label: string
+  value: ReactNode
+  sub?: ReactNode
+  className?: string
+}) {
   return (
-    <div className="py-2">
+    <div
+      className={cn(
+        'flex flex-col items-center rounded-lg border border-line bg-surface px-3 py-3 text-center',
+        'sm:items-start sm:border-0 sm:bg-transparent sm:px-0 sm:py-2 sm:text-left',
+        className,
+      )}
+    >
       <div className="text-sm text-fg-muted">{label}</div>
       <div className="mt-1 font-display text-3xl font-semibold tabular">{value}</div>
       {sub && <div className="mt-2">{sub}</div>}
@@ -349,12 +369,17 @@ export default function Profile() {
           }
         />
         <Stat label={t('profile.stats.bestGame')} value={s.bestGameScore} />
+        {/* The fifth stat would stand alone in two columns, so it takes the whole row. */}
         <Stat
+          className="col-span-2 lg:col-span-1"
           label={t('profile.stats.bestMove')}
           value={s.bestMoveScore}
           sub={
             s.bestMoveWord ? (
-              <TileWord word={s.bestMoveWord} className="flex-wrap text-[22px]" />
+              <TileWord
+                word={s.bestMoveWord}
+                className="flex-wrap justify-center text-[22px] sm:justify-start"
+              />
             ) : (
               <span className="text-sm text-fg-subtle">{t('profile.noBestMove')}</span>
             )

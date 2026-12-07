@@ -16,6 +16,7 @@ import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.game.AttemptResult
 import sowiemark.us.schmubble.game.BoardLayout
 import sowiemark.us.schmubble.game.Encoding
+import sowiemark.us.schmubble.game.LevelSort
 import sowiemark.us.schmubble.game.LevelSummary
 import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.game.MoveBuilder
@@ -25,7 +26,13 @@ import sowiemark.us.schmubble.ui.i18n.LocalTexts
 
 // Level list.
 
-data class CampaignState(val languages: List<String> = emptyList(), val language: String? = null, val levels: List<LevelSummary> = emptyList())
+data class CampaignState(
+    val languages: List<String> = emptyList(),
+    val language: String? = null,
+    /** The levels by number. */
+    val levels: List<LevelSummary> = emptyList(),
+    val sort: LevelSort = LevelSort.Number,
+)
 
 class CampaignViewModel(private val graph: AppGraph) : ViewModel() {
     private val _state = MutableStateFlow(CampaignState())
@@ -45,6 +52,8 @@ class CampaignViewModel(private val graph: AppGraph) : ViewModel() {
             _state.update { it.copy(language = language, levels = graph.campaign.levels(language)) }
         }
     }
+
+    fun sort(sort: LevelSort) = _state.update { it.copy(sort = sort) }
 
     /** Reloads the medals after a level was played. */
     fun refresh() = _state.value.language?.let { select(it) }

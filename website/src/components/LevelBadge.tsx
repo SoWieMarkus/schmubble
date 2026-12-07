@@ -111,7 +111,7 @@ export function LevelRing({
   )
 }
 
-/** The level of the logged in user in the header, links to the progress page. */
+/** The level of the logged in user in the header, links to the own profile. */
 export function LevelBadge() {
   const { t } = useTranslation()
   const me = useCurrentUser()
@@ -128,7 +128,7 @@ export function LevelBadge() {
   return (
     <Link
       key={glow}
-      to="/progress"
+      to={`/u/${me.username}`}
       title={label}
       aria-label={label}
       className={cn(

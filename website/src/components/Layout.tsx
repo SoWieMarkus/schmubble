@@ -1,4 +1,4 @@
-import { Gamepad2, LogOut, Medal, Settings, Sparkles, User, Users } from 'lucide-react'
+import { Gamepad2, LogOut, Medal, Settings, User, Users } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -138,7 +138,6 @@ function AccountMenu() {
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           {[
             { to: `/u/${me.username}`, icon: <User className="size-4" />, label: t('nav.profile') },
-            { to: '/progress', icon: <Sparkles className="size-4" />, label: t('nav.progress') },
             { to: '/settings', icon: <Settings className="size-4" />, label: t('nav.settings') },
           ].map((item) => (
             <DropdownMenu.Item

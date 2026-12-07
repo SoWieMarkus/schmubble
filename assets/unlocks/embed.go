@@ -4,9 +4,13 @@
 package unlocks
 
 import (
+	"cmp"
 	_ "embed"
 	"encoding/json"
+	"math"
+	"slices"
 	"sort"
+	"strings"
 )
 
 // Kind is what an item changes: the back of the tiles or the avatar.
@@ -49,6 +53,27 @@ func init() {
 func Level(kind Kind, name string) (level int, ok bool) {
 	level, ok = levels[kind][name]
 	return level, ok
+}
+
+// SortByLevel sorts names of kind in place: the default first, then by the
+// level that unlocks them, then by name ignoring case. Items no level unlocks
+// (such as event rewards) come last.
+func SortByLevel(kind Kind, names []string) {
+	rank := func(name string) int {
+		if name == Default {
+			return -1
+		}
+		if level, ok := Level(kind, name); ok {
+			return level
+		}
+		return math.MaxInt
+	}
+	slices.SortStableFunc(names, func(a, b string) int {
+		if c := cmp.Compare(rank(a), rank(b)); c != 0 {
+			return c
+		}
+		return cmp.Compare(strings.ToLower(a), strings.ToLower(b))
+	})
 }
 
 // Unlocked returns the names of the items of kind a player at level has,

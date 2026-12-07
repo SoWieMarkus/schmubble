@@ -13,6 +13,7 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/assets/events"
 	"github.com/SoWieMarkus/schmubble/assets/skins"
+	"github.com/SoWieMarkus/schmubble/assets/unlocks"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
 
@@ -63,14 +64,16 @@ func NewService(repo Repository, unlocked UnlockedFunc) *Service {
 	return &Service{repo: repo, unlocked: unlocked, exclusive: events.IsRewardSkin}
 }
 
-// List returns all skins, the default first, and which of them the user
-// owns. Exclusive event skins are only listed for users who own them.
+// List returns all skins, the default first, then by the level that unlocks
+// them, and which of them the user owns. Exclusive event skins are only
+// listed for users who own them, at the end.
 func (s *Service) List(ctx context.Context, userID int64) ([]Skin, error) {
 	owned, err := s.unlocked(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	available := skins.GetAvailableSkins()
+	available := slices.Clone(skins.GetAvailableSkins())
+	unlocks.SortByLevel(unlocks.KindSkin, available)
 	list := make([]Skin, 0, len(available)+1)
 	list = append(list, Skin{Name: skins.DefaultSkin, Unlocked: true})
 	for _, name := range available {

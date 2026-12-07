@@ -9,7 +9,6 @@ const de: Translation = {
     play: 'Spielen',
     levels: 'Levels',
     daily: 'Täglich',
-    progress: 'Level',
     friends: 'Freunde',
     profile: 'Profil',
     settings: 'Einstellungen',
@@ -153,8 +152,8 @@ const de: Translation = {
     tileOf: 'Steine von {{name}}',
     tileHint:
       'Dreh den Stein mit dem Finger. Wähl einen Skin für die Rückseite, alle in deinen Spielen sehen ihn.',
+    avatar: 'Avatar',
     skins: 'Skins',
-    skinLocked: 'Noch nicht freigeschaltet',
     skinDefault: 'Klassisch',
     edit: 'Profil bearbeiten',
     relation: {
@@ -166,7 +165,6 @@ const de: Translation = {
   settings: {
     title: 'Einstellungen',
     profile: 'Profil',
-    avatar: 'Avatar',
     appearance: 'Darstellung',
     theme: 'Farbschema',
     themes: { system: 'System', light: 'Hell', dark: 'Dunkel' },
@@ -376,44 +374,18 @@ const de: Translation = {
     },
   },
   progress: {
-    title: 'Level',
     levelOf: 'Level {{level}}',
     xp: '{{count}} EP',
     xpPlus: '+{{count}} EP',
     toNext: 'Noch {{count}} EP bis Level {{level}}',
     maxReached: 'Du hast das höchste Level erreicht!',
-    howTitle: 'So sammelst du Erfahrungspunkte (EP)',
-    howLevels:
-      'Medaillen in den Levels. Verbesserst du später deine Medaille, bekommst du die Differenz:',
-    howGames: 'Beendete Spiele:',
-    games: {
-      finish: 'Bis zum Ende gespielt',
-      winEasy: 'Sieg gegen einen leichten Bot',
-      winMedium: 'Sieg gegen einen mittleren Bot',
-      winHuman: 'Sieg gegen Freunde',
-      winHard: 'Sieg gegen einen schweren Bot',
-      bingo: 'Jedes Bingo (alle sieben Steine in einem Zug)',
-    },
-    howDaily:
-      'Tägliche Challenge: bis zu 50 EP am nächsten Tag, je nachdem, wie nah dein bester Zug am bestmöglichen war. Nur deine beste Sprache zählt.',
-    howAssists:
-      'Bei einem Sieg zählt der stärkste Gegner. Spiele mit Hilfen geben die Hälfte der EP.',
-    toLevels: 'Levels spielen',
-    unlocked: 'Freigeschaltet',
     unlocksAt: 'Ab Level {{level}}',
-    levelsToGo_one: 'Noch {{count}} Level',
-    levelsToGo_other: 'Noch {{count}} Level',
-    inUse: 'Aktiv',
-    use: 'Verwenden',
-    nowInUse: '{{name}} ist jetzt aktiv',
-    skinHint: 'Die Rückseite deiner Steine. Alle in deinen Spielen sehen sie.',
-    avatarHint: 'Dein Bild neben deinem Namen.',
     levelUp: {
       title: 'Aufgestiegen!',
       reached: 'Du hast Level {{level}} erreicht',
       unlocked: 'Freigeschaltet',
       continue: 'Super!',
-      toProgress: 'Zum Fortschritt',
+      toProfile: 'Zum Profil',
     },
   },
   events: {

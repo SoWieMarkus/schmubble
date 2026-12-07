@@ -261,9 +261,18 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
                 caption = stats.bestMoveWord.ifEmpty { t.noBestMove },
             )
         }
+        if (self && state.avatars.size > 1) {
+            SectionTitle(t.avatar)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (avatar in state.avatars) {
+                    val owned = viewModel.owns(avatar)
+                    val unlockLevel = if (owned) null else state.progress?.item(UnlockKinds.AVATAR, avatar)?.level
+                    AvatarCell(graph, avatar, unlockLevel, owned, selected = avatar == profile.avatar, onClick = { viewModel.selectAvatar(avatar) })
+                }
+            }
+        }
         if (self && state.skins.isNotEmpty()) {
             SectionTitle(t.skins)
-            Text(t.levelsHint, style = Schmubble.type.small, color = c.fgMuted)
             // An even grid over the whole width, four skins a row.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (row in state.skins.chunked(4)) {
@@ -308,6 +317,36 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier, ca
         Text(value, style = Schmubble.type.pageTitle.copy(fontSize = 30.sp, lineHeight = 34.sp))
         if (caption != null) Text(caption.uppercase(), style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), color = c.primaryInk, maxLines = 1)
         Text(label, style = Schmubble.type.small, color = c.fgMuted)
+    }
+}
+
+/** An avatar to pick on the own profile; a locked one tells the level that unlocks it. */
+@Composable
+private fun AvatarCell(graph: AppGraph, avatar: String, unlockLevel: Int?, owned: Boolean, selected: Boolean, onClick: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val scale by animateFloatAsState(if (selected) 1f else 0.9f, Motion.bouncy(), label = "avatar")
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) c.primarySoft else c.surface.copy(alpha = 0f))
+                    .border(if (selected) 2.5.dp else 1.dp, if (selected) c.primaryInk else c.line, CircleShape)
+                    .clickable(onClick = onClick)
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.alpha(if (owned) 1f else 0.35f)) { Avatar(graph, avatar, avatar, size = 56.dp) }
+                if (!owned) {
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
+                        sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
+                    }
+                }
+            }
+            SelectedBadge(selected, Modifier.align(Alignment.TopEnd))
+        }
+        if (unlockLevel != null) Text(t.levelOf(unlockLevel), style = Schmubble.type.caption, color = c.fgMuted, maxLines = 1)
     }
 }
 
@@ -371,33 +410,6 @@ fun SettingsScreen(
 
         if (loggedIn) SettingsCard(t.profile) {
             TextField(state.displayName, { v -> viewModel.edit { it.copy(displayName = v) } }, label = t.displayName)
-            Text(t.avatar, style = Schmubble.type.label)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (avatar in state.avatars) {
-                    val selected = avatar == state.avatar
-                    val owned = viewModel.owns(avatar)
-                    val scale by animateFloatAsState(if (selected) 1f else 0.9f, Motion.bouncy(), label = "avatar")
-                    Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
-                        Box(
-                            Modifier
-                                .clip(CircleShape)
-                                .background(if (selected) c.primarySoft else c.surface.copy(alpha = 0f))
-                                .border(if (selected) 2.5.dp else 1.dp, if (selected) c.primaryInk else c.line, CircleShape)
-                                .clickable { viewModel.pickAvatar(avatar) }
-                                .padding(4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(Modifier.alpha(if (owned) 1f else 0.35f)) { Avatar(graph, avatar, avatar, size = 56.dp) }
-                            if (!owned) {
-                                Box(Modifier.size(24.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
-                                    sowiemark.us.schmubble.ui.kit.Icon(Icons.Lock, size = 14.dp, color = c.fgMuted)
-                                }
-                            }
-                        }
-                        SelectedBadge(selected, Modifier.align(Alignment.TopEnd))
-                    }
-                }
-            }
             Button(t.save, viewModel::saveProfile, enabled = state.displayName.isNotBlank(), loading = state.busy)
         }
 

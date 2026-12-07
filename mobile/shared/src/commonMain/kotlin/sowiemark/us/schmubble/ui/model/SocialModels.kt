@@ -129,6 +129,8 @@ class FriendsViewModel(private val graph: AppGraph) : ViewModel() {
 data class ProfileState(
     val profile: ProfileDto? = null,
     val skins: List<SkinDto> = emptyList(),
+    /** The avatars to pick from, on the own profile only. */
+    val avatars: List<String> = emptyList(),
     /** XP, level and unlocks, on the own profile only. */
     val progress: ProgressDto? = null,
     val busy: Boolean = false,
@@ -169,8 +171,36 @@ class ProfileViewModel(private val graph: AppGraph, private val username: String
                 val profile = graph.account.api().profile(name)
                 val self = profile.relation == Relations.SELF
                 val skins = if (self) graph.account.api().skins() else emptyList()
-                _state.update { it.copy(profile = profile, skins = skins) }
+                val avatars = if (self) graph.account.api().avatars() else emptyList()
+                _state.update { it.copy(profile = profile, skins = skins, avatars = avatars) }
             }
+        }
+    }
+
+    /** Whether [avatar] can be picked: the default, the current one and those the level unlocked. */
+    fun owns(avatar: String): Boolean {
+        val progress = _state.value.progress ?: return true
+        return avatar == "default" || avatar == graph.account.user?.avatar || progress.item(UnlockKinds.AVATAR, avatar)?.unlocked != false
+    }
+
+    /** Makes [avatar] the own one, or tells the level that unlocks it when it is locked. */
+    fun selectAvatar(avatar: String) {
+        val s = _state.value
+        if (s.busy || avatar == s.profile?.avatar) return
+        if (!owns(avatar)) {
+            val item = s.progress?.item(UnlockKinds.AVATAR, avatar) ?: return
+            _state.update { it.copy(message = { unlocksAt(item.level) }) }
+            return
+        }
+        val me = graph.account.user ?: return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            graph.call(::fail) {
+                val user = graph.account.api().updateProfile(UpdateProfileBody(me.displayName, avatar, me.locale))
+                graph.account.updated(user)
+                _state.update { it.copy(profile = it.profile?.copy(avatar = user.avatar)) }
+            }
+            _state.update { it.copy(busy = false) }
         }
     }
 
@@ -215,10 +245,6 @@ class ProfileViewModel(private val graph: AppGraph, private val username: String
 
 data class SettingsState(
     val displayName: String = "",
-    val avatar: String = "",
-    val avatars: List<String> = emptyList(),
-    /** XP, level and unlocks, for the avatars the player may pick. */
-    val progress: ProgressDto? = null,
     val currentPassword: String = "",
     val newPassword: String = "",
     val sessions: List<SessionDto> = emptyList(),
@@ -237,32 +263,17 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     init {
         val user = graph.account.user
         if (user != null) {
-            _state.update { it.copy(displayName = user.displayName, avatar = user.avatar) }
+            _state.update { it.copy(displayName = user.displayName) }
             viewModelScope.launch {
                 graph.call(::fail) {
-                    val avatars = graph.account.api().avatars()
                     val sessions = graph.account.api().sessions()
-                    _state.update { it.copy(avatars = avatars, sessions = sessions) }
+                    _state.update { it.copy(sessions = sessions) }
                 }
             }
-            viewModelScope.launch { graph.progress.progress.collect { progress -> _state.update { it.copy(progress = progress) } } }
         }
     }
 
     fun edit(change: (SettingsState) -> SettingsState) = _state.update { change(it).copy(message = null, notice = null) }
-
-    /** Whether [avatar] can be picked: the default, the current one and those the level unlocked. */
-    fun owns(avatar: String): Boolean {
-        val progress = _state.value.progress ?: return true
-        return avatar == "default" || avatar == graph.account.user?.avatar || progress.item(UnlockKinds.AVATAR, avatar)?.unlocked != false
-    }
-
-    /** Picks [avatar], or tells the level that unlocks it when it is locked. */
-    fun pickAvatar(avatar: String) {
-        val item = _state.value.progress?.item(UnlockKinds.AVATAR, avatar)
-        if (owns(avatar) || item == null) edit { it.copy(avatar = avatar) }
-        else _state.update { it.copy(message = { unlocksAt(item.level) }, notice = null) }
-    }
 
     /** Changes the language of the app, and the one of the account the website uses. */
     fun setLanguage(code: String?) {
@@ -279,7 +290,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     private suspend fun saveProfile(locale: String) {
         val s = _state.value
-        val user = graph.account.api().updateProfile(UpdateProfileBody(s.displayName.trim(), s.avatar, locale))
+        // The avatar is picked on the profile, saving here keeps the current one.
+        val avatar = graph.account.user?.avatar ?: "default"
+        val user = graph.account.api().updateProfile(UpdateProfileBody(s.displayName.trim(), avatar, locale))
         graph.account.updated(user)
     }
 

@@ -220,7 +220,16 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
                     // One line: a long name ends with dots instead of breaking inside the word.
                     Text(profile.displayName, style = Schmubble.type.pageTitle.copy(fontSize = 24.sp, lineHeight = 28.sp), maxLines = 1)
                     Text("@${profile.username}", color = c.fgMuted)
-                    state.progress?.let { LevelLine(it) }
+                    // The own level with the XP bar, another player's level alone.
+                    val progress = state.progress
+                    if (progress != null) LevelLine(progress)
+                    else if (!self && profile.level > 0) Text(
+                        t.levelOf(profile.level),
+                        Modifier.padding(top = 2.dp),
+                        style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold),
+                        color = c.primaryInk,
+                        maxLines = 1,
+                    )
                     if (profile.createdAt.isNotEmpty()) Text(t.member(day(profile.createdAt, t.code)), style = Schmubble.type.small, color = c.fgSubtle)
                 }
                 if (self && onSettings != null) IconButton(Icons.Settings, onSettings)
@@ -276,6 +285,14 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
                         repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+            }
+        }
+        if (!self) {
+            SectionTitle(t.tilesOf(profile.displayName))
+            Row(Modifier.appear(5), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (profile.skin == "default") TileBack(48.dp)
+                else TileBack(48.dp, skinUrl = graph.account.api().skinUrl(profile.skin))
+                Text(if (profile.skin == "default") t.skinDefault else profile.skin.replaceFirstChar { it.uppercase() }, color = c.fgMuted)
             }
         }
         if (self && state.skins.isNotEmpty()) {

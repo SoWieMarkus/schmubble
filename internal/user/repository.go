@@ -124,5 +124,6 @@ func FromStore(u store.User) User {
 		Skin:        u.Skin,
 		Locale:      u.Locale,
 		CreatedAt:   u.CreatedAt,
+		XP:          int(u.Xp),
 	}
 }

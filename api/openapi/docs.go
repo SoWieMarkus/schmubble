@@ -4771,6 +4771,7 @@ const docTemplate = `{
                 "createdAt",
                 "displayName",
                 "id",
+                "level",
                 "relation",
                 "skin",
                 "stats",
@@ -4791,6 +4792,11 @@ const docTemplate = `{
                 "id": {
                     "type": "integer",
                     "example": 2
+                },
+                "level": {
+                    "description": "Level of the user, computed from the XP, see GET /progress.",
+                    "type": "integer",
+                    "example": 7
                 },
                 "relation": {
                     "description": "How the logged in user relates to this user.",

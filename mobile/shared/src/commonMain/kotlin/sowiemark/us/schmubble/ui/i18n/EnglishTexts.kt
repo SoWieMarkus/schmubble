@@ -283,6 +283,7 @@ object EnglishTexts : Texts {
     override val skins = "Skins"
     override val skinLocked = "Not unlocked yet"
     override val skinDefault = "Classic"
+    override fun tilesOf(name: String) = "Tiles of $name"
     override val relationFriends = "Friends"
     override val relationIncoming = "Wants to be your friend"
     override val relationOutgoing = "Request sent"

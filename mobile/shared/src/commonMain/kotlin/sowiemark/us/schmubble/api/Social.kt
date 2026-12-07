@@ -58,6 +58,8 @@ data class ProfileDto(
     val skin: String = "default",
     val createdAt: String = "",
     val relation: String = Relations.NONE,
+    /** Level of the user; 0 from a server that does not send it yet. */
+    val level: Int = 0,
     val stats: StatsDto = StatsDto(),
 ) {
     val summary: UserSummary get() = UserSummary(id, username, displayName, avatar, skin)

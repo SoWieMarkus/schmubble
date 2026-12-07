@@ -36,6 +36,8 @@ type User struct {
 	Skin        string
 	Locale      string
 	CreatedAt   time.Time
+	// Total experience points, the level is computed from them.
+	XP int
 }
 
 // Profile is a user as seen by the viewer.

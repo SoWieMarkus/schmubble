@@ -246,6 +246,8 @@ interface Texts {
     val skins: String
     val skinLocked: String
     val skinDefault: String
+    /** Heading over the skin another player plays with. */
+    fun tilesOf(name: String): String
     val relationFriends: String
     val relationIncoming: String
     val relationOutgoing: String

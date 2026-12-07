@@ -306,6 +306,12 @@ export default function Profile() {
         <div className="flex-1">
           <h1 className="font-display text-3xl font-semibold tracking-tight">{p.displayName}</h1>
           <p className="text-fg-muted">@{p.username}</p>
+          {/* The own level has its card with the XP bar below. */}
+          {p.relation !== 'self' && p.level > 0 && (
+            <p className="mt-1 text-sm font-semibold text-primary-ink">
+              {t('progress.levelOf', { level: p.level })}
+            </p>
+          )}
           <p className="mt-1 text-sm text-fg-subtle">
             {t('profile.member', { date: longDate(p.createdAt) })}
           </p>

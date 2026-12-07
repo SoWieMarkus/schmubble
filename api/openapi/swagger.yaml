@@ -1820,6 +1820,10 @@ definitions:
       id:
         example: 2
         type: integer
+      level:
+        description: Level of the user, computed from the XP, see GET /progress.
+        example: 7
+        type: integer
       relation:
         allOf:
         - $ref: '#/definitions/user.Relation'
@@ -1844,6 +1848,7 @@ definitions:
     - createdAt
     - displayName
     - id
+    - level
     - relation
     - skin
     - stats

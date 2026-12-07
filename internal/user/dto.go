@@ -1,6 +1,10 @@
 package user
 
-import "time"
+import (
+	"time"
+
+	"github.com/SoWieMarkus/schmubble/pkg/progress"
+)
 
 // SummaryResponse is the compact view of a user that other features embed
 // (friend lists, game players).
@@ -17,8 +21,10 @@ type ProfileResponse struct {
 	SummaryResponse
 	CreatedAt time.Time `json:"createdAt"`
 	// How the logged in user relates to this user.
-	Relation Relation      `json:"relation" enums:"self,none,friends,incoming,outgoing"`
-	Stats    StatsResponse `json:"stats"`
+	Relation Relation `json:"relation" enums:"self,none,friends,incoming,outgoing"`
+	// Level of the user, computed from the XP, see GET /progress.
+	Level int           `json:"level" example:"7"`
+	Stats StatsResponse `json:"stats"`
 }
 
 type StatsResponse struct {
@@ -55,6 +61,7 @@ func toProfileResponse(p Profile) ProfileResponse {
 		SummaryResponse: ToSummary(p.User),
 		CreatedAt:       p.CreatedAt,
 		Relation:        p.Relation,
+		Level:           progress.Level(p.XP).Level,
 		Stats: StatsResponse{
 			GamesFinished: p.Stats.GamesFinished,
 			GamesWon:      p.Stats.GamesWon,

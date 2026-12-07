@@ -3992,6 +3992,11 @@ export interface components {
       /** @example 2 */
       id: number
       /**
+       * @description Level of the user, computed from the XP, see GET /progress.
+       * @example 7
+       */
+      level: number
+      /**
        * @description How the logged in user relates to this user.
        * @enum {unknown}
        */

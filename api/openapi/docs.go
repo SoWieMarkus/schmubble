@@ -4059,6 +4059,7 @@ const docTemplate = `{
                 "attempts",
                 "medal",
                 "placements",
+                "positionId",
                 "score"
             ],
             "properties": {
@@ -4085,6 +4086,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/level.LevelTileResponse"
                     }
+                },
+                "positionId": {
+                    "description": "Content id of the position the move was played on (positionId of the\nlevel). A best of another position than the level's current one\nbelongs to a replaced position and is not valid anymore.",
+                    "type": "string",
+                    "example": "801785a48b15fb97"
                 },
                 "score": {
                     "type": "integer",

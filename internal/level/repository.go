@@ -14,7 +14,10 @@ import (
 type Score struct {
 	Language string
 	Level    int
-	Score    int
+	// Content id of the position the move was played on, empty for scores
+	// recorded before positions were stored.
+	PositionID string
+	Score      int
 	// The best move as board.EncodeTilePlacements().
 	Placements string
 	Attempts   int
@@ -31,7 +34,10 @@ type Score struct {
 type Played struct {
 	Language string
 	Level    int
-	Score    int
+	// Content id of the position the move was played on. A stored move of
+	// another position is replaced, not merged.
+	PositionID string
+	Score      int
 	// The move as board.EncodeTilePlacements().
 	Placements string
 	// When the player made the move. Of equal scores the earlier is kept.
@@ -81,9 +87,21 @@ type Repository interface {
 	// ChangedSince lists up to limit scores of userID in every language that
 	// changed after since, oldest change first.
 	ChangedSince(ctx context.Context, userID int64, since time.Time, limit int) ([]Score, error)
-	// Leaderboard lists the best moves of userID and their friends, best first.
-	Leaderboard(ctx context.Context, userID int64, code string, number int) ([]Entry, error)
+	// Leaderboard lists the best moves of userID and their friends on
+	// position positionID, best first.
+	Leaderboard(ctx context.Context, userID int64, code string, number int, positionID string) ([]Entry, error)
+	// Prune drops scores of positions that are no longer played. positions
+	// holds the current position of every published level by language and
+	// number. A score recorded before positions were stored is kept, and
+	// gets the current position, when fits says its move can be played on
+	// the current position. It returns how many scores were kept and how
+	// many dropped.
+	Prune(ctx context.Context, positions map[string][]string, fits Fits) (kept, dropped int, err error)
 }
+
+// Fits reports whether a stored best move can be played on the current
+// position of its level.
+type Fits func(sc Score) bool
 
 type SQLRepository struct {
 	st *store.Store
@@ -133,6 +151,7 @@ func (r *SQLRepository) RecordSynced(ctx context.Context, userID int64, attemptI
 			UserID:     userID,
 			Language:   p.Language,
 			Level:      int64(p.Level),
+			PositionID: p.PositionID,
 			Score:      int64(p.Score),
 			PlayedAt:   p.PlayedAt,
 			ReceivedAt: now,
@@ -203,6 +222,7 @@ func record(ctx context.Context, q *store.Queries, userID int64, p Played, now t
 		UserID:     userID,
 		Language:   p.Language,
 		Level:      int64(p.Level),
+		PositionID: p.PositionID,
 		Score:      int64(p.Score),
 		Placements: p.Placements,
 		Now:        now,
@@ -246,8 +266,8 @@ func reward(ctx context.Context, q *store.Queries, userID int64, sc Score, medal
 	return xp, nil
 }
 
-func (r *SQLRepository) Leaderboard(ctx context.Context, userID int64, code string, number int) ([]Entry, error) {
-	rows, err := r.st.ListLevelLeaderboard(ctx, store.ListLevelLeaderboardParams{UserID: userID, Language: code, Level: int64(number)})
+func (r *SQLRepository) Leaderboard(ctx context.Context, userID int64, code string, number int, positionID string) ([]Entry, error) {
+	rows, err := r.st.ListLevelLeaderboard(ctx, store.ListLevelLeaderboardParams{UserID: userID, Language: code, Level: int64(number), PositionID: positionID})
 	if err != nil {
 		return nil, fmt.Errorf("list level leaderboard: %w", err)
 	}
@@ -256,6 +276,68 @@ func (r *SQLRepository) Leaderboard(ctx context.Context, userID int64, code stri
 		entries[i] = Entry{User: user.FromStore(row.User), Score: fromStore(row.LevelScore)}
 	}
 	return entries, nil
+}
+
+// pruneBatch is how many stale scores Prune handles per transaction.
+const pruneBatch = 500
+
+func (r *SQLRepository) Prune(ctx context.Context, positions map[string][]string, fits Fits) (kept, dropped int, err error) {
+	// Written from scratch, so a level that is no longer published has no
+	// position and its scores are left alone.
+	err = r.st.InTx(ctx, func(q *store.Queries) error {
+		if err := q.ClearLevelPositions(ctx); err != nil {
+			return fmt.Errorf("clear level positions: %w", err)
+		}
+		for code, list := range positions {
+			for i, id := range list {
+				if err := q.SetLevelPosition(ctx, store.SetLevelPositionParams{Language: code, Level: int64(i + 1), PositionID: id}); err != nil {
+					return fmt.Errorf("set level position: %w", err)
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, 0, err
+	}
+	for {
+		var n int
+		err := r.st.InTx(ctx, func(q *store.Queries) error {
+			rows, err := q.ListStaleLevelScores(ctx, pruneBatch)
+			if err != nil {
+				return fmt.Errorf("list stale level scores: %w", err)
+			}
+			n = len(rows)
+			for _, row := range rows {
+				sc := fromStore(row)
+				current := positions[sc.Language][sc.Level-1]
+				if sc.PositionID == "" && fits(sc) {
+					if err := q.SetLevelScorePosition(ctx, store.SetLevelScorePositionParams{
+						PositionID: current, UserID: row.UserID, Language: sc.Language, Level: row.Level,
+					}); err != nil {
+						return fmt.Errorf("set level score position: %w", err)
+					}
+					kept++
+					continue
+				}
+				if err := q.DeleteLevelScore(ctx, store.DeleteLevelScoreParams{
+					UserID: row.UserID, Language: sc.Language, Level: row.Level,
+				}); err != nil {
+					return fmt.Errorf("delete level score: %w", err)
+				}
+				dropped++
+			}
+			return nil
+		})
+		if err != nil {
+			return kept, dropped, err
+		}
+		// Every row looked at either got the current position or is gone,
+		// so the next batch starts with new rows.
+		if n < pruneBatch {
+			return kept, dropped, nil
+		}
+	}
 }
 
 func get(ctx context.Context, q *store.Queries, userID int64, code string, number int) (*Score, error) {
@@ -274,6 +356,7 @@ func fromStore(row store.LevelScore) Score {
 	return Score{
 		Language:   row.Language,
 		Level:      int(row.Level),
+		PositionID: row.PositionID,
 		Score:      int(row.Score),
 		Placements: row.Placements,
 		Attempts:   int(row.Attempts),

@@ -15,7 +15,7 @@ var presetNames = []string{
 	"crossroads",
 	"donut",
 	"islands",
-	"pinwheel",
+	"gates",
 	"blitz",
 	"duel",
 }

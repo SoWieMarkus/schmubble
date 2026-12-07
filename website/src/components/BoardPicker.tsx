@@ -10,7 +10,7 @@ const known = [
   'crossroads',
   'donut',
   'islands',
-  'pinwheel',
+  'gates',
   'blitz',
   'duel',
 ] as const

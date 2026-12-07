@@ -3676,6 +3676,13 @@ export interface components {
       medal: 'none' | 'bronze' | 'silver' | 'gold' | 'champion'
       /** @description The move that reached the score. */
       placements: components['schemas']['level.LevelTileResponse'][]
+      /**
+       * @description Content id of the position the move was played on (positionId of the
+       *     level). A best of another position than the level's current one
+       *     belongs to a replaced position and is not valid anymore.
+       * @example 801785a48b15fb97
+       */
+      positionId: string
       /** @example 31 */
       score: number
     }

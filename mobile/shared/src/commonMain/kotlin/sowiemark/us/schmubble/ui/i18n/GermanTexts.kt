@@ -191,7 +191,7 @@ object GermanTexts : Texts {
         "crossroads" -> "Kreuz"
         "donut" -> "Donut"
         "islands" -> "Inseln"
-        "pinwheel" -> "Windrad"
+        "gates" -> "Tore"
         "blitz" -> "Blitz"
         "duel" -> "Duell"
         else -> preset

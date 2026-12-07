@@ -171,6 +171,7 @@ func (s *Service) syncOne(ctx context.Context, userID int64, a OfflineAttempt, n
 	rec, err := s.repo.RecordSynced(ctx, userID, a.ID, Played{
 		Language:   a.Language,
 		Level:      a.Level,
+		PositionID: l.PositionID,
 		Score:      result.Score,
 		Placements: board.EncodeTilePlacements(placements),
 		PlayedAt:   playedAt,

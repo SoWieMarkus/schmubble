@@ -1280,6 +1280,13 @@ definitions:
         items:
           $ref: '#/definitions/level.LevelTileResponse'
         type: array
+      positionId:
+        description: |-
+          Content id of the position the move was played on (positionId of the
+          level). A best of another position than the level's current one
+          belongs to a replaced position and is not valid anymore.
+        example: 801785a48b15fb97
+        type: string
       score:
         example: 31
         type: integer
@@ -1288,6 +1295,7 @@ definitions:
     - attempts
     - medal
     - placements
+    - positionId
     - score
     type: object
   level.LevelBoardResponse:

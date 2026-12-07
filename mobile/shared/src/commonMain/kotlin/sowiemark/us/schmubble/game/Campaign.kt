@@ -79,7 +79,10 @@ class Campaign(
             queries.bests(language).executeAsList().associateBy { it.level.toInt() }
         }
         return levels.list(language).map { level ->
-            LevelSummary(level, bests[level.number]?.let { best(level, it.score.toInt(), it.attempts.toInt(), it.placements, it.played_at) })
+            // A best of another position belongs to a level that got a new
+            // position under the same number, it says nothing about this one.
+            val stored = bests[level.number]?.takeIf { it.position_id == level.positionId }
+            LevelSummary(level, stored?.let { best(level, it.score.toInt(), it.attempts.toInt(), it.placements, it.played_at) })
         }
     }
 
@@ -98,12 +101,13 @@ class Campaign(
         val encoded = json.encodeToString(placementsJson, placements)
         val before = withContext(Dispatchers.IO) {
             database.transactionWithResult {
+                queries.dropBestOfOtherPosition(language, level.number.toLong(), level.positionId)
                 val before = queries.best(language, level.number.toLong()).executeAsOneOrNull()
                 queries.recordAttempt(
                     Uuid.random().toString(), language, level.number.toLong(), level.positionId, dictionary,
                     encoded, preview.score.toLong(), now,
                 )
-                queries.ensureBest(language, level.number.toLong(), preview.score.toLong(), encoded, now)
+                queries.ensureBest(language, level.number.toLong(), preview.score.toLong(), encoded, now, level.positionId)
                 queries.updateBest(preview.score.toLong(), now, encoded, language, level.number.toLong())
                 before
             }

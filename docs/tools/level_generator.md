@@ -39,7 +39,7 @@ When a published level turns out to show such a word, give it a new position und
 go run ./tools/level_generator -language de -replace 6,13
 ```
 
-Its `positionId` changes, so the server rejects attempts still played on the old position. Best scores of players stay stored by number, so their medals may no longer fit the new position: use it only when that is acceptable.
+Its `positionId` changes, so the server rejects attempts still played on the old position. Best scores are stored with the position they were played on: on its next start after the deploy, the server drops the scores of the old position (`level.Service.Prune`), and the apps hide their local best of it. Players start the level over, the XP they earned on the old position stays theirs and the new position pays its medals again.
 
 ## Usage
 
@@ -64,7 +64,7 @@ cd tools/level_generator && go run . -language de -count 20
 
 ## Publishing
 
-New levels are always appended. After adding levels, update the golden results of the solver with `go test ./pkg/solver -run TestSolverGolden -update`: the test solves every level and fails for positions it does not know. Existing ones are never renumbered and their positions never change: the server stores the best score of each player by language and level number, and offline clients send the `positionId` along with their moves.
+New levels are always appended. After adding levels, update the golden results of the solver with `go test ./pkg/solver -run TestSolverGolden -update`: the test solves every level and fails for positions it does not know. Existing ones are never renumbered, and their positions only change with `-replace`: the server stores the best score of each player by language, level number and position, and offline clients send the `positionId` along with their moves.
 
 ## After a dictionary change
 

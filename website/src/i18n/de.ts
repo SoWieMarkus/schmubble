@@ -104,7 +104,7 @@ const de: Translation = {
       crossroads: { name: 'Kreuz', hint: 'Ein Plus, die großen Preise warten an den Spitzen.' },
       donut: { name: 'Donut', hint: 'Ein Loch in der Mitte und vier Startfelder.' },
       islands: { name: 'Inseln', hint: 'Felsen versperren den Weg, riskante Felder lohnen sich.' },
-      pinwheel: { name: 'Windrad', hint: 'Von jedem Rand drehen sich Wände herein.' },
+      gates: { name: 'Tore', hint: 'Vier Mauern umzäunen die Mitte, durch Lücken geht es hinein.' },
       blitz: { name: 'Blitz', hint: 'Klein, voll und schnell.' },
       duel: { name: 'Duell', hint: 'Breites Brett, zwei Starts, ein Jackpot in der Mitte.' },
     },

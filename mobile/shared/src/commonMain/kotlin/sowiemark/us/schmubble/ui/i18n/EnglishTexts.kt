@@ -191,7 +191,7 @@ object EnglishTexts : Texts {
         "crossroads" -> "Cross"
         "donut" -> "Donut"
         "islands" -> "Islands"
-        "pinwheel" -> "Pinwheel"
+        "gates" -> "Gates"
         "blitz" -> "Blitz"
         "duel" -> "Duel"
         else -> preset

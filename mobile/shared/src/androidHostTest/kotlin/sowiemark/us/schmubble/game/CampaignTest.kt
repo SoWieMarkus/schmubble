@@ -129,4 +129,21 @@ class CampaignTest {
         assertTrue(database.playQueries.unsyncedAttempts().executeAsList().isEmpty())
         assertEquals(null, campaign.levels("de").single().best)
     }
+
+    @Test
+    fun aBestOfAReplacedPositionIsDropped() = runTest {
+        registry.installBundled()
+        val level = campaign.levels("de").single().level
+        // 40 points on the position the level had before it was replaced.
+        val old = """[{"row":7,"column":7,"letter":"A"}]"""
+        database.playQueries.ensureBest("de", 1, 40, old, 500_000, "old-position")
+        assertEquals(null, campaign.levels("de").single().best)
+
+        // The first move on the new position starts over.
+        val played = assertIs<AttemptResult.Played>(campaign.play("de", level, move(1)))
+        assertTrue(played.newBest)
+        assertEquals(10, played.best.score)
+        assertEquals(1, played.best.attempts)
+        assertEquals(10, campaign.levels("de").single().best?.score)
+    }
 }

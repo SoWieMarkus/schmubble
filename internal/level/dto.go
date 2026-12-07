@@ -62,6 +62,10 @@ type BestResponse struct {
 	// The move that reached the score.
 	Placements []LevelTileResponse `json:"placements"`
 	AchievedAt time.Time           `json:"achievedAt"`
+	// Content id of the position the move was played on (positionId of the
+	// level). A best of another position than the level's current one
+	// belongs to a replaced position and is not valid anymore.
+	PositionID string `json:"positionId" example:"801785a48b15fb97"`
 }
 
 type LevelSummaryResponse struct {
@@ -173,6 +177,7 @@ func toBestResponse(b Best) BestResponse {
 		Attempts:   b.Attempts,
 		Placements: toTiles(b.Placements),
 		AchievedAt: b.AchievedAt,
+		PositionID: b.PositionID,
 	}
 }
 

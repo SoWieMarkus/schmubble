@@ -15,6 +15,7 @@ type Querier interface {
 	AddUserXP(ctx context.Context, arg AddUserXPParams) error
 	// Affects no row when the seat was paid out already.
 	AwardGamePlayerXP(ctx context.Context, arg AwardGamePlayerXPParams) (int64, error)
+	ClearLevelPositions(ctx context.Context) error
 	// Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
 	CountActiveGamesOfUser(ctx context.Context, userID *int64) (int64, error)
 	// Records the XP of a day. Affects no row when the day was paid already.
@@ -31,6 +32,7 @@ type Querier interface {
 	CreateUserReward(ctx context.Context, arg CreateUserRewardParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context, now time.Time) (int64, error)
 	DeleteFriendship(ctx context.Context, arg DeleteFriendshipParams) (int64, error)
+	DeleteLevelScore(ctx context.Context, arg DeleteLevelScoreParams) error
 	DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error
 	DeleteSession(ctx context.Context, arg DeleteSessionParams) (int64, error)
 	DeleteSessionByHash(ctx context.Context, tokenHash []byte) error
@@ -83,6 +85,10 @@ type Querier interface {
 	ListOverdueGames(ctx context.Context, cutoff *time.Time) ([]int64, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
+	// Scores not played on the current position of their level: recorded before
+	// positions were stored (empty position_id) or on a replaced position.
+	// Scores of levels that are no longer published are left alone.
+	ListStaleLevelScores(ctx context.Context, max int64) ([]LevelScore, error)
 	// Days before today on which users played and got no XP yet, oldest first.
 	ListUnpaidDailyDays(ctx context.Context, arg ListUnpaidDailyDaysParams) ([]ListUnpaidDailyDaysRow, error)
 	// Days before today on which a user played and got no XP yet, oldest first.
@@ -95,10 +101,15 @@ type Querier interface {
 	// the higher score, of equal scores the one played first.
 	RecordDailyScore(ctx context.Context, arg RecordDailyScoreParams) (DailyScore, error)
 	// Counts the attempt and keeps the better of the stored and the new move:
-	// the higher score, of equal scores the one played first.
+	// the higher score, of equal scores the one played first. A stored move of
+	// another position is replaced as if the level was never played: its
+	// attempts start over and medals pay out XP again.
 	RecordLevelScore(ctx context.Context, arg RecordLevelScoreParams) (LevelScore, error)
 	// Prefix search on username and display name, case insensitive.
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]User, error)
+	// Remembers the current position of a published level.
+	SetLevelPosition(ctx context.Context, arg SetLevelPositionParams) error
+	SetLevelScorePosition(ctx context.Context, arg SetLevelScorePositionParams) error
 	SetLevelScoreRewardedMedal(ctx context.Context, arg SetLevelScoreRewardedMedalParams) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	TouchUserLastSeen(ctx context.Context, arg TouchUserLastSeenParams) error

@@ -80,6 +80,13 @@ type LevelAttempt struct {
 	Score      int64
 	PlayedAt   time.Time
 	ReceivedAt time.Time
+	PositionID string
+}
+
+type LevelPosition struct {
+	Language   string
+	Level      int64
+	PositionID string
 }
 
 type LevelScore struct {
@@ -94,6 +101,7 @@ type LevelScore struct {
 	PlayedAt      time.Time
 	ChangedAt     time.Time
 	RewardedMedal *string
+	PositionID    string
 }
 
 type Move struct {

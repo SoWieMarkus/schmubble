@@ -10,9 +10,18 @@ import (
 	"time"
 )
 
+const clearLevelPositions = `-- name: ClearLevelPositions :exec
+DELETE FROM level_positions
+`
+
+func (q *Queries) ClearLevelPositions(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, clearLevelPositions)
+	return err
+}
+
 const createLevelAttempt = `-- name: CreateLevelAttempt :execrows
-INSERT INTO level_attempts (attempt_id, user_id, language, level, score, played_at, received_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+INSERT INTO level_attempts (attempt_id, user_id, language, level, position_id, score, played_at, received_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
 ON CONFLICT (attempt_id) DO NOTHING
 `
 
@@ -21,6 +30,7 @@ type CreateLevelAttemptParams struct {
 	UserID     int64
 	Language   string
 	Level      int64
+	PositionID string
 	Score      int64
 	PlayedAt   time.Time
 	ReceivedAt time.Time
@@ -33,6 +43,7 @@ func (q *Queries) CreateLevelAttempt(ctx context.Context, arg CreateLevelAttempt
 		arg.UserID,
 		arg.Language,
 		arg.Level,
+		arg.PositionID,
 		arg.Score,
 		arg.PlayedAt,
 		arg.ReceivedAt,
@@ -43,8 +54,24 @@ func (q *Queries) CreateLevelAttempt(ctx context.Context, arg CreateLevelAttempt
 	return result.RowsAffected()
 }
 
+const deleteLevelScore = `-- name: DeleteLevelScore :exec
+DELETE FROM level_scores
+WHERE user_id = ?1 AND language = ?2 AND level = ?3
+`
+
+type DeleteLevelScoreParams struct {
+	UserID   int64
+	Language string
+	Level    int64
+}
+
+func (q *Queries) DeleteLevelScore(ctx context.Context, arg DeleteLevelScoreParams) error {
+	_, err := q.db.ExecContext(ctx, deleteLevelScore, arg.UserID, arg.Language, arg.Level)
+	return err
+}
+
 const getLevelScore = `-- name: GetLevelScore :one
-SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal FROM level_scores
+SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal, position_id FROM level_scores
 WHERE user_id = ?1 AND language = ?2 AND level = ?3
 `
 
@@ -69,27 +96,29 @@ func (q *Queries) GetLevelScore(ctx context.Context, arg GetLevelScoreParams) (L
 		&i.PlayedAt,
 		&i.ChangedAt,
 		&i.RewardedMedal,
+		&i.PositionID,
 	)
 	return i, err
 }
 
 const listLevelLeaderboard = `-- name: ListLevelLeaderboard :many
-SELECT s.user_id, s.language, s.level, s.score, s.placements, s.attempts, s.created_at, s.updated_at, s.played_at, s.changed_at, s.rewarded_medal, u.id, u.username, u.display_name, u.password_hash, u.avatar, u.locale, u.created_at, u.updated_at, u.last_seen_at, u.skin, u.xp
+SELECT s.user_id, s.language, s.level, s.score, s.placements, s.attempts, s.created_at, s.updated_at, s.played_at, s.changed_at, s.rewarded_medal, s.position_id, u.id, u.username, u.display_name, u.password_hash, u.avatar, u.locale, u.created_at, u.updated_at, u.last_seen_at, u.skin, u.xp
 FROM level_scores s
 JOIN users u ON u.id = s.user_id
-WHERE s.language = ?1 AND s.level = ?2
-  AND (s.user_id = ?3 OR s.user_id IN (
-    SELECT CASE WHEN f.user_low = ?3 THEN f.user_high ELSE f.user_low END
+WHERE s.language = ?1 AND s.level = ?2 AND s.position_id = ?3
+  AND (s.user_id = ?4 OR s.user_id IN (
+    SELECT CASE WHEN f.user_low = ?4 THEN f.user_high ELSE f.user_low END
     FROM friendships f
-    WHERE (f.user_low = ?3 OR f.user_high = ?3) AND f.status = 'accepted'
+    WHERE (f.user_low = ?4 OR f.user_high = ?4) AND f.status = 'accepted'
   ))
 ORDER BY s.score DESC, s.played_at, u.id
 `
 
 type ListLevelLeaderboardParams struct {
-	Language string
-	Level    int64
-	UserID   int64
+	Language   string
+	Level      int64
+	PositionID string
+	UserID     int64
 }
 
 type ListLevelLeaderboardRow struct {
@@ -100,7 +129,12 @@ type ListLevelLeaderboardRow struct {
 // The best moves of a user and their accepted friends in a level, best
 // first. Of equal scores the one played earlier comes first.
 func (q *Queries) ListLevelLeaderboard(ctx context.Context, arg ListLevelLeaderboardParams) ([]ListLevelLeaderboardRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLevelLeaderboard, arg.Language, arg.Level, arg.UserID)
+	rows, err := q.db.QueryContext(ctx, listLevelLeaderboard,
+		arg.Language,
+		arg.Level,
+		arg.PositionID,
+		arg.UserID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -120,6 +154,7 @@ func (q *Queries) ListLevelLeaderboard(ctx context.Context, arg ListLevelLeaderb
 			&i.LevelScore.PlayedAt,
 			&i.LevelScore.ChangedAt,
 			&i.LevelScore.RewardedMedal,
+			&i.LevelScore.PositionID,
 			&i.User.ID,
 			&i.User.Username,
 			&i.User.DisplayName,
@@ -146,7 +181,7 @@ func (q *Queries) ListLevelLeaderboard(ctx context.Context, arg ListLevelLeaderb
 }
 
 const listLevelScores = `-- name: ListLevelScores :many
-SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal FROM level_scores
+SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal, position_id FROM level_scores
 WHERE user_id = ?1 AND language = ?2
 ORDER BY level
 `
@@ -177,6 +212,7 @@ func (q *Queries) ListLevelScores(ctx context.Context, arg ListLevelScoresParams
 			&i.PlayedAt,
 			&i.ChangedAt,
 			&i.RewardedMedal,
+			&i.PositionID,
 		); err != nil {
 			return nil, err
 		}
@@ -192,7 +228,7 @@ func (q *Queries) ListLevelScores(ctx context.Context, arg ListLevelScoresParams
 }
 
 const listLevelScoresChangedSince = `-- name: ListLevelScoresChangedSince :many
-SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal FROM level_scores
+SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal, position_id FROM level_scores
 WHERE user_id = ?1 AND changed_at > ?2
 ORDER BY changed_at, language, level
 LIMIT ?3
@@ -227,6 +263,54 @@ func (q *Queries) ListLevelScoresChangedSince(ctx context.Context, arg ListLevel
 			&i.PlayedAt,
 			&i.ChangedAt,
 			&i.RewardedMedal,
+			&i.PositionID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStaleLevelScores = `-- name: ListStaleLevelScores :many
+SELECT s.user_id, s.language, s.level, s.score, s.placements, s.attempts, s.created_at, s.updated_at, s.played_at, s.changed_at, s.rewarded_medal, s.position_id FROM level_scores s
+JOIN level_positions p ON p.language = s.language AND p.level = s.level
+WHERE s.position_id <> p.position_id
+ORDER BY s.user_id, s.language, s.level
+LIMIT ?1
+`
+
+// Scores not played on the current position of their level: recorded before
+// positions were stored (empty position_id) or on a replaced position.
+// Scores of levels that are no longer published are left alone.
+func (q *Queries) ListStaleLevelScores(ctx context.Context, max int64) ([]LevelScore, error) {
+	rows, err := q.db.QueryContext(ctx, listStaleLevelScores, max)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LevelScore{}
+	for rows.Next() {
+		var i LevelScore
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Language,
+			&i.Level,
+			&i.Score,
+			&i.Placements,
+			&i.Attempts,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PlayedAt,
+			&i.ChangedAt,
+			&i.RewardedMedal,
+			&i.PositionID,
 		); err != nil {
 			return nil, err
 		}
@@ -242,7 +326,7 @@ func (q *Queries) ListLevelScoresChangedSince(ctx context.Context, arg ListLevel
 }
 
 const listUnrewardedLevelScores = `-- name: ListUnrewardedLevelScores :many
-SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal FROM level_scores
+SELECT user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal, position_id FROM level_scores
 WHERE rewarded_medal IS NULL
 ORDER BY user_id, language, level
 LIMIT ?1
@@ -270,6 +354,7 @@ func (q *Queries) ListUnrewardedLevelScores(ctx context.Context, max int64) ([]L
 			&i.PlayedAt,
 			&i.ChangedAt,
 			&i.RewardedMedal,
+			&i.PositionID,
 		); err != nil {
 			return nil, err
 		}
@@ -285,28 +370,37 @@ func (q *Queries) ListUnrewardedLevelScores(ctx context.Context, max int64) ([]L
 }
 
 const recordLevelScore = `-- name: RecordLevelScore :one
-INSERT INTO level_scores (user_id, language, level, score, placements, created_at, updated_at, played_at, changed_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7, ?6)
+INSERT INTO level_scores (user_id, language, level, position_id, score, placements, created_at, updated_at, played_at, changed_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?7)
 ON CONFLICT (user_id, language, level) DO UPDATE
-SET attempts   = level_scores.attempts + 1,
-    score      = MAX(level_scores.score, excluded.score),
-    placements = CASE WHEN excluded.score > level_scores.score
-                        OR (excluded.score = level_scores.score AND excluded.played_at < level_scores.played_at)
-                      THEN excluded.placements ELSE level_scores.placements END,
-    played_at  = CASE WHEN excluded.score > level_scores.score
-                        OR (excluded.score = level_scores.score AND excluded.played_at < level_scores.played_at)
-                      THEN excluded.played_at ELSE level_scores.played_at END,
-    updated_at = CASE WHEN excluded.score > level_scores.score
-                        OR (excluded.score = level_scores.score AND excluded.played_at < level_scores.played_at)
-                      THEN excluded.updated_at ELSE level_scores.updated_at END,
-    changed_at = excluded.changed_at
-RETURNING user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal
+SET attempts       = CASE WHEN excluded.position_id <> level_scores.position_id
+                          THEN 1 ELSE level_scores.attempts + 1 END,
+    score          = CASE WHEN excluded.position_id <> level_scores.position_id
+                          THEN excluded.score ELSE MAX(level_scores.score, excluded.score) END,
+    placements     = CASE WHEN excluded.position_id <> level_scores.position_id
+                            OR excluded.score > level_scores.score
+                            OR (excluded.score = level_scores.score AND excluded.played_at < level_scores.played_at)
+                          THEN excluded.placements ELSE level_scores.placements END,
+    played_at      = CASE WHEN excluded.position_id <> level_scores.position_id
+                            OR excluded.score > level_scores.score
+                            OR (excluded.score = level_scores.score AND excluded.played_at < level_scores.played_at)
+                          THEN excluded.played_at ELSE level_scores.played_at END,
+    updated_at     = CASE WHEN excluded.position_id <> level_scores.position_id
+                            OR excluded.score > level_scores.score
+                            OR (excluded.score = level_scores.score AND excluded.played_at < level_scores.played_at)
+                          THEN excluded.updated_at ELSE level_scores.updated_at END,
+    rewarded_medal = CASE WHEN excluded.position_id <> level_scores.position_id
+                          THEN NULL ELSE level_scores.rewarded_medal END,
+    position_id    = excluded.position_id,
+    changed_at     = excluded.changed_at
+RETURNING user_id, language, level, score, placements, attempts, created_at, updated_at, played_at, changed_at, rewarded_medal, position_id
 `
 
 type RecordLevelScoreParams struct {
 	UserID     int64
 	Language   string
 	Level      int64
+	PositionID string
 	Score      int64
 	Placements string
 	Now        time.Time
@@ -314,12 +408,15 @@ type RecordLevelScoreParams struct {
 }
 
 // Counts the attempt and keeps the better of the stored and the new move:
-// the higher score, of equal scores the one played first.
+// the higher score, of equal scores the one played first. A stored move of
+// another position is replaced as if the level was never played: its
+// attempts start over and medals pay out XP again.
 func (q *Queries) RecordLevelScore(ctx context.Context, arg RecordLevelScoreParams) (LevelScore, error) {
 	row := q.db.QueryRowContext(ctx, recordLevelScore,
 		arg.UserID,
 		arg.Language,
 		arg.Level,
+		arg.PositionID,
 		arg.Score,
 		arg.Placements,
 		arg.Now,
@@ -338,8 +435,49 @@ func (q *Queries) RecordLevelScore(ctx context.Context, arg RecordLevelScorePara
 		&i.PlayedAt,
 		&i.ChangedAt,
 		&i.RewardedMedal,
+		&i.PositionID,
 	)
 	return i, err
+}
+
+const setLevelPosition = `-- name: SetLevelPosition :exec
+INSERT INTO level_positions (language, level, position_id)
+VALUES (?1, ?2, ?3)
+ON CONFLICT (language, level) DO UPDATE SET position_id = excluded.position_id
+`
+
+type SetLevelPositionParams struct {
+	Language   string
+	Level      int64
+	PositionID string
+}
+
+// Remembers the current position of a published level.
+func (q *Queries) SetLevelPosition(ctx context.Context, arg SetLevelPositionParams) error {
+	_, err := q.db.ExecContext(ctx, setLevelPosition, arg.Language, arg.Level, arg.PositionID)
+	return err
+}
+
+const setLevelScorePosition = `-- name: SetLevelScorePosition :exec
+UPDATE level_scores SET position_id = ?1
+WHERE user_id = ?2 AND language = ?3 AND level = ?4
+`
+
+type SetLevelScorePositionParams struct {
+	PositionID string
+	UserID     int64
+	Language   string
+	Level      int64
+}
+
+func (q *Queries) SetLevelScorePosition(ctx context.Context, arg SetLevelScorePositionParams) error {
+	_, err := q.db.ExecContext(ctx, setLevelScorePosition,
+		arg.PositionID,
+		arg.UserID,
+		arg.Language,
+		arg.Level,
+	)
+	return err
 }
 
 const setLevelScoreRewardedMedal = `-- name: SetLevelScoreRewardedMedal :exec

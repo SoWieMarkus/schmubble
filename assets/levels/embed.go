@@ -1,7 +1,8 @@
 // Package levels holds the published single player levels, one JSON file per
 // language. The files are written by tools/level_generator, which appends
 // new levels and never renumbers published ones: scores are stored by level
-// number.
+// number and position, a level that got a new position (-replace) starts
+// over for every player.
 package levels
 
 import (
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/SoWieMarkus/schmubble/pkg/level"
@@ -72,6 +74,16 @@ func Parse(raw []byte) (File, error) {
 func Raw(code string) (raw []byte, ok bool) {
 	raw, ok = rawByLanguage[code]
 	return raw, ok
+}
+
+// Languages returns the codes of the languages with levels, sorted.
+func Languages() []string {
+	codes := make([]string, 0, len(byLanguage))
+	for code := range byLanguage {
+		codes = append(codes, code)
+	}
+	slices.Sort(codes)
+	return codes
 }
 
 // List returns the levels of a language in order. It is empty for languages

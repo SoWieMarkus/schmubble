@@ -66,6 +66,7 @@ fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: D
     val tint = when (level) {
         "easy" -> c.primarySoft
         "hard" -> c.fgSubtle
+        "expert" -> c.fgMuted
         else -> c.surface3
     }
     sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().botAvatarUrl(id), name, size, modifier, tint = tint)

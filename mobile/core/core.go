@@ -284,7 +284,7 @@ func NewGame(dictionaryID, request string) (string, error) {
 	for i, s := range req.Seats {
 		level := bot.Level(s.Bot)
 		switch level {
-		case "", bot.Easy, bot.Medium, bot.Hard:
+		case "", bot.Easy, bot.Medium, bot.Hard, bot.Expert:
 		default:
 			return "", fmt.Errorf("unknown bot level %q", s.Bot)
 		}

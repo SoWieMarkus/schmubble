@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"mime"
 	"path"
+	"slices"
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/skins"
@@ -19,7 +20,11 @@ const (
 	LevelEasy   = "easy"
 	LevelMedium = "medium"
 	LevelHard   = "hard"
+	LevelExpert = "expert"
 )
+
+// Levels lists every level, weakest first.
+var Levels = []string{LevelEasy, LevelMedium, LevelHard, LevelExpert}
 
 //go:embed bots.json
 var rosterJSON []byte
@@ -111,7 +116,7 @@ func parse(data []byte) ([]Bot, error) {
 			return nil, fmt.Errorf("bot %q needs an id and a name", b.ID)
 		case seen[b.ID]:
 			return nil, fmt.Errorf("duplicate bot id %q", b.ID)
-		case b.Level != LevelEasy && b.Level != LevelMedium && b.Level != LevelHard:
+		case !slices.Contains(Levels, b.Level):
 			return nil, fmt.Errorf("bot %q has unknown level %q", b.ID, b.Level)
 		}
 		seen[b.ID] = true

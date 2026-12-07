@@ -3399,7 +3399,7 @@ export interface components {
       turnNumber: number
     }
     /** @enum {string} */
-    'game.BotLevel': 'easy' | 'medium' | 'hard'
+    'game.BotLevel': 'easy' | 'medium' | 'hard' | 'expert'
     'game.CreateGameBody': {
       /** @description Help for every player, all off when missing. */
       assists?: components['schemas']['game.AssistsBody']
@@ -3554,7 +3554,7 @@ export interface components {
        * @description The level of a bot. Missing for humans.
        * @enum {unknown}
        */
-      bot?: 'easy' | 'medium' | 'hard'
+      bot?: 'easy' | 'medium' | 'hard' | 'expert'
       /**
        * @description The persona of a bot, see GET /bots. Missing for humans and for bots
        *     of older games.
@@ -3878,7 +3878,7 @@ export interface components {
        * @description Strength the bot plays at.
        * @enum {string}
        */
-      level: 'easy' | 'medium' | 'hard'
+      level: 'easy' | 'medium' | 'hard' | 'expert'
       /** @example Pip */
       name: string
       /** @description True for bots that can only be invited part of the year. */

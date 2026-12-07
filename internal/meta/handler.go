@@ -58,7 +58,7 @@ type BotResponse struct {
 	// Skin on the back of the bot's tiles, see GET /skins/{name}.
 	Skin string `json:"skin" example:"bluebubbles"`
 	// Strength the bot plays at.
-	Level string `json:"level" enums:"easy,medium,hard"`
+	Level string `json:"level" enums:"easy,medium,hard,expert"`
 	// True for bots that can only be invited part of the year.
 	Seasonal bool `json:"seasonal"`
 }

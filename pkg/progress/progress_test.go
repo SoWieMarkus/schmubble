@@ -41,7 +41,7 @@ func TestLevel(t *testing.T) {
 func TestGameXP(t *testing.T) {
 	t.Parallel()
 	human := Opponent{}
-	easy, medium, hard := Opponent{BotLevel: "easy"}, Opponent{BotLevel: "medium"}, Opponent{BotLevel: "hard"}
+	easy, medium, hard, expert := Opponent{BotLevel: "easy"}, Opponent{BotLevel: "medium"}, Opponent{BotLevel: "hard"}, Opponent{BotLevel: "expert"}
 	tests := []struct {
 		name      string
 		won       bool
@@ -55,9 +55,10 @@ func TestGameXP(t *testing.T) {
 		{"gave up", false, false, []Opponent{hard}, 0, false, 0},
 		{"won vs easy", true, true, []Opponent{easy}, 0, false, 30},
 		{"won vs medium", true, true, []Opponent{medium}, 0, false, 50},
-		{"won vs hard", true, true, []Opponent{hard}, 0, false, 90},
+		{"won vs hard", true, true, []Opponent{hard}, 0, false, 70},
+		{"won vs expert", true, true, []Opponent{expert}, 0, false, 110},
 		{"won vs human", true, true, []Opponent{human}, 0, false, 70},
-		{"strongest counts", true, true, []Opponent{easy, human, hard}, 0, false, 90},
+		{"strongest counts", true, true, []Opponent{easy, human, expert}, 0, false, 110},
 		{"assisted win", true, true, []Opponent{easy}, 0, true, 15},
 		{"assisted loss", false, true, []Opponent{easy}, 0, true, 5},
 		{"bingo", false, true, []Opponent{easy}, 1, false, 20},

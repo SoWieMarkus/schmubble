@@ -65,7 +65,7 @@ type SolvedMove struct {
 
 // Seat is a player of a new game.
 type Seat struct {
-	// Empty for the human, else easy, medium or hard.
+	// Empty for the human, else easy, medium, hard or expert.
 	Bot string `json:"bot,omitempty"`
 }
 

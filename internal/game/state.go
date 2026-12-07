@@ -23,6 +23,7 @@ const (
 	BotEasy   = bot.Easy
 	BotMedium = bot.Medium
 	BotHard   = bot.Hard
+	BotExpert = bot.Expert
 )
 
 const (

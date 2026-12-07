@@ -3346,12 +3346,14 @@ const docTemplate = `{
             "enum": [
                 "easy",
                 "medium",
-                "hard"
+                "hard",
+                "expert"
             ],
             "x-enum-varnames": [
                 "Easy",
                 "Medium",
-                "Hard"
+                "Hard",
+                "Expert"
             ]
         },
         "game.CreateGameBody": {
@@ -3757,7 +3759,8 @@ const docTemplate = `{
                     "enum": [
                         "easy",
                         "medium",
-                        "hard"
+                        "hard",
+                        "expert"
                     ],
                     "allOf": [
                         {
@@ -4581,7 +4584,8 @@ const docTemplate = `{
                     "enum": [
                         "easy",
                         "medium",
-                        "hard"
+                        "hard",
+                        "expert"
                     ]
                 },
                 "name": {

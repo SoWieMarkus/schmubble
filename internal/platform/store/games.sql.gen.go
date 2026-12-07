@@ -80,7 +80,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 const createGamePlayer = `-- name: CreateGamePlayer :one
 INSERT INTO game_players (game_id, seat, user_id, bot_level, bot_id, invite_status, active, turn_order)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?2)
-RETURNING id, game_id, seat, user_id, bot_level, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned
+RETURNING id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level
 `
 
 type CreateGamePlayerParams struct {
@@ -109,7 +109,6 @@ func (q *Queries) CreateGamePlayer(ctx context.Context, arg CreateGamePlayerPara
 		&i.GameID,
 		&i.Seat,
 		&i.UserID,
-		&i.BotLevel,
 		&i.InviteStatus,
 		&i.Active,
 		&i.TurnOrder,
@@ -119,6 +118,7 @@ func (q *Queries) CreateGamePlayer(ctx context.Context, arg CreateGamePlayerPara
 		&i.Won,
 		&i.BotID,
 		&i.XpEarned,
+		&i.BotLevel,
 	)
 	return i, err
 }
@@ -259,7 +259,7 @@ func (q *Queries) ListActiveGameIDsOfUser(ctx context.Context, userID *int64) ([
 }
 
 const listGamePlayers = `-- name: ListGamePlayers :many
-SELECT id, game_id, seat, user_id, bot_level, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned FROM game_players WHERE game_id = ? ORDER BY seat
+SELECT id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level FROM game_players WHERE game_id = ? ORDER BY seat
 `
 
 func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlayer, error) {
@@ -276,7 +276,6 @@ func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlay
 			&i.GameID,
 			&i.Seat,
 			&i.UserID,
-			&i.BotLevel,
 			&i.InviteStatus,
 			&i.Active,
 			&i.TurnOrder,
@@ -286,6 +285,7 @@ func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlay
 			&i.Won,
 			&i.BotID,
 			&i.XpEarned,
+			&i.BotLevel,
 		); err != nil {
 			return nil, err
 		}
@@ -474,7 +474,7 @@ func (q *Queries) ListOverdueGames(ctx context.Context, cutoff *time.Time) ([]in
 }
 
 const listPlayersOfGames = `-- name: ListPlayersOfGames :many
-SELECT id, game_id, seat, user_id, bot_level, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned FROM game_players WHERE game_id IN (/*SLICE:game_ids*/?) ORDER BY game_id, seat
+SELECT id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level FROM game_players WHERE game_id IN (/*SLICE:game_ids*/?) ORDER BY game_id, seat
 `
 
 func (q *Queries) ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error) {
@@ -501,7 +501,6 @@ func (q *Queries) ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]Ga
 			&i.GameID,
 			&i.Seat,
 			&i.UserID,
-			&i.BotLevel,
 			&i.InviteStatus,
 			&i.Active,
 			&i.TurnOrder,
@@ -511,6 +510,7 @@ func (q *Queries) ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]Ga
 			&i.Won,
 			&i.BotID,
 			&i.XpEarned,
+			&i.BotLevel,
 		); err != nil {
 			return nil, err
 		}

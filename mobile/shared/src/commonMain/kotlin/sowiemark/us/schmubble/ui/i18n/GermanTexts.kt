@@ -200,6 +200,7 @@ object GermanTexts : Texts {
         "easy" -> "Leicht"
         "medium" -> "Mittel"
         "hard" -> "Schwer"
+        "expert" -> "Experte"
         else -> level
     }
     override val start = "Spiel starten"

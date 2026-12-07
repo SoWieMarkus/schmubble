@@ -3339,12 +3339,14 @@
             "enum": [
                 "easy",
                 "medium",
-                "hard"
+                "hard",
+                "expert"
             ],
             "x-enum-varnames": [
                 "Easy",
                 "Medium",
-                "Hard"
+                "Hard",
+                "Expert"
             ]
         },
         "game.CreateGameBody": {
@@ -3750,7 +3752,8 @@
                     "enum": [
                         "easy",
                         "medium",
-                        "hard"
+                        "hard",
+                        "expert"
                     ],
                     "allOf": [
                         {
@@ -4574,7 +4577,8 @@
                     "enum": [
                         "easy",
                         "medium",
-                        "hard"
+                        "hard",
+                        "expert"
                     ]
                 },
                 "name": {

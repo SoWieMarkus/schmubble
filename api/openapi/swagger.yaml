@@ -728,11 +728,13 @@ definitions:
     - easy
     - medium
     - hard
+    - expert
     type: string
     x-enum-varnames:
     - Easy
     - Medium
     - Hard
+    - Expert
   game.CreateGameBody:
     properties:
       assists:
@@ -1036,6 +1038,7 @@ definitions:
         - easy
         - medium
         - hard
+        - expert
       botId:
         description: |-
           The persona of a bot, see GET /bots. Missing for humans and for bots
@@ -1659,6 +1662,7 @@ definitions:
         - easy
         - medium
         - hard
+        - expert
         type: string
       name:
         example: Pip

@@ -19,6 +19,19 @@
     "starnight": 50
   },
   "avatars": {
-    "chester": 5
+    "cutie": 3,
+    "chester": 5,
+    "checker": 7,
+    "collar": 9,
+    "chill": 11,
+    "flower": 14,
+    "playful": 17,
+    "schleck": 20,
+    "duck": 23,
+    "scared": 26,
+    "scream": 29,
+    "czech": 34,
+    "scary": 39,
+    "player": 47
   }
 }

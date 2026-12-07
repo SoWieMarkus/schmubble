@@ -6,7 +6,10 @@ import (
 )
 
 func Test_GetAvailableAvatars(t *testing.T) {
-	expected := []string{"chester", "default"}
+	expected := []string{
+		"checker", "chester", "chill", "collar", "cutie", "czech", "default", "duck",
+		"flower", "player", "playful", "scared", "scary", "schleck", "scream",
+	}
 	avatars := GetAvailableAvatars()
 	if !reflect.DeepEqual(avatars, expected) {
 		t.Errorf("Expected %v, got %v", expected, avatars)

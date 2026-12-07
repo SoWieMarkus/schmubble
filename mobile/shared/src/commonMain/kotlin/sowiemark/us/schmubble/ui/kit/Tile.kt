@@ -162,12 +162,16 @@ fun Avatar(
 ) {
     val c = Schmubble.colors
     Box(modifier.size(size)) {
+        // The ring is a disc of its own behind the picture, and the picture sits
+        // inside it with padding. A border drawn over the clipped picture would
+        // share the clip's edge: there the anti-aliased pixels of the ring let the
+        // dark picture and tint show through, a faint fringe around the ring.
         Box(
             Modifier
                 .fillMaxSize()
+                .then(if (ring) Modifier.background(c.surface, CircleShape).padding(2.dp) else Modifier)
                 .clip(CircleShape)
-                .background(tint ?: c.surface3)
-                .then(if (ring) Modifier.border(2.dp, c.surface, CircleShape) else Modifier),
+                .background(tint ?: c.surface3),
             contentAlignment = Alignment.Center,
         ) {
             val fontSize = with(LocalDensity.current) { (size * 0.42f).toSp() }

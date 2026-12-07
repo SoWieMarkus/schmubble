@@ -18,6 +18,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/assets/skins"
+	"github.com/SoWieMarkus/schmubble/assets/unlocks"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
@@ -181,7 +182,8 @@ func (h *Handler) flag(w http.ResponseWriter, r *http.Request) {
 	writeImage(w, "image/jpeg", data)
 }
 
-// avatars lists the avatars a user can choose from.
+// avatars lists the avatars a user can choose from, the default first, then
+// by the level that unlocks them.
 //
 //	@Summary	Avatars
 //	@Tags		meta
@@ -189,7 +191,8 @@ func (h *Handler) flag(w http.ResponseWriter, r *http.Request) {
 //	@Success	200	{object}	httpx.ListDoc{items=[]AvatarResponse}
 //	@Router		/avatars [get]
 func (h *Handler) avatars(w http.ResponseWriter, _ *http.Request) {
-	names := avatars.GetAvailableAvatars()
+	names := slices.Clone(avatars.GetAvailableAvatars())
+	unlocks.SortByLevel(unlocks.KindAvatar, names)
 	items := make([]AvatarResponse, len(names))
 	for i, n := range names {
 		items[i] = AvatarResponse{Name: n}

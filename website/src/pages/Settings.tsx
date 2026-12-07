@@ -1,18 +1,16 @@
-import { Lock, LogOut, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
+import { LogOut, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import {
-  useAvatars,
   useChangePassword,
   useCurrentUser,
   useDeleteAccount,
   useLogout,
   useRevokeSession,
   useSessions,
-  useProgress,
   useUpdateProfile,
 } from '@/api/hooks'
 import type { Locale } from '@/api/types'
@@ -21,7 +19,6 @@ import { Badge, Button, Card, Field, PageTitle } from '@/components/ui'
 import { errorMessage, locales, setLocale } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
-import { DEFAULT_AVATAR, avatarUrl } from '@/lib/urls'
 import { type Theme, getTheme, setTheme } from '@/lib/theme'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -73,26 +70,13 @@ function Segmented<T extends string>({
 function ProfileSection() {
   const { t } = useTranslation()
   const me = useCurrentUser()
-  const avatars = useAvatars()
-  const progress = useProgress()
   const update = useUpdateProfile()
   const [displayName, setDisplayName] = useState(me.displayName)
-  const [avatar, setAvatar] = useState(me.avatar)
-
-  // The default and the current avatar can always be picked, others unlock
-  // with levels. Until the progress loaded nothing is shown as locked.
-  const unlockLevel = (name: string) =>
-    progress.data?.items.find((i) => i.kind === 'avatar' && i.name === name)?.level
-  const owned = (name: string) =>
-    name === DEFAULT_AVATAR ||
-    name === me.avatar ||
-    !progress.data ||
-    progress.data.items.some((i) => i.kind === 'avatar' && i.name === name && i.unlocked)
 
   const save = (e: FormEvent) => {
     e.preventDefault()
     update.mutate(
-      { displayName, avatar, locale: me.locale },
+      { displayName, avatar: me.avatar, locale: me.locale },
       {
         onSuccess: () => toast.success(t('common.saved')),
         onError: (err) => toast.error(errorMessage(err)),
@@ -110,41 +94,6 @@ function ProfileSection() {
           required
           onChange={(e) => setDisplayName(e.target.value)}
         />
-        <div>
-          <div className="mb-2 text-sm font-medium">{t('settings.avatar')}</div>
-          <div className="flex flex-wrap gap-3">
-            {(avatars.data ?? []).map((name) =>
-              owned(name) ? (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => setAvatar(name)}
-                  aria-pressed={avatar === name}
-                  aria-label={name}
-                  className={cn(
-                    'size-16 cursor-pointer overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-surface transition',
-                    avatar === name
-                      ? 'ring-primary-ink'
-                      : 'ring-transparent hover:ring-line-strong',
-                  )}
-                >
-                  <img src={avatarUrl(name)} alt="" className="size-full object-cover" />
-                </button>
-              ) : (
-                <Link
-                  key={name}
-                  to="/progress"
-                  aria-label={`${name} (${t('progress.unlocksAt', { level: unlockLevel(name) })})`}
-                  title={t('progress.unlocksAt', { level: unlockLevel(name) })}
-                  className="relative size-16 overflow-hidden rounded-full opacity-50 grayscale transition hover:opacity-80 hover:grayscale-0"
-                >
-                  <img src={avatarUrl(name)} alt="" className="size-full object-cover" />
-                  <Lock className="absolute inset-0 m-auto size-4 text-white drop-shadow" />
-                </Link>
-              ),
-            )}
-          </div>
-        </div>
         <div>
           <Button type="submit" loading={update.isPending}>
             {t('common.save')}

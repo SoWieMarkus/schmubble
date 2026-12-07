@@ -70,6 +70,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => ({
 
 function LevelUpDialog({ levelUp, onClose }: { levelUp: LevelUp; onClose: () => void }) {
   const { t } = useTranslation()
+  const me = useCurrentUser()
   const progress = useProgress()
   // The ring fills at the old level, then the new one pops in.
   const [shown, setShown] = useState(levelUp.from)
@@ -150,11 +151,11 @@ function LevelUpDialog({ levelUp, onClose }: { levelUp: LevelUp; onClose: () => 
               </Button>
               {unlocks.length > 0 && (
                 <Link
-                  to="/progress"
+                  to={`/u/${me.username}`}
                   onClick={onClose}
                   className="text-sm font-medium text-primary-ink underline-offset-2 hover:underline"
                 >
-                  {t('progress.levelUp.toProgress')}
+                  {t('progress.levelUp.toProfile')}
                 </Link>
               )}
             </div>

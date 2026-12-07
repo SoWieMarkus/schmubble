@@ -185,13 +185,10 @@ function Play({ game }: { game: Game }) {
     <div className="flex flex-col items-center gap-3 border-t border-line bg-surface px-4 pt-4 pb-4 safe-bottom">
       <div className="font-display text-2xl font-semibold">{resultText}</div>
       {me?.xpEarned !== undefined && me.xpEarned > 0 && (
-        <Link
-          to="/progress"
-          className="inline-flex items-center gap-1.5 rounded-full bg-medal-gold/15 px-3 py-1 text-sm font-medium text-fg"
-        >
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-medal-gold/15 px-3 py-1 text-sm font-medium text-fg">
           {t('levels.xpEarned')}
           <XPAmount amount={me.xpEarned} />
-        </Link>
+        </span>
       )}
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setHistoryOpen(true)}>

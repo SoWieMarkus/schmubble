@@ -3,9 +3,11 @@ package skin
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/skins"
+	"github.com/SoWieMarkus/schmubble/assets/unlocks"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store/storetest"
 )
 
@@ -71,6 +73,19 @@ func TestLockedSkins(t *testing.T) {
 		if sk.Unlocked != (sk.Name == "gold") {
 			t.Errorf("%s: unexpected unlocked %v", sk.Name, sk.Unlocked)
 		}
+	}
+
+	// The skins follow the level that unlocks them, skins without one last.
+	previous := 0
+	for _, sk := range list[1:] {
+		level, ok := unlocks.Level(unlocks.KindSkin, sk.Name)
+		if !ok {
+			level = math.MaxInt
+		}
+		if level < previous {
+			t.Fatalf("%s (level %d) listed after level %d", sk.Name, level, previous)
+		}
+		previous = level
 	}
 }
 

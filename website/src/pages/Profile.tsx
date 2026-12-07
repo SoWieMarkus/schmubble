@@ -5,24 +5,159 @@ import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
-import { useProfile, useSelectSkin, useSkins } from '@/api/hooks'
+import {
+  useAvatars,
+  useCurrentUser,
+  useProfile,
+  useProgress,
+  useSelectSkin,
+  useSkins,
+  useUpdateProfile,
+} from '@/api/hooks'
+import type { UnlockItem } from '@/api/types'
 import { UserAvatar } from '@/components/Avatar'
+import { XPAmount, XPBar } from '@/components/LevelBadge'
 import { RelationAction } from '@/components/RelationAction'
 import { TileBack, TileWord } from '@/components/Tile'
 import { EmptyState, FullPageSpinner } from '@/components/ui'
 import { errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { longDate } from '@/lib/format'
+import { levelShare } from '@/lib/progress'
 import { skinLabel } from '@/lib/skins'
+import { DEFAULT_AVATAR, avatarUrl } from '@/lib/urls'
 import { canAnimate3D } from '@/lib/webgl'
 
 const TileShowcase = lazy(() => import('@/three/TileShowcase'))
+
+/** The level at which the logged in user unlocks an item, from the progress. */
+function useUnlockLevel() {
+  const progress = useProgress()
+  return (kind: UnlockItem['kind'], name: string) =>
+    progress.data?.items.find((i) => i.kind === kind && i.name === name)?.level
+}
+
+/** Lock with the unlock level over a locked skin or avatar. */
+function LockedMark({ level }: { level?: number }) {
+  return (
+    <span className="absolute inset-0 m-auto flex items-center justify-center gap-0.5 text-[11px] font-semibold text-white tabular drop-shadow">
+      <Lock className="size-3.5" aria-hidden />
+      {level}
+    </span>
+  )
+}
+
+/** Avatars of the logged in user; clicking an unlocked one selects it right away. */
+function AvatarPicker() {
+  const { t } = useTranslation()
+  const me = useCurrentUser()
+  const avatars = useAvatars()
+  const progress = useProgress()
+  const update = useUpdateProfile()
+  const unlockLevel = useUnlockLevel()
+  const [selected, setSelected] = useState(me.avatar)
+
+  // The default and the current avatar can always be picked, others unlock
+  // with levels. Until the progress loaded nothing is shown as locked.
+  const owned = (name: string) =>
+    name === DEFAULT_AVATAR ||
+    name === me.avatar ||
+    !progress.data ||
+    progress.data.items.some((i) => i.kind === 'avatar' && i.name === name && i.unlocked)
+
+  const pick = (name: string) => {
+    if (name === selected) return
+    const previous = selected
+    setSelected(name)
+    update.mutate(
+      { displayName: me.displayName, avatar: name, locale: me.locale },
+      {
+        onError: (err) => {
+          setSelected(previous)
+          toast.error(errorMessage(err))
+        },
+      },
+    )
+  }
+
+  if ((avatars.data ?? []).length < 2) return null
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-medium">{t('profile.avatar')}</h3>
+      <ul className="flex flex-wrap gap-2">
+        {(avatars.data ?? []).map((name) => {
+          if (!owned(name)) {
+            const level = unlockLevel('avatar', name)
+            return (
+              <li
+                key={name}
+                title={t('progress.unlocksAt', { level })}
+                aria-label={`${name} (${t('progress.unlocksAt', { level })})`}
+                className="relative size-12 overflow-hidden rounded-full opacity-50 grayscale"
+              >
+                <img src={avatarUrl(name)} alt="" className="size-full object-cover" />
+                <LockedMark level={level} />
+              </li>
+            )
+          }
+          return (
+            <li key={name}>
+              <button
+                type="button"
+                onClick={() => pick(name)}
+                aria-pressed={selected === name}
+                aria-label={name}
+                title={name}
+                className={cn(
+                  'size-12 cursor-pointer overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-surface transition',
+                  selected === name
+                    ? 'ring-primary-ink'
+                    : 'ring-transparent hover:ring-line-strong',
+                )}
+              >
+                <img src={avatarUrl(name)} alt="" className="size-full object-cover" />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** Level and XP bar of the logged in user. */
+function LevelCard() {
+  const { t } = useTranslation()
+  const progress = useProgress()
+  if (!progress.data) return null
+  const p = progress.data
+  return (
+    <div className="mb-6">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <span className="font-display text-xl font-semibold">
+          {t('progress.levelOf', { level: p.level })}
+        </span>
+        <XPAmount amount={p.xp} plus={false} />
+      </div>
+      <XPBar share={levelShare(p)} className="h-3" />
+      <p className="mt-2 text-sm text-fg-muted tabular">
+        {p.nextLevelXp === 0
+          ? t('progress.maxReached')
+          : t('progress.toNext', {
+              count: p.nextLevelXp - p.xp,
+              level: p.level + 1,
+            })}
+      </p>
+    </div>
+  )
+}
 
 /** Grid of all skins; clicking an unlocked one selects it right away. */
 function SkinPicker({ value, onChange }: { value: string; onChange: (skin: string) => void }) {
   const { t } = useTranslation()
   const skins = useSkins()
   const select = useSelectSkin()
+  const unlockLevel = useUnlockLevel()
 
   const pick = (name: string) => {
     if (name === value) return
@@ -43,17 +178,17 @@ function SkinPicker({ value, onChange }: { value: string; onChange: (skin: strin
         {(skins.data ?? []).map((s) => {
           const label = skinLabel(s.name, t)
           if (!s.unlocked) {
+            const level = unlockLevel('skin', s.name)
+            const locked = level ? t('progress.unlocksAt', { level }) : label
             return (
-              <li key={s.name}>
-                <Link
-                  to="/progress"
-                  aria-label={`${label} (${t('profile.skinLocked')})`}
-                  title={`${label} · ${t('profile.skinLocked')}`}
-                  className="relative flex rounded-md p-0.5 opacity-50 ring-2 ring-transparent ring-offset-2 ring-offset-surface grayscale transition hover:opacity-80 hover:grayscale-0"
-                >
-                  <TileBack skin={s.name} className="text-[40px]" />
-                  <Lock className="absolute inset-0 m-auto size-4 text-white drop-shadow" />
-                </Link>
+              <li
+                key={s.name}
+                aria-label={`${label} (${locked})`}
+                title={`${label} · ${locked}`}
+                className="relative flex rounded-md p-0.5 opacity-50 grayscale"
+              >
+                <TileBack skin={s.name} className="text-[40px]" />
+                <LockedMark level={level} />
               </li>
             )
           }
@@ -154,6 +289,11 @@ export default function Profile() {
           <p className="mt-1 text-sm text-fg-subtle">
             {t('profile.member', { date: longDate(p.createdAt) })}
           </p>
+          {p.relation === 'self' && (
+            <div className="mt-4 flex justify-center sm:justify-start">
+              <AvatarPicker />
+            </div>
+          )}
         </div>
         {p.relation === 'self' ? (
           <Link
@@ -172,6 +312,8 @@ export default function Profile() {
           </div>
         )}
       </div>
+
+      {p.relation === 'self' && <LevelCard />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat

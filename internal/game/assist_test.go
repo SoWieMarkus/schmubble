@@ -62,7 +62,7 @@ func TestAssistOnlyWhatWasChosen(t *testing.T) {
 	f := newFixture(t, everyoneIsFriends{})
 	me := f.user("markus")
 
-	off, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{})
+	off, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "bot-easy"}}, assist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestAssistOnlyWhatWasChosen(t *testing.T) {
 		t.Fatalf("assists must be off, got %+v", g.Assists)
 	}
 
-	noMove, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "pip"}}, assist.Options{NoMove: true})
+	noMove, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{Bot: "bot-easy"}}, assist.Options{NoMove: true})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,9 +2,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Suspense, lazy, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  type Location,
   Navigate,
   Outlet,
   RouterProvider,
+  ScrollRestoration,
   createBrowserRouter,
   useLocation,
   useNavigate,
@@ -87,11 +89,22 @@ function RequireAuth() {
   return (
     <>
       <Realtime />
+      <ScrollRestoration getKey={scrollKey} />
       <Suspense fallback={<FullPageSpinner />}>
         <Outlet />
       </Suspense>
     </>
   )
+}
+
+/**
+ * Where a page scrolls to: back to where it was on history navigation, the top
+ * for new pages. The level list keeps one position for all visits, so leaving
+ * a level by its back link (a new entry, not history back) returns to the
+ * level the user came from.
+ */
+function scrollKey(location: Location): string {
+  return location.pathname === '/levels' ? location.pathname : location.key
 }
 
 function NotFound() {

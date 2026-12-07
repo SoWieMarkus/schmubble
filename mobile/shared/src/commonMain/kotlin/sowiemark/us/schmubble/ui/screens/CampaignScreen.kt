@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,13 +51,16 @@ import sowiemark.us.schmubble.ui.CampaignViewModel
 import sowiemark.us.schmubble.ui.LanguageFlag
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.kit.Icon
+import sowiemark.us.schmubble.ui.kit.IconButton
 import sowiemark.us.schmubble.ui.kit.Icons
+import sowiemark.us.schmubble.ui.kit.ListRow
 import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.PageTitle
 import sowiemark.us.schmubble.ui.kit.ProgressBar
 import sowiemark.us.schmubble.ui.kit.Radii
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.Segmented
+import sowiemark.us.schmubble.ui.kit.Sheet
 import sowiemark.us.schmubble.ui.kit.Skeleton
 import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.kit.pressScale
@@ -74,6 +78,7 @@ fun CampaignScreen(graph: AppGraph, viewModel: CampaignViewModel, onLevel: (Stri
     val loaded = state.levels.isNotEmpty()
     val levels = remember(state.levels, state.sort) { state.levels.sortedFor(state.sort) }
     var shown by rememberSaveable(language) { mutableStateOf(false) }
+    var sorting by remember { mutableStateOf(false) }
     val reveal = remember(language) { Animatable(if (shown) 1f else 0f) }
     LaunchedEffect(language, loaded) {
         if (loaded && reveal.value < 1f) {
@@ -96,7 +101,13 @@ fun CampaignScreen(graph: AppGraph, viewModel: CampaignViewModel, onLevel: (Stri
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                PageTitle(t.campaign)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PageTitle(t.campaign, Modifier.weight(1f))
+                    if (state.levels.isNotEmpty()) {
+                        // Highlighted when the list is in another order than by number.
+                        IconButton(Icons.ArrowDownUp, { sorting = true }, tint = if (state.sort == LevelSort.Number) c.fgMuted else c.primaryInk)
+                    }
+                }
                 if (state.levels.isNotEmpty()) {
                     val progress = medalProgress(state.levels.map { it.medal })
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -112,13 +123,6 @@ fun CampaignScreen(graph: AppGraph, viewModel: CampaignViewModel, onLevel: (Stri
                         leading = { code, chosen -> LanguageFlag(graph, code, Modifier.alpha(if (chosen) 1f else 0.45f)) },
                     )
                 }
-                if (state.levels.isNotEmpty()) {
-                    Segmented(
-                        listOf(LevelSort.Number to t.sortNumber, LevelSort.Best to t.sortBest, LevelSort.Worst to t.sortWorst),
-                        state.sort,
-                        viewModel::sort,
-                    )
-                }
             }
         }
         if (state.levels.isEmpty()) {
@@ -131,6 +135,24 @@ fun CampaignScreen(graph: AppGraph, viewModel: CampaignViewModel, onLevel: (Stri
                 translationY = (1f - p) * 8.dp.toPx()
             }
             LevelCell(summary, cellModifier) { language?.let { onLevel(it, summary.level.number) } }
+        }
+    }
+    SortSheet(sorting, state.sort, { viewModel.sort(it); sorting = false }) { sorting = false }
+}
+
+/** The orders of the level list to pick from, the chosen one with a check. */
+@Composable
+private fun SortSheet(open: Boolean, sort: LevelSort, onSort: (LevelSort) -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    Sheet(open = open, onDismiss = onDismiss, title = t.sortLabel) {
+        for ((option, label) in listOf(LevelSort.Number to t.sortNumber, LevelSort.Best to t.sortBest, LevelSort.Worst to t.sortWorst)) {
+            ListRow(
+                label,
+                onClick = { onSort(option) },
+                trailing = { if (option == sort) Icon(Icons.Check, color = c.primaryInk) },
+                titleColor = if (option == sort) c.primaryInk else Color.Unspecified,
+            )
         }
     }
 }

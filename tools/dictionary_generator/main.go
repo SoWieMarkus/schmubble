@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	wordsExtension = ".words"
-	dictExtension  = ".dawg"
+	wordsFileName = "words.txt"
+	dictFileName  = "dictionary.dawg"
 )
 
 // Convert each list of words into a minimal DAWG and save it as a binary file
@@ -33,25 +33,26 @@ func main() {
 	}
 
 	currentDirectory := filepath.Dir(currentFile)
-	inputDirectory := filepath.Join(currentDirectory, "..", "..", "assets", "words")
-	outputDirectory := filepath.Join(currentDirectory, "..", "..", "assets", "languages", "dictionaries")
+	// Every language has its folder with words.txt, the dictionary goes next to it.
+	languagesDirectory := filepath.Join(currentDirectory, "..", "..", "assets", "languages")
+	inputDirectory, outputDirectory := languagesDirectory, languagesDirectory
 
 	slog.Info("Started generating dictionaries", "input", inputDirectory, "output", outputDirectory)
-	slog.Info("Scanning input directory for .words files")
+	slog.Info("Scanning input directory for word lists (words.txt)")
 
-	// Find all .words files
+	// Find all word lists (words.txt)
 	wordsFiles, err := findWordsFiles(inputDirectory)
 	if err != nil {
-		slog.Error("Failed to find .words files", "error", err)
+		slog.Error("Failed to find word lists (words.txt)", "error", err)
 		os.Exit(1)
 	}
 
 	if len(wordsFiles) == 0 {
-		slog.Warn("No .words files found in the current directory")
+		slog.Warn("No word lists (words.txt) found in the current directory")
 		return
 	}
 
-	slog.Info("Found .words files", "count", len(wordsFiles))
+	slog.Info("Found word lists (words.txt)", "count", len(wordsFiles))
 
 	// Ensure output directory exists
 	if err := os.MkdirAll(outputDirectory, 0755); err != nil {
@@ -60,17 +61,17 @@ func main() {
 	}
 
 	for _, wordsFile := range wordsFiles {
-		slog.Info("Processing .words file", "file", wordsFile)
+		slog.Info("Processing word list", "file", wordsFile)
 		if err := processWordsFile(wordsFile, outputDirectory); err != nil {
-			slog.Error("Failed to process .words file", "file", wordsFile, "error", err)
+			slog.Error("Failed to process word list", "file", wordsFile, "error", err)
 			continue
 		}
-		slog.Info("Successfully created dictionary for .words file", "file", wordsFile)
+		slog.Info("Successfully created dictionary for word list", "file", wordsFile)
 	}
 	slog.Info("Dictionary creation completed!")
 }
 
-// findWordsFiles recursively finds all .words files in the given directory
+// findWordsFiles recursively finds all word lists (words.txt) in the given directory
 func findWordsFiles(rootDir string) ([]string, error) {
 	var wordsFiles []string
 
@@ -79,7 +80,7 @@ func findWordsFiles(rootDir string) ([]string, error) {
 			return err
 		}
 
-		if !d.IsDir() && strings.HasSuffix(path, wordsExtension) {
+		if !d.IsDir() && d.Name() == wordsFileName {
 			wordsFiles = append(wordsFiles, path)
 		}
 
@@ -89,10 +90,10 @@ func findWordsFiles(rootDir string) ([]string, error) {
 	return wordsFiles, err
 }
 
-// processWordsFile reads a .words file, builds a DAWG, and saves it as .dawg
+// processWordsFile reads a word list, builds a DAWG, and saves it as dictionary.dawg
 func processWordsFile(wordsFilePath string, outputDirectory string) error {
 	// Read words from file
-	slog.Info("Reading words from .words file", "file", wordsFilePath)
+	slog.Info("Reading words from word list", "file", wordsFilePath)
 	words, err := readWordsFromFile(wordsFilePath)
 	if err != nil {
 		return fmt.Errorf("failed to read words: %w", err)
@@ -125,8 +126,9 @@ func processWordsFile(wordsFilePath string, outputDirectory string) error {
 	}
 
 	// Generate output file path
-	baseName := strings.TrimSuffix(filepath.Base(wordsFilePath), wordsExtension)
-	outputPath := filepath.Join(outputDirectory, baseName+dictExtension)
+	// The folder of the word list is named after the language
+	baseName := filepath.Base(filepath.Dir(wordsFilePath))
+	outputPath := filepath.Join(outputDirectory, baseName, dictFileName)
 
 	// Keep the dictionary that is replaced, moves played with it stay valid
 	if err := archiveReplaced(outputPath, baseName, dictContent); err != nil {
@@ -159,7 +161,7 @@ func archiveReplaced(path, code string, newContent []byte) error {
 		return nil
 	}
 
-	archiveDirectory := filepath.Join(filepath.Dir(path), "archive")
+	archiveDirectory := filepath.Join(filepath.Dir(path), "..", languages.ArchiveDir)
 	indexPath := filepath.Join(archiveDirectory, languages.ArchiveIndex)
 	index := []languages.ArchivedDictionary{}
 	raw, err := os.ReadFile(indexPath)

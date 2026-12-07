@@ -1,5 +1,5 @@
 // Command level_generator creates single player levels and appends them to
-// assets/levels/<language>.json. Published levels are never renumbered and
+// assets/languages/<language>/levels.json. Published levels are never renumbered and
 // their positions never change, because the server stores the scores of
 // players by number. With -rerate it solves the published levels again after
 // the dictionary changed and updates their thresholds. With -daily it writes
@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/pkg/daily"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/level"
@@ -41,6 +40,7 @@ func main() {
 	from := flag.String("from", "", "first day of the daily challenges (YYYY-MM-DD), empty for tomorrow")
 	days := flag.Int("days", 30, "number of days of daily challenges to write")
 	force := flag.Bool("force", false, "overwrite daily challenges that exist already")
+	salt := flag.String("salt", os.Getenv("SCHMUBBLE_DAILY_SALT"), "secret mixed into the seeds of the daily challenges, defaults to $SCHMUBBLE_DAILY_SALT; without it anyone with the code could compute future challenges")
 	flag.IntVar(&defaults.MinTurns, "min-turns", defaults.MinTurns, "fewest moves of the simulated opening")
 	flag.IntVar(&defaults.MaxTurns, "max-turns", defaults.MaxTurns, "most moves of the simulated opening")
 	flag.IntVar(&defaults.MinMoves, "min-moves", defaults.MinMoves, "fewest legal moves a level needs")
@@ -63,6 +63,10 @@ func main() {
 	}
 
 	if *dailyDir != "" {
+		if *salt == "" {
+			slog.Error("daily challenges need a secret -salt (or SCHMUBBLE_DAILY_SALT), keep it the same for every run")
+			os.Exit(1)
+		}
 		first := daily.Today(time.Now()).AddDate(0, 0, 1)
 		if *from != "" {
 			parsed, err := daily.ParseDate(*from)
@@ -76,7 +80,7 @@ func main() {
 		if !isFlagSet("language") {
 			codes = []string{"de", "en"}
 		}
-		if err := runDaily(*dailyDir, codes, first, *days, *force, *dryRun, defaults); err != nil {
+		if err := runDaily(*dailyDir, codes, first, *days, *salt, *force, *dryRun, defaults); err != nil {
 			slog.Error("daily generation failed", "error", err)
 			os.Exit(1)
 		}
@@ -224,38 +228,38 @@ func runRerate(code string, dryRun bool, opts level.Options) error {
 	return save(path, file)
 }
 
-// levelFile is assets/levels/<code>.json, relative to this source file so
+// levelFile is assets/languages/<code>/levels.json, relative to this source file so
 // the tool works from any directory.
 func levelFile(code string) (string, error) {
 	_, current, _, ok := runtime.Caller(0)
 	if !ok {
 		return "", errors.New("cannot locate the tool directory")
 	}
-	return filepath.Join(filepath.Dir(current), "..", "..", "assets", "levels", code+".json"), nil
+	return filepath.Join(filepath.Dir(current), "..", "..", "assets", "languages", code, "levels.json"), nil
 }
 
-// loadBlocklist reads assets/levels/blocklist/<code>.txt next to the level
+// loadBlocklist reads assets/languages/<code>/blocklist.txt next to the level
 // file. Every language needs one, so no level slips out unchecked.
 func loadBlocklist(levelPath, code string) (level.Blocklist, error) {
-	raw, err := os.ReadFile(filepath.Join(filepath.Dir(levelPath), "blocklist", code+".txt"))
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(levelPath), "blocklist.txt"))
 	if err != nil {
 		return nil, fmt.Errorf("blocklist: %w", err)
 	}
 	return level.ParseBlocklist(string(raw)), nil
 }
 
-func load(path, code string) (levels.File, error) {
+func load(path, code string) (languages.LevelFile, error) {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return levels.File{Language: code, Levels: []level.Level{}}, nil
+		return languages.LevelFile{Language: code, Levels: []level.Level{}}, nil
 	}
 	if err != nil {
-		return levels.File{}, err
+		return languages.LevelFile{}, err
 	}
-	return levels.Parse(raw)
+	return languages.ParseLevels(raw)
 }
 
-func save(path string, file levels.File) error {
+func save(path string, file languages.LevelFile) error {
 	raw, err := json.MarshalIndent(file, "", "  ")
 	if err != nil {
 		return err

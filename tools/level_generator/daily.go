@@ -1,11 +1,13 @@
 package main
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"hash/fnv"
 	"log/slog"
 	"math/rand/v2"
 	"os"
@@ -25,10 +27,10 @@ const maxDailyAttempts = 200
 
 // runDaily writes the daily challenges of every language in codes for days
 // days starting at first into dir, as <dir>/<language>/<date>.json. The
-// position of a day only depends on language and date, so running it again
-// gives the same challenges. Existing files are kept unless force is set:
+// position of a day only depends on salt, language and date, so running it
+// again with the same salt gives the same challenges. Existing files are kept unless force is set:
 // players may already have played them.
-func runDaily(dir string, codes []string, first time.Time, days int, force, dryRun bool, opts level.Options) error {
+func runDaily(dir string, codes []string, first time.Time, days int, salt string, force, dryRun bool, opts level.Options) error {
 	levelPath, err := levelFile("de")
 	if err != nil {
 		return err
@@ -50,7 +52,7 @@ func runDaily(dir string, codes []string, first time.Time, days int, force, dryR
 				kept++
 				continue
 			}
-			c, err := generateDaily(lang, code, day, langOpts)
+			c, err := generateDaily(lang, code, day, salt, langOpts)
 			if err != nil {
 				return fmt.Errorf("%s %s: %w", code, daily.FormatDate(day), err)
 			}
@@ -70,12 +72,11 @@ func runDaily(dir string, codes []string, first time.Time, days int, force, dryR
 }
 
 // generateDaily builds the challenge of a language on a day. Its seeds come
-// from language and date, so the same day always gets the same position.
-func generateDaily(lang *language.Language, code string, day time.Time, opts level.Options) (daily.Challenge, error) {
+// from salt, language and date, so the same day always gets the same
+// position, but only for whoever knows the salt.
+func generateDaily(lang *language.Language, code string, day time.Time, salt string, opts level.Options) (daily.Challenge, error) {
 	date := daily.FormatDate(day)
-	h := fnv.New64a()
-	_, _ = h.Write([]byte(code + "/" + date))
-	rng := rand.New(rand.NewPCG(h.Sum64(), 0))
+	rng := rand.New(dailySource(salt, code, date))
 	for range maxDailyAttempts {
 		lvl, err := level.Generate(lang, opts, rng.Int64())
 		if errors.Is(err, level.ErrRejected) {
@@ -139,4 +140,15 @@ func isFlagSet(name string) bool {
 		}
 	})
 	return set
+}
+
+// dailySource seeds the generator of a challenge with HMAC-SHA256(salt,
+// "<code>/<date>"). An HMAC and not a salted hash like FNV: the seed of every
+// challenge is stored in its file, and a hash that can be run backwards would
+// give the salted state away, and with it every future challenge.
+func dailySource(salt, code, date string) *rand.PCG {
+	mac := hmac.New(sha256.New, []byte(salt))
+	mac.Write([]byte(code + "/" + date))
+	sum := mac.Sum(nil)
+	return rand.NewPCG(binary.BigEndian.Uint64(sum[:8]), binary.BigEndian.Uint64(sum[8:16]))
 }

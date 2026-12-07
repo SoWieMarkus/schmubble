@@ -1,48 +1,11 @@
-package unlocks
+package cosmetics
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/assets/avatars"
-	"github.com/SoWieMarkus/schmubble/assets/events"
-	"github.com/SoWieMarkus/schmubble/assets/skins"
 	"github.com/SoWieMarkus/schmubble/pkg/progress"
 )
-
-// Every skin and avatar but the default unlocks at a reachable level, and
-// nothing else is listed. Skins earned by events are exclusive and never
-// unlock with XP.
-func TestCatalogMatchesAssets(t *testing.T) {
-	t.Parallel()
-	check := func(kind Kind, available []string) {
-		for _, name := range available {
-			level, ok := Level(kind, name)
-			if kind == KindSkin && events.IsRewardSkin(name) {
-				if ok {
-					t.Errorf("skin %s: earned by an event, it must not unlock with XP", name)
-				}
-				continue
-			}
-			if name == Default {
-				if ok {
-					t.Errorf("%s %s: the default is available from the start", kind, name)
-				}
-				continue
-			}
-			if !ok || level < 2 || level > progress.MaxLevel {
-				t.Errorf("%s %s: needs a level in 2..%d, got %d", kind, name, progress.MaxLevel, level)
-			}
-		}
-		for name := range levels[kind] {
-			if !slices.Contains(available, name) {
-				t.Errorf("%s %s: listed but there is no such asset", kind, name)
-			}
-		}
-	}
-	check(KindSkin, skins.GetAvailableSkins())
-	check(KindAvatar, avatars.GetAvailableAvatars())
-}
 
 func TestItemsOrder(t *testing.T) {
 	t.Parallel()

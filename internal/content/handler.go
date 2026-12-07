@@ -22,7 +22,6 @@ import (
 
 	"github.com/SoWieMarkus/schmubble/assets/bots"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	pkgcontent "github.com/SoWieMarkus/schmubble/pkg/content"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
@@ -122,7 +121,7 @@ func buildManifest() (ManifestResponse, error) {
 			Dictionary: file(KindDictionary, string(code)+"/", dict),
 			Meta:       file(KindMeta, string(code)+"/", meta),
 		}
-		if raw, ok := levels.Raw(string(code)); ok {
+		if raw, ok := languages.LevelsJSON(string(code)); ok {
 			f := file(KindLevels, string(code)+"/", raw)
 			lc.Levels = &f
 		}
@@ -206,7 +205,7 @@ func (h *Handler) meta(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404			{object}	httpx.Problem
 //	@Router		/content/levels/{language}/{id} [get]
 func (h *Handler) levels(w http.ResponseWriter, r *http.Request) {
-	data, ok := levels.Raw(chi.URLParam(r, "language"))
+	data, ok := languages.LevelsJSON(chi.URLParam(r, "language"))
 	if !ok || pkgcontent.ID(data) != chi.URLParam(r, "id") {
 		notFound(w, r)
 		return

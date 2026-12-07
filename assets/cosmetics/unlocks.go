@@ -1,7 +1,8 @@
-// Package unlocks holds the level at which players unlock each skin and
-// avatar (see pkg/progress). The default skin and avatar are available from
-// the start and not listed.
-package unlocks
+// Package cosmetics holds what players wear: the avatars (avatars/*.jpg), the
+// skins on the back of the tiles (skins/*.png) and the level at which players
+// unlock each of them (unlocks.json, see pkg/progress). The default skin and
+// avatar are available from the start and not listed in unlocks.json.
+package cosmetics
 
 import (
 	"cmp"
@@ -31,8 +32,8 @@ type Item struct {
 	Level int
 }
 
-//go:embed levels.json
-var levelsJSON []byte
+//go:embed unlocks.json
+var unlocksJSON []byte
 
 var levels = map[Kind]map[string]int{}
 
@@ -41,7 +42,7 @@ func init() {
 		Skins   map[string]int `json:"skins"`
 		Avatars map[string]int `json:"avatars"`
 	}
-	if err := json.Unmarshal(levelsJSON, &file); err != nil {
+	if err := json.Unmarshal(unlocksJSON, &file); err != nil {
 		panic("failed to read unlock levels: " + err.Error())
 	}
 	levels[KindSkin] = file.Skins

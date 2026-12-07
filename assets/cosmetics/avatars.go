@@ -1,4 +1,4 @@
-package avatars
+package cosmetics
 
 import (
 	"embed"
@@ -9,13 +9,13 @@ import (
 
 var avatarImageFormat = ".jpg"
 
-//go:embed images/*.jpg
-var levelsFS embed.FS
+//go:embed avatars/*.jpg
+var avatarsFS embed.FS
 
 var availableAvatars = []string{}
 
 func init() {
-	entries, err := levelsFS.ReadDir("images")
+	entries, err := avatarsFS.ReadDir("avatars")
 	if err != nil {
 		panic("failed to read embedded avatars: " + err.Error())
 	}
@@ -32,8 +32,8 @@ func init() {
 
 // Get avatar by name
 func GetAvatar(name string) ([]byte, error) {
-	filename := fmt.Sprintf("images/%s%s", name, avatarImageFormat)
-	data, err := levelsFS.ReadFile(filename)
+	filename := fmt.Sprintf("avatars/%s%s", name, avatarImageFormat)
+	data, err := avatarsFS.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}

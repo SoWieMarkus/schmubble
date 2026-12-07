@@ -1,4 +1,4 @@
-// Package level serves the single player levels of assets/levels and keeps
+// Package level serves the single player levels of assets/languages and keeps
 // the best score of every player per level.
 //
 // A level is one move: the player gets a board with a few words on it and a
@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/user"
@@ -91,7 +90,7 @@ func (s *Service) List(ctx context.Context, userID int64, code string) ([]Summar
 	if err != nil {
 		return nil, err
 	}
-	list := levels.List(code)
+	list := languages.Levels(code)
 	summaries := make([]Summary, len(list))
 	for i, l := range list {
 		summaries[i] = Summary{Level: l}
@@ -179,7 +178,7 @@ const backfillBatch = 500
 // again. It returns how many scores it paid out.
 func (s *Service) Backfill(ctx context.Context) (int, error) {
 	medalOf := func(code string, number, score int) (pkglevel.Medal, bool) {
-		l, err := levels.Get(code, number)
+		l, err := languages.Level(code, number)
 		if err != nil {
 			return pkglevel.MedalNone, false
 		}
@@ -207,8 +206,8 @@ func (s *Service) Backfill(ctx context.Context) (int, error) {
 // every score carries the current position of its level, nothing changes.
 func (s *Service) Prune(ctx context.Context) (kept, dropped int, err error) {
 	positions := map[string][]string{}
-	for _, code := range levels.Languages() {
-		list := levels.List(code)
+	for _, code := range languages.LevelLanguages() {
+		list := languages.Levels(code)
 		ids := make([]string, len(list))
 		for i, l := range list {
 			ids[i] = l.PositionID
@@ -223,7 +222,7 @@ func (s *Service) Prune(ctx context.Context) (kept, dropped int, err error) {
 // lands on an empty cell. A replaced level has another board and rack, so a
 // move of the old position practically never fits.
 func fitsCurrentPosition(sc Score) bool {
-	l, err := levels.Get(sc.Language, sc.Level)
+	l, err := languages.Level(sc.Language, sc.Level)
 	if err != nil {
 		return false
 	}
@@ -286,7 +285,7 @@ func load(code string, number int) (pkglevel.Level, *language.Language, *board.B
 	if err != nil {
 		return pkglevel.Level{}, nil, nil, nil, err
 	}
-	l, err := levels.Get(code, number)
+	l, err := languages.Level(code, number)
 	if err != nil {
 		return pkglevel.Level{}, nil, nil, nil, ErrNotFound
 	}

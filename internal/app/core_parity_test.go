@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/mobile/core"
 	"github.com/SoWieMarkus/schmubble/mobile/core/schema"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
@@ -38,7 +37,7 @@ func TestCoreMatchesServer(t *testing.T) {
 			t.Fatal(err)
 		}
 		for number := 1; number <= 3; number++ {
-			l, err := levels.Get(string(code), number)
+			l, err := languages.Level(string(code), number)
 			if err != nil {
 				t.Fatal(err)
 			}

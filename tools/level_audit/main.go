@@ -15,7 +15,6 @@ import (
 	"strings"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/level"
 	"github.com/SoWieMarkus/schmubble/pkg/solver"
@@ -41,7 +40,7 @@ func run(code string, from int) error {
 		return err
 	}
 	flagged := 0
-	for _, l := range levels.List(code) {
+	for _, l := range languages.Levels(code) {
 		if l.Number < from {
 			continue
 		}
@@ -83,7 +82,7 @@ func loadBlocklist(code string) (level.Blocklist, error) {
 	if !ok {
 		return nil, errors.New("cannot locate the tool directory")
 	}
-	raw, err := os.ReadFile(filepath.Join(filepath.Dir(current), "..", "..", "assets", "levels", "blocklist", code+".txt"))
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(current), "..", "..", "assets", "languages", code, "blocklist.txt"))
 	if err != nil {
 		return nil, fmt.Errorf("blocklist: %w", err)
 	}

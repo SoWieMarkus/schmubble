@@ -4,7 +4,7 @@
 
 ```
 ├── pkg/                  game engine: board, tiles, rules (match), solver, single player levels
-├── assets/               embedded languages and dictionaries, avatars, skins, levels
+├── assets/               embedded content: languages/<code> (rules, dictionary, levels), cosmetics, bots, events
 ├── tools/                board builder, dictionary generator, level generator, solver example
 ├── cmd/schmubble/        main.go: API annotations for swag, calls app.Run
 ├── api/openapi/          generated OpenAPI spec (swag), served at /api/docs
@@ -15,7 +15,7 @@
 │   ├── friend/           friend requests and friendships
 │   ├── game/             games, invitations, moves, previews; adapters to the pkg/match rules
 │   ├── bot/              bot worker: picks moves with pkg/solver at three levels
-│   ├── level/            single player levels: serves assets/levels, checks moves, keeps best scores, syncs offline attempts
+│   ├── level/            single player levels: serves assets/languages/<code>/levels.json, checks moves, keeps best scores, syncs offline attempts
 │   ├── daily/            daily challenges from DAILY_DIR: best scores, reveal the day after, streaks, event rewards
 │   ├── content/          content manifest and files apps keep offline (dictionaries, letters, levels, bots), by content id
 │   ├── realtime/         websocket hub: presence, friend and game events
@@ -68,7 +68,7 @@ Configuration comes from environment variables, see `.env.example`.
 ## Levels
 
 - Single player puzzles: a board with a few words on it and a rack of 7 tiles. The player makes one move, its score earns a medal: bronze, silver, gold or champion (the best possible move).
-- Levels are generated offline by `tools/level_generator` (see [docs/tools/level_generator.md](tools/level_generator.md)) and embedded from `assets/levels/<language>.json`. The medal thresholds come from the scores of every legal move of the position.
+- Levels are generated offline by `tools/level_generator` (see [docs/tools/level_generator.md](tools/level_generator.md)) and embedded from `assets/languages/<language>/levels.json`. The medal thresholds come from the scores of every legal move of the position.
 - `GET /levels/{language}` lists them with the player's best move, `GET /levels/{language}/{number}` returns board, tiles and rack, `POST .../preview` scores a move without recording it and `POST .../attempts` plays it. Levels can be replayed, the best move per player and level is kept in `level_scores`.
 
 ## Daily challenges
@@ -82,7 +82,7 @@ Configuration comes from environment variables, see `.env.example`.
 
 - `src/api`: fetch client, generated types (`schema.gen.ts`), TanStack Query hooks and the websocket client (`realtime.ts`), which invalidates queries and shows toasts.
 - `src/i18n`: `en.ts` defines every text, `de.ts` must match it (enforced by the type). API error codes translate via `errors.<code>`.
-- `src/components/Tile.tsx`: `Tile` and `TileBack`. `TileBack` takes a `skin` prop: the default skin draws the theme colour, every other skin an image from `assets/skins`.
+- `src/components/Tile.tsx`: `Tile` and `TileBack`. `TileBack` takes a `skin` prop: the default skin draws the theme colour, every other skin an image from `assets/cosmetics/skins`.
 - Dialogs are bottom sheets on phones (vaul) and centered dialogs on larger screens (Radix).
 - `src/game`: the game page parts. `geometry.ts` maps board units to cells, `usePanZoom` handles pinch, pan, wheel and double tap, `useTileDrag` drags tiles with pointer events (tiles float above the finger on touch), `draft.ts` keeps the move being built in localStorage, `usePreview` asks the server for legality and score while tiles move.
 - `src/three`: `Tile3D` is the 3D tile (wooden body, letter texture, skin on the back). It powers the rain after a won game and the turnable tile on the own profile, which previews the selected skin. three.js loads lazily, and without WebGL or with reduced motion the pages fall back to flat tiles.
@@ -99,7 +99,7 @@ Run them from their own folder, they work relative to it:
 
 ```bash
 cd tools/board_builder && go run .         # web editor for custom boards on :8080
-cd tools/dictionary_generator && go run .  # compiles assets/words/*.words into binary DAWG dictionaries
-cd tools/level_generator && go run .       # appends single player levels to assets/levels/<language>.json
+cd tools/dictionary_generator && go run .  # compiles assets/languages/*/words.txt into binary DAWG dictionaries
+cd tools/level_generator && go run .       # appends single player levels to assets/languages/<language>/levels.json
 cd tools/solver_example && go run .        # prints the best moves for a sample rack
 ```

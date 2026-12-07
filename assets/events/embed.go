@@ -14,7 +14,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SoWieMarkus/schmubble/assets/skins"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 )
 
 const dateLayout = "2006-01-02"
@@ -114,8 +114,8 @@ func Parse(raw []byte) ([]Event, error) {
 		if to.Before(from) {
 			return nil, fmt.Errorf("event %s: ends before it starts", r.ID)
 		}
-		if r.Skin != "" && (r.Skin == skins.DefaultSkin || !skins.Exists(r.Skin)) {
-			return nil, fmt.Errorf("event %s: skin %q does not exist in assets/skins", r.ID, r.Skin)
+		if r.Skin != "" && (r.Skin == cosmetics.DefaultSkin || !cosmetics.SkinExists(r.Skin)) {
+			return nil, fmt.Errorf("event %s: skin %q does not exist in assets/cosmetics", r.ID, r.Skin)
 		}
 		if r.Icon != "" && !slices.Contains(Icons, r.Icon) {
 			return nil, fmt.Errorf("event %s: unknown icon %q", r.ID, r.Icon)

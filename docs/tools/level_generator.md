@@ -1,6 +1,6 @@
 # Level Generator
 
-The `Level Generator` creates single player levels and appends them to `assets/levels/<language>.json`, which the server embeds and serves under `/levels/{language}`.
+The `Level Generator` creates single player levels and appends them to `assets/languages/<language>/levels.json`, which the server embeds and serves under `/levels/{language}`.
 
 A level is one move. For each level the tool:
 
@@ -23,7 +23,7 @@ Every level also stores two content ids (the first 16 hex digits of a SHA-256, s
 
 ## Blocked words
 
-A level shows its board to every player and its best move as the solution, so neither may contain slurs, violence, sexual or drug words, even when the dictionary knows them. `assets/levels/blocklist/<language>.txt` lists parts of such words: a word is blocked when it contains an entry, an entry starting with `^` blocks only words starting with it, one starting with `=` only the word itself. A position with a blocked word on the board or in any move with the champion score is rejected like any other bad position. Blocking too much only costs another attempt, so the lists are generous.
+A level shows its board to every player and its best move as the solution, so neither may contain slurs, violence, sexual or drug words, even when the dictionary knows them. `assets/languages/<language>/blocklist.txt` lists parts of such words: a word is blocked when it contains an entry, an entry starting with `^` blocks only words starting with it, one starting with `=` only the word itself. A position with a blocked word on the board or in any move with the champion score is rejected like any other bad position. Blocking too much only costs another attempt, so the lists are generous.
 
 No list catches everything. After generating, read the new levels with the audit tool, which prints the words on the board and of the best moves and marks blocked ones with `!`:
 
@@ -31,7 +31,7 @@ No list catches everything. After generating, read the new levels with the audit
 go run ./tools/level_audit -language de -from 31
 ```
 
-Add whatever slipped through to the blocklist, reset the level file and generate again with the same seed. `TestLevelsAvoidBlockedWords` in `assets/levels` keeps published levels in line with the lists.
+Add whatever slipped through to the blocklist, reset the level file and generate again with the same seed. `TestLevelsAvoidBlockedWords` in `assets/languages` keeps published levels in line with the lists.
 
 When a published level turns out to show such a word, give it a new position under the same number:
 
@@ -76,14 +76,14 @@ cd tools/level_generator && go run . -rerate -language de
 
 For every level whose `dictionaryId` differs from the current dictionary, the tool solves the position again and updates `moves`, `thresholds` and `dictionaryId`. A level that no longer makes a good puzzle (too few moves, medals that do not differ) is not replaced: it is marked `"legacy": true` and keeps its old thresholds, capped to the new best move. Its number and the scores of players stay valid.
 
-`TestLevelsMatchDictionary` in `assets/levels` fails as long as a level was rated with another dictionary than the current one, so CI catches a forgotten rerate. Running `-rerate` on up to date levels changes nothing.
+`TestLevelsMatchDictionary` in `assets/languages` fails as long as a level was rated with another dictionary than the current one, so CI catches a forgotten rerate. Running `-rerate` on up to date levels changes nothing.
 
 ## Daily challenges
 
 With `-daily <dir>` the tool writes daily challenges instead of levels: one position per language and UTC day, as `<dir>/<language>/<YYYY-MM-DD>.json`. A challenge is built like a level (same options, same blocklist) and also stores its best move as `solution`, which players see the day after.
 
 ```bash
-cd tools/level_generator && go run . -daily /srv/schmubble/daily -from 2026-12-01 -days 60
+cd tools/level_generator && SCHMUBBLE_DAILY_SALT=<secret> go run . -daily /srv/schmubble/daily -from 2026-12-01 -days 60
 ```
 
 | Flag | Default | Meaning |
@@ -93,9 +93,10 @@ cd tools/level_generator && go run . -daily /srv/schmubble/daily -from 2026-12-0
 | `-days` | `30` | number of days |
 | `-language` | `de` and `en` | comma separated languages; without the flag every language |
 | `-force` | `false` | overwrite challenges that exist already |
+| `-salt` | `$SCHMUBBLE_DAILY_SALT` | secret mixed into the seeds, required |
 | `-dry-run` | `false` | print the challenges without saving |
 
-The position of a day only depends on language and date, so running the tool again gives the same challenges. Existing files are kept unless `-force` is set: never replace the challenge of today or a past day, players have scores on it.
+The position of a day only depends on the salt, language and date, so running the tool again with the same salt gives the same challenges. The salt is what keeps the challenges secret: the generator and the dictionaries are public, so without it anyone could compute the challenge (and its solution) of any future day. Keep it out of the repository, prefer the environment variable over the flag so it stays out of the shell history, and keep it the same for every run. A new salt only changes the days that are generated afterwards. Existing files are kept unless `-force` is set: never replace the challenge of today or a past day, players have scores on it.
 
 Challenges are not part of the repository or the image. `dev/daily` holds one example per language. The server reads the directory of `DAILY_DIR` (`/daily` in the image), usually a read only volume:
 
@@ -106,4 +107,4 @@ volumes:
 
 The server picks up new files on its own, without a restart. At startup it logs a warning when a language has fewer than 7 days ahead, or when the challenge of today was computed with another dictionary than the current one. After a dictionary change, generate the coming days again with `-force -from <tomorrow>`.
 
-Events such as an Advent calendar are listed in `assets/events/events.json`, not in the challenge files: a challenge on an event day is titled "Advent #1" by the server. An event can name a skin from `assets/skins`. Players who play every day of the event earn it, with at most one missed day per ISO week (the streak rule). Event skins are never unlocked with XP, so leave them out of `assets/unlocks/levels.json`. A skin added to an event later still goes to everyone who completed it.
+Events such as an Advent calendar are listed in `assets/events/events.json`, not in the challenge files: a challenge on an event day is titled "Advent #1" by the server. An event can name a skin from `assets/cosmetics/skins`. Players who play every day of the event earn it, with at most one missed day per ISO week (the streak rule). Event skins are never unlocked with XP, so leave them out of `assets/cosmetics/unlocks.json`. A skin added to an event later still goes to everyone who completed it.

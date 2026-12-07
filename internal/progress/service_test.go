@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SoWieMarkus/schmubble/assets/unlocks"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	pkgprogress "github.com/SoWieMarkus/schmubble/pkg/progress"
 )
 
@@ -23,7 +23,7 @@ func TestGet(t *testing.T) {
 	if p.Level != 5 {
 		t.Fatalf("level %d, want 5", p.Level)
 	}
-	if len(p.Items) != len(unlocks.Items()) {
+	if len(p.Items) != len(cosmetics.Items()) {
 		t.Fatalf("expected every item, got %d", len(p.Items))
 	}
 	for _, it := range p.Items {

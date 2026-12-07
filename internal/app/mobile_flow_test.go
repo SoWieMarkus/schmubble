@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/levels"
 	"github.com/SoWieMarkus/schmubble/pkg/content"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
 	"github.com/SoWieMarkus/schmubble/pkg/solver"
@@ -200,7 +199,7 @@ func TestContentFiles(t *testing.T) {
 		if l.Levels == nil {
 			t.Fatalf("%s: missing levels", l.Code)
 		}
-		parsed, err := levels.Parse(fetch(l.Levels.URL, l.Levels.ID))
+		parsed, err := languages.ParseLevels(fetch(l.Levels.URL, l.Levels.ID))
 		if err != nil || len(parsed.Levels) == 0 || parsed.Levels[0].DictionaryID != l.Dictionary.ID {
 			t.Fatalf("%s: levels must be rated with the served dictionary: %v", l.Code, err)
 		}
@@ -231,7 +230,7 @@ func TestOfflineLevelSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lvl, err := levels.Get("de", 1)
+	lvl, err := languages.Level("de", 1)
 	if err != nil {
 		t.Fatal(err)
 	}

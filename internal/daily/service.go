@@ -16,9 +16,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/assets/events"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
-	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/user"

@@ -14,8 +14,8 @@ import (
 
 	"github.com/SoWieMarkus/gokit/httpx"
 
-	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/assets/bots"
+	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"

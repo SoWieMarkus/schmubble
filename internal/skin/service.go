@@ -11,8 +11,8 @@ import (
 	"context"
 	"slices"
 
-	"github.com/SoWieMarkus/schmubble/assets/events"
 	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
+	"github.com/SoWieMarkus/schmubble/assets/events"
 	"github.com/SoWieMarkus/schmubble/internal/user"
 )
 

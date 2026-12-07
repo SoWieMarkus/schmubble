@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -263,11 +262,19 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
         }
         if (self && state.avatars.size > 1) {
             SectionTitle(t.avatar)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (avatar in state.avatars) {
-                    val owned = viewModel.owns(avatar)
-                    val unlockLevel = if (owned) null else state.progress?.item(UnlockKinds.AVATAR, avatar)?.level
-                    AvatarCell(graph, avatar, unlockLevel, owned, selected = avatar == profile.avatar, onClick = { viewModel.selectAvatar(avatar) })
+            // An even grid over the whole width like the skins, each avatar centred in its cell.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (row in state.avatars.chunked(4)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        for (avatar in row) {
+                            val owned = viewModel.owns(avatar)
+                            val unlockLevel = if (owned) null else state.progress?.item(UnlockKinds.AVATAR, avatar)?.level
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                AvatarCell(graph, avatar, unlockLevel, owned, selected = avatar == profile.avatar, onClick = { viewModel.selectAvatar(avatar) })
+                            }
+                        }
+                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }

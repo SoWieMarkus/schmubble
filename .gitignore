@@ -19,3 +19,7 @@ Thumbs.db
 # Local Go workspace with ../gokit
 go.work
 go.work.sum
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json

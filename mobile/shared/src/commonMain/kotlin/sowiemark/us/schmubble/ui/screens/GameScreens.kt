@@ -4,6 +4,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -276,15 +281,15 @@ internal fun RowScope.PlayButton(preview: PreviewResult?, enabled: Boolean, busy
     )
 }
 
-/** "Bingo!" with confetti when a move used all seven tiles. */
+/** "Bingo!" with confetti when a move used all seven tiles, unless [suppress] (the 67 celebration wins). */
 @Composable
-private fun BoxScope.BingoOverlay(highlighted: Set<Cell>) {
+private fun BoxScope.BingoOverlay(highlighted: Set<Cell>, suppress: Boolean = false) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val first = remember { mutableStateOf(highlighted) }
     var trigger by remember { mutableStateOf<Set<Cell>?>(null) }
     LaunchedEffect(highlighted) {
-        if (highlighted != first.value && highlighted.size >= 7) trigger = highlighted
+        if (highlighted != first.value && highlighted.size >= 7 && !suppress) trigger = highlighted
         first.value = highlighted
     }
     val shown = trigger ?: return
@@ -307,6 +312,66 @@ private fun BoxScope.BingoOverlay(highlighted: Set<Cell>) {
             rotationZ = -4f
         },
     )
+}
+
+/**
+ * A place move that scores exactly 67 or brings the mover's total to exactly
+ * 67 earns the "6 7" celebration.
+ */
+internal fun isSixSeven(place: Boolean, score: Int, total: Int?): Boolean = place && (score == 67 || total == 67)
+
+/**
+ * The "6 7" celebration: two hands weighing up and down like a scale and a
+ * popping "6 7". Fires only when [key] changes to a move that is [active], so
+ * moves already on the board when the screen opens stay quiet.
+ */
+@Composable
+private fun BoxScope.SixSevenOverlay(key: Any?, active: Boolean) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val first = remember { mutableStateOf(key) }
+    var trigger by remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(key) {
+        if (key != first.value && active) trigger = key
+        first.value = key
+    }
+    val shown = trigger ?: return
+    val pop = remember(shown) { Animatable(0f) }
+    LaunchedEffect(shown) {
+        delay(500)
+        pop.animateTo(1f, Motion.bouncy())
+        delay(2500)
+        pop.animateTo(0f, tween(300))
+        trigger = null
+    }
+    val weigh by rememberInfiniteTransition(label = "sixSeven").animateFloat(
+        -1f,
+        1f,
+        infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse),
+        label = "weigh",
+    )
+    Burst(shown, Modifier.align(Alignment.Center).size(320.dp))
+    Column(
+        Modifier.align(Alignment.Center).graphicsLayer {
+            scaleX = 0.5f + pop.value * 0.5f
+            scaleY = 0.5f + pop.value * 0.5f
+            alpha = pop.value.coerceIn(0f, 1f)
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            val hand = Schmubble.type.pageTitle.copy(fontSize = 64.sp, lineHeight = 72.sp)
+            // The right hand is half a cycle behind the left: one goes up while the other goes down.
+            Text("🤲", style = hand, modifier = Modifier.graphicsLayer { translationY = -weigh * 18.dp.toPx() })
+            Text("🤲", style = hand, modifier = Modifier.graphicsLayer { translationY = weigh * 18.dp.toPx() })
+        }
+        Text(
+            t.sixSeven,
+            style = Schmubble.type.pageTitle.copy(fontSize = 52.sp, lineHeight = 56.sp),
+            color = c.primaryInk,
+            modifier = Modifier.graphicsLayer { rotationZ = -4f },
+        )
+    }
 }
 
 /** The "more" sheet of a game: whole board, history, giving up. */
@@ -387,6 +452,9 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
     }
     val lastPlace = view.moves.lastOrNull { it.type == MoveRequest.PLACE }
     val lastMove = remember(lastPlace) { lastPlace?.let { Encoding.placements(it.payload).keys }.orEmpty() }
+    val sixSeven = view.moves.lastOrNull().let { move ->
+        move != null && isSixSeven(move.type == MoveRequest.PLACE, move.score, view.players.firstOrNull { it.id == move.playerId }?.score)
+    }
     val myTurn = view.currentPlayer?.id == HUMAN
     val builder = state.builder
     val players = view.players.map { player ->
@@ -456,7 +524,10 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
                 ResultPanel(if (me.won) t.resultWon else t.gameOver, me.won, onBack) { more = true }
             }
         },
-        overlay = { BingoOverlay(lastMove) },
+        overlay = {
+            SixSevenOverlay(view.moves.size, sixSeven)
+            BingoOverlay(lastMove, suppress = sixSeven)
+        },
     )
 
     JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })
@@ -486,6 +557,9 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
     }
     val tiles: Map<Cell, Tile> = remember(game.board.tiles) { OnlineGames.tiles(game.board.tiles) }
     val lastMove = remember(game.lastMove) { game.lastMove?.placements?.map { Cell(it.row, it.column) }?.toSet().orEmpty() }
+    val sixSeven = game.lastMove.let { move ->
+        move != null && isSixSeven(move.type == MoveTypes.PLACE, move.score, game.players.firstOrNull { it.id == move.playerId }?.score)
+    }
     val myTurn = game.myTurn
     val builder = state.builder
     val names = game.players.associate { it.id to if (it.id == game.myPlayerId) t.you else it.name }
@@ -563,7 +637,10 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
                 }
             }
         },
-        overlay = { BingoOverlay(lastMove) },
+        overlay = {
+            SixSevenOverlay(game.lastMove?.turnNumber, sixSeven)
+            BingoOverlay(lastMove, suppress = sixSeven)
+        },
     )
 
     JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })

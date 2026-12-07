@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 
-import type { GameSummary, Move, Player } from '@/api/types'
+import type { Game, GameSummary, Move, Player } from '@/api/types'
 
 /** Name of a player as shown in lists: display name, bot name or "?". */
 export function playerName(p: Player, t: TFunction): string {
@@ -44,4 +44,15 @@ export const BINGO_BONUS = 50
 
 export function isBingo(move: Move | undefined): move is Move {
   return move?.type === 'place' && move.placements.length === BINGO_TILES
+}
+
+/** The "six seven" meme number. */
+export const SIX_SEVEN = 67
+
+/** The last move scored exactly 67, or brought its player's total to exactly 67. */
+export function isSixSeven(game: Pick<Game, 'lastMove' | 'players'>): boolean {
+  const move = game.lastMove
+  if (move?.type !== 'place') return false
+  if (move.score === SIX_SEVEN) return true
+  return game.players.find((p) => p.id === move.playerId)?.score === SIX_SEVEN
 }

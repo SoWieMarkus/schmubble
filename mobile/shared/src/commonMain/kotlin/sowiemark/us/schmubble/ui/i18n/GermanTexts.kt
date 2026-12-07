@@ -328,6 +328,7 @@ object GermanTexts : Texts {
     override val about = "Über"
     override fun playScore(score: Int) = "Legen $score"
     override val bingo = "Bingo!"
+    override val sixSeven = "6 7!"
 
     override fun error(code: String, fallback: String?) = when (code) {
         "unauthenticated" -> "Bitte melde dich zuerst an."

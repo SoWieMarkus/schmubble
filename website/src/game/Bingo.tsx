@@ -1,10 +1,12 @@
-import { type CSSProperties, Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Game, Move } from '@/api/types'
 import { Tile } from '@/components/Tile'
-import { BINGO_BONUS, isBingo, playerName } from '@/lib/games'
+import { BINGO_BONUS, isBingo, isSixSeven, playerName } from '@/lib/games'
 import { canAnimate3D } from '@/lib/webgl'
+
+import { Timer } from './Timer'
 
 const BingoBurst3D = lazy(() => import('@/three/BingoBurst'))
 
@@ -32,7 +34,8 @@ export function BingoBurst({ game }: { game: Game }) {
   // A new move arrived: adjust the state during render, React re-renders at once.
   if (last && last.turnNumber > seen) {
     setSeen(last.turnNumber)
-    if (isBingo(last)) setShow({ move: last, in3D: canAnimate3D() })
+    // A 67 gets its own overlay (SixSeven.tsx) instead.
+    if (isBingo(last) && !isSixSeven(game)) setShow({ move: last, in3D: canAnimate3D() })
   }
 
   if (!show) return null
@@ -129,17 +132,4 @@ export function BingoBurst({ game }: { game: Game }) {
       )}
     </div>
   )
-}
-
-/** Calls onDone once after ms. */
-function Timer({ ms, onDone }: { ms: number; onDone: () => void }) {
-  const done = useRef(onDone)
-  useEffect(() => {
-    done.current = onDone
-  }, [onDone])
-  useEffect(() => {
-    const id = setTimeout(() => done.current(), ms)
-    return () => clearTimeout(id)
-  }, [ms])
-  return null
 }

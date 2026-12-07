@@ -290,6 +290,8 @@ interface Texts {
     val about: String
     fun playScore(score: Int): String
     val bingo: String
+    /** The 67 celebration, when a move scores 67 or reaches a total of 67. */
+    val sixSeven: String
 
     /** Text for an error code of the server, [fallback] (its own text) for unknown codes. */
     fun error(code: String, fallback: String?): String

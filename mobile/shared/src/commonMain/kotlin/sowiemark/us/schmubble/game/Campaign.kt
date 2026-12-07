@@ -53,15 +53,14 @@ data class LevelSummary(val level: Level, val best: Best?) {
 enum class LevelSort { Number, Best, Worst }
 
 /**
- * The levels in the order of [sort]. Best: highest medal first. Worst: played
- * levels with the lowest medal first, levels not played yet at the end. Levels
- * with the same medal keep their number order.
+ * The levels in the order of [sort]. Best: highest medal first. Worst: levels
+ * not played yet first, then the played levels with the lowest medal first. Levels with the same medal keep their number order.
  */
 fun List<LevelSummary>.sortedFor(sort: LevelSort): List<LevelSummary> = when (sort) {
     LevelSort.Number -> sortedBy { it.level.number }
     LevelSort.Best -> sortedWith(compareByDescending<LevelSummary> { it.medal.points }.thenBy { it.level.number })
     LevelSort.Worst -> sortedWith(
-        compareBy<LevelSummary> { it.best == null }.thenBy { it.medal.points }.thenBy { it.level.number },
+        compareBy<LevelSummary> { it.best != null }.thenBy { it.medal.points }.thenBy { it.level.number },
     )
 }
 

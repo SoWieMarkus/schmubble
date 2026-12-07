@@ -51,8 +51,8 @@ describe('sortLevels', () => {
     expect(numbers(sortLevels(all, 'best'))).toEqual([5, 1, 6, 4, 2, 3])
   })
 
-  it('puts the worst played levels first and levels not played last', () => {
-    expect(numbers(sortLevels(all, 'worst'))).toEqual([3, 4, 1, 6, 5, 2])
+  it('puts levels not played first, then the worst played levels', () => {
+    expect(numbers(sortLevels(all, 'worst'))).toEqual([2, 3, 4, 1, 6, 5])
   })
 
   it('leaves the input alone', () => {

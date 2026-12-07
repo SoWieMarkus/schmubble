@@ -1,3 +1,5 @@
+import { ArrowDownUp, Check } from 'lucide-react'
+import { DropdownMenu } from 'radix-ui'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -53,31 +55,54 @@ function Progress({ levels }: { levels: LevelSummary[] }) {
   )
 }
 
-/** Buttons to pick the order of the level list. */
-function SortTabs({ value, onChange }: { value: LevelSort; onChange: (sort: LevelSort) => void }) {
+/** Icon button with a menu to pick the order of the level list. */
+function SortMenu({ value, onChange }: { value: LevelSort; onChange: (sort: LevelSort) => void }) {
   const { t } = useTranslation()
   return (
-    <div
-      className="inline-flex rounded-md border border-line bg-surface p-0.5 text-sm"
-      role="radiogroup"
-      aria-label={t('levels.sort.label')}
-    >
-      {levelSorts.map((sort) => (
-        <button
-          key={sort}
-          type="button"
-          role="radio"
-          aria-checked={value === sort}
-          onClick={() => onChange(sort)}
-          className={cn(
-            'h-8 cursor-pointer rounded px-3 font-medium transition-colors',
-            value === sort ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:text-fg',
-          )}
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        className={cn(
+          'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors hover:bg-surface-2 hover:text-fg',
+          // Shows when the list is in another order than by number.
+          value === 'number' ? 'border-line text-fg-muted' : 'border-primary/60 text-primary-ink',
+        )}
+        aria-label={t('levels.sort.label')}
+        title={t('levels.sort.label')}
+      >
+        <ArrowDownUp className="size-4" />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={8}
+          className="z-50 min-w-44 rounded-lg border border-line bg-surface p-1 shadow-overlay"
         >
-          {t(`levels.sort.${sort}`)}
-        </button>
-      ))}
-    </div>
+          <DropdownMenu.Label className="px-3 py-1.5 text-xs font-medium text-fg-muted">
+            {t('levels.sort.label')}
+          </DropdownMenu.Label>
+          <DropdownMenu.RadioGroup
+            value={value}
+            onValueChange={(v) => {
+              const sort = levelSorts.find((s) => s === v)
+              if (sort) onChange(sort)
+            }}
+          >
+            {levelSorts.map((sort) => (
+              <DropdownMenu.RadioItem
+                key={sort}
+                value={sort}
+                className="relative flex cursor-pointer items-center gap-2 rounded-md py-2 pr-3 pl-8 text-sm outline-none data-highlighted:bg-surface-2"
+              >
+                <DropdownMenu.ItemIndicator className="absolute left-2.5 inline-flex">
+                  <Check className="size-4" />
+                </DropdownMenu.ItemIndicator>
+                {t(`levels.sort.${sort}`)}
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   )
 }
 
@@ -93,7 +118,14 @@ export default function Levels() {
 
   return (
     <>
-      <PageTitle action={<LanguageTabs codes={codes} value={language} onChange={setLanguage} />}>
+      <PageTitle
+        action={
+          <div className="flex items-center gap-2">
+            <LanguageTabs codes={codes} value={language} onChange={setLanguage} />
+            {levels.data && levels.data.length > 0 && <SortMenu value={sort} onChange={setSort} />}
+          </div>
+        }
+      >
         {t('levels.title')}
       </PageTitle>
 
@@ -106,21 +138,16 @@ export default function Levels() {
       ) : (
         <>
           <Progress levels={levels.data} />
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            {next ? (
-              <Link
-                to={`/levels/${next.language}/${next.number}`}
-                className="inline-flex h-11 items-center rounded-md bg-primary px-5 font-medium text-on-primary hover:bg-primary-hover"
-              >
-                {next.best
-                  ? t('levels.continue', { number: next.number })
-                  : t('levels.start', { number: next.number })}
-              </Link>
-            ) : (
-              <span />
-            )}
-            <SortTabs value={sort} onChange={setSort} />
-          </div>
+          {next && (
+            <Link
+              to={`/levels/${next.language}/${next.number}`}
+              className="mb-6 inline-flex h-11 items-center rounded-md bg-primary px-5 font-medium text-on-primary hover:bg-primary-hover"
+            >
+              {next.best
+                ? t('levels.continue', { number: next.number })
+                : t('levels.start', { number: next.number })}
+            </Link>
+          )}
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
             {sortLevels(levels.data, sort).map((l) => (
               <LevelTile key={l.number} level={l} />

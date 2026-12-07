@@ -35,7 +35,7 @@ class LevelSortTest {
     }
 
     @Test
-    fun worstPlayedFirstAndNotPlayedLast() {
-        assertEquals(listOf(3, 4, 1, 6, 5, 2), levels.sortedFor(LevelSort.Worst).numbers())
+    fun notPlayedFirstThenWorstPlayed() {
+        assertEquals(listOf(2, 3, 4, 1, 6, 5), levels.sortedFor(LevelSort.Worst).numbers())
     }
 }

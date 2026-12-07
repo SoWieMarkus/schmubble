@@ -30,6 +30,7 @@ object EnglishTexts : Texts {
     override val playOnline = "Play online"
     override val playOffline = "Play against bots offline"
     override val campaign = "Levels"
+    override val sortLabel = "Sort levels"
     override val sortNumber = "Number"
     override val sortBest = "Best"
     override val sortWorst = "Worst"

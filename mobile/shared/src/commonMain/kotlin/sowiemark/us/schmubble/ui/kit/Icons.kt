@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * a list of SVG paths on a 24 grid, drawn with a 2 wide round stroke.
  */
 object Icons {
+    val ArrowDownUp: ImageVector by lazy { lucide("arrow-down-up", "m3 16 4 4 4-4", "M7 20V4", "m21 8-4-4-4 4", "M17 4v16") }
     val ArrowLeft: ImageVector by lazy { lucide("arrow-left", "m12 19-7-7 7-7", "M19 12H5") }
     val Bot: ImageVector by lazy { lucide("bot", "M12 8V4H8", "M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z", "M2 14h2", "M20 14h2", "M15 13v2", "M9 13v2") }
     val Check: ImageVector by lazy { lucide("check", "M20 6 9 17l-5-5") }

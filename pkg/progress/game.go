@@ -14,7 +14,8 @@ const (
 var winBotXP = map[string]int{
 	"easy":   20,
 	"medium": 40,
-	"hard":   80,
+	"hard":   60,
+	"expert": 100,
 }
 
 // Opponent is another player of a game. BotLevel is empty for humans.

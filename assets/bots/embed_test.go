@@ -19,7 +19,7 @@ func TestRosterIsValid(t *testing.T) {
 	if len(All()) == 0 {
 		t.Fatal("roster is empty")
 	}
-	for _, level := range []string{LevelEasy, LevelMedium, LevelHard} {
+	for _, level := range Levels {
 		found := false
 		for _, b := range All() {
 			if b.Level == level && !b.Seasonal() && !b.Retired {

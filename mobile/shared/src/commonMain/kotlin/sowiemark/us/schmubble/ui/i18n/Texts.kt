@@ -160,6 +160,7 @@ interface Texts {
     val noWordFits: String
     val moveRating: String
     val bestMove: String
+    /** Name of a bot level: easy, medium, hard or expert. */
     fun botLevel(level: String): String
     val start: String
     val delete: String

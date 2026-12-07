@@ -12,8 +12,11 @@ func TestPickRanges(t *testing.T) {
 	t.Parallel()
 	rng := rand.New(rand.NewPCG(1, 1))
 	for range 200 {
-		if i := pick(Hard, 100, rng); i != 0 {
-			t.Fatalf("hard must play the best move, got %d", i)
+		if i := pick(Expert, 100, rng); i != 0 {
+			t.Fatalf("expert must play the best move, got %d", i)
+		}
+		if i := pick(Hard, 100, rng); i < 10 || i >= 30 {
+			t.Fatalf("hard out of range: %d", i)
 		}
 		if i := pick(Medium, 100, rng); i < 15 || i >= 50 {
 			t.Fatalf("medium out of range: %d", i)
@@ -21,7 +24,7 @@ func TestPickRanges(t *testing.T) {
 		if i := pick(Easy, 100, rng); i < 50 || i >= 100 {
 			t.Fatalf("easy out of range: %d", i)
 		}
-		for _, level := range []Level{Easy, Medium, Hard} {
+		for _, level := range []Level{Easy, Medium, Hard, Expert} {
 			if i := pick(level, 1, rng); i != 0 {
 				t.Fatalf("%s with one move must take it, got %d", level, i)
 			}

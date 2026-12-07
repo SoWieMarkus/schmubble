@@ -25,6 +25,7 @@ const (
 	Easy   Level = "easy"
 	Medium Level = "medium"
 	Hard   Level = "hard"
+	Expert Level = "expert"
 )
 
 // Turn is everything a bot needs to choose its move.
@@ -40,7 +41,8 @@ type Turn struct {
 
 // Decide chooses the move of a bot.
 //
-//   - hard plays the best move.
+//   - expert plays the best move.
+//   - hard picks one of the very good moves, from the top 10 % to 30 %.
 //   - medium picks one of the good moves, from the top 15 % to 50 %.
 //   - easy picks one of the weaker half.
 //
@@ -69,6 +71,8 @@ func pick(level Level, n int, rng *rand.Rand) int {
 		lo, hi = n/2, n
 	case Medium:
 		lo, hi = n*15/100, n/2
+	case Hard:
+		lo, hi = n*10/100, n*30/100
 	}
 	if hi <= lo {
 		hi = lo + 1

@@ -114,7 +114,8 @@ const de: Translation = {
     easy: 'Leichter Bot',
     medium: 'Mittlerer Bot',
     hard: 'Schwerer Bot',
-    level: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' },
+    expert: 'Experten-Bot',
+    level: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Experte' },
     seasonal: 'Saisonal',
   },
   friends: {

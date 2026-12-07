@@ -113,7 +113,8 @@ const en = {
     easy: 'Easy bot',
     medium: 'Medium bot',
     hard: 'Hard bot',
-    level: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+    expert: 'Expert bot',
+    level: { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' },
     seasonal: 'Seasonal',
   },
   friends: {

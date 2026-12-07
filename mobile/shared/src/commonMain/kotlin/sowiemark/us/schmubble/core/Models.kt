@@ -83,7 +83,7 @@ data class AssistResult(
 
 @Serializable
 data class Seat(
-    /** Null for the human, else easy, medium or hard. */
+    /** Null for the human, else easy, medium, hard or expert. */
     val bot: String? = null,
 )
 
@@ -193,4 +193,5 @@ object BotLevels {
     const val EASY = "easy"
     const val MEDIUM = "medium"
     const val HARD = "hard"
+    const val EXPERT = "expert"
 }

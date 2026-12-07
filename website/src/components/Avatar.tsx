@@ -49,7 +49,8 @@ export function UserAvatar({
 const botTones: Record<BotLevel, string> = {
   easy: 'bg-primary-soft text-on-primary-soft',
   medium: 'bg-surface-3 text-fg',
-  hard: 'bg-fg text-bg',
+  hard: 'bg-fg-muted text-bg',
+  expert: 'bg-fg text-bg',
 }
 
 /** Avatar of a bot: its persona image, or a robot tinted by level for bots

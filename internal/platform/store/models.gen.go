@@ -60,7 +60,6 @@ type GamePlayer struct {
 	GameID          int64
 	Seat            int64
 	UserID          *int64
-	BotLevel        *string
 	InviteStatus    string
 	Active          int64
 	TurnOrder       int64
@@ -70,6 +69,7 @@ type GamePlayer struct {
 	Won             int64
 	BotID           *string
 	XpEarned        *int64
+	BotLevel        *string
 }
 
 type LevelAttempt struct {

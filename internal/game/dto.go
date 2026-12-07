@@ -106,7 +106,7 @@ type PlayerResponse struct {
 	// The account of a human player. Missing for bots and deleted accounts.
 	User *user.SummaryResponse `json:"user,omitempty" binding:"optional"`
 	// The level of a bot. Missing for humans.
-	Bot BotLevel `json:"bot,omitempty" binding:"optional" enums:"easy,medium,hard"`
+	Bot BotLevel `json:"bot,omitempty" binding:"optional" enums:"easy,medium,hard,expert"`
 	// The persona of a bot, see GET /bots. Missing for humans and for bots
 	// of older games.
 	BotID string `json:"botId,omitempty" binding:"optional" example:"pip"`

@@ -76,6 +76,8 @@ fun GamePlay(
     interactive: Boolean = true,
     showRack: Boolean = true,
     preview: PreviewResult? = null,
+    /** The score of the draft is being worked out. */
+    checking: Boolean = false,
     highlighted: Set<Cell> = emptySet(),
     animateIncoming: Boolean = false,
     /** The skin of the player whose move comes in, see [Board]. */
@@ -182,6 +184,7 @@ fun GamePlay(
                 animateIncoming = animateIncoming,
                 incomingSkinUrl = incomingSkinUrl,
                 preview = preview,
+                checking = checking,
                 labelLanguage = t.code,
                 onCellTap = { cell ->
                     val before = currentBuilder

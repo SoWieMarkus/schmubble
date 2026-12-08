@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
@@ -73,6 +74,8 @@ data class DailyChallengeState(
     val builder: MoveBuilder = MoveBuilder(emptyList()),
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
+    /** The draft changed and its score is being worked out, [preview] is still that of the last one. */
+    val checking: Boolean = false,
     val result: DailyAttemptDto? = null,
     /** Counts the moves played on this screen, so each one can be celebrated. */
     val plays: Int = 0,
@@ -114,12 +117,17 @@ class DailyChallengeViewModel(private val graph: AppGraph, private val language:
         // Score the draft while it is built. The server scores it: the
         // challenge is played online only.
         viewModelScope.launch {
-            _state.map { it.builder.draft }.distinctUntilChanged().debounce(150).collect { draft ->
-                val challenge = _state.value.challenge?.takeIf { !it.revealed } ?: return@collect
-                val preview = if (draft.isEmpty) null
-                else runCatching { graph.account.api().dailyPreview(language, challenge.date, draft.toPlacements().map { it.toBody() }) }.getOrNull()
-                _state.update { it.copy(preview = preview) }
-            }
+            _state.map { it.builder.draft }
+                .distinctUntilChanged()
+                .onEach { draft -> _state.update { it.copy(checking = !draft.isEmpty) } }
+                .debounce(150)
+                .collect { draft ->
+                    val challenge = _state.value.challenge?.takeIf { !it.revealed } ?: return@collect
+                    val preview = if (draft.isEmpty) null
+                    else runCatching { graph.account.api().dailyPreview(language, challenge.date, draft.toPlacements().map { it.toBody() }) }.getOrNull()
+                    // Still checking when the draft changed again meanwhile: its own check follows.
+                    _state.update { it.copy(preview = preview, checking = it.builder.draft != draft) }
+                }
         }
     }
 

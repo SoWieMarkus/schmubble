@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -130,6 +131,8 @@ data class GameUiState(
     val builder: MoveBuilder = MoveBuilder(emptyList()),
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
+    /** The draft changed and its score is being worked out, [preview] is still that of the last one. */
+    val checking: Boolean = false,
     val assist: AssistHelp? = null,
     val message: Message? = null,
     val botThinking: Boolean = false,
@@ -152,12 +155,17 @@ class GameViewModel(private val graph: AppGraph, private val gameId: Long) : Vie
             runBots()
         }
         viewModelScope.launch {
-            _state.map { it.builder.draft }.distinctUntilChanged().debounce(150).collect { draft ->
-                val game = _state.value.game ?: return@collect
-                val preview = if (draft.isEmpty || game.state.view.currentPlayer?.id != HUMAN) null
-                else graph.games.preview(game, draft.toPlacements())
-                _state.update { it.copy(preview = preview) }
-            }
+            _state.map { it.builder.draft }
+                .distinctUntilChanged()
+                .onEach { draft -> _state.update { it.copy(checking = !draft.isEmpty) } }
+                .debounce(150)
+                .collect { draft ->
+                    val game = _state.value.game ?: return@collect
+                    val preview = if (draft.isEmpty || game.state.view.currentPlayer?.id != HUMAN) null
+                    else graph.games.preview(game, draft.toPlacements())
+                    // Still checking when the draft changed again meanwhile: its own check follows.
+                    _state.update { it.copy(preview = preview, checking = it.builder.draft != draft) }
+                }
         }
     }
 

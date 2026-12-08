@@ -79,6 +79,7 @@ import sowiemark.us.schmubble.game.Premium
 import sowiemark.us.schmubble.game.Tile
 import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.Schmubble
+import sowiemark.us.schmubble.ui.kit.Spinner
 import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.kit.TileBack
 import sowiemark.us.schmubble.ui.kit.TileFace
@@ -160,6 +161,7 @@ fun Board(
     /** The skin an incoming move shows before its tiles turn over; null is the default back. */
     incomingSkinUrl: String? = null,
     preview: PreviewResult? = null,
+    checking: Boolean = false,
     labelLanguage: String = "en",
     onCellTap: (Cell) -> Unit = {},
 ) {
@@ -287,7 +289,7 @@ fun Board(
             },
     ) {
         BoardContent(state, layout, tiles, draft, drag, highlighted, animateIncoming, incomingSkinUrl, labelLanguage)
-        PreviewBadge(state, draft, preview)
+        PreviewBadge(state, draft, preview, checking)
     }
 }
 
@@ -576,16 +578,32 @@ internal fun badgePosition(tileTopLeft: Offset, tileBottomRight: Offset, badge: 
     return Offset(x.coerceIn(margin, maxX), y.coerceIn(margin, maxY))
 }
 
-/** The score of the draft at its last tile; the same size at every zoom. */
+/** How long a check must take before the badge shows a spinner: quick checks would only flicker. */
+private const val CHECKING_DELAY_MS = 250L
+
+/**
+ * The score of the draft at its last tile; the same size at every zoom. A
+ * spinner takes the place of the score while a slow check is running.
+ */
 @Composable
-private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult?) {
+private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult?, checking: Boolean) {
     val c = Schmubble.colors
-    if (draft.isEmpty || preview == null) return
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(checking) {
+        slow = false
+        if (checking) {
+            delay(CHECKING_DELAY_MS)
+            slow = true
+        }
+    }
+    val spinning = checking && slow
+    if (draft.isEmpty || (preview == null && !spinning)) return
     val last = draft.tiles.maxWith(compareBy({ it.cell.row }, { it.cell.column })).cell
     val geometry = state.geometry
     val viewport = state.viewport
-    val appear = remember(preview.valid, preview.score) { Animatable(0.4f) }
-    LaunchedEffect(preview.valid, preview.score) { appear.animateTo(1f, Motion.bouncy()) }
+    val valid = spinning || preview?.valid == true
+    val appear = remember(preview?.valid, preview?.score, spinning) { Animatable(0.4f) }
+    LaunchedEffect(preview?.valid, preview?.score, spinning) { appear.animateTo(1f, Motion.bouncy()) }
     var badgeSize by remember { mutableStateOf(Size.Zero) }
     Box(
         Modifier
@@ -599,11 +617,12 @@ private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult
             .graphicsLayer { scaleX = appear.value; scaleY = appear.value }
             .defaultMinSize(26.dp, 26.dp)
             .shadow(4.dp, CircleShape)
-            .background(if (preview.valid) c.primary else c.danger, CircleShape)
+            .background(if (valid) c.primary else c.danger, CircleShape)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        if (spinning) Spinner(size = 14.dp, color = c.onPrimary)
+        else if (preview != null) Text(
             if (preview.valid) preview.score.toString() else "!",
             style = Schmubble.type.caption.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 14.sp),
             color = if (preview.valid) c.onPrimary else if (c.dark) Color(0xFF2B1510) else Color.White,

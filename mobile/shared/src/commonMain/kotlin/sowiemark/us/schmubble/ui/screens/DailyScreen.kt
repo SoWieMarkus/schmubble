@@ -393,6 +393,7 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
         onChange = viewModel::update,
         board = board,
         preview = state.preview,
+        checking = state.checking,
         topBar = {
             TopBar(
                 challengeTitle(t, challenge.date, challenge.event),

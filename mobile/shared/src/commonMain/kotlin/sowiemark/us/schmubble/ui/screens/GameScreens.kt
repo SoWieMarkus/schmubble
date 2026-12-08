@@ -525,6 +525,7 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
         interactive = myTurn,
         showRack = view.inProgress,
         preview = if (myTurn) state.preview else null,
+        checking = myTurn && state.checking,
         highlighted = lastMove,
         animateIncoming = lastPlace?.playerId != HUMAN,
         incomingSkinUrl = players.firstOrNull { it.id == lastPlace?.playerId }?.skinUrl,
@@ -622,6 +623,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         interactive = myTurn && !state.busy,
         showRack = running,
         preview = if (myTurn) state.preview else null,
+        checking = myTurn && state.checking,
         highlighted = lastMove,
         animateIncoming = game.lastMove?.playerId != game.myPlayerId,
         incomingSkinUrl = players.firstOrNull { it.id == game.lastMove?.playerId }?.skinUrl,
@@ -759,6 +761,7 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
         onChange = viewModel::update,
         board = board,
         preview = state.preview,
+        checking = state.checking,
         topBar = {
             TopBar(
                 t.levelTitle(level.number),

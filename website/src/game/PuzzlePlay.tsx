@@ -1,5 +1,5 @@
 import { Maximize2, RotateCcw, Shuffle } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useLanguages } from '@/api/hooks'
@@ -12,6 +12,7 @@ import { DragGhost } from '@/game/DragGhost'
 import { useDraft } from '@/game/draft'
 import { cellKey, parseLayout } from '@/game/geometry'
 import { previewText } from '@/game/moveErrors'
+import { PuzzleBurst, type PuzzleMove } from '@/game/PuzzleBurst'
 import { Rack } from '@/game/Rack'
 import { useDraftTiles, useMoveBuilder } from '@/game/useMoveBuilder'
 import { usePreview } from '@/game/usePreview'
@@ -23,8 +24,11 @@ export interface PuzzlePosition {
   rack: Tile[]
 }
 
-/** Clears the draft and shows the whole board, after a move was played. */
-export type PlayedCallback = () => void
+/**
+ * Clears the draft and shows the whole board after a move was played with
+ * the score it got, and celebrates a bingo or a 67.
+ */
+export type PlayedCallback = (score: number) => void
 
 /**
  * The board, rack and controls of a one move puzzle: a level or a daily
@@ -129,8 +133,10 @@ export function PuzzlePlay({
   else if (draft.selected !== null) status = t('game.tapHint')
   else status = hint
 
+  const [played, setPlayed] = useState<PuzzleMove | null>(null)
   const submit = () =>
-    onSubmit(placements, () => {
+    onSubmit(placements, (score) => {
+      setPlayed({ at: Date.now(), placements, score })
       clear()
       pz.showAll()
     })
@@ -228,6 +234,7 @@ export function PuzzlePlay({
       </div>
 
       <DragGhost drag={drag} />
+      <PuzzleBurst move={played} rack={rack} onDone={() => setPlayed(null)} />
       <JokerPicker
         open={jokerKey !== null}
         alphabet={alphabet}

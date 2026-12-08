@@ -113,7 +113,7 @@ function Play({
               vibrate()
               setResult(a)
               toast.custom(() => <LevelToast attempt={a} />, { id: 'level-result', duration: 3500 })
-              played()
+              played(a.score)
               if (a.newBest && a.medal === 'champion' && canAnimate3D()) setRaining(true)
             },
             onError: (err) => toast.error(moveError(err, t)),

@@ -422,6 +422,7 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
             )
         },
         panelTop = {},
+        overlay = { PuzzleOverlays(state.plays, state.result?.score, state.playedTiles) },
         status = {
             if (shown != null) Text(t.dailyTomorrow, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
             else StatusLine(if (builder.draft.isEmpty && state.preview == null) t.dailyHint else status, tone)

@@ -74,6 +74,10 @@ data class DailyChallengeState(
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
     val result: DailyAttemptDto? = null,
+    /** Counts the moves played on this screen, so each one can be celebrated. */
+    val plays: Int = 0,
+    /** How many tiles the last played move used, seven make a bingo. */
+    val playedTiles: Int = 0,
     /** The friends' ranking, once the day is over. */
     val ranking: List<DailyRankingDto>? = null,
     /** On a revealed day: show my move instead of the best one. */
@@ -140,6 +144,8 @@ class DailyChallengeViewModel(private val graph: AppGraph, private val language:
                 _state.update {
                     it.copy(
                         result = result,
+                        plays = it.plays + 1,
+                        playedTiles = it.builder.draft.toPlacements().size,
                         challenge = it.challenge?.copy(best = result.best),
                         bestWords = if (result.newBest) result.words.map { w -> w.word } else it.bestWords,
                         builder = it.builder.recall(),

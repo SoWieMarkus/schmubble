@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Game, Move } from '@/api/types'
+import type { Game } from '@/api/types'
 import { SIX_SEVEN, isSixSeven, playerName } from '@/lib/games'
 
 import { Timer } from './Timer'
@@ -19,31 +19,36 @@ export function SixSevenBurst({ game }: { game: Game }) {
   const { t } = useTranslation()
   const last = game.lastMove
   const [seen, setSeen] = useState(last?.turnNumber ?? -1)
-  const [show, setShow] = useState<Move | null>(null)
+  const [show, setShow] = useState<{ id: number; detail: string } | null>(null)
 
   // A new move arrived: adjust the state during render, React re-renders at once.
   if (last && last.turnNumber > seen) {
     setSeen(last.turnNumber)
-    if (isSixSeven(game)) setShow(last)
+    if (isSixSeven(game)) {
+      const mine = last.playerId === game.myPlayerId
+      const player = game.players.find((p) => p.id === last.playerId)
+      const name = player ? playerName(player, t) : '?'
+      const inOneMove = last.score === SIX_SEVEN
+      const detail = inOneMove
+        ? mine
+          ? t('game.sixSevenMoveYou')
+          : t('game.sixSevenMove', { name })
+        : mine
+          ? t('game.sixSevenTotalYou')
+          : t('game.sixSevenTotal', { name })
+      setShow({ id: last.turnNumber, detail })
+    }
   }
 
-  if (!show) return null
+  return show && <SixSevenOverlay key={show.id} detail={show.detail} onDone={() => setShow(null)} />
+}
 
-  const mine = show.playerId === game.myPlayerId
-  const player = game.players.find((p) => p.id === show.playerId)
-  const name = player ? playerName(player, t) : '?'
-  const inOneMove = show.score === SIX_SEVEN
-  const detail = inOneMove
-    ? mine
-      ? t('game.sixSevenMoveYou')
-      : t('game.sixSevenMove', { name })
-    : mine
-      ? t('game.sixSevenTotalYou')
-      : t('game.sixSevenTotal', { name })
-
+/** The overlay itself, with the line below the title that says who did it and how. */
+export function SixSevenOverlay({ detail, onDone }: { detail: string; onDone: () => void }) {
+  const { t } = useTranslation()
   return (
     <div role="status" aria-live="polite">
-      <Timer key={show.turnNumber} ms={DURATION} onDone={() => setShow(null)} />
+      <Timer ms={DURATION} onDone={onDone} />
       {/* Blurs and dims the board so the meme stands out. */}
       <div
         className="pointer-events-none fixed inset-0 z-40 animate-bingo-backdrop bg-bg/45 backdrop-blur-[6px] motion-reduce:animate-none"

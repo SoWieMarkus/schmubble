@@ -79,7 +79,7 @@ function Play({
             vibrate()
             setResult(a)
             toast.custom(() => <DailyToast attempt={a} />, { id: 'daily-result', duration: 3500 })
-            played()
+            played(a.score)
             if (a.awarded.length > 0) toast.success(t('daily.event.completed'))
           },
           onError: (err) => toast.error(moveError(err, t)),

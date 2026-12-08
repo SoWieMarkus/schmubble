@@ -281,16 +281,23 @@ internal fun RowScope.PlayButton(preview: PreviewResult?, enabled: Boolean, busy
     )
 }
 
-/** "Bingo!" with confetti when a move used all seven tiles, unless [suppress] (the 67 celebration wins). */
+/** Seven tiles in one move make a bingo. */
+internal const val BINGO_TILES = 7
+
+/**
+ * "Bingo!" with confetti. Fires only when [key] changes to a move that is
+ * [active] (all seven tiles, and no 67, which wins), so moves already on the
+ * board when the screen opens stay quiet.
+ */
 @Composable
-private fun BoxScope.BingoOverlay(highlighted: Set<Cell>, suppress: Boolean = false) {
+internal fun BoxScope.BingoOverlay(key: Any?, active: Boolean) {
     val t = LocalTexts.current
     val c = Schmubble.colors
-    val first = remember { mutableStateOf(highlighted) }
-    var trigger by remember { mutableStateOf<Set<Cell>?>(null) }
-    LaunchedEffect(highlighted) {
-        if (highlighted != first.value && highlighted.size >= 7 && !suppress) trigger = highlighted
-        first.value = highlighted
+    val first = remember { mutableStateOf(key) }
+    var trigger by remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(key) {
+        if (key != first.value && active) trigger = key
+        first.value = key
     }
     val shown = trigger ?: return
     val pop = remember(shown) { Animatable(0f) }
@@ -326,7 +333,7 @@ internal fun isSixSeven(place: Boolean, score: Int, total: Int?): Boolean = plac
  * moves already on the board when the screen opens stay quiet.
  */
 @Composable
-private fun BoxScope.SixSevenOverlay(key: Any?, active: Boolean) {
+internal fun BoxScope.SixSevenOverlay(key: Any?, active: Boolean) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val first = remember { mutableStateOf(key) }
@@ -372,6 +379,18 @@ private fun BoxScope.SixSevenOverlay(key: Any?, active: Boolean) {
             modifier = Modifier.graphicsLayer { rotationZ = -4f },
         )
     }
+}
+
+/**
+ * The bingo and 67 celebrations of a one move puzzle, a level or a daily
+ * challenge, for the move counted by [plays]. A single move is all there is,
+ * so 67 means the move scored 67.
+ */
+@Composable
+internal fun BoxScope.PuzzleOverlays(plays: Int, score: Int?, tiles: Int) {
+    val sixSeven = score != null && isSixSeven(true, score, null)
+    SixSevenOverlay(plays, sixSeven)
+    BingoOverlay(plays, score != null && tiles >= BINGO_TILES && !sixSeven)
 }
 
 /** The "more" sheet of a game: whole board, history, giving up. */
@@ -526,7 +545,7 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
         },
         overlay = {
             SixSevenOverlay(view.moves.size, sixSeven)
-            BingoOverlay(lastMove, suppress = sixSeven)
+            BingoOverlay(lastMove, lastMove.size >= BINGO_TILES && !sixSeven)
         },
     )
 
@@ -639,7 +658,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         },
         overlay = {
             SixSevenOverlay(game.lastMove?.turnNumber, sixSeven)
-            BingoOverlay(lastMove, suppress = sixSeven)
+            BingoOverlay(lastMove, lastMove.size >= BINGO_TILES && !sixSeven)
         },
     )
 
@@ -772,6 +791,7 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
             )
         },
         panelTop = { MedalTrack(level, score = state.preview?.takeIf { it.valid }?.score, best = summary.best?.score) },
+        overlay = { PuzzleOverlays(state.plays, state.result?.score, state.playedTiles) },
         status = {
             if (shown != null && shown.medal != Medal.Champion) Text(t.keepSearching, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
             else if (shown == null) StatusLine(status, tone)

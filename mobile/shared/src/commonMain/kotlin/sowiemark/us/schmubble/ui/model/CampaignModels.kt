@@ -68,6 +68,10 @@ data class LevelState(
     val alphabet: List<String> = emptyList(),
     val preview: PreviewResult? = null,
     val result: AttemptResult.Played? = null,
+    /** Counts the moves played on this screen, so each one can be celebrated. */
+    val plays: Int = 0,
+    /** How many tiles the last played move used, seven make a bingo. */
+    val playedTiles: Int = 0,
     /** The words of the best move, to show it with its score. */
     val bestWords: List<String> = emptyList(),
     /** The level to go on with: the next one without a medal, else simply the next; null after the last. */
@@ -146,6 +150,8 @@ class LevelViewModel(private val graph: AppGraph, private val language: String, 
                     _state.update {
                         it.copy(
                             result = result,
+                            plays = it.plays + 1,
+                            playedTiles = it.builder.draft.toPlacements().size,
                             summary = it.summary?.copy(best = result.best),
                             bestWords = if (result.newBest && words.isNotEmpty()) words else it.bestWords,
                             next = next(levels),

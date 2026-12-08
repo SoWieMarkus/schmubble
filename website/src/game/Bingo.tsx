@@ -1,7 +1,7 @@
 import { type CSSProperties, Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Game, Move } from '@/api/types'
+import type { Game } from '@/api/types'
 import { Tile } from '@/components/Tile'
 import { BINGO_BONUS, isBingo, isSixSeven, playerName } from '@/lib/games'
 import { canAnimate3D } from '@/lib/webgl'
@@ -15,38 +15,56 @@ const DURATION_3D = 4600
 const DURATION_CSS = 3800
 const SPARKS = 14
 
-interface Show {
-  move: Move
-  in3D: boolean
+/** One bingo to celebrate: its tiles, the skin of their backs and who played it. */
+export interface BingoShow {
+  /** Changes for every new bingo, restarts the animation. */
+  id: number | string
+  tiles: { row: number; column: number; letter: string; score: number; isJoker: boolean }[]
+  skin?: string
+  /** "Bingo by …" for someone else's move, null for my own. */
+  by: string | null
 }
 
 /**
  * Celebrates a bingo of the move that just came in. Moves that were already
- * on the board when the page opened stay quiet. With WebGL the tiles tumble
- * in 3D, otherwise (or with reduced motion) a lighter CSS version plays.
+ * on the board when the page opened stay quiet.
  */
 export function BingoBurst({ game }: { game: Game }) {
   const { t } = useTranslation()
   const last = game.lastMove
   const [seen, setSeen] = useState(last?.turnNumber ?? -1)
-  const [show, setShow] = useState<Show | null>(null)
+  const [show, setShow] = useState<BingoShow | null>(null)
 
   // A new move arrived: adjust the state during render, React re-renders at once.
   if (last && last.turnNumber > seen) {
     setSeen(last.turnNumber)
     // A 67 gets its own overlay (SixSeven.tsx) instead.
-    if (isBingo(last) && !isSixSeven(game)) setShow({ move: last, in3D: canAnimate3D() })
+    if (isBingo(last) && !isSixSeven(game)) {
+      const player = game.players.find((p) => p.id === last.playerId)
+      setShow({
+        id: last.turnNumber,
+        tiles: last.placements,
+        skin: player?.skin,
+        by:
+          last.playerId === game.myPlayerId
+            ? null
+            : t('game.bingoBy', { name: player ? playerName(player, t) : '?' }),
+      })
+    }
   }
 
-  if (!show) return null
-  const { move, in3D } = show
+  return show && <BingoOverlay key={show.id} show={show} onDone={() => setShow(null)} />
+}
 
-  const tiles = move.placements.toSorted((a, b) => a.row - b.row || a.column - b.column)
-  const player = game.players.find((p) => p.id === move.playerId)
-  const by =
-    move.playerId === game.myPlayerId
-      ? null
-      : t('game.bingoBy', { name: player ? playerName(player, t) : '?' })
+/**
+ * The bingo overlay. With WebGL the tiles tumble in 3D, otherwise (or with
+ * reduced motion) a lighter CSS version plays.
+ */
+export function BingoOverlay({ show, onDone }: { show: BingoShow; onDone: () => void }) {
+  const { t } = useTranslation()
+  const [in3D] = useState(canAnimate3D)
+  const { by, skin } = show
+  const tiles = show.tiles.toSorted((a, b) => a.row - b.row || a.column - b.column)
 
   const badge = (
     <>
@@ -64,11 +82,7 @@ export function BingoBurst({ game }: { game: Game }) {
 
   return (
     <div role="status" aria-live="polite">
-      <Timer
-        key={move.turnNumber}
-        ms={in3D ? DURATION_3D : DURATION_CSS}
-        onDone={() => setShow(null)}
-      />
+      <Timer key={show.id} ms={in3D ? DURATION_3D : DURATION_CSS} onDone={onDone} />
       {/* Blurs and dims the board so the bingo stands out. */}
       <div
         className="pointer-events-none fixed inset-0 z-40 animate-bingo-backdrop bg-bg/45 backdrop-blur-[6px]"
@@ -78,7 +92,7 @@ export function BingoBurst({ game }: { game: Game }) {
       {in3D ? (
         <Suspense fallback={null}>
           <BingoBurst3D
-            skin={player?.skin}
+            skin={skin}
             tiles={tiles.map((x) => ({
               id: `${x.row}-${x.column}`,
               letter: x.letter,

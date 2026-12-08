@@ -334,7 +334,6 @@ internal fun isSixSeven(place: Boolean, score: Int, total: Int?): Boolean = plac
  */
 @Composable
 internal fun BoxScope.SixSevenOverlay(key: Any?, active: Boolean) {
-    val t = LocalTexts.current
     val c = Schmubble.colors
     val first = remember { mutableStateOf(key) }
     var trigger by remember { mutableStateOf<Any?>(null) }
@@ -368,16 +367,19 @@ internal fun BoxScope.SixSevenOverlay(key: Any?, active: Boolean) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             val hand = Schmubble.type.pageTitle.copy(fontSize = 64.sp, lineHeight = 72.sp)
-            // The right hand is half a cycle behind the left: one goes up while the other goes down.
-            Text("🤲", style = hand, modifier = Modifier.graphicsLayer { translationY = -weigh * 18.dp.toPx() })
-            Text("🤲", style = hand, modifier = Modifier.graphicsLayer { translationY = weigh * 18.dp.toPx() })
+            val digit = Schmubble.type.pageTitle.copy(fontSize = 44.sp, lineHeight = 48.sp)
+            // One open palm each (🤲 would be two hands each) weighing its digit, the right one
+            // mirrored and half a cycle behind the left: one goes up while the other goes down.
+            for ((number, side) in listOf("6" to -1f, "7" to 1f)) {
+                Column(
+                    Modifier.graphicsLayer { translationY = side * weigh * 18.dp.toPx() },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(number, style = digit, color = c.primaryInk)
+                    Text("🫴", style = hand, modifier = Modifier.graphicsLayer { if (side > 0) scaleX = -1f })
+                }
+            }
         }
-        Text(
-            t.sixSeven,
-            style = Schmubble.type.pageTitle.copy(fontSize = 52.sp, lineHeight = 56.sp),
-            color = c.primaryInk,
-            modifier = Modifier.graphicsLayer { rotationZ = -4f },
-        )
     }
 }
 

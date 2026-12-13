@@ -38,8 +38,10 @@ data class StreakDto(
 data class StreakDayDto(
     val date: String,
     val state: String = StreakDayStates.NONE,
-    /** Icon of the event of the day, shown instead of the flame when played. */
+    /** Name of the icon of the event of the day. Draw iconPaths instead. */
     val icon: String? = null,
+    /** SVG paths of the icon of the event of the day, shown instead of the flame when played. */
+    val iconPaths: List<String> = emptyList(),
 )
 
 /** Day states, see StreakDayResponse.state. */
@@ -78,8 +80,10 @@ data class DailyEventDto(
     val from: String,
     val to: String,
     val skin: String = "",
-    /** Icon of the event, null for the default one. */
+    /** Name of the icon of the event, null for the default one. Draw iconPaths instead. */
     val icon: String? = null,
+    /** SVG paths of the icon of the event, empty for the default gift. */
+    val iconPaths: List<String> = emptyList(),
     val status: String = EventStates.ACTIVE,
     val played: Int = 0,
     val total: Int = 0,

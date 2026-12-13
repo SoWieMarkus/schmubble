@@ -107,11 +107,11 @@ private fun dayLabel(t: Texts, state: String): String = when (state) {
 
 /** A day in the streak strip: flame, snowflake, cross, dashed circle or a dot. */
 @Composable
-private fun DayIcon(state: String, event: String? = null) {
+private fun DayIcon(state: String, eventPaths: List<String> = emptyList()) {
     val c = Schmubble.colors
     val base = Modifier.size(36.dp).clip(CircleShape)
     when (state) {
-        StreakDayStates.PLAYED -> Box(base.background(c.gold.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(Icons.event(event) ?: Icons.Flame, size = 20.dp, color = c.gold) }
+        StreakDayStates.PLAYED -> Box(base.background(c.gold.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(Icons.rememberEvent(eventPaths) ?: Icons.Flame, size = 20.dp, color = c.gold) }
         StreakDayStates.FROZEN -> Box(base.background(c.primarySoft), contentAlignment = Alignment.Center) { Icon(Icons.Snowflake, size = 20.dp, color = c.primaryInk) }
         StreakDayStates.MISSED -> Box(base.background(c.dangerSoft), contentAlignment = Alignment.Center) { Icon(Icons.X, size = 20.dp, color = c.danger) }
         StreakDayStates.OPEN -> Box(
@@ -138,7 +138,7 @@ private fun StreakStrip(days: List<StreakDayDto>) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(t.weekdaysShort[weekdayIndex(day.date)], style = Schmubble.type.caption, color = if (today) c.fg else c.fgSubtle)
-                DayIcon(day.state, day.icon)
+                DayIcon(day.state, day.iconPaths)
             }
         }
     }
@@ -201,7 +201,7 @@ private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
         else -> t.eventProgress(event.played, event.total) + if (event.missed > 0) " · ${t.eventMissed(event.missed)}" else ""
     }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(Icons.event(event.icon) ?: Icons.Gift, size = 24.dp, color = c.primaryInk)
+        Icon(Icons.rememberEvent(event.iconPaths) ?: Icons.Gift, size = 24.dp, color = c.primaryInk)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(event.name.of(t.code), style = Schmubble.type.heading, modifier = Modifier.weight(1f), maxLines = 1)

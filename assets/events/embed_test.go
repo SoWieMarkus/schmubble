@@ -42,6 +42,7 @@ func TestParseIcons(t *testing.T) {
 		"no paths":   `{"icons":{"a":[]}}`,
 		"no path":    `{"icons":{"a":["<script>"]}}`,
 		"empty name": `{"icons":{"":["M1 1h1"]}}`,
+		"duplicate":  `{"icons":{"a":["M1 1h1","M1 1h1"]}}`,
 	}
 	for name, raw := range cases {
 		if _, err := ParseIcons([]byte(raw)); err == nil {

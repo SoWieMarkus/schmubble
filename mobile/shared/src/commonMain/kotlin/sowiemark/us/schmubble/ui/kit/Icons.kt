@@ -1,5 +1,7 @@
 package sowiemark.us.schmubble.ui.kit
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -59,16 +61,13 @@ object Icons {
     val Languages: ImageVector by lazy { lucide("languages", "m5 8 6 6", "m4 14 6-6 2-3", "M2 5h12", "M7 2h1", "m22 22-5-10-5 10", "M14 18h6") }
     val CircleAlert: ImageVector by lazy { lucide("circle-alert", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0", "M12 8L12 12", "M12 16L12.01 16") }
     val Hourglass: ImageVector by lazy { lucide("hourglass", "M5 22h14", "M5 2h14", "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22", "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2") }
-    /** Drawn like the lucide icons for the Advent event, there is no lucide one. */
-    val SantaHat: ImageVector by lazy { lucide("santa-hat", "M5 16h14a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4Z", "M6 16c0-6 3-11 8-12 3-.5 5 1.5 5 5", "M18 16c0-3-1-6-3-8", "M17 11a2 2 0 1 0 4 0a2 2 0 1 0-4 0") }
-    /** A burst with a dotted trail for the New Year event, there is no lucide one. */
-    val Fireworks: ImageVector by lazy { lucide("fireworks", "M12 2v3", "M5 9h3", "M16 9h3", "m7 4 2 2", "m17 4-2 2", "m7 14 2-2", "m17 14-2-2", "M12 9h.01", "M12 13v2", "M12 18v1", "M12 22h.01") }
-
-    /** The icon of an event by its name in the API, null for unknown ones. */
-    fun event(name: String?): ImageVector? = when (name) {
-        "santa-hat" -> SantaHat
-        "fireworks" -> Fireworks
-        else -> null
+    /**
+     * The icon of an event from the SVG paths the API sends (assets/events/icons.json),
+     * null without paths or when they do not parse.
+     */
+    @Composable
+    fun rememberEvent(paths: List<String>): ImageVector? = remember(paths) {
+        if (paths.isEmpty()) null else runCatching { lucide("event", *paths.toTypedArray()) }.getOrNull()
     }
     val Snowflake: ImageVector by lazy { lucide("snowflake", "m10 20-1.25-2.5L6 18", "M10 4 8.75 6.5 6 6", "m14 20 1.25-2.5L18 18", "m14 4 1.25 2.5L18 6", "m17 21-3-6h-4", "m17 3-3 6 1.5 3", "M2 12h6.5L10 9", "m20 10-1.5 2 1.5 2", "M22 12h-6.5L14 15", "m4 10 1.5 2L4 14", "m7 21 3-6-1.5-3", "m7 3 3 6h4") }
     val Flame: ImageVector by lazy { lucide("flame", "M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4") }

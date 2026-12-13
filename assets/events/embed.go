@@ -56,9 +56,13 @@ func ParseIcons(raw []byte) (map[string][]string, error) {
 		if len(paths) == 0 {
 			return nil, fmt.Errorf("icon %s: no paths", name)
 		}
-		for _, d := range paths {
+		for i, d := range paths {
 			if !svgPath.MatchString(d) {
 				return nil, fmt.Errorf("icon %s: %q is no SVG path", name, d)
+			}
+			// The website keys the paths by their data.
+			if slices.Contains(paths[:i], d) {
+				return nil, fmt.Errorf("icon %s: duplicate path %q", name, d)
 			}
 		}
 	}

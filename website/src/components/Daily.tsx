@@ -63,9 +63,25 @@ const SantaHat = createLucideIcon('santa-hat', [
   ['path', { d: 'M17 11a2 2 0 1 0 4 0a2 2 0 1 0-4 0', key: 'pompom' }],
 ])
 
+/** A burst with a dotted trail, drawn like the lucide icons for the New Year event. */
+const Fireworks = createLucideIcon('fireworks', [
+  ['path', { d: 'M12 2v3', key: 'ray-n' }],
+  ['path', { d: 'M5 9h3', key: 'ray-w' }],
+  ['path', { d: 'M16 9h3', key: 'ray-e' }],
+  ['path', { d: 'm7 4 2 2', key: 'ray-nw' }],
+  ['path', { d: 'm17 4-2 2', key: 'ray-ne' }],
+  ['path', { d: 'm7 14 2-2', key: 'ray-sw' }],
+  ['path', { d: 'm17 14-2-2', key: 'ray-se' }],
+  ['path', { d: 'M12 9h.01', key: 'center' }],
+  ['path', { d: 'M12 13v2', key: 'trail' }],
+  ['path', { d: 'M12 18v1', key: 'trail-2' }],
+  ['path', { d: 'M12 22h.01', key: 'trail-3' }],
+])
+
 /** The icon of an event, shown instead of the flame on its played days. */
 const EVENT_ICONS: Record<NonNullable<DailyStreakDay['icon']>, LucideIcon> = {
   'santa-hat': SantaHat,
+  fireworks: Fireworks,
 }
 
 const DAY_ICONS: Record<DailyStreakDay['state'], { icon?: typeof Flame; className: string }> = {

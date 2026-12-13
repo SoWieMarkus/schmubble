@@ -21,7 +21,7 @@ const dateLayout = "2006-01-02"
 
 // Icons are the icons an event can have. The clients draw them, so a new one
 // needs a drawing in the website and the app first.
-var Icons = []string{"santa-hat"}
+var Icons = []string{"santa-hat", "fireworks"}
 
 // Event is a period of daily challenges.
 type Event struct {

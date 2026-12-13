@@ -3211,7 +3211,7 @@ export interface components {
        * @description Icon of the event, missing for the default one.
        * @enum {string}
        */
-      icon?: 'santa-hat'
+      icon?: 'santa-hat' | 'fireworks'
       /** @example advent-2026 */
       id: string
       /** @description Whether the skin was awarded just now. */
@@ -3290,7 +3290,7 @@ export interface components {
        *     Missing outside events.
        * @enum {string}
        */
-      icon?: 'santa-hat'
+      icon?: 'santa-hat' | 'fireworks'
       /**
        * @description played; frozen: missed but forgiven; missed: the streak broke; none:
        *     no challenge or before the first played day; open: today, not played yet.

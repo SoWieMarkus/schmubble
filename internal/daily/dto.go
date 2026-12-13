@@ -56,7 +56,7 @@ type StreakDayResponse struct {
 	State string `json:"state" enums:"played,frozen,missed,none,open"`
 	// Icon of the event of the day, shown instead of the flame when played.
 	// Missing outside events.
-	Icon string `json:"icon,omitempty" binding:"optional" enums:"santa-hat"`
+	Icon string `json:"icon,omitempty" binding:"optional" enums:"santa-hat,fireworks"`
 }
 
 type CardResponse struct {
@@ -83,7 +83,7 @@ type EventResponse struct {
 	// Skin earned by completing the event, empty when there is none.
 	Skin string `json:"skin" example:"advent"`
 	// Icon of the event, missing for the default one.
-	Icon   string `json:"icon,omitempty" binding:"optional" enums:"santa-hat"`
+	Icon   string `json:"icon,omitempty" binding:"optional" enums:"santa-hat,fireworks"`
 	Status string `json:"status" enums:"upcoming,active,completed,failed"`
 	// Days played so far.
 	Played int `json:"played" example:"5"`

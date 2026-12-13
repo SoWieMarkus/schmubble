@@ -2906,7 +2906,8 @@ const docTemplate = `{
                     "description": "Icon of the event, missing for the default one.",
                     "type": "string",
                     "enum": [
-                        "santa-hat"
+                        "santa-hat",
+                        "fireworks"
                     ]
                 },
                 "id": {
@@ -3087,7 +3088,8 @@ const docTemplate = `{
                     "description": "Icon of the event of the day, shown instead of the flame when played.\nMissing outside events.",
                     "type": "string",
                     "enum": [
-                        "santa-hat"
+                        "santa-hat",
+                        "fireworks"
                     ]
                 },
                 "state": {

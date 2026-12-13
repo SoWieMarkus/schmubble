@@ -385,6 +385,7 @@ definitions:
         description: Icon of the event, missing for the default one.
         enum:
         - santa-hat
+        - fireworks
         type: string
       id:
         example: advent-2026
@@ -528,6 +529,7 @@ definitions:
           Missing outside events.
         enum:
         - santa-hat
+        - fireworks
         type: string
       state:
         description: |-

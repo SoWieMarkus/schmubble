@@ -18,6 +18,9 @@ func TestPublishedEvents(t *testing.T) {
 	if e.Icon != "santa-hat" {
 		t.Errorf("advent shows the santa hat, got %q", e.Icon)
 	}
+	if len(IconPaths(e.Icon)) == 0 {
+		t.Error("the santa hat has paths")
+	}
 	if e.Days() != 24 {
 		t.Errorf("advent has 24 days, got %d", e.Days())
 	}
@@ -27,6 +30,26 @@ func TestPublishedEvents(t *testing.T) {
 	}
 	if _, ok := On(dec1.AddDate(0, 0, 24)); ok {
 		t.Error("Dec 25 is no advent day")
+	}
+}
+
+func TestParseIcons(t *testing.T) {
+	t.Parallel()
+	if _, err := ParseIcons(iconsJSON); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{
+		"no paths":   `{"icons":{"a":[]}}`,
+		"no path":    `{"icons":{"a":["<script>"]}}`,
+		"empty name": `{"icons":{"":["M1 1h1"]}}`,
+	}
+	for name, raw := range cases {
+		if _, err := ParseIcons([]byte(raw)); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+	if IconPaths("") != nil || IconPaths("nope") != nil {
+		t.Error("unknown icons have no paths")
 	}
 }
 

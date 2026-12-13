@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SoWieMarkus/schmubble/assets/events"
 	"github.com/SoWieMarkus/schmubble/internal/game"
 	"github.com/SoWieMarkus/schmubble/internal/level"
 	"github.com/SoWieMarkus/schmubble/internal/user"
@@ -54,9 +55,13 @@ type StreakDayResponse struct {
 	// played; frozen: missed but forgiven; missed: the streak broke; none:
 	// no challenge or before the first played day; open: today, not played yet.
 	State string `json:"state" enums:"played,frozen,missed,none,open"`
-	// Icon of the event of the day, shown instead of the flame when played.
-	// Missing outside events.
-	Icon string `json:"icon,omitempty" binding:"optional" enums:"santa-hat,fireworks"`
+	// Name of the icon of the event of the day, shown instead of the flame
+	// when played. Missing outside events. Kept for older apps, draw
+	// iconPaths instead.
+	Icon string `json:"icon,omitempty" binding:"optional" example:"santa-hat"`
+	// SVG paths of the icon on a 24 px grid, stroked 2 px wide with round
+	// ends like the lucide icons. Missing outside events.
+	IconPaths []string `json:"iconPaths,omitempty" binding:"optional"`
 }
 
 type CardResponse struct {
@@ -82,9 +87,13 @@ type EventResponse struct {
 	To   string            `json:"to"   example:"2026-12-24"`
 	// Skin earned by completing the event, empty when there is none.
 	Skin string `json:"skin" example:"advent"`
-	// Icon of the event, missing for the default one.
-	Icon   string `json:"icon,omitempty" binding:"optional" enums:"santa-hat,fireworks"`
-	Status string `json:"status" enums:"upcoming,active,completed,failed"`
+	// Name of the icon of the event, missing for the default one. Kept for
+	// older apps, draw iconPaths instead.
+	Icon string `json:"icon,omitempty" binding:"optional" example:"santa-hat"`
+	// SVG paths of the icon on a 24 px grid, stroked 2 px wide with round
+	// ends like the lucide icons. Missing for the default one.
+	IconPaths []string `json:"iconPaths,omitempty" binding:"optional"`
+	Status    string   `json:"status" enums:"upcoming,active,completed,failed"`
 	// Days played so far.
 	Played int `json:"played" example:"5"`
 	Total  int `json:"total"  example:"24"`
@@ -211,7 +220,12 @@ func toStreakResponse(s Streak) StreakResponse {
 		Days:            make([]StreakDayResponse, len(s.Days)),
 	}
 	for i, d := range s.Days {
-		r.Days[i] = StreakDayResponse{Date: pkgdaily.FormatDate(d.Date), State: string(d.State), Icon: d.Icon}
+		r.Days[i] = StreakDayResponse{
+			Date:      pkgdaily.FormatDate(d.Date),
+			State:     string(d.State),
+			Icon:      d.Icon,
+			IconPaths: events.IconPaths(d.Icon),
+		}
 	}
 	return r
 }
@@ -251,6 +265,7 @@ func toOverviewResponse(o Overview) OverviewResponse {
 			To:          pkgdaily.FormatDate(e.Event.To),
 			Skin:        e.Event.Skin,
 			Icon:        e.Event.Icon,
+			IconPaths:   events.IconPaths(e.Event.Icon),
 			Status:      string(e.Status),
 			Played:      e.Played,
 			Total:       e.Total,

@@ -1,14 +1,4 @@
-import {
-  Check,
-  ChevronRight,
-  createLucideIcon,
-  Flame,
-  Gift,
-  Info,
-  type LucideIcon,
-  Snowflake,
-  X,
-} from 'lucide-react'
+import { Check, ChevronRight, Flame, Gift, Info, Snowflake, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -55,33 +45,28 @@ function weekday(iso: string): string {
   return name.replace('.', '').slice(0, 2)
 }
 
-/** Drawn like the lucide icons: 24 px grid, 2 px round strokes. */
-const SantaHat = createLucideIcon('santa-hat', [
-  ['path', { d: 'M5 16h14a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4Z', key: 'brim' }],
-  ['path', { d: 'M6 16c0-6 3-11 8-12 3-.5 5 1.5 5 5', key: 'top' }],
-  ['path', { d: 'M18 16c0-3-1-6-3-8', key: 'side' }],
-  ['path', { d: 'M17 11a2 2 0 1 0 4 0a2 2 0 1 0-4 0', key: 'pompom' }],
-])
-
-/** A burst with a dotted trail, drawn like the lucide icons for the New Year event. */
-const Fireworks = createLucideIcon('fireworks', [
-  ['path', { d: 'M12 2v3', key: 'ray-n' }],
-  ['path', { d: 'M5 9h3', key: 'ray-w' }],
-  ['path', { d: 'M16 9h3', key: 'ray-e' }],
-  ['path', { d: 'm7 4 2 2', key: 'ray-nw' }],
-  ['path', { d: 'm17 4-2 2', key: 'ray-ne' }],
-  ['path', { d: 'm7 14 2-2', key: 'ray-sw' }],
-  ['path', { d: 'm17 14-2-2', key: 'ray-se' }],
-  ['path', { d: 'M12 9h.01', key: 'center' }],
-  ['path', { d: 'M12 13v2', key: 'trail' }],
-  ['path', { d: 'M12 18v1', key: 'trail-2' }],
-  ['path', { d: 'M12 22h.01', key: 'trail-3' }],
-])
-
-/** The icon of an event, shown instead of the flame on its played days. */
-const EVENT_ICONS: Record<NonNullable<DailyStreakDay['icon']>, LucideIcon> = {
-  'santa-hat': SantaHat,
-  fireworks: Fireworks,
+/**
+ * The icon of an event from the SVG paths the API sends (assets/events/icons.json),
+ * drawn like the lucide icons: 24 px grid, 2 px round strokes.
+ */
+function EventIcon({ paths, className }: { paths: string[]; className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn('lucide', className)}
+      aria-hidden
+    >
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  )
 }
 
 const DAY_ICONS: Record<DailyStreakDay['state'], { icon?: typeof Flame; className: string }> = {
@@ -96,21 +81,16 @@ const DAY_ICONS: Record<DailyStreakDay['state'], { icon?: typeof Flame; classNam
 }
 
 /** The icon of a day in the streak strip. */
-function DayIcon({
-  state,
-  event,
-}: {
-  state: DailyStreakDay['state']
-  event?: DailyStreakDay['icon']
-}) {
-  const { className } = DAY_ICONS[state]
-  const Icon = state === 'played' && event ? EVENT_ICONS[event] : DAY_ICONS[state].icon
+function DayIcon({ state, eventPaths }: { state: DailyStreakDay['state']; eventPaths?: string[] }) {
+  const { className, icon: Icon } = DAY_ICONS[state]
   return (
     <span
       className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', className)}
       aria-hidden
     >
-      {Icon ? (
+      {state === 'played' && eventPaths?.length ? (
+        <EventIcon paths={eventPaths} className="size-5" />
+      ) : Icon ? (
         <Icon className="size-5" />
       ) : (
         state === 'none' && <span className="size-1.5 rounded-full bg-line-strong" />
@@ -137,7 +117,7 @@ function StreakStrip({ days }: { days: DailyStreakDay[] }) {
             <span className={cn('text-xs font-medium', today ? 'text-fg' : 'text-fg-subtle')}>
               {weekday(d.date)}
             </span>
-            <DayIcon state={d.state} event={d.icon} />
+            <DayIcon state={d.state} eventPaths={d.iconPaths} />
           </li>
         )
       })}
@@ -221,10 +201,13 @@ export function EventBanner({ event }: { event: DailyEvent }) {
       status = t('daily.event.progress', { played: event.played, total: event.total })
       if (event.missed > 0) status += ` · ${t('daily.event.missed', { count: event.missed })}`
   }
-  const Icon = event.icon ? EVENT_ICONS[event.icon] : Gift
   return (
     <div className="mt-5 flex items-center gap-3">
-      <Icon className="size-6 shrink-0 text-primary-ink" aria-hidden />
+      {event.iconPaths?.length ? (
+        <EventIcon paths={event.iconPaths} className="size-6 shrink-0 text-primary-ink" />
+      ) : (
+        <Gift className="size-6 shrink-0 text-primary-ink" aria-hidden />
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="font-display text-lg font-semibold">{name}</h2>

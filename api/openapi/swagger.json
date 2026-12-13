@@ -2896,12 +2896,16 @@
                     "example": "2026-12-01"
                 },
                 "icon": {
-                    "description": "Icon of the event, missing for the default one.",
+                    "description": "Name of the icon of the event, missing for the default one. Kept for\nolder apps, draw iconPaths instead.",
                     "type": "string",
-                    "enum": [
-                        "santa-hat",
-                        "fireworks"
-                    ]
+                    "example": "santa-hat"
+                },
+                "iconPaths": {
+                    "description": "SVG paths of the icon on a 24 px grid, stroked 2 px wide with round\nends like the lucide icons. Missing for the default one.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "id": {
                     "type": "string",
@@ -3078,12 +3082,16 @@
                     "example": "2026-12-02"
                 },
                 "icon": {
-                    "description": "Icon of the event of the day, shown instead of the flame when played.\nMissing outside events.",
+                    "description": "Name of the icon of the event of the day, shown instead of the flame\nwhen played. Missing outside events. Kept for older apps, draw\niconPaths instead.",
                     "type": "string",
-                    "enum": [
-                        "santa-hat",
-                        "fireworks"
-                    ]
+                    "example": "santa-hat"
+                },
+                "iconPaths": {
+                    "description": "SVG paths of the icon on a 24 px grid, stroked 2 px wide with round\nends like the lucide icons. Missing outside events.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "state": {
                     "description": "played; frozen: missed but forgiven; missed: the streak broke; none:\nno challenge or before the first played day; open: today, not played yet.",

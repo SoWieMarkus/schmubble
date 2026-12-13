@@ -11,6 +11,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"time"
 
@@ -19,9 +20,56 @@ import (
 
 const dateLayout = "2006-01-02"
 
-// Icons are the icons an event can have. The clients draw them, so a new one
-// needs a drawing in the website and the app first.
-var Icons = []string{"santa-hat", "fireworks"}
+//go:embed icons.json
+var iconsJSON []byte
+
+// icons are the icons an event can have, by name: SVG paths on a 24 px grid,
+// stroked 2 px wide with round ends like the lucide icons. The clients get
+// the paths with the events and draw them, so a new icon needs no client
+// update.
+var icons = mustParseIcons(iconsJSON)
+
+// svgPath matches path data made only of SVG path commands and numbers.
+var svgPath = regexp.MustCompile(`^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$`)
+
+func mustParseIcons(raw []byte) map[string][]string {
+	list, err := ParseIcons(raw)
+	if err != nil {
+		panic("failed to read event icons: " + err.Error())
+	}
+	return list
+}
+
+// ParseIcons reads an icon file and checks that every icon has paths and
+// that they look like SVG path data.
+func ParseIcons(raw []byte) (map[string][]string, error) {
+	var file struct {
+		Icons map[string][]string `json:"icons"`
+	}
+	if err := json.Unmarshal(raw, &file); err != nil {
+		return nil, err
+	}
+	for name, paths := range file.Icons {
+		if name == "" {
+			return nil, fmt.Errorf("icon without name")
+		}
+		if len(paths) == 0 {
+			return nil, fmt.Errorf("icon %s: no paths", name)
+		}
+		for _, d := range paths {
+			if !svgPath.MatchString(d) {
+				return nil, fmt.Errorf("icon %s: %q is no SVG path", name, d)
+			}
+		}
+	}
+	return file.Icons, nil
+}
+
+// IconPaths returns the SVG paths of an icon, nil for an unknown or empty
+// name.
+func IconPaths(name string) []string {
+	return icons[name]
+}
 
 // Event is a period of daily challenges.
 type Event struct {
@@ -32,8 +80,8 @@ type Event struct {
 	From, To time.Time
 	// Skin earned by completing the event. Empty when there is none (yet).
 	Skin string
-	// Icon shown instead of the flame on played event days, one of Icons.
-	// Empty for the flame.
+	// Icon shown instead of the flame on played event days, a name from
+	// icons.json. Empty for the flame.
 	Icon string
 }
 
@@ -117,8 +165,8 @@ func Parse(raw []byte) ([]Event, error) {
 		if r.Skin != "" && (r.Skin == cosmetics.DefaultSkin || !cosmetics.SkinExists(r.Skin)) {
 			return nil, fmt.Errorf("event %s: skin %q does not exist in assets/cosmetics", r.ID, r.Skin)
 		}
-		if r.Icon != "" && !slices.Contains(Icons, r.Icon) {
-			return nil, fmt.Errorf("event %s: unknown icon %q", r.ID, r.Icon)
+		if _, ok := icons[r.Icon]; r.Icon != "" && !ok {
+			return nil, fmt.Errorf("event %s: icon %q does not exist in icons.json", r.ID, r.Icon)
 		}
 		e := Event{ID: r.ID, Name: r.Name, From: from, To: to, Skin: r.Skin, Icon: r.Icon}
 		for _, other := range list {

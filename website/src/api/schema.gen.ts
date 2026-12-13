@@ -3208,10 +3208,16 @@ export interface components {
       /** @example 2026-12-01 */
       from: string
       /**
-       * @description Icon of the event, missing for the default one.
-       * @enum {string}
+       * @description Name of the icon of the event, missing for the default one. Kept for
+       *     older apps, draw iconPaths instead.
+       * @example santa-hat
        */
-      icon?: 'santa-hat' | 'fireworks'
+      icon?: string
+      /**
+       * @description SVG paths of the icon on a 24 px grid, stroked 2 px wide with round
+       *     ends like the lucide icons. Missing for the default one.
+       */
+      iconPaths?: string[]
       /** @example advent-2026 */
       id: string
       /** @description Whether the skin was awarded just now. */
@@ -3286,11 +3292,17 @@ export interface components {
        */
       date: string
       /**
-       * @description Icon of the event of the day, shown instead of the flame when played.
-       *     Missing outside events.
-       * @enum {string}
+       * @description Name of the icon of the event of the day, shown instead of the flame
+       *     when played. Missing outside events. Kept for older apps, draw
+       *     iconPaths instead.
+       * @example santa-hat
        */
-      icon?: 'santa-hat' | 'fireworks'
+      icon?: string
+      /**
+       * @description SVG paths of the icon on a 24 px grid, stroked 2 px wide with round
+       *     ends like the lucide icons. Missing outside events.
+       */
+      iconPaths?: string[]
       /**
        * @description played; frozen: missed but forgiven; missed: the streak broke; none:
        *     no challenge or before the first played day; open: today, not played yet.

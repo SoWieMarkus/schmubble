@@ -161,6 +161,19 @@ object GermanTexts : Texts {
     override val forfeit = "Aufgeben"
     override val jokerTitle = "Buchstaben für den Joker wählen"
     override fun bag(count: Int) = "$count Steine im Beutel"
+    override val emoteSend = "Reaktion senden"
+    override fun emoteName(key: String) = when (key) {
+        "clown" -> "Clown"
+        "skull" -> "Totenkopf"
+        "party" -> "Party"
+        "smirk" -> "Verschmitzt"
+        "fire" -> "Feuer"
+        "thumbsup" -> "Daumen hoch"
+        "mindblown" -> "Umgehauen"
+        "muscle" -> "Stark"
+        "hearteyes" -> "Herzaugen"
+        else -> key
+    }
     override fun moveError(code: String, word: String?) = when (code) {
         "no_tiles" -> "Leg mindestens einen Stein."
         "too_many_tiles" -> "Höchstens sieben Steine pro Zug."

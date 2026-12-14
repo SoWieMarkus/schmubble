@@ -189,6 +189,20 @@ const de: Translation = {
   game: {
     comingSoon:
       'Das Brett kommt im nächsten Schritt. Bis dahin kannst du das Spiel hier verwalten.',
+    emotes: {
+      send: 'Reaktion senden',
+      names: {
+        clown: 'Clown',
+        skull: 'Totenkopf',
+        party: 'Party',
+        smirk: 'Verschmitzt',
+        fire: 'Feuer',
+        thumbsup: 'Daumen hoch',
+        mindblown: 'Umgehauen',
+        muscle: 'Stark',
+        hearteyes: 'Herzaugen',
+      },
+    },
     state: {
       waiting_for_players: 'Wartet auf Spieler',
       in_progress: 'Läuft',

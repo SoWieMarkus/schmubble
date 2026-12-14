@@ -783,6 +783,27 @@ definitions:
     required:
     - id
     type: object
+  game.EmoteBody:
+    properties:
+      emote:
+        description: One of clown, skull, party, smirk, fire, thumbsup, mindblown,
+          muscle, hearteyes.
+        enum:
+        - clown
+        - skull
+        - party
+        - smirk
+        - fire
+        - thumbsup
+        - mindblown
+        - muscle
+        - hearteyes
+        example: fire
+        maxLength: 32
+        type: string
+    required:
+    - emote
+    type: object
   game.GameResponse:
     properties:
       assists:
@@ -3010,6 +3031,44 @@ paths:
       summary: Decline an invitation
       tags:
       - games
+  /games/{gameID}/emote:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      - description: emote
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/game.EmoteBody'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "429":
+          description: one emote per EmoteCooldown
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Send an emote
+      tags:
+      - games
   /games/{gameID}/moves:
     get:
       parameters:
@@ -3476,6 +3535,7 @@ paths:
         Websocket that pushes JSON messages {"type": ..., "data": ...}.
         Types: presence {userId, online}, friend.request {user}, friend.accepted {user},
         game.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.
+        emote {gameId, playerId, emote} is a live reaction of another player, nothing to refetch.
         presence goes to friends and to the players of shared waiting or running games.
       responses:
         "101":

@@ -1,6 +1,7 @@
 package sowiemark.us.schmubble.api
 
 import io.ktor.client.request.parameter
+import io.ktor.http.HttpMethod
 import kotlinx.serialization.Serializable
 import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.PreviewResult
@@ -213,6 +214,13 @@ suspend fun SchmubbleApi.accept(id: Long): GameDto = post("/games/$id/accept", G
 suspend fun SchmubbleApi.decline(id: Long): GameDto = post("/games/$id/decline", GameDto.serializer())
 
 suspend fun SchmubbleApi.cancel(id: Long): GameDto = post("/games/$id/cancel", GameDto.serializer())
+
+@Serializable
+data class EmoteBody(val emote: String)
+
+/** Sends a reaction to the other players of a running game. Too fast fails with 429. */
+suspend fun SchmubbleApi.emote(id: Long, emote: String) =
+    send(HttpMethod.Post, "/games/$id/emote", EmoteBody(emote), EmoteBody.serializer())
 
 suspend fun SchmubbleApi.bots(): List<BotDto> = get("/bots", ItemList.serializer(BotDto.serializer())).items
 

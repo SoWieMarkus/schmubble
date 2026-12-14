@@ -23,6 +23,7 @@ type Metrics struct {
 	gamesCreated  prometheus.Counter
 	gamesFinished *prometheus.CounterVec
 	moves         *prometheus.CounterVec
+	emotes        *prometheus.CounterVec
 	botThinking   *prometheus.HistogramVec
 	wsConnections prometheus.Gauge
 	wsEvents      *prometheus.CounterVec
@@ -53,6 +54,10 @@ func New(version string, db *sql.DB) *Metrics {
 			Namespace: namespace, Subsystem: "games", Name: "moves_total",
 			Help: "Moves played, by type (place, exchange, pass, forfeit).",
 		}, []string{"type"}),
+		emotes: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Subsystem: "games", Name: "emotes_total",
+			Help: "Emotes sent in games, by emote.",
+		}, []string{"emote"}),
 		botThinking: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Namespace: namespace, Subsystem: "bots", Name: "thinking_seconds",
 			Help:    "Time a bot needs to choose its move, by level.",
@@ -70,7 +75,7 @@ func New(version string, db *sql.DB) *Metrics {
 
 	m.MustRegister(
 		m.logins, m.friendRequests,
-		m.gamesCreated, m.gamesFinished, m.moves, m.botThinking,
+		m.gamesCreated, m.gamesFinished, m.moves, m.emotes, m.botThinking,
 		m.wsConnections, m.wsEvents,
 	)
 	return m
@@ -94,6 +99,12 @@ func (m *Metrics) GameFinished(state string) {
 
 func (m *Metrics) Move(moveType string) {
 	m.moves.WithLabelValues(moveType).Inc()
+}
+
+// Emote counts a sent emote. emote is one of game.Emotes, so the label
+// stays small.
+func (m *Metrics) Emote(emote string) {
+	m.emotes.WithLabelValues(emote).Inc()
 }
 
 func (m *Metrics) BotThinking(level string, d time.Duration) {

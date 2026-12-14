@@ -107,25 +107,30 @@ type Service struct {
 	metrics  *metrics.Metrics
 	notifier Notifier
 	presence Presence
+	emoter   Emoter
 	bots     BotScheduler
 	now      func() time.Time
 	seed     func() int64
 	first    func() uint64 // picks who moves first, see match.Match.Start
 	assists  *assistCache
+	// emoteLimit throttles the emotes of each player.
+	emoteLimit *emoteLimiter
 }
 
 func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Service {
 	return &Service{
-		repo:     newRepository(st),
-		friends:  friends,
-		metrics:  m,
-		notifier: silent{},
-		presence: offline{},
-		bots:     noBots{},
-		now:      func() time.Time { return time.Now().UTC() },
-		seed:     cryptoSeed,
-		first:    func() uint64 { return uint64(cryptoSeed()) }, //nolint:gosec // any value is fine
-		assists:  newAssistCache(),
+		repo:       newRepository(st),
+		friends:    friends,
+		metrics:    m,
+		notifier:   silent{},
+		presence:   offline{},
+		emoter:     noEmotes{},
+		bots:       noBots{},
+		now:        func() time.Time { return time.Now().UTC() },
+		seed:       cryptoSeed,
+		first:      func() uint64 { return uint64(cryptoSeed()) }, //nolint:gosec // any value is fine
+		assists:    newAssistCache(),
+		emoteLimit: newEmoteLimiter(),
 	}
 }
 

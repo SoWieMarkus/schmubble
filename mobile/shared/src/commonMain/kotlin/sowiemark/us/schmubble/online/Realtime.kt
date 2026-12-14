@@ -19,6 +19,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import sowiemark.us.schmubble.account.Account
@@ -39,10 +40,16 @@ data class RealtimeEvent(val type: String, val data: JsonObject? = null) {
     val userId: Long? get() = data?.get("userId")?.jsonPrimitive?.longOrNull
     /** Whether the user of a [PRESENCE] event went online. */
     val online: Boolean? get() = data?.get("online")?.jsonPrimitive?.booleanOrNull
+    /** The player who sent an [EMOTE]. */
+    val playerId: Long? get() = data?.get("playerId")?.jsonPrimitive?.longOrNull
+    /** The key of an [EMOTE], see [Emotes]. */
+    val emote: String? get() = data?.get("emote")?.jsonPrimitive?.contentOrNull
 
     companion object {
         const val CONNECTED = "connected"
         const val PRESENCE = "presence"
+        /** A reaction in a game. No game event: nothing changed, nothing to refetch. */
+        const val EMOTE = "emote"
     }
 }
 

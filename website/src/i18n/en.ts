@@ -187,6 +187,20 @@ const en = {
   },
   game: {
     comingSoon: 'The board arrives in the next step. Until then you can manage the game here.',
+    emotes: {
+      send: 'Send a reaction',
+      names: {
+        clown: 'Clown',
+        skull: 'Skull',
+        party: 'Party',
+        smirk: 'Smirk',
+        fire: 'Fire',
+        thumbsup: 'Thumbs up',
+        mindblown: 'Mind blown',
+        muscle: 'Strong',
+        hearteyes: 'Heart eyes',
+      },
+    },
     state: {
       waiting_for_players: 'Waiting for players',
       in_progress: 'Running',

@@ -152,6 +152,10 @@ interface Texts {
     val forfeit: String
     val jokerTitle: String
     fun bag(count: Int): String
+    /** The button and the sheet to send an emote. */
+    val emoteSend: String
+    /** Screen reader name of an emote, by its key (see online.Emotes). */
+    fun emoteName(key: String): String
     fun moveError(code: String, word: String?): String
 
     // Games.

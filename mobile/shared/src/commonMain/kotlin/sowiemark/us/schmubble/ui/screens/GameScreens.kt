@@ -50,6 +50,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +75,9 @@ import sowiemark.us.schmubble.game.Encoding
 import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.game.MoveBuilder
 import sowiemark.us.schmubble.game.Tile
+import sowiemark.us.schmubble.online.Emotes
 import sowiemark.us.schmubble.online.OnlineGames
+import sowiemark.us.schmubble.online.ShownEmote
 import sowiemark.us.schmubble.ui.AssistHelp
 import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.BotAvatar
@@ -135,10 +140,24 @@ private fun AppGraph.skinUrlOf(name: String?): String? =
 
 /** The bar of a game: back, the tiles left in the bag and more; the scoreboard below it. */
 @Composable
-private fun GameTopBar(bag: String, players: List<StripPlayer>, onBack: () -> Unit, onMore: () -> Unit) {
+private fun GameTopBar(
+    bag: String,
+    players: List<StripPlayer>,
+    onBack: () -> Unit,
+    extra: (@Composable () -> Unit)? = null,
+    onMore: () -> Unit,
+) {
     val c = Schmubble.colors
     Column(Modifier.background(c.bg)) {
-        TopBar(null, onBack, center = { Text(bag, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1) }, actions = { IconButton(Icons.Ellipsis, onMore) })
+        TopBar(
+            null,
+            onBack,
+            center = { Text(bag, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1) },
+            actions = {
+                extra?.invoke()
+                IconButton(Icons.Ellipsis, onMore)
+            },
+        )
         Scoreboard(players)
         Divider()
     }
@@ -437,6 +456,63 @@ private fun MoreSheet(
     )
 }
 
+/** The emote of a player popping over their avatar, and fading once it is gone. */
+@Composable
+private fun BoxScope.EmoteBubble(emote: ShownEmote?) {
+    val c = Schmubble.colors
+    // The last emote stays drawn while the bubble fades out.
+    var last by remember { mutableStateOf<ShownEmote?>(null) }
+    LaunchedEffect(emote) { if (emote != null) last = emote }
+    val visible by animateFloatAsState(if (emote != null) 1f else 0f, Motion.tween(Motion.Fast), label = "emoteFade")
+    val shown = emote ?: last ?: return
+    if (emote == null && visible == 0f) return
+    key(shown.id) {
+        val pop = remember { Animatable(0.4f) }
+        LaunchedEffect(Unit) { pop.animateTo(1f, Motion.bouncy()) }
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    scaleX = pop.value
+                    scaleY = pop.value
+                    alpha = visible
+                }
+                .shadow(3.dp, CircleShape)
+                .background(c.surface, CircleShape)
+                .border(1.dp, c.line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(shown.emoji, style = Schmubble.type.body.copy(fontSize = 17.sp, lineHeight = 20.sp))
+        }
+    }
+}
+
+/** The emotes to pick from, in a 3×3 grid. */
+@Composable
+private fun EmoteSheet(open: Boolean, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val t = LocalTexts.current
+    Sheet(open = open, onDismiss = onDismiss, title = t.emoteSend) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in Emotes.all.chunked(3)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((key, emoji) in row) {
+                        Box(
+                            Modifier
+                                .size(64.dp)
+                                .clip(Radii.Md)
+                                .clickable { onPick(key) }
+                                .semantics { contentDescription = t.emoteName(key) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(emoji, style = Schmubble.type.body.copy(fontSize = 32.sp, lineHeight = 38.sp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The end of a game: who won, and the way back. */
 @Composable
 private fun ResultPanel(text: String, won: Boolean, onBack: () -> Unit, onMore: () -> Unit) {
@@ -566,6 +642,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val board = remember { BoardState() }
     var more by remember { mutableStateOf(false) }
+    var emoting by remember { mutableStateOf(false) }
     val game = state.game
     if (game == null) {
         Column(Modifier.fillMaxSize()) {
@@ -596,8 +673,12 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         ) { m ->
             val user = player.user
             val presence = game.showsPresence(player)
-            if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m, online = player.online.takeIf { presence })
-            else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = m, badge = presence && player.bot != null)
+            Box(m) {
+                val fill = Modifier.matchParentSize()
+                if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = fill, online = player.online.takeIf { presence })
+                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = fill, badge = presence && player.bot != null)
+                EmoteBubble(state.emotes[player.id])
+            }
         }
     }
     val history = state.moves.map { (names[it.playerId] ?: "?") to moveText(t, it) }
@@ -629,7 +710,14 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         animateIncoming = game.lastMove?.playerId != game.myPlayerId,
         incomingSkinUrl = players.firstOrNull { it.id == game.lastMove?.playerId }?.skinUrl,
         topBar = {
-            GameTopBar(t.bag(game.bagCount), players.filterIndexed { i, _ -> game.players[i].inviteStatus != InviteStatus.DECLINED }, onBack) { more = true }
+            GameTopBar(
+                t.bag(game.bagCount),
+                players.filterIndexed { i, _ -> game.players[i].inviteStatus != InviteStatus.DECLINED },
+                onBack,
+                extra = if (running) {
+                    { IconButton(Icons.SmilePlus, { emoting = true }, enabled = !state.emoteResting) }
+                } else null,
+            ) { more = true }
         },
         above = {
             if (game.state == GameStates.WAITING) WaitingRoom(graph, game, names, viewModel)
@@ -677,6 +765,10 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         onForfeit = if (running && game.me?.active == true) viewModel::forfeit else null,
         onCancelGame = if (game.state == GameStates.WAITING && game.creatorPlayerId == game.myPlayerId) viewModel::cancel else null,
     )
+    EmoteSheet(emoting && running, { emoting = false }) { key ->
+        emoting = false
+        viewModel.sendEmote(key)
+    }
 }
 
 @Composable

@@ -7,8 +7,11 @@ import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
 import { playerName, showsPresence } from '@/lib/games'
 
+import { WithEmote } from './Emotes'
+import { noEmotes, type ShownEmotes } from './useEmotes'
+
 /** Compact score strip for the top of the game page. */
-export function PlayerStrip({ game }: { game: Game }) {
+export function PlayerStrip({ game, emotes = noEmotes }: { game: Game; emotes?: ShownEmotes }) {
   const { t } = useTranslation()
   const players = game.players.filter((p) => p.inviteStatus !== 'declined')
   return (
@@ -24,7 +27,9 @@ export function PlayerStrip({ game }: { game: Game }) {
               !p.active && 'opacity-45',
             )}
           >
-            <PlayerAvatar player={p} size="sm" presence={showsPresence(game, p)} />
+            <WithEmote emote={emotes[p.id]} size="sm">
+              <PlayerAvatar player={p} size="sm" presence={showsPresence(game, p)} />
+            </WithEmote>
             <div className="min-w-0">
               <div className="hidden truncate text-xs font-medium text-fg-muted sm:block">
                 {p.id === game.myPlayerId
@@ -47,8 +52,10 @@ export function PlayerStrip({ game }: { game: Game }) {
 /** Detailed player list with tile backs, for the side panel. */
 export function PlayerList({
   game,
+  emotes = noEmotes,
 }: {
   game: Pick<Game, 'players' | 'myPlayerId' | 'currentPlayerId' | 'state'>
+  emotes?: ShownEmotes
 }) {
   const { t } = useTranslation()
   return (
@@ -64,7 +71,9 @@ export function PlayerList({
               !p.active && 'opacity-45',
             )}
           >
-            <PlayerAvatar player={p} presence={showsPresence(game, p)} />
+            <WithEmote emote={emotes[p.id]}>
+              <PlayerAvatar player={p} presence={showsPresence(game, p)} />
+            </WithEmote>
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">
                 {playerName(p, t)}

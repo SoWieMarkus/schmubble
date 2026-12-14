@@ -37,6 +37,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import sowiemark.us.schmubble.ui.kit.BestMovePill
 import sowiemark.us.schmubble.ui.kit.Divider
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.key
@@ -868,26 +869,17 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
                 onBack,
                 actions = {
                     // The best move with its word; a tap lays it out on the board again.
+                    // A new best makes it pop and count up.
                     summary.best?.let { best ->
-                        Row(
-                            Modifier
-                                .padding(end = 8.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = viewModel::showBest)
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(if (best.medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 16.dp, color = c.medal(best.medal))
-                            val word = state.bestWords.firstOrNull()
-                            Text(
-                                if (word != null) "${word.uppercase()} · ${best.score}" else t.best(best.score),
-                                style = Schmubble.type.label,
-                                color = c.fgMuted,
-                                maxLines = 1,
-                                modifier = Modifier.widthIn(max = 140.dp),
-                            )
-                        }
+                        val word = state.bestWords.firstOrNull()
+                        BestMovePill(
+                            score = best.score,
+                            label = { score -> if (word != null) "${word.uppercase()} · $score" else t.best(score) },
+                            onClick = viewModel::showBest,
+                            celebrate = state.result?.takeIf { it.newBest },
+                            modifier = Modifier.padding(end = 8.dp),
+                            icon = { Icon(if (best.medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 16.dp, color = c.medal(best.medal)) },
+                        )
                     }
                     state.ranking?.let { ranking ->
                         IconButton(Icons.Users, { rankingOpen = true }, badge = ranking.count { !it.me })

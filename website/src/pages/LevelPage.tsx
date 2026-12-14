@@ -75,11 +75,14 @@ function Play({
   hasNext,
   ranking,
   show,
+  onNewBest,
 }: {
   level: Level
   hasNext: boolean
   ranking: LevelRanking[] | undefined
   show: { placements: Placement[]; at: number } | null
+  /** A move beat the best before it, [from]; the header celebrates it. */
+  onNewBest: (from: number) => void
 }) {
   const { t } = useTranslation()
   const desktop = useMediaQuery('(min-width: 1024px)')
@@ -107,10 +110,12 @@ function Play({
         result={result ? <ResultPanel level={level} attempt={result} /> : null}
         onDraftStart={dropResult}
         submitting={attempt.isPending}
-        onSubmit={(placements, played) =>
+        onSubmit={(placements, played) => {
+          const before = level.best?.score ?? 0
           attempt.mutate(placements, {
             onSuccess: (a) => {
               vibrate()
+              if (a.newBest) onNewBest(before)
               setResult(a)
               toast.custom(() => <LevelToast attempt={a} />, { id: 'level-result', duration: 3500 })
               played(a.score)
@@ -118,7 +123,7 @@ function Play({
             },
             onError: (err) => toast.error(moveError(err, t)),
           })
-        }
+        }}
         resultAction={
           hasNext ? (
             <Button
@@ -167,6 +172,14 @@ export default function LevelPage() {
   const desktop = useMediaQuery('(min-width: 1024px)')
   const [rankingOpen, setRankingOpen] = useState(false)
   const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
+  const [newBest, setNewBest] = useState<{ level: string; at: number; from: number } | null>(null)
+  const id = `${language}:${number}`
+  // Only the level it was played in celebrates, not the next one.
+  const celebrate = newBest?.level === id ? newBest : null
+  const onNewBest = useCallback(
+    (from: number) => setNewBest({ level: id, at: Date.now(), from }),
+    [id],
+  )
   const friendCount = friends.data?.filter((r) => !r.me).length ?? 0
 
   // The board takes every touch, the page must not bounce, reload or go back.
@@ -183,6 +196,7 @@ export default function LevelPage() {
         hasNext={hasNext}
         ranking={friends.data}
         show={show}
+        onNewBest={onNewBest}
       />
     )
 
@@ -209,6 +223,8 @@ export default function LevelPage() {
               preview={(p) => previewLevelMove(language, number, p)}
               icon={<MedalBadge medal={l.medal} label={false} />}
               onShow={() => l.best && setShow({ placements: l.best.placements, at: Date.now() })}
+              celebrate={celebrate?.at}
+              from={celebrate?.from}
             />
           ) : (
             l && (

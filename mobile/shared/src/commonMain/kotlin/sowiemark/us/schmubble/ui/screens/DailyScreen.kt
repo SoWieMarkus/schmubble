@@ -56,6 +56,7 @@ import sowiemark.us.schmubble.ui.board.GamePlay
 import sowiemark.us.schmubble.ui.board.JokerSheet
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Texts
+import sowiemark.us.schmubble.ui.kit.BestMovePill
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
@@ -400,24 +401,17 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
                 onBack,
                 actions = {
                     // The best move with its word; a tap lays it out on the board again, like in the levels.
+                    // A new best makes it pop and count up.
                     challenge.best?.let { best ->
-                        Row(
-                            Modifier
-                                .padding(end = 8.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = viewModel::showBest)
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val word = state.bestWords.firstOrNull()
-                            Text(
-                                if (word != null) "${word.uppercase()} · ${best.score}" else t.dailyYourScore(best.score),
-                                style = Schmubble.type.label,
-                                color = c.fgMuted,
-                                maxLines = 1,
-                                modifier = Modifier.widthIn(max = 160.dp),
-                            )
-                        }
+                        val word = state.bestWords.firstOrNull()
+                        BestMovePill(
+                            score = best.score,
+                            label = { score -> if (word != null) "${word.uppercase()} · $score" else t.dailyYourScore(score) },
+                            onClick = viewModel::showBest,
+                            celebrate = state.result?.takeIf { it.newBest },
+                            modifier = Modifier.padding(end = 8.dp),
+                            maxWidth = 160.dp,
+                        )
                     }
                 },
             )

@@ -47,9 +47,12 @@ function DailyToast({ attempt }: { attempt: DailyAttempt }) {
 function Play({
   challenge,
   show,
+  onNewBest,
 }: {
   challenge: DailyChallenge
   show: { placements: Placement[]; at: number } | null
+  /** A move beat the best before it, [from]; the header celebrates it. */
+  onNewBest: (from: number) => void
 }) {
   const { t } = useTranslation()
   const attempt = useDailyAttempt(challenge.language, challenge.date)
@@ -73,10 +76,12 @@ function Play({
       onDraftStart={dropResult}
       show={show}
       submitting={attempt.isPending}
-      onSubmit={(placements, played) =>
+      onSubmit={(placements, played) => {
+        const before = challenge.best?.score ?? 0
         attempt.mutate(placements, {
           onSuccess: (a) => {
             vibrate()
+            if (a.newBest) onNewBest(before)
             setResult(a)
             toast.custom(() => <DailyToast attempt={a} />, { id: 'daily-result', duration: 3500 })
             played(a.score)
@@ -84,7 +89,7 @@ function Play({
           },
           onError: (err) => toast.error(moveError(err, t)),
         })
-      }
+      }}
     />
   )
 }
@@ -222,6 +227,14 @@ export default function DailyPage() {
   const date = params.date ?? ''
   const challenge = useDailyChallenge(language, date)
   const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
+  const [newBest, setNewBest] = useState<{ day: string; at: number; from: number } | null>(null)
+  const id = `${language}:${date}`
+  // Only the challenge it was played in celebrates.
+  const celebrate = newBest?.day === id ? newBest : null
+  const onNewBest = useCallback(
+    (from: number) => setNewBest({ day: id, at: Date.now(), from }),
+    [id],
+  )
 
   // The board takes every touch, the page must not bounce, reload or go back.
   useGameGestureGuards()
@@ -240,7 +253,15 @@ export default function DailyPage() {
       />
     )
   else if (challenge.data.revealed) content = <Reveal challenge={challenge.data} />
-  else content = <Play key={`${language}:${date}`} challenge={challenge.data} show={show} />
+  else
+    content = (
+      <Play
+        key={`${language}:${date}`}
+        challenge={challenge.data}
+        show={show}
+        onNewBest={onNewBest}
+      />
+    )
 
   const c = challenge.data
   return (
@@ -268,6 +289,8 @@ export default function DailyPage() {
               queryKey={['daily', language, date]}
               preview={(p) => previewDailyMove(language, date, p)}
               onShow={() => c.best && setShow({ placements: c.best.placements, at: Date.now() })}
+              celebrate={celebrate?.at}
+              from={celebrate?.from}
             />
           )}
         </div>

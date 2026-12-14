@@ -547,3 +547,51 @@
 @utility animate-level-glow {
   animation: level-glow 1.2s ease-in-out 3;
 }
+
+/* A new best: the pill in the header pops, glows gold and throws a few sparks. */
+@keyframes best-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+  }
+  65% {
+    transform: scale(0.97);
+  }
+}
+
+@keyframes best-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-medal-gold) 45%, transparent);
+  }
+}
+
+@utility animate-best {
+  animation:
+    best-pop 0.6s var(--ease-out-quick) both,
+    best-glow 0.9s ease-in-out 2;
+}
+
+@keyframes best-spark {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(0) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--distance)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@utility animate-best-spark {
+  animation: best-spark 0.8s cubic-bezier(0.1, 0.7, 0.3, 1) 0.1s both;
+}

@@ -10,7 +10,7 @@ import {
   SkipForward,
 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import { type ReactNode, Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, Suspense, lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -106,12 +106,6 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
   const noWord = myTurn && assist.data?.hasMove === false
   const best = myTurn ? assist.data?.bestScore : undefined
 
-  // A move of somebody else may take cells of the draft: those tiles go back.
-  useEffect(() => {
-    const taken = Object.keys(draft.placed).filter((k) => occupied.has(k))
-    if (taken.length > 0) dispatch({ type: 'drop', keys: taken })
-  }, [occupied, draft.placed, dispatch])
-
   const { draftTiles, placements, jokersOpen } = useDraftTiles(draft, game.rack)
   const { preview } = usePreview(
     [game.id, game.version],
@@ -120,7 +114,7 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
     canMove && !jokersOpen,
   )
 
-  const { container, rackRef, pz, drag, bind, jokerKey, setJokerKey } = useMoveBuilder({
+  const { container, rackRef, pz, drag, bind, cancelDrag, jokerKey, setJokerKey } = useMoveBuilder({
     layout,
     occupied,
     rack: game.rack,
@@ -128,6 +122,22 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
     dispatch,
   })
   const { view, showAll } = pz
+
+  // While waiting, the player may try words on the board. Once somebody else
+  // moved, whatever they laid goes back to the rack and the whole board comes
+  // into view. Before paint, so the draft never covers the new tiles.
+  const turn = game.lastMove?.turnNumber ?? -1
+  const mover = game.lastMove?.playerId
+  const seenTurn = useRef(turn)
+  useLayoutEffect(() => {
+    if (turn <= seenTurn.current) return
+    seenTurn.current = turn
+    if (mover === game.myPlayerId) return
+    cancelDrag()
+    dispatch({ type: 'recall' })
+    setJokerKey(null)
+    showAll()
+  }, [turn, mover, game.myPlayerId, cancelDrag, dispatch, setJokerKey, showAll])
 
   // -------------------------------------------------------------- moves --
   const [exchanging, setExchanging] = useState(false)

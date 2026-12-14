@@ -261,7 +261,8 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
                 .debounce(150)
                 .collect { draft ->
                     val game = _state.value.game ?: return@collect
-                    val preview = if (draft.isEmpty || !game.myTurn) null
+                    // Also off turn: the player may try out a move while waiting.
+                    val preview = if (draft.isEmpty || game.state != GameStates.IN_PROGRESS) null
                     else runCatching { graph.online.preview(game, draft.toPlacements()) }.getOrNull()
                     // Still checking when the draft changed again meanwhile: its own check follows.
                     _state.update { it.copy(preview = preview, checking = it.builder.draft != draft) }
@@ -285,15 +286,23 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
     private fun show(game: GameDto, moves: List<MoveDto>? = null) {
         _state.update {
             val rack = OnlineGames.rack(game.rack)
-            // Another player's move keeps the draft; a new rack keeps the
-            // tiles that stayed and lets the drawn ones rise in.
-            val builder = when {
+            // A new rack keeps the tiles that stayed and lets the drawn ones rise in.
+            var builder = when {
                 it.game == null -> MoveBuilder(rack)
                 it.builder.rack.sortedBy(Any::toString) == rack.sortedBy(Any::toString) -> it.builder
                 else -> it.builder.refill(rack)
             }
+            // Every move of another player (place, pass, exchange, forfeit) sends
+            // a draft laid while waiting back to the rack.
+            var preview = it.preview
+            val last = game.lastMove
+            val seen = it.game?.lastMove?.turnNumber
+            if (it.game != null && last != null && last.playerId != game.myPlayerId && last.turnNumber > (seen ?: -1)) {
+                builder = builder.recall()
+                preview = null
+            }
             val assist = it.assist.takeIf { _ -> it.game?.version == game.version }
-            it.copy(game = game, moves = moves ?: it.moves, builder = builder, assist = assist)
+            it.copy(game = game, moves = moves ?: it.moves, builder = builder, assist = assist, preview = preview)
         }
         loadAssist(game)
     }

@@ -205,23 +205,32 @@ private fun RackTile(
                     }
                     if (layout == null || !layout.isAttached) return@awaitEachGesture
                     val center = layout.localToWindow(Offset(layout.size.width / 2f, layout.size.height / 2f))
+                    val source = DragSource.Rack(currentIndex)
                     drag.start(
-                        DragItem(currentTile, DragSource.Rack(currentIndex), touch = down.type == PointerType.Touch),
+                        DragItem(currentTile, source, touch = down.type == PointerType.Touch),
                         layout.localToWindow(start.position),
                         center,
                     )
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        if (event.changes.count { it.pressed } > 1) {
-                            drag.cancel()
-                            return@awaitEachGesture
+                    var released = false
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.count { it.pressed } > 1) {
+                                released = true
+                                drag.cancel()
+                                return@awaitEachGesture
+                            }
+                            val change = event.changes.firstOrNull { it.id == start.id } ?: break
+                            if (!change.pressed) break
+                            change.consume()
+                            if (layout.isAttached) drag.move(layout.localToWindow(change.position))
                         }
-                        val change = event.changes.firstOrNull { it.id == start.id } ?: break
-                        if (!change.pressed) break
-                        change.consume()
-                        if (layout.isAttached) drag.move(layout.localToWindow(change.position))
+                        released = true
+                        drag.end()
+                    } finally {
+                        // The tile left the rack mid-drag (its composable is gone): it must not stay in the air.
+                        if (!released && drag.isDragged(source)) drag.abort()
                     }
-                    drag.end()
                 }
             },
     ) {

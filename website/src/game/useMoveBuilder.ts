@@ -160,5 +160,5 @@ export function useMoveBuilder({ layout, occupied, rack, draft, dispatch }: Opti
     cancelDrag.current = cancel
   }, [cancel])
 
-  return { container, rackRef, pz, drag, bind, jokerKey, setJokerKey }
+  return { container, rackRef, pz, drag, bind, cancelDrag: cancel, jokerKey, setJokerKey }
 }

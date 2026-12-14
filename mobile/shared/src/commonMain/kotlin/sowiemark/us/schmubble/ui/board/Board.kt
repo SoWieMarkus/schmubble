@@ -205,22 +205,28 @@ fun Board(
                             if (currentEvent.changes.any { it.changedToUpIgnoreConsumed() }) currentTap(cell)
                             return@awaitEachGesture
                         }
-                        drag.start(DragItem(draftTile.tile, DragSource.Board(cell), touch), origin + start.position, state.windowCenter(cell))
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.count { it.pressed } > 1) {
-                                drag.cancel()
-                                return@awaitEachGesture
+                        val source = DragSource.Board(cell)
+                        drag.start(DragItem(draftTile.tile, source, touch), origin + start.position, state.windowCenter(cell))
+                        var released = false
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                if (event.changes.count { it.pressed } > 1) {
+                                    released = true
+                                    drag.cancel()
+                                    return@awaitEachGesture
+                                }
+                                val change = event.changes.firstOrNull { it.id == start.id } ?: break
+                                if (!change.pressed) break
+                                change.consume()
+                                drag.move(origin + change.position)
                             }
-                            val change = event.changes.firstOrNull { it.id == start.id } ?: break
-                            if (!change.pressed) {
-                                drag.end()
-                                return@awaitEachGesture
-                            }
-                            change.consume()
-                            drag.move(origin + change.position)
+                            released = true
+                            drag.end()
+                        } finally {
+                            // The board left mid-drag: the tile must not stay in the air.
+                            if (!released && drag.isDragged(source)) drag.abort()
                         }
-                        drag.end()
                         return@awaitEachGesture
                     }
 

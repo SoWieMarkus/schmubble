@@ -1,4 +1,10 @@
-import { type PointerEvent as ReactPointerEvent, useCallback, useRef, useState } from 'react'
+import {
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import type { Tile } from '@/api/types'
 
@@ -46,19 +52,36 @@ interface Pending {
   startY: number
   touch: boolean
   dragging: boolean
-  /** Lets the page select text again. */
-  unlock: () => void
+  /** Ends the press: lets the page select text again and stops listening. */
+  release: () => void
 }
 
 /**
  * Drag and drop for tiles with pointer events, so mouse, pen and touch work
- * the same way. Each tile gets handlers from bind() and captures its press.
+ * the same way. Each tile gets a pointerdown handler from bind() and captures
+ * its press; the rest of the press is followed on the window. So a drag ends
+ * even when its tile goes away meanwhile, as when a move of somebody else
+ * takes the draft back: the tile would otherwise hang in the air.
  * Events still bubble to the board, which uses them to start a pinch when a
  * second finger comes down, and then cancels the drag.
  */
 export function useTileDrag({ resolve, onDrop, onTap }: Options) {
   const [drag, setDrag] = useState<DragState | null>(null)
   const pending = useRef<Pending | null>(null)
+  const latest = useRef({ resolve, onDrop, onTap })
+  useEffect(() => {
+    latest.current = { resolve, onDrop, onTap }
+  })
+
+  /** Drops a press or drag without placing the tile, when a pinch starts or the game moves on. */
+  const cancel = useCallback(() => {
+    pending.current?.release()
+    pending.current = null
+    setDrag(null)
+  }, [])
+
+  // A press still going when the page leaves.
+  useEffect(() => cancel, [cancel])
 
   const bind = useCallback(
     (source: DragSource, tile: Tile) => ({
@@ -69,63 +92,66 @@ export function useTileDrag({ resolve, onDrop, onTap }: Options) {
         // Without this a mouse drag selects the text it passes over.
         if (e.pointerType === 'mouse') e.preventDefault()
         e.currentTarget.setPointerCapture(e.pointerId)
+        const pointerId = e.pointerId
+
+        const onMove = (ev: PointerEvent) => {
+          const p = pending.current
+          if (!p || p.pointerId !== ev.pointerId) return
+          if (!p.dragging) {
+            const slop = p.touch ? SLOP.touch : SLOP.mouse
+            if (Math.hypot(ev.clientX - p.startX, ev.clientY - p.startY) < slop) return
+            p.dragging = true
+          }
+          const at = point(ev, p.touch)
+          setDrag({
+            source: p.source,
+            tile: p.tile,
+            ...at,
+            touch: p.touch,
+            target: latest.current.resolve(at.x, at.y, p.source),
+          })
+        }
+        const onUp = (ev: PointerEvent) => {
+          const p = pending.current
+          if (!p || p.pointerId !== ev.pointerId) return
+          pending.current = null
+          p.release()
+          setDrag(null)
+          if (p.dragging) {
+            const at = point(ev, p.touch)
+            latest.current.onDrop(p.source, latest.current.resolve(at.x, at.y, p.source))
+          } else {
+            latest.current.onTap(p.source)
+          }
+        }
+        const onCancel = (ev: PointerEvent) => {
+          if (pending.current?.pointerId !== ev.pointerId) return
+          cancel()
+        }
+        window.addEventListener('pointermove', onMove)
+        window.addEventListener('pointerup', onUp)
+        window.addEventListener('pointercancel', onCancel)
+        const unlock = lockSelection()
+
         pending.current = {
-          pointerId: e.pointerId,
+          pointerId,
           source,
           tile,
           startX: e.clientX,
           startY: e.clientY,
           touch: e.pointerType !== 'mouse',
           dragging: false,
-          unlock: lockSelection(),
+          release: () => {
+            unlock()
+            window.removeEventListener('pointermove', onMove)
+            window.removeEventListener('pointerup', onUp)
+            window.removeEventListener('pointercancel', onCancel)
+          },
         }
-      },
-      onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
-        const p = pending.current
-        if (!p || p.pointerId !== e.pointerId) return
-        if (!p.dragging) {
-          const slop = p.touch ? SLOP.touch : SLOP.mouse
-          if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < slop) return
-          p.dragging = true
-        }
-        const at = point(e, p.touch)
-        setDrag({
-          source: p.source,
-          tile: p.tile,
-          ...at,
-          touch: p.touch,
-          target: resolve(at.x, at.y, p.source),
-        })
-      },
-      onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {
-        const p = pending.current
-        if (!p || p.pointerId !== e.pointerId) return
-        pending.current = null
-        p.unlock()
-        setDrag(null)
-        if (p.dragging) {
-          const at = point(e, p.touch)
-          onDrop(p.source, resolve(at.x, at.y, p.source))
-        } else {
-          onTap(p.source)
-        }
-      },
-      onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => {
-        if (pending.current?.pointerId !== e.pointerId) return
-        pending.current.unlock()
-        pending.current = null
-        setDrag(null)
       },
     }),
-    [resolve, onDrop, onTap],
+    [cancel],
   )
-
-  /** Drops a press or drag without placing the tile, when a pinch starts. */
-  const cancel = useCallback(() => {
-    pending.current?.unlock()
-    pending.current = null
-    setDrag(null)
-  }, [])
 
   return { drag, bind, cancel }
 }

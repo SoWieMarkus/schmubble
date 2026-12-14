@@ -41,14 +41,10 @@ describe('draftReducer', () => {
     expect(d.placed['1:1']).toEqual({ rack: 2, letter: 'Q' })
   })
 
-  it('recalls everything and drops cells taken by others', () => {
+  it('recalls everything', () => {
     let d = emptyDraft(rack)
     d = draftReducer(d, { type: 'place', rack: 0, key: '0:0' })
     d = draftReducer(d, { type: 'place', rack: 1, key: '0:1' })
-    const dropped = draftReducer(d, { type: 'drop', keys: ['0:1'] })
-    expect(Object.keys(dropped.placed)).toEqual(['0:0'])
-    expect(dropped.order).toContain(1)
-
     const recalled = draftReducer(d, { type: 'recall' })
     expect(recalled.placed).toEqual({})
     expect([...recalled.order].toSorted((a, b) => a - b)).toEqual([0, 1, 2])

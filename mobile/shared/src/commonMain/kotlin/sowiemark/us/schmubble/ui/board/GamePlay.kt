@@ -80,6 +80,8 @@ fun GamePlay(
     checking: Boolean = false,
     highlighted: Set<Cell> = emptySet(),
     animateIncoming: Boolean = false,
+    /** Number of the last move; when it changes the board zooms out and a dragged tile is let go. */
+    turn: Int? = null,
     /** The skin of the player whose move comes in, see [Board]. */
     incomingSkinUrl: String? = null,
     above: @Composable ColumnScope.() -> Unit = {},
@@ -98,12 +100,19 @@ fun GamePlay(
     val currentChange by rememberUpdatedState(onChange)
     val root = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
-    // After the player's own move the whole board comes back into view; a
-    // move of the others comes in without changing the zoom.
-    val seenTiles = remember { arrayOf(tiles) }
-    LaunchedEffect(tiles) {
-        if (tiles != seenTiles[0] && !animateIncoming) board.viewport.showAll()
-        seenTiles[0] = tiles
+    // After every move the whole board comes back into view: a tile in the air
+    // may have lost its place, so it is let go. A refresh without a new move
+    // (the tiles of an own move coming in) only zooms out when not animated.
+    val seen = remember { arrayOf<Any?>(tiles, turn) }
+    LaunchedEffect(tiles, turn) {
+        val turnChanged = turn != seen[1]
+        val tilesChanged = tiles != seen[0]
+        seen[0] = tiles
+        seen[1] = turn
+        if (turnChanged || (tilesChanged && !animateIncoming)) {
+            drag.abort()
+            board.viewport.showAll()
+        }
     }
 
     fun free(cell: Cell) = layout.premium(cell.row, cell.column) != Premium.Hole && cell !in currentTiles
@@ -124,7 +133,15 @@ fun GamePlay(
     }
     drag.onDrop = { item, target ->
         val source = item.source
+        // The tile may have left its place meanwhile, like when a move of
+        // another player sent the draft back to the rack.
+        val stale = when (source) {
+            is DragSource.Rack -> currentBuilder.rack.getOrNull(source.index) != item.tile ||
+                currentBuilder.draft.uses(source.index)
+            is DragSource.Board -> currentBuilder.draft.at(source.cell) == null
+        }
         val done = when {
+            stale -> false
             target is DropTarget.Board && source is DragSource.Rack -> {
                 currentChange { it.placeAt(source.index, target.cell, occupied = false) }
                 focus(target.cell)

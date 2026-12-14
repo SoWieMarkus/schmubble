@@ -604,6 +604,7 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
         checking = myTurn && state.checking,
         highlighted = lastMove,
         animateIncoming = lastPlace?.playerId != HUMAN,
+        turn = view.moves.size,
         incomingSkinUrl = players.firstOrNull { it.id == lastPlace?.playerId }?.skinUrl,
         topBar = {
             GameTopBar(t.bag(Encoding.tiles(view.bag).size), players, onBack) { more = true }
@@ -689,12 +690,16 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         state.message != null -> state.message!!(t) to Tone.Danger
         !running -> "" to Tone.Neutral
         warning != null && myTurn && builder.draft.isEmpty -> t.forfeitSoonYou(timeLeft(t, warning)) to Tone.Danger
+        // A move tried out while waiting shows its score too.
+        !myTurn && !builder.draft.isEmpty -> previewText(t, state.preview)
         warning != null && !myTurn -> t.forfeitSoon(names[game.currentPlayerId] ?: t.somebody, timeLeft(t, warning)) to Tone.Danger
         myTurn && builder.draft.isEmpty && state.assist?.hasMove == false -> t.noWordFits to Tone.Primary
         myTurn -> previewText(t, state.preview)
         else -> t.waitingFor(names[game.currentPlayerId] ?: t.somebody) to Tone.Neutral
     }
     val noWord = myTurn && state.assist?.hasMove == false
+    // Tiles may be laid while waiting, to see whether a move fits and what it scores.
+    val canMove = running && game.me?.active == true
 
     GamePlay(
         layout = BoardLayout(game.board.layout.joinToString("\n")),
@@ -702,12 +707,13 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         builder = builder,
         onChange = viewModel::update,
         board = board,
-        interactive = myTurn && !state.busy,
+        interactive = canMove && !state.busy,
         showRack = running,
-        preview = if (myTurn) state.preview else null,
-        checking = myTurn && state.checking,
+        preview = state.preview,
+        checking = state.checking,
         highlighted = lastMove,
         animateIncoming = game.lastMove?.playerId != game.myPlayerId,
+        turn = game.lastMove?.turnNumber,
         incomingSkinUrl = players.firstOrNull { it.id == game.lastMove?.playerId }?.skinUrl,
         topBar = {
             GameTopBar(
@@ -730,7 +736,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         actions = {
             when (game.state) {
                 GameStates.IN_PROGRESS -> {
-                    RecallOrShuffle(builder, myTurn, viewModel::update)
+                    RecallOrShuffle(builder, canMove && !state.busy, viewModel::update)
                     ActionButton(Icons.Repeat2, t.exchange, viewModel::openExchange, enabled = myTurn && !state.busy, highlight = noWord && game.bagCount > 0)
                     ActionButton(Icons.SkipForward, t.pass, viewModel::pass, enabled = myTurn && !state.busy, highlight = noWord && game.bagCount == 0)
                     PlayButton(state.preview, myTurn, state.busy, viewModel::play)

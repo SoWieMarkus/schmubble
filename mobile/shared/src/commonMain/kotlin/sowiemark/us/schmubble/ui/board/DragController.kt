@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.game.Cell
 import sowiemark.us.schmubble.game.Tile
@@ -60,6 +61,7 @@ class DragController(private val scope: CoroutineScope) {
 
     private var origin = Offset.Zero
     private var flying = false
+    private var flight: Job? = null
 
     val dragging: Boolean get() = item != null
 
@@ -98,11 +100,23 @@ class DragController(private val scope: CoroutineScope) {
             return
         }
         flying = true
-        scope.launch {
+        flight = scope.launch {
             position.animateTo(origin, Motion.tween(Motion.Normal))
             this@DragController.item = null
             flying = false
         }
+    }
+
+    /**
+     * Drops the tile at once, without a drop or a flight back: its source is
+     * gone, like when a move of another player sends the draft back to the rack.
+     */
+    fun abort() {
+        flight?.cancel()
+        flight = null
+        item = null
+        target = null
+        flying = false
     }
 
     /** Stops without a drop, like when a second finger starts a pinch. */
@@ -110,7 +124,7 @@ class DragController(private val scope: CoroutineScope) {
         if (item == null || flying) return
         target = null
         flying = true
-        scope.launch {
+        flight = scope.launch {
             position.animateTo(origin, Motion.tween(Motion.Fast))
             item = null
             flying = false

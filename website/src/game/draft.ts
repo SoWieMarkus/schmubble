@@ -33,7 +33,6 @@ export type DraftAction =
   | { type: 'shuffle' }
   | { type: 'joker'; key: string; letter: string }
   | { type: 'select'; rack: number | null }
-  | { type: 'drop'; keys: string[] }
   | { type: 'lay'; rack: Tile[]; placements: Placement[] }
 
 export function rackSignature(rack: Tile[]): string {
@@ -177,12 +176,6 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
       return { ...state, selected: action.rack }
     case 'lay':
       return layDraft(state, action.rack, action.placements) ?? state
-    case 'drop': {
-      // Cells taken by a move of somebody else: those tiles go back.
-      let next = state
-      for (const key of action.keys) next = draftReducer(next, { type: 'return', key })
-      return next
-    }
   }
   return state
 }

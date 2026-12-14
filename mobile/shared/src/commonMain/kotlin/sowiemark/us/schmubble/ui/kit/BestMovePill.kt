@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -128,13 +129,13 @@ fun BestMovePill(
                     },
                 ) { icon() }
             }
-            Text(
-                label(shown),
-                style = Schmubble.type.label,
-                color = lerp(c.fgMuted, c.gold, glow.value),
-                maxLines = 1,
-                modifier = Modifier.widthIn(max = maxWidth),
-            )
+            // The final score holds the width, so the pill does not grow while it counts up;
+            // digits of equal width keep the number itself from wobbling.
+            val style = Schmubble.type.label.copy(fontFeatureSettings = "tnum")
+            Box(Modifier.widthIn(max = maxWidth), contentAlignment = Alignment.CenterStart) {
+                Text(label(score), Modifier.alpha(0f), style = style, maxLines = 1)
+                Text(label(shown), style = style, color = lerp(c.fgMuted, c.gold, glow.value), maxLines = 1)
+            }
         }
         // Larger than the pill and not clipped, so the sparks fly out of it; it takes no room in the bar.
         Burst(

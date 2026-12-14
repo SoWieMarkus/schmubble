@@ -78,6 +78,8 @@ export function BestMoveButton({
   const shown = useCountUp(score, from, celebrate)
   const counting = celebrate !== undefined && shown < score
   const word = words.data?.[0]
+  const label = (n: number) =>
+    word ? `${word.toUpperCase()} · ${n}` : t('levels.yourBest', { count: n })
   return (
     <span className="relative inline-flex min-w-0">
       <button
@@ -101,8 +103,12 @@ export function BestMoveButton({
               {icon}
             </span>
           ))}
-        <span className="truncate">
-          {word ? `${word.toUpperCase()} · ${shown}` : t('levels.yourBest', { count: shown })}
+        {/* The final score holds the width, so the pill does not grow while it counts up. */}
+        <span className="grid min-w-0">
+          <span aria-hidden className="invisible col-start-1 row-start-1 truncate">
+            {label(score)}
+          </span>
+          <span className="col-start-1 row-start-1 truncate">{label(shown)}</span>
         </span>
       </button>
       {celebrate !== undefined && (

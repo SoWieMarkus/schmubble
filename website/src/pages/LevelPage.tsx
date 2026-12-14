@@ -29,13 +29,16 @@ import { canAnimate3D } from '@/lib/webgl'
 
 const TileRain = lazy(() => import('@/three/TileRain'))
 
-/** The short toast after a move, like the app: "Silver · 42 pts · New best", then the XP. */
+/**
+ * The short toast after a move that did not beat the best, like "Silver · 42 pts".
+ * A new best shows in the header instead, with the XP it earned.
+ */
 function LevelToast({ attempt }: { attempt: LevelAttempt }) {
   const { t } = useTranslation()
   const text = [
     attempt.medal === 'none' ? null : t(`levels.medals.${attempt.medal}`),
     t('game.points', { count: attempt.score }),
-    attempt.newBest ? t('levels.newBest') : attempt.medal === 'none' ? t('levels.noMedal') : null,
+    attempt.medal === 'none' ? t('levels.noMedal') : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -82,7 +85,7 @@ function Play({
   ranking: LevelRanking[] | undefined
   show: { placements: Placement[]; at: number } | null
   /** A move beat the best before it, [from]; the header celebrates it. */
-  onNewBest: (from: number) => void
+  onNewBest: (from: number, attempt: LevelAttempt) => void
 }) {
   const { t } = useTranslation()
   const desktop = useMediaQuery('(min-width: 1024px)')
@@ -115,14 +118,16 @@ function Play({
           attempt.mutate(placements, {
             onSuccess: (a) => {
               vibrate()
-              if (a.newBest) onNewBest(before)
               setResult(a)
-              toast.custom(() => <LevelToast attempt={a} />, {
-                id: 'level-result',
-                duration: 3500,
-                // Down by the rack, so the new best in the header stays in sight.
-                position: 'bottom-center',
-              })
+              // A new best celebrates in the header, with its medal and XP; else a short toast.
+              if (a.newBest) onNewBest(before, a)
+              else
+                toast.custom(() => <LevelToast attempt={a} />, {
+                  id: 'level-result',
+                  duration: 3500,
+                  // Down by the rack, out of the way of the header.
+                  position: 'bottom-center',
+                })
               played(a.score)
               if (a.newBest && a.medal === 'champion' && canAnimate3D()) setRaining(true)
             },
@@ -177,14 +182,32 @@ export default function LevelPage() {
   const desktop = useMediaQuery('(min-width: 1024px)')
   const [rankingOpen, setRankingOpen] = useState(false)
   const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
-  const [newBest, setNewBest] = useState<{ level: string; at: number; from: number } | null>(null)
+  const [newBest, setNewBest] = useState<{
+    level: string
+    at: number
+    from: number
+    attempt: LevelAttempt
+  } | null>(null)
   const id = `${language}:${number}`
   // Only the level it was played in celebrates, not the next one.
   const celebrate = newBest?.level === id ? newBest : null
   const onNewBest = useCallback(
-    (from: number) => setNewBest({ level: id, at: Date.now(), from }),
+    (from: number, attempt: LevelAttempt) =>
+      setNewBest({ level: id, at: Date.now(), from, attempt }),
     [id],
   )
+  // What the toast said before, for screen readers: "Silver · 42 pts · New best".
+  const won = celebrate?.attempt
+  const announce = won
+    ? [
+        won.medal === 'none' ? null : t(`levels.medals.${won.medal}`),
+        t('game.points', { count: won.score }),
+        t('levels.newBest'),
+        won.xpEarned > 0 ? `+${won.xpEarned} XP` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : undefined
   const friendCount = friends.data?.filter((r) => !r.me).length ?? 0
 
   // The board takes every touch, the page must not bounce, reload or go back.
@@ -230,6 +253,8 @@ export default function LevelPage() {
               onShow={() => l.best && setShow({ placements: l.best.placements, at: Date.now() })}
               celebrate={celebrate?.at}
               from={celebrate?.from}
+              extra={won && won.xpEarned > 0 ? <XPAmount amount={won.xpEarned} /> : undefined}
+              announce={announce}
             />
           ) : (
             l && (

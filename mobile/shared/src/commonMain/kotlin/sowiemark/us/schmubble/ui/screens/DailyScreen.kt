@@ -373,16 +373,18 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
         val result = state.result
         showResult = result != null
         if (result != null) {
-            // A short toast like after a level; how good the move is stays a secret until tomorrow.
-            toaster.show(
-                t.dailyPlayed(result.score, result.newBest, result.best.score),
-                Tone.Primary,
-                icon = Icons.Sparkles,
-                iconColor = if (result.newBest) c.gold else c.fgMuted,
-                group = "daily-result",
-                // Down by the rack, so the new best in the top bar stays in sight.
-                bottom = true,
-            )
+            // A new best celebrates in the top bar; else a short toast down by the rack,
+            // like after a level. How good the move is stays a secret until tomorrow.
+            if (!result.newBest) {
+                toaster.show(
+                    t.dailyPlayed(result.score, result.newBest, result.best.score),
+                    Tone.Primary,
+                    icon = Icons.Sparkles,
+                    iconColor = c.fgMuted,
+                    group = "daily-result",
+                    bottom = true,
+                )
+            }
             board.viewport.showAll()
         }
     }

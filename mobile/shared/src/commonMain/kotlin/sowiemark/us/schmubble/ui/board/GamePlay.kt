@@ -32,6 +32,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -193,7 +194,8 @@ fun GamePlay(
 
     Box(modifier.fillMaxSize().onGloballyPositioned { root[0] = it }) {
         Column(Modifier.fillMaxSize()) {
-            topBar()
+            // Drawn over the board, so what pops out of the bar, like the sparks of a new best, is not hidden.
+            Box(Modifier.zIndex(1f)) { topBar() }
             above()
             Board(
                 state = board,

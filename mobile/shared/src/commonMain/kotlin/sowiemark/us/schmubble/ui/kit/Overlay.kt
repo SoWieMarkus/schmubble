@@ -266,13 +266,27 @@ class Toaster {
         while (toasts.size > 3) toasts.removeAt(0)
     }
 
-    /** Adds a small chip like "+20 XP" to the toast of [group]; false when there is none to add it to. */
+    private val receivers = mutableMapOf<String, (String) -> Unit>()
+
+    /**
+     * Adds a small chip like "+20 XP" to the toast of [group], or hands it to whoever
+     * [receive]s it in place of a toast; false when there is neither.
+     */
     fun attach(group: String, extra: String): Boolean {
         val index = toasts.indexOfLast { it.group == group }
-        if (index < 0) return false
+        if (index < 0) return receivers[group]?.invoke(extra) != null
         val toast = toasts[index]
         toasts[index] = toast.copy(extra = extra, version = toast.version + 1)
         return true
+    }
+
+    /**
+     * Takes the chips of [group] while no toast of it is shown, like the XP of a new best
+     * that celebrates in the top bar instead. Returns the function that stops it.
+     */
+    fun receive(group: String, onExtra: (String) -> Unit): () -> Unit {
+        receivers[group] = onExtra
+        return { if (receivers[group] === onExtra) receivers.remove(group) }
     }
 
     companion object {

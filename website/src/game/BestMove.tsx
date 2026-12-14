@@ -43,6 +43,8 @@ export function BestMoveButton({
   onShow,
   celebrate,
   from,
+  extra,
+  announce,
 }: {
   score: number
   placements: Placement[]
@@ -55,6 +57,10 @@ export function BestMoveButton({
   celebrate?: number
   /** The best before the new one, the count starts there. */
   from?: number
+  /** Pops out under the pill with a new best and fades away, like the XP it earned. */
+  extra?: ReactNode
+  /** Read out with a new best, what the toast said before, like "7 pts · New best". */
+  announce?: string
 }) {
   const { t } = useTranslation()
   // The best move comes as tiles only; scoring it again gives its words.
@@ -86,7 +92,15 @@ export function BestMoveButton({
           counting && 'text-medal-gold',
         )}
       >
-        {icon}
+        {icon &&
+          (celebrate === undefined ? (
+            icon
+          ) : (
+            // A new medal springs in.
+            <span key={`icon-${celebrate}`} className="animate-medal-in">
+              {icon}
+            </span>
+          ))}
         <span className="truncate">
           {word ? `${word.toUpperCase()} · ${shown}` : t('levels.yourBest', { count: shown })}
         </span>
@@ -113,6 +127,20 @@ export function BestMoveButton({
           ))}
         </span>
       )}
+      {celebrate !== undefined && extra && (
+        <span
+          key={`extra-${celebrate}`}
+          aria-hidden
+          className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2"
+        >
+          <span className="inline-flex animate-best-chip rounded-full bg-medal-gold/15 px-2 py-0.5 text-xs whitespace-nowrap text-fg shadow-overlay">
+            {extra}
+          </span>
+        </span>
+      )}
+      <span role="status" className="sr-only">
+        {celebrate !== undefined ? announce : ''}
+      </span>
     </span>
   )
 }

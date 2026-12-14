@@ -37,6 +37,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import sowiemark.us.schmubble.ui.kit.BestMovePill
 import sowiemark.us.schmubble.ui.kit.Divider
 import androidx.compose.ui.unit.IntOffset
@@ -833,24 +834,30 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
     var showResult by remember { mutableStateOf(false) }
     var rankingOpen by remember { mutableStateOf(false) }
     val toaster = LocalToaster.current
+    // The XP of a new best, shown under the best move in the top bar once synced.
+    var xpChip by remember { mutableStateOf<String?>(null) }
+    val newBest = state.result?.takeIf { it.newBest }
     LaunchedEffect(state.result) {
         val result = state.result
         showResult = result != null
-        if (result != null) {
-            // A short toast that goes by itself; the XP of the medal joins it once synced.
+        xpChip = null
+        // A new best celebrates in the top bar, with its medal and XP; else a short toast.
+        if (result != null && !result.newBest) {
+            // It goes by itself, down by the rack.
             toaster.show(
                 t.levelPlayed(result.medal, result.score, result.newBest),
                 if (result.medal == Medal.None) Tone.Neutral else Tone.Primary,
                 icon = if (result.medal == Medal.None) null else if (result.medal == Medal.Champion) Icons.Crown else Icons.Medal,
                 iconColor = c.medal(result.medal),
                 group = Toaster.LevelResult,
-                // Down by the rack, so the new best in the top bar stays in sight.
                 bottom = true,
             )
-            // The move counted: the whole board again, like after a move in a game.
-            board.viewport.showAll()
         }
+        // The move counted: the whole board again, like after a move in a game.
+        if (result != null) board.viewport.showAll()
     }
+    // While a new best celebrates, its XP goes to the top bar instead of a toast.
+    if (newBest != null) DisposableEffect(newBest) { onDispose(toaster.receive(Toaster.LevelResult) { xpChip = it }) }
     // A new try starts with the first tile: the old result does not come back on recall.
     LaunchedEffect(builder.draft.isEmpty) { if (!builder.draft.isEmpty) showResult = false }
     // The result sits in the panel, the board stays free to search on.
@@ -878,8 +885,9 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
                             score = best.score,
                             label = { score -> if (word != null) "${word.uppercase()} · $score" else t.best(score) },
                             onClick = viewModel::showBest,
-                            celebrate = state.result?.takeIf { it.newBest },
+                            celebrate = newBest,
                             modifier = Modifier.padding(end = 8.dp),
+                            chip = xpChip,
                             icon = { Icon(if (best.medal == Medal.Champion) Icons.Crown else Icons.Medal, size = 16.dp, color = c.medal(best.medal)) },
                         )
                     }

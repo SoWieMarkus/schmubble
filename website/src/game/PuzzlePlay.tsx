@@ -133,6 +133,22 @@ export function PuzzlePlay({
   else if (draft.selected !== null) status = t('game.tapHint')
   else status = hint
 
+  // Toasts at the bottom, like the result of a move, sit just above this panel.
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const panel = panelRef.current
+    if (!panel) return undefined
+    const root = document.documentElement
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty('--toast-bottom', `${panel.offsetHeight + 12}px`),
+    )
+    observer.observe(panel)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--toast-bottom')
+    }
+  }, [])
+
   const [played, setPlayed] = useState<PuzzleMove | null>(null)
   const submit = () =>
     onSubmit(placements, (score) => {
@@ -163,7 +179,7 @@ export function PuzzlePlay({
               placing={draft.selected !== null}
             />
           </div>
-          <div className="border-t border-line bg-surface safe-bottom">
+          <div ref={panelRef} className="border-t border-line bg-surface safe-bottom">
             {shown ?? (
               <>
                 {renderPanel && (

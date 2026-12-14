@@ -34,6 +34,9 @@ createRoot(root).render(
         <App />
         <Toaster
           position="top-center"
+          // Toasts at the bottom of a puzzle sit just above its rack, see PuzzlePlay.
+          offset={{ top: 24, left: 24, right: 24, bottom: 'var(--toast-bottom, 24px)' }}
+          mobileOffset={{ top: 16, left: 16, right: 16, bottom: 'var(--toast-bottom, 16px)' }}
           toastOptions={{
             classNames: {
               toast: '!rounded-lg !border-line !bg-surface !text-fg !shadow-overlay !font-sans',

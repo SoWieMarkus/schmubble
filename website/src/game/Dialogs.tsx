@@ -99,25 +99,29 @@ export function ExchangeDialog({
         </div>
       }
     >
-      <div className="flex flex-wrap justify-center gap-2 py-3 text-[48px]">
-        {withIds(rack).map(({ tile, id }, i) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={chosen.includes(i)}
-            onClick={() => toggle(i)}
-            className={cn(
-              'cursor-pointer rounded-[0.16em] transition-transform',
-              chosen.includes(i) ? '-translate-y-2 ring-4 ring-primary-ink' : 'opacity-90',
-            )}
-          >
-            <Tile
-              letter={tile.isJoker ? '' : tile.letter}
-              score={tile.score}
-              isJoker={tile.isJoker}
-            />
-          </button>
-        ))}
+      {/* All seven rack tiles stay in one row: they shrink with the dialog
+          width (cqw) instead of wrapping the last one onto its own line. */}
+      <div className="@container py-3">
+        <div className="flex justify-center gap-1.5 text-[min(48px,calc((100cqw-2.25rem)/7))]">
+          {withIds(rack).map(({ tile, id }, i) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={chosen.includes(i)}
+              onClick={() => toggle(i)}
+              className={cn(
+                'cursor-pointer rounded-[0.16em] transition-transform',
+                chosen.includes(i) ? '-translate-y-2 ring-4 ring-primary-ink' : 'opacity-90',
+              )}
+            >
+              <Tile
+                letter={tile.isJoker ? '' : tile.letter}
+                score={tile.score}
+                isJoker={tile.isJoker}
+              />
+            </button>
+          ))}
+        </div>
       </div>
     </ResponsiveDialog>
   )

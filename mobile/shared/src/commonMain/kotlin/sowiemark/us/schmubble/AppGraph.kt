@@ -83,10 +83,14 @@ class AppGraph(
         prepared = true
     }
 
-    /** After a login or registration: the level progress on the device becomes the user's and syncs. */
+    /**
+     * After a login or registration: the level progress on the device
+     * becomes the user's and syncs. The sync runs in the app's scope, the
+     * login screen closes right away and would cancel it.
+     */
     suspend fun signedIn(user: User) {
         levelSync.adopt(user.id)
-        sync.syncNow()
+        scope.launch { sync.syncNow() }
     }
 
     /** After the account was deleted: forgets it and its level progress. */

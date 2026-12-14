@@ -1076,6 +1076,12 @@ definitions:
         - accepted
         - declined
         type: string
+      online:
+        description: |-
+          Whether the human player is connected right now. Missing for bots and
+          deleted accounts.
+        example: true
+        type: boolean
       rackCount:
         example: 7
         type: integer
@@ -3470,6 +3476,7 @@ paths:
         Websocket that pushes JSON messages {"type": ..., "data": ...}.
         Types: presence {userId, online}, friend.request {user}, friend.accepted {user},
         game.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.
+        presence goes to friends and to the players of shared waiting or running games.
       responses:
         "101":
           description: Switching Protocols

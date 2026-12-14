@@ -13,6 +13,7 @@ object GermanTexts : Texts {
     override val generic = "Etwas ist schiefgelaufen. Bitte versuch es nochmal."
     override val you = "Du"
     override val online = "online"
+    override val botBadge = "Bot, spielt sofort"
     override fun languageName(code: String) = when (code) {
         "de" -> "Deutsch"
         "en" -> "Englisch"

@@ -9,6 +9,27 @@ export function playerName(p: Player, t: TFunction): string {
   return p.user?.displayName ?? '?'
 }
 
+/** Whether the game page marks a player as online, offline or bot: every
+ * other player still in a running or waiting game. */
+export function showsPresence(g: Pick<Game, 'state' | 'myPlayerId'>, p: Player): boolean {
+  if (p.id === g.myPlayerId || !p.active || p.inviteStatus === 'declined') return false
+  return g.state === 'in_progress' || g.state === 'waiting_for_players'
+}
+
+/** The game with the online flag of userId's player set, or the same game
+ * when the user does not play in it. */
+export function withPresence<T extends Pick<Game, 'players'>>(
+  g: T,
+  userId: number,
+  online: boolean,
+): T {
+  if (!g.players.some((p) => p.user?.id === userId && p.online !== online)) return g
+  return {
+    ...g,
+    players: g.players.map((p) => (p.user?.id === userId ? { ...p, online } : p)),
+  }
+}
+
 export type GameGroup = 'invitation' | 'yourTurn' | 'theirTurn' | 'waiting' | 'finished'
 
 /** Sorts a game into the section of the dashboard it belongs to. */

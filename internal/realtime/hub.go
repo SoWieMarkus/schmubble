@@ -57,6 +57,12 @@ type Friends interface {
 	FriendIDs(ctx context.Context, userID int64) ([]int64, error)
 }
 
+// CoPlayers lists the users sharing a running game with a user, to tell them
+// about presence even when they are not friends.
+type CoPlayers interface {
+	CoPlayerIDs(ctx context.Context, userID int64) ([]int64, error)
+}
+
 // LastSeen records when a user was last connected.
 type LastSeen interface {
 	TouchLastSeen(ctx context.Context, userID int64) error
@@ -71,16 +77,23 @@ type client struct {
 
 // Hub tracks open connections per user and fans events out to them.
 type Hub struct {
-	friends  Friends
-	lastSeen LastSeen
-	metrics  *metrics.Metrics
+	friends   Friends
+	coPlayers CoPlayers
+	lastSeen  LastSeen
+	metrics   *metrics.Metrics
 
 	mu      sync.Mutex
 	clients map[int64]map[*client]struct{}
 }
 
-func NewHub(friends Friends, lastSeen LastSeen, m *metrics.Metrics) *Hub {
-	return &Hub{friends: friends, lastSeen: lastSeen, metrics: m, clients: map[int64]map[*client]struct{}{}}
+func NewHub(friends Friends, coPlayers CoPlayers, lastSeen LastSeen, m *metrics.Metrics) *Hub {
+	return &Hub{
+		friends:   friends,
+		coPlayers: coPlayers,
+		lastSeen:  lastSeen,
+		metrics:   m,
+		clients:   map[int64]map[*client]struct{}{},
+	}
 }
 
 // IsOnline reports whether a user has at least one open connection.
@@ -91,7 +104,7 @@ func (h *Hub) IsOnline(userID int64) bool {
 }
 
 // register adds a connection. The first connection of a user makes them
-// online for their friends.
+// online for their friends and co-players.
 func (h *Hub) register(c *client) {
 	h.mu.Lock()
 	conns := h.clients[c.userID]
@@ -110,7 +123,7 @@ func (h *Hub) register(c *client) {
 }
 
 // unregister removes a connection. Without connections left the user goes
-// offline for their friends.
+// offline for their friends and co-players.
 func (h *Hub) unregister(c *client) {
 	h.mu.Lock()
 	conns := h.clients[c.userID]
@@ -137,12 +150,30 @@ func (h *Hub) presenceChanged(userID int64, online bool) {
 	if err := h.lastSeen.TouchLastSeen(ctx, userID); err != nil {
 		slog.Warn("touch last seen", "user_id", userID, "error", err)
 	}
-	ids, err := h.friends.FriendIDs(ctx, userID)
+	friends, err := h.friends.FriendIDs(ctx, userID)
 	if err != nil {
 		slog.Warn("list friends for presence", "user_id", userID, "error", err)
-		return
 	}
-	h.Send(ids, Event{Type: TypePresence, Data: PresenceData{UserID: userID, Online: online}})
+	coPlayers, err := h.coPlayers.CoPlayerIDs(ctx, userID)
+	if err != nil {
+		slog.Warn("list co-players for presence", "user_id", userID, "error", err)
+	}
+	h.Send(union(friends, coPlayers), Event{Type: TypePresence, Data: PresenceData{UserID: userID, Online: online}})
+}
+
+// union merges id lists without duplicates.
+func union(a, b []int64) []int64 {
+	seen := make(map[int64]struct{}, len(a)+len(b))
+	out := make([]int64, 0, len(a)+len(b))
+	for _, ids := range [][]int64{a, b} {
+		for _, id := range ids {
+			if _, ok := seen[id]; !ok {
+				seen[id] = struct{}{}
+				out = append(out, id)
+			}
+		}
+	}
+	return out
 }
 
 // Send pushes an event to every connection of the given users.

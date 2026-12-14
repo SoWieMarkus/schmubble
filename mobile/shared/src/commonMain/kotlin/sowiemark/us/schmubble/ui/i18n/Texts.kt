@@ -20,6 +20,8 @@ interface Texts {
     val generic: String
     val you: String
     val online: String
+    /** Screen reader text of the badge that marks bots in a game. */
+    val botBadge: String
     fun languageName(code: String): String
     fun points(count: Int): String
     fun ago(minutes: Long): String

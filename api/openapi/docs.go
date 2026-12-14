@@ -2330,7 +2330,7 @@ const docTemplate = `{
         },
         "/ws": {
             "get": {
-                "description": "Websocket that pushes JSON messages {\"type\": ..., \"data\": ...}.\nTypes: presence {userId, online}, friend.request {user}, friend.accepted {user},\ngame.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.",
+                "description": "Websocket that pushes JSON messages {\"type\": ..., \"data\": ...}.\nTypes: presence {userId, online}, friend.request {user}, friend.accepted {user},\ngame.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.\npresence goes to friends and to the players of shared waiting or running games.",
                 "tags": [
                     "realtime"
                 ],
@@ -3803,6 +3803,11 @@ const docTemplate = `{
                         "accepted",
                         "declined"
                     ]
+                },
+                "online": {
+                    "description": "Whether the human player is connected right now. Missing for bots and\ndeleted accounts.",
+                    "type": "boolean",
+                    "example": true
                 },
                 "rackCount": {
                     "type": "integer",

@@ -2959,6 +2959,7 @@ export interface paths {
      * @description Websocket that pushes JSON messages {"type": ..., "data": ...}.
      *     Types: presence {userId, online}, friend.request {user}, friend.accepted {user},
      *     game.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.
+     *     presence goes to friends and to the players of shared waiting or running games.
      */
     get: {
       parameters: {
@@ -3584,6 +3585,12 @@ export interface components {
       id: number
       /** @enum {string} */
       inviteStatus: 'pending' | 'accepted' | 'declined'
+      /**
+       * @description Whether the human player is connected right now. Missing for bots and
+       *     deleted accounts.
+       * @example true
+       */
+      online?: boolean
       /** @example 7 */
       rackCount: number
       /** @example 42 */

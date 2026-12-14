@@ -229,6 +229,12 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
     init {
         viewModelScope.launch {
             graph.realtime.events.collect { event ->
+                if (event.type == RealtimeEvent.PRESENCE) {
+                    val userId = event.userId ?: return@collect
+                    val online = event.online ?: return@collect
+                    _state.update { it.copy(game = it.game?.withPresence(userId, online)) }
+                    return@collect
+                }
                 val current = _state.value.game?.version ?: -1
                 val changed = event.isGame && event.gameId == gameId && (event.version ?: Long.MAX_VALUE) > current
                 if (changed || event.type == RealtimeEvent.CONNECTED) load()

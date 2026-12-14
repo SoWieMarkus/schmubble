@@ -70,6 +70,20 @@ WHERE p.user_id = @user_id
   AND p.invite_status <> 'declined'
   AND g.state IN ('waiting_for_players', 'in_progress');
 
+-- name: ListCoPlayerIDsOfUser :many
+-- Other accounts in the waiting and running games of a user, to tell them
+-- about presence.
+SELECT DISTINCT CAST(o.user_id AS INTEGER) AS co_player_id
+FROM game_players p
+JOIN games g ON g.id = p.game_id
+JOIN game_players o ON o.game_id = p.game_id
+WHERE p.user_id = @user_id
+  AND p.invite_status <> 'declined'
+  AND o.user_id IS NOT NULL
+  AND o.user_id <> @user_id
+  AND o.invite_status <> 'declined'
+  AND g.state IN ('waiting_for_players', 'in_progress');
+
 -- name: CountActiveGamesOfUser :one
 -- Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
 SELECT CAST(COUNT(*) AS INTEGER) AS active_games

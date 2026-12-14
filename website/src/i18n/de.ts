@@ -117,6 +117,7 @@ const de: Translation = {
     expert: 'Experten-Bot',
     level: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Experte' },
     seasonal: 'Saisonal',
+    badge: 'Bot, spielt sofort',
   },
   friends: {
     title: 'Freunde',

@@ -75,6 +75,11 @@ type BotScheduler interface {
 	Schedule(gameID int64)
 }
 
+// Presence tells whether a user is connected right now.
+type Presence interface {
+	IsOnline(userID int64) bool
+}
+
 // FriendChecker tells whether two users are friends.
 type FriendChecker interface {
 	AreFriends(ctx context.Context, a, b int64) (bool, error)
@@ -101,6 +106,7 @@ type Service struct {
 	friends  FriendChecker
 	metrics  *metrics.Metrics
 	notifier Notifier
+	presence Presence
 	bots     BotScheduler
 	now      func() time.Time
 	seed     func() int64
@@ -114,6 +120,7 @@ func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Ser
 		friends:  friends,
 		metrics:  m,
 		notifier: silent{},
+		presence: offline{},
 		bots:     noBots{},
 		now:      func() time.Time { return time.Now().UTC() },
 		seed:     cryptoSeed,
@@ -124,6 +131,9 @@ func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Ser
 
 // SetNotifier connects the service to live push notifications.
 func (s *Service) SetNotifier(n Notifier) { s.notifier = n }
+
+// SetPresence connects the service to live presence of players.
+func (s *Service) SetPresence(p Presence) { s.presence = p }
 
 // SetBotScheduler connects the service to the bot worker.
 func (s *Service) SetBotScheduler(b BotScheduler) { s.bots = b }
@@ -341,7 +351,7 @@ func (s *Service) View(ctx context.Context, userID, gameID int64) (*View, error)
 	if p == nil {
 		return nil, ErrNotAPlayer
 	}
-	return &View{st: st, me: p}, nil
+	return &View{st: st, me: p, presence: s.presence}, nil
 }
 
 // Filter selects games for List.
@@ -364,7 +374,7 @@ func (s *Service) List(ctx context.Context, userID int64, filter Filter) ([]*Vie
 	}
 	views := make([]*View, 0, len(games))
 	for _, st := range games {
-		views = append(views, &View{st: st, me: st.playerByUser(userID)})
+		views = append(views, &View{st: st, me: st.playerByUser(userID), presence: s.presence})
 	}
 	return views, nil
 }
@@ -671,6 +681,16 @@ func cryptoSeed() int64 {
 	}
 	return int64(binary.LittleEndian.Uint64(b[:])) //nolint:gosec // any 64 bit value is a valid seed
 }
+
+// CoPlayerIDs lists the other accounts userID shares a waiting or running
+// game with, to tell them about presence.
+func (s *Service) CoPlayerIDs(ctx context.Context, userID int64) ([]int64, error) {
+	return s.repo.coPlayerIDs(ctx, userID)
+}
+
+type offline struct{}
+
+func (offline) IsOnline(int64) bool { return false }
 
 type silent struct{}
 

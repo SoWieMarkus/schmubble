@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import sowiemark.us.schmubble.account.Account
@@ -34,9 +35,14 @@ data class RealtimeEvent(val type: String, val data: JsonObject? = null) {
     val gameId: Long? get() = data?.get("gameId")?.jsonPrimitive?.longOrNull
     val version: Long? get() = data?.get("version")?.jsonPrimitive?.longOrNull
     val isGame: Boolean get() = type.startsWith("game.")
+    /** The user of a [PRESENCE] event. */
+    val userId: Long? get() = data?.get("userId")?.jsonPrimitive?.longOrNull
+    /** Whether the user of a [PRESENCE] event went online. */
+    val online: Boolean? get() = data?.get("online")?.jsonPrimitive?.booleanOrNull
 
     companion object {
         const val CONNECTED = "connected"
+        const val PRESENCE = "presence"
     }
 }
 

@@ -1,4 +1,5 @@
 import { Bot } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import type { BotLevel, UserSummary } from '@/api/types'
 import { cn } from '@/lib/cn'
@@ -22,6 +23,7 @@ export function UserAvatar({
   online?: boolean
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
     <span className={cn('relative inline-flex shrink-0', sizes[size], className)}>
       {user ? (
@@ -36,12 +38,34 @@ export function UserAvatar({
       )}
       {online !== undefined && (
         <span
-          className={cn(
-            'absolute right-0 bottom-0 size-[28%] min-h-2.5 min-w-2.5 rounded-full ring-2 ring-surface',
-            online ? 'bg-online' : 'bg-line-strong',
-          )}
+          role="img"
+          aria-label={online ? t('common.online') : t('common.offline')}
+          title={online ? t('common.online') : t('common.offline')}
+          className={cn(dot, online ? 'bg-online' : 'bg-line-strong')}
         />
       )}
+    </span>
+  )
+}
+
+/** Corner spot shared by the online dot and the bot badge. */
+const dot =
+  'absolute right-0 bottom-0 size-[28%] min-h-2.5 min-w-2.5 rounded-full ring-2 ring-surface'
+
+/** Marks a bot where humans show their online dot: it is always there. */
+function BotBadge() {
+  const { t } = useTranslation()
+  return (
+    <span
+      role="img"
+      aria-label={t('bots.badge')}
+      title={t('bots.badge')}
+      className={cn(
+        dot,
+        'inline-flex min-h-3.5 min-w-3.5 items-center justify-center bg-surface-3 text-fg',
+      )}
+    >
+      <Bot className="size-[75%]" aria-hidden />
     </span>
   )
 }
@@ -59,11 +83,14 @@ export function BotAvatar({
   level,
   botId,
   size = 'md',
+  badge = false,
   className,
 }: {
   level: BotLevel
   botId?: string
   size?: keyof typeof sizes
+  /** Show the bot badge in the corner, next to online dots of humans. */
+  badge?: boolean
   className?: string
 }) {
   if (botId) {
@@ -75,19 +102,21 @@ export function BotAvatar({
           className="size-full rounded-full bg-surface-2 object-cover ring-2 ring-surface"
           loading="lazy"
         />
+        {badge && <BotBadge />}
       </span>
     )
   }
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full ring-2 ring-surface',
+        'relative inline-flex shrink-0 items-center justify-center rounded-full ring-2 ring-surface',
         botTones[level],
         sizes[size],
         className,
       )}
     >
       <Bot className="size-1/2" aria-hidden />
+      {badge && <BotBadge />}
     </span>
   )
 }

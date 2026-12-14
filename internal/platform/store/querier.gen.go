@@ -51,6 +51,9 @@ type Querier interface {
 	GetUserGameStats(ctx context.Context, userID *int64) (GetUserGameStatsRow, error)
 	GetUserXP(ctx context.Context, id int64) (int64, error)
 	ListActiveGameIDsOfUser(ctx context.Context, userID *int64) ([]int64, error)
+	// Other accounts in the waiting and running games of a user, to tell them
+	// about presence.
+	ListCoPlayerIDsOfUser(ctx context.Context, userID *int64) ([]int64, error)
 	// Every day a user played a challenge in any language, oldest first.
 	ListDailyDays(ctx context.Context, userID int64) ([]string, error)
 	// The best moves of a user and their accepted friends in a challenge, best

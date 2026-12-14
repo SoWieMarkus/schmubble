@@ -595,8 +595,9 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
             player.rackCount,
         ) { m ->
             val user = player.user
-            if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m)
-            else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = m)
+            val presence = game.showsPresence(player)
+            if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m, online = player.online.takeIf { presence })
+            else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = m, badge = presence && player.bot != null)
         }
     }
     val history = state.moves.map { (names[it.playerId] ?: "?") to moveText(t, it) }
@@ -693,8 +694,9 @@ private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDt
         for (player in game.players) {
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val user = player.user
-                if (user != null) Avatar(graph, user.avatar, user.displayName, size = 28.dp)
-                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, size = 28.dp)
+                val presence = game.showsPresence(player)
+                if (user != null) Avatar(graph, user.avatar, user.displayName, size = 28.dp, online = player.online.takeIf { presence })
+                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, size = 28.dp, badge = presence && player.bot != null)
                 Text(names.getValue(player.id), modifier = Modifier.weight(1f))
                 Badge(t.inviteStatus(player.inviteStatus), tone = if (player.inviteStatus == InviteStatus.PENDING) Tone.Neutral else Tone.Primary)
             }

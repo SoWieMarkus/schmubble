@@ -11,7 +11,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -29,6 +33,7 @@ import sowiemark.us.schmubble.db.SchmubbleDatabase
 import sowiemark.us.schmubble.game.LevelSync
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -199,5 +204,29 @@ class SyncTest {
         val status = syncer.syncNow()
         assertEquals(SyncProblem.Offline, status.problem)
         assertIs<AccountState.LoggedOut>(account.state.value)
+    }
+
+    @Test
+    fun aCancelledSyncIsNotRunningAnymore() = runTest {
+        val registry = ContentRegistry(database, ContentStore(FakeFileSystem(), "/c".toPath()), { error("no bundle") }, 1)
+        // The server does not answer until the sync is cancelled.
+        val answered = CompletableDeferred<Unit>()
+        val stalled = HttpClient(MockEngine {
+            answered.await()
+            respond("", HttpStatusCode.NotModified)
+        })
+        val syncer = Syncer(account, registry, levelSync, stalled, CoroutineScope(coroutineContext))
+        val job = launch { syncer.syncNow() }
+        runCurrent()
+        assertTrue(syncer.status.value.running)
+
+        job.cancelAndJoin()
+        assertFalse(syncer.status.value.running)
+
+        // The next sync is not blocked by the cancelled one.
+        answered.complete(Unit)
+        val status = syncer.syncNow()
+        assertFalse(status.running)
+        assertNull(status.problem)
     }
 }

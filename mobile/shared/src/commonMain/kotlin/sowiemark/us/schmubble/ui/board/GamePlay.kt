@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -311,18 +312,24 @@ fun ExchangeSheet(
             Button(t.exchangeConfirm(chosen.size), onConfirm, enabled = chosen.isNotEmpty())
         },
     ) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-            rack.forEachIndexed { index, tile ->
-                val lift by animateFloatAsState(if (index in chosen) 1f else 0f, Motion.bouncy(), label = "exchange")
-                Box(
-                    Modifier
-                        .graphicsLayer {
-                            translationY = -lift * 10.dp.toPx()
-                            alpha = 0.55f + 0.45f * lift
-                        }
-                        .clickable { onToggle(index) },
-                ) {
-                    TileFace(tile.letter, tile.score, 42.dp, joker = tile.isJoker)
+        // All seven rack tiles stay in one row: on narrow phones they shrink
+        // to fit instead of the Row squeezing the last one.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+            val gap = 6.dp
+            val tileSize = minOf(42.dp, (maxWidth - gap * 6) / 7)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)) {
+                rack.forEachIndexed { index, tile ->
+                    val lift by animateFloatAsState(if (index in chosen) 1f else 0f, Motion.bouncy(), label = "exchange")
+                    Box(
+                        Modifier
+                            .graphicsLayer {
+                                translationY = -lift * 10.dp.toPx()
+                                alpha = 0.55f + 0.45f * lift
+                            }
+                            .clickable { onToggle(index) },
+                    ) {
+                        TileFace(tile.letter, tile.score, tileSize, joker = tile.isJoker)
+                    }
                 }
             }
         }

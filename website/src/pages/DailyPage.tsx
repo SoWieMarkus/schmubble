@@ -83,7 +83,12 @@ function Play({
             vibrate()
             if (a.newBest) onNewBest(before)
             setResult(a)
-            toast.custom(() => <DailyToast attempt={a} />, { id: 'daily-result', duration: 3500 })
+            toast.custom(() => <DailyToast attempt={a} />, {
+              id: 'daily-result',
+              duration: 3500,
+              // Down by the rack, so the new best in the header stays in sight.
+              position: 'bottom-center',
+            })
             played(a.score)
             if (a.awarded.length > 0) toast.success(t('daily.event.completed'))
           },

@@ -844,6 +844,8 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
                 icon = if (result.medal == Medal.None) null else if (result.medal == Medal.Champion) Icons.Crown else Icons.Medal,
                 iconColor = c.medal(result.medal),
                 group = Toaster.LevelResult,
+                // Down by the rack, so the new best in the top bar stays in sight.
+                bottom = true,
             )
             // The move counted: the whole board again, like after a move in a game.
             board.viewport.showAll()

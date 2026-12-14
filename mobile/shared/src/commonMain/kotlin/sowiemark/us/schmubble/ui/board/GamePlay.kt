@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,7 @@ import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
 import sowiemark.us.schmubble.ui.kit.Divider
+import sowiemark.us.schmubble.ui.kit.LocalToaster
 import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.Sheet
@@ -99,6 +102,9 @@ fun GamePlay(
     val currentTiles by rememberUpdatedState(tiles)
     val currentChange by rememberUpdatedState(onChange)
     val root = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val toaster = LocalToaster.current
+    val density = LocalDensity.current
+    DisposableEffect(toaster) { onDispose { toaster.bottomOffset = 0.dp } }
 
     // After every move the whole board comes back into view: a tile in the air
     // may have lost its place, so it is let go. A refresh without a new move
@@ -212,6 +218,8 @@ fun GamePlay(
             Divider()
             Column(
                 Modifier
+                    // Toasts at the bottom, like the result of a level, sit just above this panel.
+                    .onGloballyPositioned { toaster.bottomOffset = with(density) { it.size.height.toDp() } }
                     .fillMaxWidth()
                     .background(c.surface)
                     .padding(horizontal = 16.dp)

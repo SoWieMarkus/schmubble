@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -241,15 +242,27 @@ class Toaster {
         val extra: String? = null,
         // Counts up when [extra] arrives, so the toast stays a while longer.
         val version: Int = 0,
+        // Shown at the bottom, above the panel of the screen, instead of at the top.
+        val bottom: Boolean = false,
     )
 
     internal val toasts = mutableStateListOf<Toast>()
     private var next = 0L
 
-    /** Shows [message]; a toast of the same [group] is replaced. */
-    fun show(message: String, tone: Tone = Tone.Neutral, icon: ImageVector? = null, iconColor: Color? = null, group: String? = null) {
+    /** How far toasts at the bottom stay from the bottom edge, set by a screen with a panel there. */
+    var bottomOffset by mutableStateOf(0.dp)
+
+    /** Shows [message]; a toast of the same [group] is replaced. [bottom] shows it above the panel at the bottom. */
+    fun show(
+        message: String,
+        tone: Tone = Tone.Neutral,
+        icon: ImageVector? = null,
+        iconColor: Color? = null,
+        group: String? = null,
+        bottom: Boolean = false,
+    ) {
         toasts.removeAll { it.message == message || (group != null && it.group == group) }
-        toasts += Toast(next++, message, tone, icon, iconColor, group)
+        toasts += Toast(next++, message, tone, icon, iconColor, group, bottom = bottom)
         while (toasts.size > 3) toasts.removeAt(0)
     }
 
@@ -278,83 +291,100 @@ val LocalToaster = staticCompositionLocalOf { Toaster() }
 
 @Composable
 fun ToastLayer(toaster: Toaster) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, start = 16.dp, end = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (toast in toaster.toasts) if (!toast.bottom) key(toast.id) { ToastItem(toaster, toast) }
+        }
+        // Toasts at the bottom sit just above the panel of the screen, like the rack of a level.
+        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = maxOf(toaster.bottomOffset, navigation) + 8.dp, start = 16.dp, end = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (toast in toaster.toasts) if (toast.bottom) key(toast.id) { ToastItem(toaster, toast) }
+        }
+    }
+}
+
+@Composable
+private fun ToastItem(toaster: Toaster, toast: Toaster.Toast) {
     val c = Schmubble.colors
-    Column(
-        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, start = 16.dp, end = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    // Top toasts come down from above, bottom ones rise from below.
+    val from = if (toast.bottom) 2 else -2
+    val visible = remember { MutableTransitionState(false) }
+    LaunchedEffect(toast.version) {
+        visible.targetState = true
+        delay(if (toast.tone == Tone.Danger) 4500 else 3000)
+        visible.targetState = false
+        delay(Motion.Normal.toLong())
+        toaster.dismiss(toast.id)
+    }
+    AnimatedVisibility(
+        visible,
+        enter = slideInVertically(Motion.bouncy()) { it * from } + fadeIn(Motion.tween()),
+        exit = slideOutVertically(Motion.tween()) { it * from } + fadeOut(Motion.tween()),
     ) {
-        for (toast in toaster.toasts) {
-            key(toast.id) {
-                val visible = remember { MutableTransitionState(false) }
-                LaunchedEffect(toast.version) {
-                    visible.targetState = true
-                    delay(if (toast.tone == Tone.Danger) 4500 else 3000)
-                    visible.targetState = false
-                    delay(Motion.Normal.toLong())
-                    toaster.dismiss(toast.id)
+        Row(
+            Modifier
+                .widthIn(max = 480.dp)
+                .shadow(12.dp, Radii.Lg)
+                .clip(Radii.Lg)
+                .background(c.surface)
+                .border(1.dp, c.line, Radii.Lg)
+                .clickable { visible.targetState = false }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (toast.icon != null) {
+                // A medal or the like springs in a moment after the toast.
+                val pop = remember { Animatable(0f) }
+                LaunchedEffect(Unit) {
+                    delay(120)
+                    pop.animateTo(1f, Motion.bouncy())
                 }
-                AnimatedVisibility(
-                    visible,
-                    enter = slideInVertically(Motion.bouncy()) { -it * 2 } + fadeIn(Motion.tween()),
-                    exit = slideOutVertically(Motion.tween()) { -it * 2 } + fadeOut(Motion.tween()),
-                ) {
-                    Row(
-                        Modifier
-                            .widthIn(max = 480.dp)
-                            .shadow(12.dp, Radii.Lg)
-                            .clip(Radii.Lg)
-                            .background(c.surface)
-                            .border(1.dp, c.line, Radii.Lg)
-                            .clickable { visible.targetState = false }
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (toast.icon != null) {
-                            // A medal or the like springs in a moment after the toast.
-                            val pop = remember { Animatable(0f) }
-                            LaunchedEffect(Unit) {
-                                delay(120)
-                                pop.animateTo(1f, Motion.bouncy())
-                            }
-                            Icon(
-                                toast.icon,
-                                Modifier.graphicsLayer {
-                                    scaleX = pop.value
-                                    scaleY = pop.value
-                                    rotationZ = (1f - pop.value) * -40f
-                                },
-                                size = 20.dp,
-                                color = toast.iconColor ?: c.fg,
-                            )
-                        } else {
-                            when (toast.tone) {
-                                Tone.Danger -> Icon(Icons.CircleAlert, size = 18.dp, color = c.danger)
-                                Tone.Primary -> Icon(Icons.Check, size = 18.dp, color = c.primaryInk)
-                                Tone.Neutral -> Icon(Icons.Info, size = 18.dp, color = c.fgMuted)
-                            }
-                        }
-                        // The message wraps if it must, the chip next to it stays on one line.
-                        Text(toast.message, Modifier.weight(1f, fill = false), style = Schmubble.type.label, color = c.fg)
-                        AnimatedVisibility(
-                            toast.extra != null,
-                            enter = scaleIn(Motion.bouncy(), initialScale = 0.4f) + fadeIn(Motion.tween(Motion.Fast)),
-                        ) {
-                            Text(
-                                toast.extra.orEmpty(),
-                                Modifier
-                                    .clip(CircleShape)
-                                    .background(c.primaryInk.copy(alpha = 0.14f))
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                                style = Schmubble.type.label,
-                                color = c.primaryInk,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                Icon(
+                    toast.icon,
+                    Modifier.graphicsLayer {
+                        scaleX = pop.value
+                        scaleY = pop.value
+                        rotationZ = (1f - pop.value) * -40f
+                    },
+                    size = 20.dp,
+                    color = toast.iconColor ?: c.fg,
+                )
+            } else {
+                when (toast.tone) {
+                    Tone.Danger -> Icon(Icons.CircleAlert, size = 18.dp, color = c.danger)
+                    Tone.Primary -> Icon(Icons.Check, size = 18.dp, color = c.primaryInk)
+                    Tone.Neutral -> Icon(Icons.Info, size = 18.dp, color = c.fgMuted)
                 }
+            }
+            // The message wraps if it must, the chip next to it stays on one line.
+            Text(toast.message, Modifier.weight(1f, fill = false), style = Schmubble.type.label, color = c.fg)
+            AnimatedVisibility(
+                toast.extra != null,
+                enter = scaleIn(Motion.bouncy(), initialScale = 0.4f) + fadeIn(Motion.tween(Motion.Fast)),
+            ) {
+                Text(
+                    toast.extra.orEmpty(),
+                    Modifier
+                        .clip(CircleShape)
+                        .background(c.primaryInk.copy(alpha = 0.14f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = Schmubble.type.label,
+                    color = c.primaryInk,
+                    maxLines = 1,
+                )
             }
         }
     }

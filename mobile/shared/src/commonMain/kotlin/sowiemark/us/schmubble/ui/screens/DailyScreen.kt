@@ -380,6 +380,8 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
                 icon = Icons.Sparkles,
                 iconColor = if (result.newBest) c.gold else c.fgMuted,
                 group = "daily-result",
+                // Down by the rack, so the new best in the top bar stays in sight.
+                bottom = true,
             )
             board.viewport.showAll()
         }

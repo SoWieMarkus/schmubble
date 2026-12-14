@@ -117,7 +117,12 @@ function Play({
               vibrate()
               if (a.newBest) onNewBest(before)
               setResult(a)
-              toast.custom(() => <LevelToast attempt={a} />, { id: 'level-result', duration: 3500 })
+              toast.custom(() => <LevelToast attempt={a} />, {
+                id: 'level-result',
+                duration: 3500,
+                // Down by the rack, so the new best in the header stays in sight.
+                position: 'bottom-center',
+              })
               played(a.score)
               if (a.newBest && a.medal === 'champion' && canAnimate3D()) setRaining(true)
             },

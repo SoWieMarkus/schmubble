@@ -24,21 +24,20 @@ import { useMediaQuery } from '@/lib/hooks'
 const noop = () => undefined
 const noBind = () => ({})
 
-/** The short toast after a move, like after a level: only the score, never how good it is. */
+/**
+ * The short toast after a move that did not beat the best, like after a level:
+ * only the score, never how good it is. A new best shows in the header instead.
+ */
 function DailyToast({ attempt }: { attempt: DailyAttempt }) {
   const { t } = useTranslation()
   return (
     <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 font-sans text-sm font-medium text-fg shadow-overlay">
       <span className="animate-medal-in">
-        <Sparkles
-          className={cn('size-5', attempt.newBest ? 'text-medal-gold' : 'text-fg-muted')}
-          strokeWidth={2.25}
-          aria-hidden
-        />
+        <Sparkles className="size-5 text-fg-muted" strokeWidth={2.25} aria-hidden />
       </span>
       <span>
         {t('game.points', { count: attempt.score })} ·{' '}
-        {attempt.newBest ? t('daily.newBest') : t('daily.keptBest', { count: attempt.best.score })}
+        {t('daily.keptBest', { count: attempt.best.score })}
       </span>
     </div>
   )
@@ -81,9 +80,16 @@ function Play({
         attempt.mutate(placements, {
           onSuccess: (a) => {
             vibrate()
-            if (a.newBest) onNewBest(before)
             setResult(a)
-            toast.custom(() => <DailyToast attempt={a} />, { id: 'daily-result', duration: 3500 })
+            // A new best celebrates in the header; else a short toast.
+            if (a.newBest) onNewBest(before)
+            else
+              toast.custom(() => <DailyToast attempt={a} />, {
+                id: 'daily-result',
+                duration: 3500,
+                // Down by the rack, out of the way of the header.
+                position: 'bottom-center',
+              })
             played(a.score)
             if (a.awarded.length > 0) toast.success(t('daily.event.completed'))
           },
@@ -291,6 +297,7 @@ export default function DailyPage() {
               onShow={() => c.best && setShow({ placements: c.best.placements, at: Date.now() })}
               celebrate={celebrate?.at}
               from={celebrate?.from}
+              announce={`${t('game.points', { count: c.best.score })} · ${t('daily.newBest')}`}
             />
           )}
         </div>

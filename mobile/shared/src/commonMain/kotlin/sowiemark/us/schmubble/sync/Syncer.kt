@@ -77,6 +77,16 @@ class Syncer(
 
     suspend fun syncNow(): SyncStatus = mutex.withLock {
         _status.update { it.copy(running = true) }
+        // A sync cancelled with the screen that started it must not leave
+        // the status running.
+        try {
+            runSync()
+        } finally {
+            if (_status.value.running) _status.update { it.copy(running = false) }
+        }
+    }
+
+    private suspend fun runSync(): SyncStatus {
         val result = try {
             val outcome = content.sync(KtorContentApi(httpClient, account.serverUrl))
             if (outcome is SyncOutcome.UpdateRequired) {
@@ -109,6 +119,6 @@ class Syncer(
             pending = levelSync.pendingAttempts(),
         )
         _status.value = next
-        next
+        return next
     }
 }

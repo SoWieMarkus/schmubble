@@ -43,6 +43,8 @@ export function BestMoveButton({
   onShow,
   celebrate,
   from,
+  extra,
+  announce,
 }: {
   score: number
   placements: Placement[]
@@ -55,6 +57,10 @@ export function BestMoveButton({
   celebrate?: number
   /** The best before the new one, the count starts there. */
   from?: number
+  /** Pops out under the pill with a new best and fades away, like the XP it earned. */
+  extra?: ReactNode
+  /** Read out with a new best, what the toast said before, like "7 pts · New best". */
+  announce?: string
 }) {
   const { t } = useTranslation()
   // The best move comes as tiles only; scoring it again gives its words.
@@ -72,6 +78,8 @@ export function BestMoveButton({
   const shown = useCountUp(score, from, celebrate)
   const counting = celebrate !== undefined && shown < score
   const word = words.data?.[0]
+  const label = (n: number) =>
+    word ? `${word.toUpperCase()} · ${n}` : t('levels.yourBest', { count: n })
   return (
     <span className="relative inline-flex min-w-0">
       <button
@@ -86,9 +94,21 @@ export function BestMoveButton({
           counting && 'text-medal-gold',
         )}
       >
-        {icon}
-        <span className="truncate">
-          {word ? `${word.toUpperCase()} · ${shown}` : t('levels.yourBest', { count: shown })}
+        {icon &&
+          (celebrate === undefined ? (
+            icon
+          ) : (
+            // A new medal springs in.
+            <span key={`icon-${celebrate}`} className="animate-medal-in">
+              {icon}
+            </span>
+          ))}
+        {/* The final score holds the width, so the pill does not grow while it counts up. */}
+        <span className="grid min-w-0">
+          <span aria-hidden className="invisible col-start-1 row-start-1 truncate">
+            {label(score)}
+          </span>
+          <span className="col-start-1 row-start-1 truncate">{label(shown)}</span>
         </span>
       </button>
       {celebrate !== undefined && (
@@ -113,6 +133,20 @@ export function BestMoveButton({
           ))}
         </span>
       )}
+      {celebrate !== undefined && extra && (
+        <span
+          key={`extra-${celebrate}`}
+          aria-hidden
+          className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2"
+        >
+          <span className="inline-flex animate-best-chip rounded-full bg-medal-gold/15 px-2 py-0.5 text-xs whitespace-nowrap text-fg shadow-overlay">
+            {extra}
+          </span>
+        </span>
+      )}
+      <span role="status" className="sr-only">
+        {celebrate !== undefined ? announce : ''}
+      </span>
     </span>
   )
 }

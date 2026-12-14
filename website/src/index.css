@@ -592,6 +592,32 @@
   }
 }
 
+/* What a new best earned pops out under the pill, stays a moment and fades away. */
+@keyframes best-chip {
+  0% {
+    transform: translateY(-6px) scale(0.4);
+    opacity: 0;
+  }
+  12% {
+    transform: translateY(0) scale(1.1);
+    opacity: 1;
+  }
+  18% {
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+
+@utility animate-best-chip {
+  animation: best-chip 3s var(--ease-out-quick) 0.45s both;
+}
+
 @utility animate-best-spark {
   animation: best-spark 0.8s cubic-bezier(0.1, 0.7, 0.3, 1) 0.1s both;
 }

@@ -57,6 +57,8 @@ data class PlayerDto(
     val finalAdjustment: Int = 0,
     val rackCount: Int = 0,
     val won: Boolean = false,
+    /** Whether the human player is connected right now; null for bots and deleted accounts. */
+    val online: Boolean? = null,
 ) {
     val name: String get() = user?.displayName ?: botName ?: bot?.let { "Bot ($it)" } ?: "Deleted player"
 }
@@ -112,6 +114,16 @@ data class GameDto(
 ) {
     val me: PlayerDto? get() = players.firstOrNull { it.id == myPlayerId }
     val myTurn: Boolean get() = state == GameStates.IN_PROGRESS && currentPlayerId == myPlayerId
+
+    /** Whether the game screen marks [player] as online, offline or bot: every other player still in an open game. */
+    fun showsPresence(player: PlayerDto): Boolean =
+        player.id != myPlayerId && player.active && player.inviteStatus != InviteStatus.DECLINED &&
+            (state == GameStates.IN_PROGRESS || state == GameStates.WAITING)
+
+    /** This game with the online flag of [userId]'s player set; the same game when they do not play in it. */
+    fun withPresence(userId: Long, online: Boolean): GameDto =
+        if (players.none { it.user?.id == userId && it.online != online }) this
+        else copy(players = players.map { if (it.user?.id == userId) it.copy(online = online) else it })
 }
 
 @Serializable

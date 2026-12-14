@@ -16,6 +16,8 @@ type View struct {
 	st *state
 	// The viewing player, nil if the viewer does not take part.
 	me *player
+	// Fills the online flag of human players. Nil leaves it out.
+	presence Presence
 }
 
 // Requests.
@@ -124,6 +126,9 @@ type PlayerResponse struct {
 	// XP the player earned with the completed game. Missing for bots and
 	// before the game is completed.
 	XPEarned *int `json:"xpEarned,omitempty" binding:"optional" example:"30"`
+	// Whether the human player is connected right now. Missing for bots and
+	// deleted accounts.
+	Online *bool `json:"online,omitempty" binding:"optional" example:"true"`
 }
 
 type MoveResponse struct {
@@ -284,6 +289,10 @@ func (v *View) players() []PlayerResponse {
 	players := make([]PlayerResponse, len(v.st.players))
 	for i, p := range v.st.players {
 		players[i] = toPlayerResponse(p)
+		if u := players[i].User; u != nil && v.presence != nil {
+			online := v.presence.IsOnline(u.ID)
+			players[i].Online = &online
+		}
 	}
 	return players
 }

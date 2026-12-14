@@ -80,7 +80,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
                         friend.user.displayName,
                         friend.user.id in state.chosenFriends,
                         { viewModel.toggleFriend(friend.user.id) },
-                        leading = { Avatar(graph, friend.user.avatar, friend.user.displayName, size = 28.dp, online = friend.online) },
+                        leading = { Avatar(graph, friend.user.avatar, friend.user.displayName, size = 28.dp, online = friend.online.takeIf { it }) },
                     )
                 }
             }

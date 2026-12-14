@@ -35,6 +35,7 @@ func NewHandler(hub *Hub, originHost string) *Handler {
 //	@Description	Websocket that pushes JSON messages {"type": ..., "data": ...}.
 //	@Description	Types: presence {userId, online}, friend.request {user}, friend.accepted {user},
 //	@Description	game.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.
+//	@Description	presence goes to friends and to the players of shared waiting or running games.
 //	@Tags			realtime
 //	@Success		101
 //	@Failure		401	{object}	httpx.Problem

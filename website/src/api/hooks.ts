@@ -49,6 +49,7 @@ export const keys = {
   search: (q: string) => ['users', 'search', q] as const,
   games: ['games'] as const,
   gameList: (filter: 'active' | 'finished') => ['games', 'list', filter] as const,
+  gameDetails: ['games', 'detail'] as const,
   game: (id: number) => ['games', 'detail', id] as const,
   moves: (id: number) => ['games', 'moves', id] as const,
   assist: (id: number, version: number) => ['games', 'assist', id, version] as const,

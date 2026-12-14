@@ -116,6 +116,7 @@ const en = {
     expert: 'Expert bot',
     level: { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' },
     seasonal: 'Seasonal',
+    badge: 'Bot, plays instantly',
   },
   friends: {
     title: 'Friends',

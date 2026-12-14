@@ -303,6 +303,14 @@ func (r *repository) activeGameIDs(ctx context.Context, userID int64) ([]int64, 
 	return ids, nil
 }
 
+func (r *repository) coPlayerIDs(ctx context.Context, userID int64) ([]int64, error) {
+	ids, err := r.st.ListCoPlayerIDsOfUser(ctx, &userID)
+	if err != nil {
+		return nil, fmt.Errorf("list co-players: %w", err)
+	}
+	return ids, nil
+}
+
 // activeGameCount counts the waiting and running games userID takes part in,
 // pending invitations included.
 func (r *repository) activeGameCount(ctx context.Context, q *store.Queries, userID int64) (int64, error) {

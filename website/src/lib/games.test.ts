@@ -1,6 +1,6 @@
 import type { GameSummary, Move, Player } from '@/api/types'
 
-import { groupOf, isSixSeven, outcomeOf, seatedPlayers } from './games'
+import { groupOf, isSixSeven, outcomeOf, seatedPlayers, showsPresence, withPresence } from './games'
 
 function player(id: number, extra: Partial<Player> = {}): Player {
   return {
@@ -121,5 +121,34 @@ describe('isSixSeven', () => {
       }),
     ).toBe(false)
     expect(isSixSeven({ lastMove: undefined, players: [player(1, { score: 67 })] })).toBe(false)
+  })
+})
+
+describe('withPresence', () => {
+  const anna = { id: 7, username: 'anna', displayName: 'Anna', avatar: 'a', skin: 'default' }
+  const players = [player(1), player(2, { user: anna, online: false }), player(3, { bot: 'easy' })]
+
+  it('sets the flag of the player of the user', () => {
+    const patched = withPresence({ players }, 7, true)
+    expect(patched.players[1]?.online).toBe(true)
+    expect(patched.players[0]).toBe(players[0])
+    expect(patched.players[2]).toBe(players[2])
+  })
+
+  it('keeps the game when nothing changes', () => {
+    const g = { players }
+    expect(withPresence(g, 7, false)).toBe(g)
+    expect(withPresence(g, 99, true)).toBe(g)
+  })
+})
+
+describe('showsPresence', () => {
+  it('marks the other active players of open games only', () => {
+    const running = game({})
+    expect(showsPresence(running, player(1))).toBe(false)
+    expect(showsPresence(running, player(2))).toBe(true)
+    expect(showsPresence(running, player(2, { active: false }))).toBe(false)
+    expect(showsPresence(running, player(2, { inviteStatus: 'declined' }))).toBe(false)
+    expect(showsPresence(game({ state: 'completed' }), player(2))).toBe(false)
   })
 })

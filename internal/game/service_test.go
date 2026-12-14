@@ -281,6 +281,59 @@ func TestInvitations(t *testing.T) {
 	}
 }
 
+type presence map[int64]bool
+
+func (p presence) IsOnline(id int64) bool { return p[id] }
+
+func TestPresenceOfPlayers(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, everyoneIsFriends{})
+	me, anna, ben := f.user("markus"), f.user("anna"), f.user("ben")
+	f.svc.SetPresence(presence{anna: true})
+
+	id, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: anna}, {UserID: ben}, {Bot: "bot-medium"}}, assist.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Decline(f.ctx, ben, id); err != nil {
+		t.Fatal(err)
+	}
+	// A cancelled game does not make ben a co-player.
+	other, err := f.svc.Create(f.ctx, me, "de", "", []Opponent{{UserID: ben}}, assist.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Cancel(f.ctx, me, other); err != nil {
+		t.Fatal(err)
+	}
+
+	g := f.view(me, id)
+	online := map[int64]*bool{}
+	for _, p := range g.Players {
+		if p.User != nil {
+			online[p.User.ID] = p.Online
+		} else if p.Online != nil {
+			t.Fatalf("bots have no online flag, got %+v", p)
+		}
+	}
+	if o := online[anna]; o == nil || !*o {
+		t.Fatalf("anna must be online, got %v", o)
+	}
+	if o := online[ben]; o == nil || *o {
+		t.Fatalf("ben must be offline, got %v", o)
+	}
+
+	if ids, err := f.svc.CoPlayerIDs(f.ctx, me); err != nil || len(ids) != 1 || ids[0] != anna {
+		t.Fatalf("only anna plays with markus, got %v %v", ids, err)
+	}
+	if ids, err := f.svc.CoPlayerIDs(f.ctx, anna); err != nil || len(ids) != 1 || ids[0] != me {
+		t.Fatalf("only markus plays with anna, got %v %v", ids, err)
+	}
+	if ids, err := f.svc.CoPlayerIDs(f.ctx, ben); err != nil || len(ids) != 0 {
+		t.Fatalf("ben declined and has no co-players, got %v %v", ids, err)
+	}
+}
+
 func TestDeclinedByEveryoneIsAbandoned(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, everyoneIsFriends{})

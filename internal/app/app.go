@@ -196,10 +196,11 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		MinDelay: cfg.BotMinDelay,
 		MaxDelay: cfg.BotMaxDelay,
 	})
-	hub := realtime.NewHub(friendService, userService, m)
+	hub := realtime.NewHub(friendService, gameService, userService, m)
 
 	friendService.SetRealtime(hub, hub)
 	gameService.SetNotifier(hub)
+	gameService.SetPresence(hub)
 	gameService.SetBotScheduler(botWorker)
 	authService.SetBeforeDelete(gameService.LeaveAll)
 

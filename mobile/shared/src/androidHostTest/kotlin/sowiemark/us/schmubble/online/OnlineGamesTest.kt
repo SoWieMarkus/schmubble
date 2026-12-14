@@ -17,6 +17,7 @@ import sowiemark.us.schmubble.account.SecretStore
 import sowiemark.us.schmubble.api.BoardDto
 import sowiemark.us.schmubble.api.BoardTileDto
 import sowiemark.us.schmubble.api.GameDto
+import sowiemark.us.schmubble.api.PlayerDto
 import sowiemark.us.schmubble.api.TileDto
 import sowiemark.us.schmubble.content.ContentRegistry
 import sowiemark.us.schmubble.content.ContentStore
@@ -117,5 +118,28 @@ class OnlineGamesTest {
         val presence = Json.decodeFromString(RealtimeEvent.serializer(), """{"type":"presence","data":{"userId":3,"online":true}}""")
         assertEquals(false, presence.isGame)
         assertEquals(null, presence.gameId)
+        assertEquals(RealtimeEvent.PRESENCE, presence.type)
+        assertEquals(3, presence.userId)
+        assertEquals(true, presence.online)
+    }
+
+    @Test
+    fun presenceOfPlayers() {
+        val players = Json { ignoreUnknownKeys = true }.decodeFromString<List<PlayerDto>>(
+            """[{"id":1,"seat":0,"user":{"id":2,"username":"me","displayName":"Me"},"online":true},
+               {"id":2,"seat":1,"user":{"id":3,"username":"anna","displayName":"Anna"},"online":false},
+               {"id":3,"seat":2,"bot":"easy","botId":"pip"},
+               {"id":4,"seat":3,"user":{"id":4,"username":"ben","displayName":"Ben"},"inviteStatus":"declined"}]""",
+        )
+        assertEquals(null, players[2].online)
+        val g = game.copy(players = players, myPlayerId = 1)
+        assertEquals(listOf(false, true, true, false), players.map { g.showsPresence(it) })
+        assertEquals(false, g.copy(state = "completed").showsPresence(players[1]))
+
+        val patched = g.withPresence(3, true)
+        assertEquals(true, patched.players[1].online)
+        assertEquals(players[2], patched.players[2])
+        assertTrue(g.withPresence(3, false) === g)
+        assertTrue(g.withPresence(99, true) === g)
     }
 }

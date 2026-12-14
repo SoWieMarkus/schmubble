@@ -54,7 +54,7 @@ Configuration comes from environment variables, see `.env.example`.
 - Auth is an HttpOnly session cookie from `POST /auth/login` or `POST /auth/register`.
 - State changing requests must come from `PUBLIC_URL` (cross origin protection).
 - Errors are RFC 9457 problem details. The `code` field is stable, and the website translates it.
-- `GET /ws` is a websocket of JSON events `{type, data}`: `presence`, `friend.request`, `friend.accepted` and `game.invited|updated|started|move|finished|abandoned`. Events only say what changed, the client refetches over HTTP.
+- `GET /ws` is a websocket of JSON events `{type, data}`: `presence`, `friend.request`, `friend.accepted` and `game.invited|updated|started|move|finished|abandoned`. Events only say what changed, the client refetches over HTTP. `presence` goes to friends and to the players of shared waiting or running games; the game page patches the `online` flag of players with it.
 
 ## Games
 

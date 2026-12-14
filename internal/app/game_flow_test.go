@@ -68,6 +68,7 @@ type gameState struct {
 		ID           int64  `json:"id"`
 		InviteStatus string `json:"inviteStatus"`
 		Bot          string `json:"bot"`
+		Online       *bool  `json:"online"`
 	} `json:"players"`
 }
 
@@ -201,7 +202,7 @@ func TestRealtimeGameFlow(t *testing.T) {
 	if presence.UserID != aliceMe.ID || presence.Online {
 		t.Fatalf("expected alice offline, got %+v", presence)
 	}
-	alice.connect(ctx)
+	aliceWS = alice.connect(ctx)
 	_ = json.Unmarshal(expect(t, ctx, bobWS, "presence").Data, &presence)
 	if presence.UserID != aliceMe.ID || !presence.Online {
 		t.Fatalf("expected alice online, got %+v", presence)
@@ -214,5 +215,26 @@ func TestRealtimeGameFlow(t *testing.T) {
 	bob.do("GET", "/friends", "", &friends)
 	if len(friends.Friends) != 1 || !friends.Friends[0].Online {
 		t.Fatalf("alice must be listed as online friend, got %+v", friends)
+	}
+
+	// The game shows who is online: alice is, the bot has no flag.
+	bob.do("GET", gamePath, "", &g)
+	for _, p := range g.Players {
+		switch {
+		case p.Bot != "" && p.Online != nil:
+			t.Fatalf("bots have no online flag, got %+v", p)
+		case p.Bot == "" && p.ID != g.MyPlayerID && (p.Online == nil || !*p.Online):
+			t.Fatalf("alice must be online in the game, got %+v", p)
+		}
+	}
+
+	// Without the friendship bob still learns about alice, they share a game.
+	if code := bob.do("DELETE", "/friends/"+strconv.FormatInt(aliceMe.ID, 10), "", nil); code != http.StatusNoContent {
+		t.Fatalf("remove friend: %d", code)
+	}
+	aliceWS.Close(websocket.StatusNormalClosure, "bye") //nolint:errcheck
+	_ = json.Unmarshal(expect(t, ctx, bobWS, "presence").Data, &presence)
+	if presence.UserID != aliceMe.ID || presence.Online {
+		t.Fatalf("expected alice offline for her co-player, got %+v", presence)
 	}
 }

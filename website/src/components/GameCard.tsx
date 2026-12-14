@@ -15,12 +15,16 @@ import { Badge, Button } from './ui'
 export function PlayerAvatar({
   player,
   size = 'md',
+  presence = false,
 }: {
   player: Player
   size?: 'sm' | 'md' | 'lg'
+  /** Show the online dot of humans and the badge of bots. */
+  presence?: boolean
 }) {
-  if (player.bot) return <BotAvatar level={player.bot} botId={player.botId} size={size} />
-  return <UserAvatar user={player.user} size={size} />
+  if (player.bot)
+    return <BotAvatar level={player.bot} botId={player.botId} size={size} badge={presence} />
+  return <UserAvatar user={player.user} size={size} online={presence ? player.online : undefined} />
 }
 
 function Status({ game }: { game: GameSummary }) {

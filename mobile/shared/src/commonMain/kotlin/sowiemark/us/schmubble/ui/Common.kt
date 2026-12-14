@@ -23,6 +23,7 @@ import sowiemark.us.schmubble.api.botAvatarUrl
 import sowiemark.us.schmubble.api.flagUrl
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.Text
+import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Message
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -55,13 +56,15 @@ internal fun day(time: String, language: String): String {
 
 /** The avatar of a player, loaded from the server; the initial while it loads. */
 @Composable
-fun Avatar(graph: AppGraph, name: String, initial: String, size: Dp = 40.dp, modifier: Modifier = Modifier, online: Boolean = false) {
-    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().avatarUrl(name), initial, size, modifier, online = online)
+fun Avatar(graph: AppGraph, name: String, initial: String, size: Dp = 40.dp, modifier: Modifier = Modifier, online: Boolean? = null) {
+    val t = LocalTexts.current
+    val status = online?.let { if (it) t.online else t.offline }
+    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().avatarUrl(name), initial, size, modifier, online = online, status = status)
 }
 
-/** The avatar of a bot, tinted by its level like on the website. */
+/** The avatar of a bot, tinted by its level like on the website. [badge] marks it as a bot where humans show their online dot. */
 @Composable
-fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: Dp = 40.dp, modifier: Modifier = Modifier) {
+fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: Dp = 40.dp, modifier: Modifier = Modifier, badge: Boolean = false) {
     val c = Schmubble.colors
     val tint = when (level) {
         "easy" -> c.primarySoft
@@ -69,7 +72,8 @@ fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: D
         "expert" -> c.fgMuted
         else -> c.surface3
     }
-    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().botAvatarUrl(id), name, size, modifier, tint = tint)
+    val status = if (badge) LocalTexts.current.botBadge else null
+    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().botAvatarUrl(id), name, size, modifier, tint = tint, bot = badge, status = status)
 }
 
 /** The flag of a game language, like on the website; the language code while it loads or without a connection. */

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
+import { withPresence } from '@/lib/games'
+
 import { api } from './client'
 import { invalidateProgress, keys } from './hooks'
 import type { Game, UserSummary } from './types'
@@ -97,6 +99,10 @@ export function useRealtime() {
       switch (e.type) {
         case 'presence':
           void qc.invalidateQueries({ queryKey: keys.friends })
+          qc.setQueriesData<Game>(
+            { queryKey: keys.gameDetails },
+            (g) => g && withPresence(g, e.data.userId, e.data.online),
+          )
           return
         case 'friend.request':
           void qc.invalidateQueries({ queryKey: keys.friends })

@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -149,16 +151,22 @@ fun Logo(modifier: Modifier = Modifier, tile: Dp = 26.dp, animate: Boolean = tru
     }
 }
 
-/** A round picture of a player or bot; the initial on a tinted circle while it loads. */
+/**
+ * A round picture of a player or bot; the initial on a tinted circle while it loads.
+ * [online] adds a dot in the corner, green when true and grey when false; [bot]
+ * puts a robot badge there instead. [status] describes the corner for screen readers.
+ */
 @Composable
 fun Avatar(
     url: String?,
     initial: String,
     size: Dp = 40.dp,
     modifier: Modifier = Modifier,
-    online: Boolean = false,
+    online: Boolean? = null,
     tint: Color? = null,
     ring: Boolean = true,
+    bot: Boolean = false,
+    status: String? = null,
 ) {
     val c = Schmubble.colors
     Box(modifier.size(size)) {
@@ -184,16 +192,33 @@ fun Avatar(
                 AsyncImage(url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
             }
         }
-        if (online) {
+        val described = if (status != null) Modifier.semantics { contentDescription = status } else Modifier
+        if (bot) {
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
+                    .then(described)
+                    .size(size * 0.38f)
+                    .clip(CircleShape)
+                    .background(c.surface)
+                    .padding(size * 0.03f)
+                    .clip(CircleShape)
+                    .background(c.surface3),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Bot, size = size * 0.24f, color = c.fg)
+            }
+        } else if (online != null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .then(described)
                     .size(size * 0.28f)
                     .clip(CircleShape)
                     .background(c.surface)
                     .padding(size * 0.04f)
                     .clip(CircleShape)
-                    .background(c.online),
+                    .background(if (online) c.online else c.lineStrong),
             )
         }
     }

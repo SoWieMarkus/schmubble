@@ -5,7 +5,7 @@ import { PlayerAvatar } from '@/components/GameCard'
 import { TileBack } from '@/components/Tile'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
-import { playerName } from '@/lib/games'
+import { playerName, showsPresence } from '@/lib/games'
 
 /** Compact score strip for the top of the game page. */
 export function PlayerStrip({ game }: { game: Game }) {
@@ -24,7 +24,7 @@ export function PlayerStrip({ game }: { game: Game }) {
               !p.active && 'opacity-45',
             )}
           >
-            <PlayerAvatar player={p} size="sm" />
+            <PlayerAvatar player={p} size="sm" presence={showsPresence(game, p)} />
             <div className="min-w-0">
               <div className="hidden truncate text-xs font-medium text-fg-muted sm:block">
                 {p.id === game.myPlayerId
@@ -45,7 +45,11 @@ export function PlayerStrip({ game }: { game: Game }) {
 }
 
 /** Detailed player list with tile backs, for the side panel. */
-export function PlayerList({ game }: { game: Game }) {
+export function PlayerList({
+  game,
+}: {
+  game: Pick<Game, 'players' | 'myPlayerId' | 'currentPlayerId' | 'state'>
+}) {
   const { t } = useTranslation()
   return (
     <ul className="flex flex-col gap-1">
@@ -60,7 +64,7 @@ export function PlayerList({ game }: { game: Game }) {
               !p.active && 'opacity-45',
             )}
           >
-            <PlayerAvatar player={p} />
+            <PlayerAvatar player={p} presence={showsPresence(game, p)} />
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">
                 {playerName(p, t)}

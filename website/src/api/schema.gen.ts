@@ -2109,6 +2109,84 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/games/{gameID}/emote': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Send an emote */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /** @description game id */
+          gameID: number
+        }
+        cookie?: never
+      }
+      /** @description emote */
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['game.EmoteBody']
+        }
+      }
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            '*/*': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            '*/*': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            '*/*': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description one emote per EmoteCooldown */
+        429: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            '*/*': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/games/{gameID}/moves': {
     parameters: {
       query?: never
@@ -2959,6 +3037,7 @@ export interface paths {
      * @description Websocket that pushes JSON messages {"type": ..., "data": ...}.
      *     Types: presence {userId, online}, friend.request {user}, friend.accepted {user},
      *     game.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.
+     *     emote {gameId, playerId, emote} is a live reaction of another player, nothing to refetch.
      *     presence goes to friends and to the players of shared waiting or running games.
      */
     get: {
@@ -3428,6 +3507,23 @@ export interface components {
     'game.CreateGameResponse': {
       /** @example 1 */
       id: number
+    }
+    'game.EmoteBody': {
+      /**
+       * @description One of clown, skull, party, smirk, fire, thumbsup, mindblown, muscle, hearteyes.
+       * @example fire
+       * @enum {string}
+       */
+      emote:
+        | 'clown'
+        | 'skull'
+        | 'party'
+        | 'smirk'
+        | 'fire'
+        | 'thumbsup'
+        | 'mindblown'
+        | 'muscle'
+        | 'hearteyes'
     }
     'game.GameResponse': {
       assists: components['schemas']['game.AssistsBody']

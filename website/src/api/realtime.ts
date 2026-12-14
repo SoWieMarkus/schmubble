@@ -14,6 +14,7 @@ import type { Game, UserSummary } from './types'
 type RealtimeEvent =
   | { type: 'presence'; data: { userId: number; online: boolean } }
   | { type: 'friend.request' | 'friend.accepted'; data: { user: UserSummary } }
+  | { type: 'emote'; data: { gameId: number; playerId: number; emote: string } }
   | {
       type: `game.${'invited' | 'updated' | 'started' | 'move' | 'finished' | 'abandoned'}`
       data: { gameId: number; version: number; actorPlayerId: number }
@@ -23,6 +24,7 @@ const eventTypes = new Set([
   'presence',
   'friend.request',
   'friend.accepted',
+  'emote',
   'game.invited',
   'game.updated',
   'game.started',
@@ -115,6 +117,9 @@ export function useRealtime() {
           void qc.invalidateQueries({ queryKey: keys.friends })
           void qc.invalidateQueries({ queryKey: keys.users })
           toast(t('events.friendAccepted', { name: e.data.user.displayName }))
+          return
+        case 'emote':
+          // Only the game page shows emotes, see useEmotes.
           return
         case 'game.invited':
         case 'game.updated':

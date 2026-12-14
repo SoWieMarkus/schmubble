@@ -201,6 +201,7 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 	friendService.SetRealtime(hub, hub)
 	gameService.SetNotifier(hub)
 	gameService.SetPresence(hub)
+	gameService.SetEmoter(hub)
 	gameService.SetBotScheduler(botWorker)
 	authService.SetBeforeDelete(gameService.LeaveAll)
 

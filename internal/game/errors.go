@@ -24,5 +24,7 @@ var (
 	ErrExchangeNotPossible  = apperr.New(apperr.KindUnprocessable, "exchange_not_possible", "not enough tiles left in the bag to exchange")
 	ErrTileNotInRack        = apperr.New(apperr.KindUnprocessable, "tile_not_in_rack", "a tile is not on your rack")
 	ErrNoTilesToExchange    = apperr.New(apperr.KindInvalid, "no_tiles", "choose at least one tile")
+	ErrInvalidEmote         = apperr.New(apperr.KindInvalid, "invalid_emote", "this emote does not exist")
+	ErrEmoteTooFast         = apperr.New(apperr.KindTooManyRequests, "emote_too_fast", "wait a moment before sending the next emote")
 	ErrAssistsOff           = apperr.New(apperr.KindForbidden, "assists_off", "this game was created without assists")
 )

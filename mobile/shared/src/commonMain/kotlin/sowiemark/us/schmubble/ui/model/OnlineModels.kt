@@ -3,6 +3,8 @@ package sowiemark.us.schmubble.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
@@ -29,9 +31,11 @@ import sowiemark.us.schmubble.game.BoardLayout
 import sowiemark.us.schmubble.game.Cell
 import sowiemark.us.schmubble.game.Draft
 import sowiemark.us.schmubble.game.MoveBuilder
+import sowiemark.us.schmubble.online.Emotes
 import sowiemark.us.schmubble.online.OnlineGames
 import sowiemark.us.schmubble.online.OnlineMoveResult
 import sowiemark.us.schmubble.online.RealtimeEvent
+import sowiemark.us.schmubble.online.ShownEmote
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Message
 import sowiemark.us.schmubble.ui.i18n.Texts
@@ -219,6 +223,10 @@ data class OnlineGameUiState(
     val busy: Boolean = false,
     /** Rack indices chosen in the exchange dialog, null while it is closed. */
     val exchange: Set<Int>? = null,
+    /** Emotes on the avatars right now, by player id. */
+    val emotes: Map<Long, ShownEmote> = emptyMap(),
+    /** An emote was just sent, the next one has to wait. */
+    val emoteResting: Boolean = false,
 )
 
 @OptIn(FlowPreview::class)
@@ -229,6 +237,12 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
     init {
         viewModelScope.launch {
             graph.realtime.events.collect { event ->
+                if (event.type == RealtimeEvent.EMOTE) {
+                    val playerId = event.playerId ?: return@collect
+                    val emote = event.emote ?: return@collect
+                    if (event.gameId == gameId) showEmote(playerId, emote)
+                    return@collect
+                }
                 if (event.type == RealtimeEvent.PRESENCE) {
                     val userId = event.userId ?: return@collect
                     val online = event.online ?: return@collect
@@ -318,6 +332,36 @@ class OnlineGameViewModel(private val graph: AppGraph, private val gameId: Long)
         val tiles = s.exchange.orEmpty().map { s.builder.rack[it] }
         _state.update { it.copy(exchange = null) }
         move { graph.online.exchange(it, tiles) }
+    }
+
+    private val emoteJobs = mutableMapOf<Long, Job>()
+    private var emoteCount = 0
+
+    /** Shows an emote on the avatar of a player for [Emotes.shown]. */
+    private fun showEmote(playerId: Long, key: String) {
+        val emoji = Emotes.emoji(key) ?: return
+        emoteCount += 1
+        val shown = ShownEmote(emoji, emoteCount)
+        _state.update { it.copy(emotes = it.emotes + (playerId to shown)) }
+        emoteJobs[playerId]?.cancel()
+        emoteJobs[playerId] = viewModelScope.launch {
+            delay(Emotes.shown)
+            _state.update { s -> if (s.emotes[playerId] == shown) s.copy(emotes = s.emotes - playerId) else s }
+        }
+    }
+
+    /** Sends an emote to the other players and shows it on the own avatar right away. */
+    fun sendEmote(key: String) {
+        val game = _state.value.game ?: return
+        if (_state.value.emoteResting || game.state != GameStates.IN_PROGRESS) return
+        showEmote(game.myPlayerId, key)
+        _state.update { it.copy(emoteResting = true) }
+        viewModelScope.launch {
+            delay(Emotes.shown)
+            _state.update { it.copy(emoteResting = false) }
+        }
+        // A lost emote is not worth an error message, the game goes on.
+        viewModelScope.launch { runCatching { graph.online.emote(gameId, key) } }
     }
 
     fun accept() = action { graph.online.accept(gameId) }

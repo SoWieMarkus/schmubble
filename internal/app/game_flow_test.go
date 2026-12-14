@@ -192,6 +192,26 @@ func TestRealtimeGameFlow(t *testing.T) {
 		t.Fatalf("alice has one active game, got %+v", list.Items)
 	}
 
+	// Emotes reach the other player live, a second one right away is too fast.
+	if code := bob.do("POST", gamePath+"/emote", `{"emote":"fire"}`, nil); code != http.StatusNoContent {
+		t.Fatalf("emote: %d", code)
+	}
+	var emote struct {
+		GameID   int64  `json:"gameId"`
+		PlayerID int64  `json:"playerId"`
+		Emote    string `json:"emote"`
+	}
+	_ = json.Unmarshal(expect(t, ctx, aliceWS, "emote").Data, &emote)
+	if emote.GameID != created.ID || emote.PlayerID != g.MyPlayerID || emote.Emote != "fire" {
+		t.Fatalf("unexpected emote %+v, bob is player %d", emote, g.MyPlayerID)
+	}
+	if code := bob.do("POST", gamePath+"/emote", `{"emote":"clown"}`, nil); code != http.StatusTooManyRequests {
+		t.Fatalf("second emote right away, expected 429, got %d", code)
+	}
+	if code := alice.do("POST", gamePath+"/emote", `{"emote":"poop"}`, nil); code != http.StatusBadRequest {
+		t.Fatalf("unknown emote, expected 400, got %d", code)
+	}
+
 	// Alice disconnects and comes back: bob, her friend, sees both.
 	var presence struct {
 		UserID int64 `json:"userId"`

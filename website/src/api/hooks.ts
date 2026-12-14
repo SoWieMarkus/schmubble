@@ -10,6 +10,7 @@ import type {
   CreateGameBody,
   DailyAttempt,
   DailyChallenge,
+  Emote,
   DailyOverview,
   DailyRanking,
   FriendOverview,
@@ -396,6 +397,14 @@ export function usePlay(id: number) {
       qc.setQueryData(keys.game(id), game)
       void qc.invalidateQueries({ queryKey: keys.games })
     },
+  })
+}
+
+/** Sends an emote to the other players. It is not stored, so nothing to refetch. */
+export function useSendEmote(id: number) {
+  return useMutation({
+    mutationFn: (emote: Emote) =>
+      api<void>(`/games/${id}/emote`, { method: 'POST', body: { emote } }),
   })
 }
 

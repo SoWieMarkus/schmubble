@@ -161,6 +161,19 @@ object EnglishTexts : Texts {
     override val forfeit = "Give up"
     override val jokerTitle = "Choose a letter for the blank tile"
     override fun bag(count: Int) = "$count tiles in the bag"
+    override val emoteSend = "Send a reaction"
+    override fun emoteName(key: String) = when (key) {
+        "clown" -> "Clown"
+        "skull" -> "Skull"
+        "party" -> "Party"
+        "smirk" -> "Smirk"
+        "fire" -> "Fire"
+        "thumbsup" -> "Thumbs up"
+        "mindblown" -> "Mind blown"
+        "muscle" -> "Strong"
+        "hearteyes" -> "Heart eyes"
+        else -> key
+    }
     override fun moveError(code: String, word: String?) = when (code) {
         "no_tiles" -> "Place at least one tile."
         "too_many_tiles" -> "At most seven tiles per move."

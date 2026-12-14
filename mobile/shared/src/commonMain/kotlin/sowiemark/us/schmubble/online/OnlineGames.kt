@@ -19,6 +19,7 @@ import sowiemark.us.schmubble.api.bots
 import sowiemark.us.schmubble.api.cancel
 import sowiemark.us.schmubble.api.createGame
 import sowiemark.us.schmubble.api.decline
+import sowiemark.us.schmubble.api.emote
 import sowiemark.us.schmubble.api.friends
 import sowiemark.us.schmubble.api.game
 import sowiemark.us.schmubble.api.games
@@ -93,6 +94,8 @@ class OnlineGames(
     suspend fun decline(id: Long) = api().decline(id)
 
     suspend fun cancel(id: Long) = api().cancel(id)
+
+    suspend fun emote(id: Long, emote: String) = api().emote(id, emote)
 
     suspend fun preview(game: GameDto, placements: List<Placement>): PreviewResult {
         val dictionary = game.dictionaryId.takeIf { it.isNotEmpty() }?.let { languages.withDictionary(game.language, it) }

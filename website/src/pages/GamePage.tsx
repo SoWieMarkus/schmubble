@@ -27,6 +27,7 @@ import { BingoBurst } from '@/game/Bingo'
 import { SixSevenBurst } from '@/game/SixSeven'
 import { Board } from '@/game/Board'
 import { ConfirmDialog, ExchangeDialog, JokerPicker } from '@/game/Dialogs'
+import { EmoteButton } from '@/game/Emotes'
 import { DragGhost } from '@/game/DragGhost'
 import { useDraft } from '@/game/draft'
 import { cellKey, parseLayout } from '@/game/geometry'
@@ -35,6 +36,7 @@ import { moveError, previewText } from '@/game/moveErrors'
 import { MoveRating } from '@/game/MoveRating'
 import { History, PlayerList, PlayerStrip } from '@/game/Players'
 import { Rack } from '@/game/Rack'
+import { type ShownEmotes, useEmotes } from '@/game/useEmotes'
 import { useLandingFlip } from '@/game/useLandingFlip'
 import { useDraftTiles, useMoveBuilder, vibrate } from '@/game/useMoveBuilder'
 import { usePreview } from '@/game/usePreview'
@@ -73,7 +75,7 @@ function Celebration({ gameId, words }: { gameId: number; words: string[] }) {
 }
 
 /** The board, rack and actions of a running or finished game. */
-function Play({ game }: { game: Game }) {
+function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
   const { t } = useTranslation()
   const desktop = useMediaQuery('(min-width: 1024px)')
   const languages = useLanguages()
@@ -332,7 +334,7 @@ function Play({ game }: { game: Game }) {
         </div>
         {desktop && (
           <aside className="flex w-[340px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-4">
-            <PlayerList game={game} />
+            <PlayerList game={game} emotes={emotes} />
             <div className="flex items-center gap-2 text-sm text-fg-muted">
               <TileBack className="text-[18px]" />
               {t('game.bag', { count: game.bagCount })}
@@ -400,7 +402,7 @@ function Play({ game }: { game: Game }) {
         onConfirm={() => submit({ type: 'forfeit' }, () => setForfeiting(false))}
       />
       <ResponsiveDialog open={historyOpen} onOpenChange={setHistoryOpen} title={t('game.history')}>
-        <PlayerList game={game} />
+        <PlayerList game={game} emotes={emotes} />
         <div className="mt-4">
           <History moves={moves.data ?? []} players={game.players} />
         </div>
@@ -414,6 +416,7 @@ export default function GamePage() {
   const { id } = useParams()
   const gameId = Number(id)
   const game = useGame(gameId)
+  const emotes = useEmotes(gameId)
 
   // The board takes every touch, the page must not bounce, reload or go back.
   useGameGestureGuards()
@@ -428,7 +431,7 @@ export default function GamePage() {
       />
     )
   } else if (game.data.state === 'waiting_for_players') content = <WaitingRoom game={game.data} />
-  else content = <Play key={game.data.id} game={game.data} />
+  else content = <Play key={game.data.id} game={game.data} emotes={emotes.shown} />
 
   const g = game.data
   return (
@@ -445,7 +448,7 @@ export default function GamePage() {
           <>
             {/* On large screens the side panel shows the players instead. */}
             <div className="flex min-w-0 flex-1 lg:hidden">
-              <PlayerStrip game={g} />
+              <PlayerStrip game={g} emotes={emotes.shown} />
             </div>
             <div
               className="flex shrink-0 items-center gap-1 pr-1 text-sm text-fg-muted tabular lg:hidden"
@@ -454,6 +457,13 @@ export default function GamePage() {
               <TileBack className="text-[16px]" />
               {g.bagCount}
             </div>
+            {g.state === 'in_progress' && (
+              <EmoteButton
+                gameId={g.id}
+                onSent={(emote) => emotes.show(g.myPlayerId, emote)}
+                className="ml-auto size-10 shrink-0"
+              />
+            )}
           </>
         )}
       </header>

@@ -54,6 +54,7 @@ class OnlineGamesTest {
         bodies += request.url.encodedPath to ((request.body as? TextContent)?.text ?: "")
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         when (request.url.encodedPath) {
+            "/api/v1/games/7/emote" -> respond("", HttpStatusCode.NoContent)
             "/api/v1/games/7/preview" -> respond("""{"valid":true,"score":12,"words":[{"word":"QI","score":12}]}""", HttpStatusCode.OK, json)
             "/api/v1/games/7/moves" -> respond(
                 """{"status":422,"code":"invalid_word","detail":"word QX is not in the dictionary"}""",
@@ -121,6 +122,25 @@ class OnlineGamesTest {
         assertEquals(RealtimeEvent.PRESENCE, presence.type)
         assertEquals(3, presence.userId)
         assertEquals(true, presence.online)
+    }
+
+    @Test
+    fun emotes() = runTest {
+        val event = Json.decodeFromString(RealtimeEvent.serializer(), """{"type":"emote","data":{"gameId":7,"playerId":2,"emote":"fire"}}""")
+        assertEquals(RealtimeEvent.EMOTE, event.type)
+        // Emotes change nothing in the game, it must not be loaded again.
+        assertEquals(false, event.isGame)
+        assertEquals(7, event.gameId)
+        assertEquals(2, event.playerId)
+        assertEquals("🔥", Emotes.emoji(event.emote!!))
+        assertEquals(null, Emotes.emoji("banana"))
+        assertEquals(
+            listOf("clown", "skull", "party", "smirk", "fire", "thumbsup", "mindblown", "muscle", "hearteyes"),
+            Emotes.all.map { it.first },
+        )
+
+        games.emote(7, "party")
+        assertEquals("/api/v1/games/7/emote" to """{"emote":"party"}""", bodies.single())
     }
 
     @Test

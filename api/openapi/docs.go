@@ -1599,6 +1599,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/games/{gameID}/emote": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Send an emote",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "emote",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/game.EmoteBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "one emote per EmoteCooldown",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/games/{gameID}/moves": {
             "get": {
                 "produces": [
@@ -2330,7 +2388,7 @@ const docTemplate = `{
         },
         "/ws": {
             "get": {
-                "description": "Websocket that pushes JSON messages {\"type\": ..., \"data\": ...}.\nTypes: presence {userId, online}, friend.request {user}, friend.accepted {user},\ngame.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.\npresence goes to friends and to the players of shared waiting or running games.",
+                "description": "Websocket that pushes JSON messages {\"type\": ..., \"data\": ...}.\nTypes: presence {userId, online}, friend.request {user}, friend.accepted {user},\ngame.invited, game.updated, game.started, game.move, game.finished, game.abandoned {gameId, version, actorPlayerId}.\nemote {gameId, playerId, emote} is a live reaction of another player, nothing to refetch.\npresence goes to friends and to the players of shared waiting or running games.",
                 "tags": [
                     "realtime"
                 ],
@@ -3411,6 +3469,31 @@ const docTemplate = `{
                 "id": {
                     "type": "integer",
                     "example": 1
+                }
+            }
+        },
+        "game.EmoteBody": {
+            "type": "object",
+            "required": [
+                "emote"
+            ],
+            "properties": {
+                "emote": {
+                    "description": "One of clown, skull, party, smirk, fire, thumbsup, mindblown, muscle, hearteyes.",
+                    "type": "string",
+                    "maxLength": 32,
+                    "enum": [
+                        "clown",
+                        "skull",
+                        "party",
+                        "smirk",
+                        "fire",
+                        "thumbsup",
+                        "mindblown",
+                        "muscle",
+                        "hearteyes"
+                    ],
+                    "example": "fire"
                 }
             }
         },

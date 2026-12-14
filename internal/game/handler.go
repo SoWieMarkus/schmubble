@@ -36,6 +36,7 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Post("/accept", h.accept)
 			r.Post("/decline", h.decline)
 			r.Post("/cancel", h.cancel)
+			r.Post("/emote", h.emote)
 		})
 	})
 }
@@ -280,6 +281,38 @@ func (h *Handler) decline(w http.ResponseWriter, r *http.Request) {
 //	@Router		/games/{gameID}/cancel [post]
 func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 	h.action(w, r, h.service.Cancel)
+}
+
+// emote sends a reaction to the other players of a running game. It is
+// only pushed live over the websocket and not stored.
+//
+//	@Summary	Send an emote
+//	@Tags		games
+//	@Accept		json
+//	@Param		gameID	path	int			true	"game id"
+//	@Param		body	body	EmoteBody	true	"emote"
+//	@Success	204
+//	@Failure	400	{object}	httpx.Problem
+//	@Failure	403	{object}	httpx.Problem
+//	@Failure	409	{object}	httpx.Problem
+//	@Failure	429	{object}	httpx.Problem	"one emote per EmoteCooldown"
+//	@Router		/games/{gameID}/emote [post]
+func (h *Handler) emote(w http.ResponseWriter, r *http.Request) {
+	gameID, err := httpx.PathID(r, "gameID")
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	body, err := httpx.Decode[EmoteBody](w, r)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	if err := h.service.Emote(r.Context(), auth.CurrentUser(r).UserID, gameID, body.Emote); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) action(w http.ResponseWriter, r *http.Request, fn func(ctx context.Context, userID, gameID int64) error) {

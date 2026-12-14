@@ -72,6 +72,11 @@ type MoveBody struct {
 	Tiles []TileBody `json:"tiles,omitempty" binding:"optional" validate:"max=7,dive"`
 }
 
+type EmoteBody struct {
+	// One of clown, skull, party, smirk, fire, thumbsup, mindblown, muscle, hearteyes.
+	Emote string `json:"emote" validate:"required,max=32" enums:"clown,skull,party,smirk,fire,thumbsup,mindblown,muscle,hearteyes" example:"fire"`
+}
+
 // Responses.
 
 type CreateGameResponse struct {

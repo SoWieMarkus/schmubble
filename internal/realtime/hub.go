@@ -21,6 +21,9 @@ const (
 	TypePresence       = "presence"
 	TypeFriendRequest  = "friend.request"
 	TypeFriendAccepted = "friend.accepted"
+	// TypeEmote is a reaction in a game. It is no game event on purpose:
+	// nothing changed, clients must not refetch the game.
+	TypeEmote = "emote"
 	// Game events are "game." followed by the kind of game.Event, for
 	// example game.move or game.started.
 	typeGamePrefix = "game."
@@ -50,6 +53,13 @@ type GameData struct {
 	Version int64 `json:"version"`
 	// Player who caused the change, 0 when nobody did.
 	ActorPlayerID int64 `json:"actorPlayerId"`
+}
+
+type EmoteData struct {
+	GameID int64 `json:"gameId"`
+	// Player who sent the emote.
+	PlayerID int64  `json:"playerId"`
+	Emote    string `json:"emote"`
 }
 
 // Friends lists the friends of a user, to tell them about presence.
@@ -225,4 +235,9 @@ func (h *Hub) FriendRequestAccepted(toUserID int64, by user.User) {
 // GameEvent implements game.Notifier.
 func (h *Hub) GameEvent(userIDs []int64, e game.Event) {
 	h.Send(userIDs, Event{Type: typeGamePrefix + e.Kind, Data: GameData{GameID: e.GameID, Version: e.Version, ActorPlayerID: e.ActorPlayerID}})
+}
+
+// GameEmote implements game.Emoter.
+func (h *Hub) GameEmote(userIDs []int64, gameID, playerID int64, emote string) {
+	h.Send(userIDs, Event{Type: TypeEmote, Data: EmoteData{GameID: gameID, PlayerID: playerID, Emote: emote}})
 }

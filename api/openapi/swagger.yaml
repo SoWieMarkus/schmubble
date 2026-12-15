@@ -477,6 +477,11 @@ definitions:
         type: string
       me:
         type: boolean
+      placements:
+        description: The move that reached the score.
+        items:
+          $ref: '#/definitions/level.LevelTileResponse'
+        type: array
       rank:
         example: 1
         type: integer
@@ -485,12 +490,21 @@ definitions:
         type: integer
       user:
         $ref: '#/definitions/user.SummaryResponse'
+      words:
+        description: The words of the move, main word first.
+        example:
+        - REGIEN
+        items:
+          type: string
+        type: array
     required:
     - achievedAt
     - me
+    - placements
     - rank
     - score
     - user
+    - words
     type: object
   daily.ResultResponse:
     properties:

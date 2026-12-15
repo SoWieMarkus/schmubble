@@ -3341,11 +3341,20 @@ export interface components {
     'daily.RankingResponse': {
       achievedAt: string
       me: boolean
+      /** @description The move that reached the score. */
+      placements: components['schemas']['level.LevelTileResponse'][]
       /** @example 1 */
       rank: number
       /** @example 31 */
       score: number
       user: components['schemas']['user.SummaryResponse']
+      /**
+       * @description The words of the move, main word first.
+       * @example [
+       *       "REGIEN"
+       *     ]
+       */
+      words: string[]
     }
     'daily.ResultResponse': {
       /**

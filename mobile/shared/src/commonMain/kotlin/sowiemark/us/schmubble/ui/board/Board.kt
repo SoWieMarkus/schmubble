@@ -162,6 +162,8 @@ fun Board(
     incomingSkinUrl: String? = null,
     preview: PreviewResult? = null,
     checking: Boolean = false,
+    /** The draft is only tried out while somebody else is on turn: its score is grey. */
+    tentative: Boolean = false,
     labelLanguage: String = "en",
     onCellTap: (Cell) -> Unit = {},
 ) {
@@ -295,7 +297,7 @@ fun Board(
             },
     ) {
         BoardContent(state, layout, tiles, draft, drag, highlighted, animateIncoming, incomingSkinUrl, labelLanguage)
-        PreviewBadge(state, draft, preview, checking)
+        PreviewBadge(state, draft, preview, checking, tentative)
     }
 }
 
@@ -592,8 +594,9 @@ private const val CHECKING_DELAY_MS = 250L
  * spinner takes the place of the score while a slow check is running.
  */
 @Composable
-private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult?, checking: Boolean) {
+private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult?, checking: Boolean, tentative: Boolean) {
     val c = Schmubble.colors
+    val validInk = if (tentative) c.surface else c.onPrimary
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(checking) {
         slow = false
@@ -623,15 +626,15 @@ private fun PreviewBadge(state: BoardState, draft: Draft, preview: PreviewResult
             .graphicsLayer { scaleX = appear.value; scaleY = appear.value }
             .defaultMinSize(26.dp, 26.dp)
             .shadow(4.dp, CircleShape)
-            .background(if (valid) c.primary else c.danger, CircleShape)
+            .background(if (!valid) c.danger else if (tentative) c.fgMuted else c.primary, CircleShape)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (spinning) Spinner(size = 14.dp, color = c.onPrimary)
+        if (spinning) Spinner(size = 14.dp, color = validInk)
         else if (preview != null) Text(
             if (preview.valid) preview.score.toString() else "!",
             style = Schmubble.type.caption.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 14.sp),
-            color = if (preview.valid) c.onPrimary else if (c.dark) Color(0xFF2B1510) else Color.White,
+            color = if (preview.valid) validInk else if (c.dark) Color(0xFF2B1510) else Color.White,
         )
     }
 }

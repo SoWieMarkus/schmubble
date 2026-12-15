@@ -3,20 +3,23 @@ package sowiemark.us.schmubble.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,16 +31,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.DailyCardDto
 import sowiemark.us.schmubble.api.DailyChallengeDto
 import sowiemark.us.schmubble.api.DailyEventDto
+import sowiemark.us.schmubble.api.DailyRankingDto
 import sowiemark.us.schmubble.api.EventDayDto
 import sowiemark.us.schmubble.api.EventStates
 import sowiemark.us.schmubble.api.StreakDayDto
@@ -60,7 +66,6 @@ import sowiemark.us.schmubble.ui.kit.BestMovePill
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
-import sowiemark.us.schmubble.ui.kit.Chip
 import sowiemark.us.schmubble.ui.kit.Divider
 import sowiemark.us.schmubble.ui.kit.EmptyState
 import sowiemark.us.schmubble.ui.kit.Icon
@@ -354,7 +359,7 @@ fun DailyChallengeScreen(graph: AppGraph, viewModel: DailyChallengeViewModel, on
         }
         return
     }
-    if (challenge.revealed) DailyReveal(graph, challenge, state.showMine, state.ranking, viewModel::showMine, onBack)
+    if (challenge.revealed) DailyReveal(graph, challenge, state.shownUser, state.ranking, state.error?.invoke(t), viewModel::showMove, onBack)
     else DailyPlay(challenge, viewModel, onBack)
 }
 
@@ -436,26 +441,137 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
     JokerSheet(builder.pendingJoker != null, state.alphabet, { l -> viewModel.update { it.chooseJoker(l) } }, { viewModel.update { it.cancelJoker() } })
 }
 
+/** A row of the result: who played it, the word and its points. The chosen one is on the board. */
+@Composable
+private fun ResultRow(
+    rank: Int?,
+    name: String,
+    word: String?,
+    /** Null when the player did not play. */
+    score: Int?,
+    selected: Boolean,
+    /** Null when there is no move to show. */
+    onClick: (() -> Unit)?,
+    found: Boolean = false,
+    avatar: @Composable () -> Unit,
+) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val ink = if (selected) c.onPrimarySoft else c.fg
+    val muted = if (selected) c.onPrimarySoft else c.fgMuted
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) c.primarySoft else Color.Transparent)
+            .then(if (onClick != null) Modifier.selectable(selected, onClick = onClick) else Modifier)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(rank?.let { "$it." }.orEmpty(), Modifier.width(24.dp), style = Schmubble.type.label, color = muted, textAlign = TextAlign.End, maxLines = 1)
+        avatar()
+        Column(Modifier.weight(1f)) {
+            Text(name, style = Schmubble.type.small, color = muted, maxLines = 1)
+            if (score == null) Text(t.dailyNotPlayed, color = c.fgSubtle, maxLines = 1)
+            else Text(word?.uppercase() ?: "–", style = Schmubble.type.bodyStrong, color = ink, maxLines = 1)
+        }
+        if (found) Icon(Icons.Check, Modifier.semantics { contentDescription = t.dailySolution }, size = 18.dp, color = c.primaryInk)
+        if (score != null) Text(score.toString(), style = Schmubble.type.score, color = ink, maxLines = 1)
+    }
+}
+
+/**
+ * The result of a day that is over, in one list: the best possible move, mine
+ * and those of my friends, best first. A tap on a row shows its move on the board.
+ */
+@Composable
+private fun DailyResults(
+    graph: AppGraph,
+    challenge: DailyChallengeDto,
+    ranking: List<DailyRankingDto>?,
+    error: String?,
+    shownUser: Long?,
+    onShow: (Long?) -> Unit,
+) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val solution = challenge.solution
+    val result = challenge.result
+    val best = challenge.best
+    val me = graph.account.user
+    val mine = ranking?.firstOrNull { it.me }
+    val friends = ranking?.filter { !it.me }
+    fun found(score: Int) = solution != null && score >= solution.score
+    val standing = listOfNotNull(
+        if (result != null) t.dailyRank(result.rank, challenge.players) else t.dailyPlayers(challenge.players),
+        result?.takeIf { challenge.players > 1 }?.let { t.dailyBetterThan(it.betterThan) },
+    )
+    Column(Modifier.fillMaxWidth()) {
+        Text(standing.joinToString(" · "), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp), style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+        // Five rows and a half, so it shows that there is more; the board keeps the rest of the screen.
+        Column(Modifier.fillMaxWidth().heightIn(max = 264.dp).verticalScroll(rememberScrollState())) {
+            if (solution != null) {
+                ResultRow(null, t.dailySolution, solution.words.firstOrNull(), solution.score, shownUser == null, { onShow(null) }) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(c.gold.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Star, size = 18.dp, color = c.gold)
+                    }
+                }
+            }
+            if (me != null) {
+                ResultRow(
+                    mine?.rank,
+                    t.you,
+                    mine?.words?.firstOrNull(),
+                    best?.score,
+                    selected = shownUser == me.id,
+                    onClick = if (best != null) ({ onShow(me.id) }) else null,
+                    found = best != null && found(best.score),
+                ) { Avatar(graph, me.avatar, me.displayName, size = 32.dp) }
+            }
+            for (row in friends.orEmpty()) {
+                ResultRow(
+                    row.rank,
+                    row.user.displayName,
+                    row.words.firstOrNull(),
+                    row.score,
+                    selected = shownUser == row.user.id,
+                    onClick = if (row.placements.isNotEmpty()) ({ onShow(row.user.id) }) else null,
+                    found = found(row.score),
+                ) { Avatar(graph, row.user.avatar, row.user.displayName, size = 32.dp) }
+            }
+            when {
+                friends == null && error != null -> Text(error, Modifier.padding(8.dp), style = Schmubble.type.small, color = c.danger)
+                friends == null -> Skeleton(Modifier.fillMaxWidth().height(48.dp))
+                friends.isEmpty() -> Text(t.dailyFriendsEmpty, Modifier.padding(8.dp), style = Schmubble.type.small, color = c.fgMuted)
+            }
+        }
+    }
+}
+
 @Composable
 private fun DailyReveal(
     graph: AppGraph,
     challenge: DailyChallengeDto,
-    showMine: Boolean,
-    ranking: List<sowiemark.us.schmubble.api.DailyRankingDto>?,
-    onShowMine: (Boolean) -> Unit,
+    shownUser: Long?,
+    ranking: List<DailyRankingDto>?,
+    error: String?,
+    onShow: (Long?) -> Unit,
     onBack: () -> Unit,
 ) {
     val t = LocalTexts.current
-    val c = Schmubble.colors
-    var rankingOpen by remember { mutableStateOf(false) }
-    val move = if (showMine) challenge.best?.placements.orEmpty() else challenge.solution?.placements.orEmpty()
+    val move = when (shownUser) {
+        null -> challenge.solution?.placements
+        graph.account.user?.id -> challenge.best?.placements
+        else -> ranking?.firstOrNull { it.user.id == shownUser }?.placements
+    }.orEmpty()
     val base = remember(challenge) { OnlineGames.tiles(challenge.board.tiles) }
-    val tiles = remember(challenge, showMine) { base + OnlineGames.tiles(move) }
-    val highlighted = remember(challenge, showMine) { move.map { Cell(it.row, it.column) }.toSet() }
+    val tiles = remember(base, move) { base + OnlineGames.tiles(move) }
+    val highlighted = remember(move) { move.map { Cell(it.row, it.column) }.toSet() }
     val builder = remember(challenge) { sowiemark.us.schmubble.game.MoveBuilder(emptyList()) }
-    val solution = challenge.solution
-    val best = challenge.best
 
+    // Other tiles on the board also zoom it out, so the chosen word is always in view.
     GamePlay(
         layout = remember(challenge) { BoardLayout(challenge.board.layout.joinToString("\n")) },
         tiles = tiles,
@@ -464,58 +580,9 @@ private fun DailyReveal(
         interactive = false,
         showRack = false,
         highlighted = highlighted,
-        topBar = {
-            TopBar(
-                challengeTitle(t, challenge.date, challenge.event),
-                onBack,
-                actions = { if (ranking != null) IconButton(Icons.Users, { rankingOpen = true }, badge = ranking.count { !it.me }) },
-            )
-        },
-        panelTop = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(t.dailySolution, style = Schmubble.type.small, color = c.fgMuted)
-                Text("${solution?.score ?: 0} · ${solution?.words?.joinToString().orEmpty()}", style = Schmubble.type.heading, maxLines = 1)
-                when {
-                    best == null -> Text(t.dailyMissed, style = Schmubble.type.small, color = c.fgMuted)
-                    else -> {
-                        Text(t.dailyYourScore(best.score), style = Schmubble.type.small)
-                        if (solution != null && best.score >= solution.score) Text(t.dailyFound, style = Schmubble.type.small, color = c.primaryInk)
-                        challenge.result?.let { r ->
-                            Text(t.dailyRank(r.rank, challenge.players), style = Schmubble.type.small, color = c.fgMuted)
-                            if (challenge.players > 1) Text(t.dailyBetterThan(r.betterThan), style = Schmubble.type.small, color = c.fgMuted)
-                        }
-                    }
-                }
-                Text(t.dailyPlayers(challenge.players), style = Schmubble.type.caption, color = c.fgSubtle)
-            }
-        },
-        status = {},
-        actions = {
-            if (best != null) {
-                Chip(t.dailyShowSolution, !showMine, { onShowMine(false) })
-                Spacer(Modifier.width(8.dp))
-                Chip(t.dailyShowMine, showMine, { onShowMine(true) })
-            } else {
-                Button(t.dailyTitle, onBack, Modifier.weight(1f), size = ButtonSize.Lg, icon = Icons.ArrowLeft)
-            }
-        },
+        topBar = { TopBar(challengeTitle(t, challenge.date, challenge.event), onBack) },
+        panelTop = { DailyResults(graph, challenge, ranking, error, shownUser, onShow) },
+        status = null,
+        actions = {},
     )
-
-    Sheet(open = rankingOpen, onDismiss = { rankingOpen = false }, title = t.friendsRanking) {
-        ranking?.let { rows ->
-            if (rows.none { !it.me }) Text(t.dailyFriendsEmpty, style = Schmubble.type.small, color = c.fgMuted)
-            for (row in rows) {
-                ListRow(
-                    if (row.me) t.you else row.user.displayName,
-                    leading = {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${row.rank}.", style = Schmubble.type.label, color = c.fgMuted, modifier = Modifier.width(24.dp))
-                            Avatar(graph, row.user.avatar, row.user.displayName, size = 32.dp)
-                        }
-                    },
-                    trailing = { Text(row.score.toString(), style = Schmubble.type.score) },
-                )
-            }
-        }
-    }
 }

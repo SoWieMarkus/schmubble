@@ -77,8 +77,8 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, toChallengeResponse(d))
 }
 
-// friends ranks the best scores of the logged in user and their friends in a
-// daily challenge. It is revealed the day after.
+// friends ranks the best moves of the logged in user and their friends in a
+// daily challenge, with their words and tiles. It is revealed the day after.
 //
 //	@Summary	Daily challenge ranking among friends
 //	@Tags		daily

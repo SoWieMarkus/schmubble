@@ -693,7 +693,10 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         !running -> "" to Tone.Neutral
         warning != null && myTurn && builder.draft.isEmpty -> t.forfeitSoonYou(timeLeft(t, warning)) to Tone.Danger
         // A move tried out while waiting shows its score too.
-        !myTurn && !builder.draft.isEmpty -> previewText(t, state.preview)
+        !myTurn && !builder.draft.isEmpty -> previewText(t, state.preview).let { (text, tone) ->
+            // Not in the color of a move that can be played.
+            text to if (tone == Tone.Primary) Tone.Neutral else tone
+        }
         warning != null && !myTurn -> t.forfeitSoon(names[game.currentPlayerId] ?: t.somebody, timeLeft(t, warning)) to Tone.Danger
         myTurn && builder.draft.isEmpty && state.assist?.hasMove == false -> t.noWordFits to Tone.Primary
         myTurn -> previewText(t, state.preview)
@@ -713,6 +716,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         showRack = running,
         preview = state.preview,
         checking = state.checking,
+        tentative = !myTurn,
         highlighted = lastMove,
         animateIncoming = game.lastMove?.playerId != game.myPlayerId,
         turn = game.lastMove?.turnNumber,

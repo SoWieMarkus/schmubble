@@ -139,6 +139,10 @@ data class DailyRankingDto(
     val rank: Int,
     val user: UserSummary,
     val score: Int,
+    /** The move that reached the score, empty from older servers. */
+    val placements: List<BoardTileDto> = emptyList(),
+    /** The words of the move, main word first; empty from older servers. */
+    val words: List<String> = emptyList(),
     val achievedAt: String = "",
     val me: Boolean = false,
 )

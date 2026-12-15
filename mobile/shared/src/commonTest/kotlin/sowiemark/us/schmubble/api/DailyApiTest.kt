@@ -35,6 +35,14 @@ class DailyApiTest {
                     HttpStatusCode.OK,
                     json,
                 )
+                "/api/v1/daily/de/2026-12-01/friends" -> respond(
+                    """{"items":[
+                    {"rank":1,"user":{"id":2,"username":"anna","displayName":"Anna"},"score":45,"achievedAt":"","me":false,"words":["ZAREN","AB"],
+                    "placements":[{"row":7,"column":8,"letter":"Z","score":3,"isJoker":false}]},
+                    {"rank":2,"user":{"id":1,"username":"me","displayName":"Me"},"score":38,"achievedAt":"","me":true}]}""",
+                    HttpStatusCode.OK,
+                    json,
+                )
                 else -> error("unexpected ${request.url}")
             }
         }),
@@ -55,6 +63,17 @@ class DailyApiTest {
         val card = o.challenges.single()
         assertEquals("Advent #2", challengeTitle(EnglishTexts, card.date, card.event))
         assertEquals("Challenge vom 2026-12-01", challengeTitle(GermanTexts, "2026-12-01", null))
+    }
+
+    @Test
+    fun friendsWithTheirWords() = runTest {
+        val (anna, me) = api.dailyFriends("de", "2026-12-01")
+        assertEquals(listOf("ZAREN", "AB"), anna.words)
+        assertEquals(8, anna.placements.single().column)
+        // Servers before the words only send the score.
+        assertTrue(me.me)
+        assertEquals(emptyList(), me.words)
+        assertEquals(emptyList(), me.placements)
     }
 
     @Test

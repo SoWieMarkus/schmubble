@@ -372,15 +372,11 @@ const de: Translation = {
     },
     result: {
       solution: 'Bester möglicher Zug',
-      showSolution: 'Bester Zug',
-      showMine: 'Mein Zug',
       rank: 'Platz {{rank}} von {{players}}',
       betterThan: 'Besser als {{percent}} % der Spieler',
       players_one: '{{count}} Spieler',
       players_other: '{{count}} Spieler',
-      missed: 'Diese hast du nicht gespielt.',
       found: 'Du hast den besten Zug gefunden!',
-      friends: 'Freunde',
       friendsEmpty: 'Keiner deiner Freunde hat diese Challenge gespielt.',
     },
     event: {

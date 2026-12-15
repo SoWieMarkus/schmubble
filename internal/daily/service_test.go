@@ -92,6 +92,32 @@ func inputOf(placements []board.TilePlacement) []game.PlacementInput {
 	return in
 }
 
+// previewWords returns the words a move forms, main word first.
+func previewWords(s *Service, code string, d time.Time, placements []board.TilePlacement) ([]string, error) {
+	_, lang, b, rack, err := s.load(code, d)
+	if err != nil {
+		return nil, err
+	}
+	_, result, err := game.Evaluate(lang, b, rack, inputOf(placements))
+	if err != nil {
+		return nil, err
+	}
+	words := []string{}
+	for _, w := range game.WordsOf(result) {
+		words = append(words, w.Word)
+	}
+	return words, nil
+}
+
+func TestRevealMoveUnreadable(t *testing.T) {
+	t.Parallel()
+	// A stored move that cannot be read must not break the ranking.
+	placements, words := revealMove(nil, nil, nil, Score{Score: 12, Placements: "not a move"})
+	if len(placements) != 0 || words == nil || len(words) != 0 {
+		t.Fatalf("unreadable move: %v %v", placements, words)
+	}
+}
+
 // moves solves the challenge of a detail, best first.
 func moves(t *testing.T, d *Detail) []solver.SolverResult {
 	t.Helper()
@@ -224,6 +250,19 @@ func TestPlayAndReveal(t *testing.T) {
 	ranking, _ = f.s.Friends(ctx, anna.ID, "de", today)
 	if len(ranking) != 2 || ranking[0].User.ID != anna.ID || ranking[1].Rank != 2 {
 		t.Fatalf("ranking with friends: %+v", ranking)
+	}
+	// Everybody sees the words of the others and where they lie.
+	for i, move := range []solver.SolverResult{best, worst} {
+		p, err := previewWords(f.s, "de", today, move.Placements)
+		if err != nil || len(p) == 0 {
+			t.Fatalf("words of move %d: %v %v", i, p, err)
+		}
+		if !slices.Equal(ranking[i].Words, p) {
+			t.Errorf("rank %d: words %v, want %v", i+1, ranking[i].Words, p)
+		}
+		if board.EncodeTilePlacements(ranking[i].Placements) != board.EncodeTilePlacements(move.Placements) {
+			t.Errorf("rank %d: tiles %+v, want %+v", i+1, ranking[i].Placements, move.Placements)
+		}
 	}
 
 	o, err := f.s.Overview(ctx, anna.ID)

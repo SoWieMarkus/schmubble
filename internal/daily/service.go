@@ -123,9 +123,13 @@ type Attempt struct {
 
 // Ranking is a row of the leaderboard of a challenge among friends.
 type Ranking struct {
-	Rank       int
-	User       user.User
-	Score      int
+	Rank  int
+	User  user.User
+	Score int
+	// The tiles of the best move and its words, main word first. Both are
+	// empty when the stored move does not fit the challenge.
+	Placements []board.TilePlacement
+	Words      []string
 	AchievedAt time.Time
 	Me         bool
 }
@@ -399,10 +403,12 @@ func (s *Service) Streaks(ctx context.Context, userID int64) (int, int, error) {
 	return st.Current, st.Longest, err
 }
 
-// Friends ranks the best moves of userID and their friends in a challenge.
-// It is revealed the day after, like the solution.
+// Friends ranks the best moves of userID and their friends in a challenge,
+// with the words they played. It is revealed the day after, like the
+// solution, so nobody can copy the move of a friend.
 func (s *Service) Friends(ctx context.Context, userID int64, code string, day time.Time) ([]Ranking, error) {
-	if _, _, _, _, err := s.load(code, day); err != nil {
+	_, lang, b, rack, err := s.load(code, day)
+	if err != nil {
 		return nil, err
 	}
 	if !day.Before(s.today()) {
@@ -418,9 +424,46 @@ func (s *Service) Friends(ctx context.Context, userID int64, code string, day ti
 		if i > 0 && e.Score.Score == entries[i-1].Score.Score {
 			rank = ranking[i-1].Rank
 		}
-		ranking[i] = Ranking{Rank: rank, User: e.User, Score: e.Score.Score, AchievedAt: e.Score.AchievedAt, Me: e.User.ID == userID}
+		placements, words := revealMove(lang, b, rack, e.Score)
+		ranking[i] = Ranking{
+			Rank:       rank,
+			User:       e.User,
+			Score:      e.Score.Score,
+			Placements: placements,
+			Words:      words,
+			AchievedAt: e.Score.AchievedAt,
+			Me:         e.User.ID == userID,
+		}
 	}
 	return ranking, nil
+}
+
+// revealMove returns the tiles and the words of a stored move. Both are empty
+// when it cannot be read or is not legal in the challenge, its score counts
+// anyway.
+func revealMove(lang *language.Language, b *board.Board, rack tiles.Rack, sc Score) ([]board.TilePlacement, []string) {
+	stored, err := board.DecodeTilePlacements(sc.Placements)
+	if err != nil {
+		return nil, []string{}
+	}
+	input := make([]game.PlacementInput, len(stored))
+	for i, p := range stored {
+		input[i] = game.PlacementInput{
+			Row:     p.Coordinate.Row,
+			Column:  p.Coordinate.Column,
+			Letter:  string(p.Tile.Letter),
+			IsJoker: p.Tile.IsJoker,
+		}
+	}
+	placements, result, err := game.Evaluate(lang, b, rack, input)
+	if err != nil {
+		return nil, []string{}
+	}
+	words := []string{}
+	for _, w := range game.WordsOf(result) {
+		words = append(words, w.Word)
+	}
+	return placements, words
 }
 
 // open fails unless day is today: only the challenge of today can be played.

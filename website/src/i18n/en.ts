@@ -369,15 +369,11 @@ const en = {
     },
     result: {
       solution: 'Best possible move',
-      showSolution: 'Best move',
-      showMine: 'My move',
       rank: 'Rank {{rank}} of {{players}}',
       betterThan: 'Better than {{percent}} % of players',
       players_one: '{{count}} player',
       players_other: '{{count}} players',
-      missed: 'You did not play this one.',
       found: 'You found the best move!',
-      friends: 'Friends',
       friendsEmpty: 'None of your friends played this challenge.',
     },
     event: {

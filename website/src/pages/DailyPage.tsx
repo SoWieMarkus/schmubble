@@ -4,12 +4,18 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 
-import { previewDailyMove, useDailyAttempt, useDailyChallenge, useDailyFriends } from '@/api/hooks'
+import {
+  previewDailyMove,
+  useCurrentUser,
+  useDailyAttempt,
+  useDailyChallenge,
+  useDailyFriends,
+} from '@/api/hooks'
 import type { BoardTile, DailyAttempt, DailyChallenge, Placement } from '@/api/types'
 import { EmptyState, FullPageSpinner } from '@/components/ui'
 import { BestMoveButton } from '@/game/BestMove'
 import { Board } from '@/game/Board'
-import { FriendsRanking } from '@/game/FriendsRanking'
+import { DailyResults, type ShownMove } from '@/game/DailyResults'
 import { boardSize, parseLayout } from '@/game/geometry'
 import { useGameGestureGuards } from '@/game/gestureGuards'
 import { moveError } from '@/game/moveErrors'
@@ -17,7 +23,6 @@ import { PuzzlePlay } from '@/game/PuzzlePlay'
 import { usePanZoom } from '@/game/usePanZoom'
 import { vibrate } from '@/game/useMoveBuilder'
 import { errorMessage } from '@/i18n'
-import { cn } from '@/lib/cn'
 import { challengeTitle } from '@/lib/daily'
 import { useMediaQuery } from '@/lib/hooks'
 
@@ -100,18 +105,20 @@ function Play({
   )
 }
 
-/** A day that is over: the board with the best move or mine, and how I did. */
+/** A day that is over: what everyone played, and the move picked there on the board. */
 function Reveal({ challenge }: { challenge: DailyChallenge }) {
-  const { t } = useTranslation()
   const desktop = useMediaQuery('(min-width: 1024px)')
   const friends = useDailyFriends(challenge.language, challenge.date, true)
-  const [mine, setMine] = useState(false)
+  const me = useCurrentUser()
+  const [shown, setShown] = useState<ShownMove>('best')
   const { board } = challenge
   const layout = useMemo(
     () => parseLayout(board.layout, board.width, board.height),
     [board.layout, board.width, board.height],
   )
-  const shownMove = mine ? challenge.best?.placements : challenge.solution?.placements
+  let shownMove = challenge.solution?.placements
+  if (shown === me.id) shownMove = challenge.best?.placements
+  else if (shown !== 'best') shownMove = friends.data?.find((r) => r.user.id === shown)?.placements
   const tiles: BoardTile[] = useMemo(() => {
     const all: BoardTile[] = []
     for (const x of board.tiles) all.push(Object.assign({}, x, { turnNumber: 0 }))
@@ -122,31 +129,19 @@ function Reveal({ challenge }: { challenge: DailyChallenge }) {
   const size = boardSize(layout)
   const pz = usePanZoom(container, { width: size.width, height: size.height, onTap: noop })
 
-  const solution = challenge.solution
-  const best = challenge.best
-  const found = best && solution && best.score >= solution.score
-
-  let standing: ReactNode
-  if (!best) standing = t('daily.result.missed')
-  else if (challenge.result)
-    standing = (
-      <>
-        <div>
-          {t('daily.result.rank', { rank: challenge.result.rank, players: challenge.players })}
-        </div>
-        {challenge.players > 1 && (
-          <div>{t('daily.result.betterThan', { percent: challenge.result.betterThan })}</div>
-        )}
-      </>
-    )
-
-  const ranking = (
-    <>
-      <h2 className="mb-2 text-sm font-semibold tracking-wide text-fg-muted uppercase">
-        {t('daily.result.friends')}
-      </h2>
-      <FriendsRanking ranking={friends.data} emptyText={t('daily.result.friendsEmpty')} />
-    </>
+  const list = (
+    <DailyResults
+      challenge={challenge}
+      ranking={friends.data}
+      error={friends.isError ? errorMessage(friends.error) : undefined}
+      me={me}
+      selected={shown}
+      onSelect={(move) => {
+        setShown(move)
+        // The word may lie outside of the visible part of the board.
+        pz.showAll()
+      }}
+    />
   )
 
   return (
@@ -170,56 +165,16 @@ function Reveal({ challenge }: { challenge: DailyChallenge }) {
             placing={false}
           />
         </div>
-        <div className="border-t border-line bg-surface px-4 py-3 safe-bottom">
-          <div className="mx-auto flex max-w-xl flex-col gap-3">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="text-sm text-fg-muted">{t('daily.result.solution')}</div>
-                <div className="font-display text-2xl font-semibold tabular">
-                  {t('game.points', { count: solution?.score ?? 0 })}
-                </div>
-                {solution && (
-                  <div className="text-sm text-fg-muted">{solution.words.join(', ')}</div>
-                )}
-              </div>
-              <div className="text-right text-sm text-fg-muted tabular">
-                {best && (
-                  <div className="font-medium text-fg">
-                    {t('daily.yourScore', { count: best.score })}
-                  </div>
-                )}
-                {found && <div className="text-primary-ink">{t('daily.result.found')}</div>}
-                {standing}
-                <div className="text-fg-subtle">
-                  {t('daily.result.players', { count: challenge.players })}
-                </div>
-              </div>
-            </div>
-            {best && (
-              <div className="inline-flex self-start rounded-md border border-line bg-surface p-0.5">
-                {[false, true].map((m) => (
-                  <button
-                    key={String(m)}
-                    type="button"
-                    onClick={() => setMine(m)}
-                    aria-pressed={mine === m}
-                    className={cn(
-                      'h-8 cursor-pointer rounded px-3 text-sm font-medium transition-colors',
-                      mine === m ? 'bg-surface-2 text-fg' : 'text-fg-subtle hover:text-fg',
-                    )}
-                  >
-                    {m ? t('daily.result.showMine') : t('daily.result.showSolution')}
-                  </button>
-                ))}
-              </div>
-            )}
-            {!desktop && <div className="pt-2">{ranking}</div>}
+        {!desktop && (
+          // The board stays in sight while the list scrolls.
+          <div className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain border-t border-line bg-surface px-2 pt-3 safe-bottom">
+            <div className="mx-auto max-w-xl pb-2">{list}</div>
           </div>
-        </div>
+        )}
       </div>
       {desktop && (
         <aside className="flex w-[340px] shrink-0 flex-col overflow-y-auto border-l border-line bg-surface p-4">
-          {ranking}
+          {list}
         </aside>
       )}
     </div>

@@ -170,7 +170,9 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
       <span
         className={cn(
           'inline-flex h-[1.7em] min-w-[1.7em] items-center justify-center rounded-full px-[0.45em] font-semibold shadow-md tabular',
-          preview.valid ? 'bg-primary text-on-primary' : 'bg-danger text-white',
+          // Grey while waiting: the move is only tried out and cannot be played yet.
+          preview.valid && (myTurn ? 'bg-primary text-on-primary' : 'bg-fg-muted text-surface'),
+          !preview.valid && 'bg-danger text-white',
         )}
       >
         {preview.valid ? preview.score : '!'}

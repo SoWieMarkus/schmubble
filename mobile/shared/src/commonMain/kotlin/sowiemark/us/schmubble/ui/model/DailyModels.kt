@@ -81,10 +81,10 @@ data class DailyChallengeState(
     val plays: Int = 0,
     /** How many tiles the last played move used, seven make a bingo. */
     val playedTiles: Int = 0,
-    /** The friends' ranking, once the day is over. */
+    /** My move and those of my friends, best first, once the day is over. */
     val ranking: List<DailyRankingDto>? = null,
-    /** On a revealed day: show my move instead of the best one. */
-    val showMine: Boolean = false,
+    /** On a revealed day: the id of the user whose move the board shows, null for the best possible one. */
+    val shownUser: Long? = null,
     /** The words of my best move, to show it with its score like in the levels. */
     val bestWords: List<String> = emptyList(),
     val error: Message? = null,
@@ -133,7 +133,8 @@ class DailyChallengeViewModel(private val graph: AppGraph, private val language:
 
     fun update(change: (MoveBuilder) -> MoveBuilder) = _state.update { it.copy(builder = change(it.builder), result = null) }
 
-    fun showMine(mine: Boolean) = _state.update { it.copy(showMine = mine) }
+    /** Shows the move of a user on the board of a revealed day, null for the best possible one. */
+    fun showMove(user: Long?) = _state.update { it.copy(shownUser = user) }
 
     /** Lays my best move out on the board again, like in the levels. */
     fun showBest() {

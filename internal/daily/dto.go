@@ -159,11 +159,15 @@ type AttemptResponse struct {
 }
 
 type RankingResponse struct {
-	Rank       int                  `json:"rank"  example:"1"`
-	User       user.SummaryResponse `json:"user"`
-	Score      int                  `json:"score" example:"31"`
-	AchievedAt time.Time            `json:"achievedAt"`
-	Me         bool                 `json:"me"`
+	Rank  int                  `json:"rank"  example:"1"`
+	User  user.SummaryResponse `json:"user"`
+	Score int                  `json:"score" example:"31"`
+	// The move that reached the score.
+	Placements []level.LevelTileResponse `json:"placements"`
+	// The words of the move, main word first.
+	Words      []string  `json:"words" example:"REGIEN"`
+	AchievedAt time.Time `json:"achievedAt"`
+	Me         bool      `json:"me"`
 }
 
 // Conversions.
@@ -307,5 +311,13 @@ func toAttemptResponse(a Attempt) AttemptResponse {
 }
 
 func toRankingResponse(r Ranking) RankingResponse {
-	return RankingResponse{Rank: r.Rank, User: user.ToSummary(r.User), Score: r.Score, AchievedAt: r.AchievedAt, Me: r.Me}
+	return RankingResponse{
+		Rank:       r.Rank,
+		User:       user.ToSummary(r.User),
+		Score:      r.Score,
+		Placements: toTiles(r.Placements),
+		Words:      r.Words,
+		AchievedAt: r.AchievedAt,
+		Me:         r.Me,
+	}
 }

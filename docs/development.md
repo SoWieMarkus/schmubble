@@ -74,7 +74,7 @@ Configuration comes from environment variables, see `.env.example`.
 ## Daily challenges
 
 - One single player position per UTC day and language, played like a level but without medals. While the day runs, players see the score of their moves and nothing else. They can play as often as they like, and the best move is kept.
-- The day after, `GET /daily/{language}/{date}` reveals the best possible move, the player's rank and percentile among everyone, and `.../friends` the ranking among friends.
+- The day after, `GET /daily/{language}/{date}` reveals the best possible move, the player's rank and percentile among everyone, and `.../friends` the ranking among friends with the words they played and where. Before that it answers `daily_not_revealed`, so nobody can copy a friend.
 - Playing either language keeps the streak, shown on profiles. One missed day per ISO week (Monday to Sunday) is forgiven.
 - Challenges are generated with `tools/level_generator -daily` and read from `DAILY_DIR` (a volume, `dev/daily` holds an example), see [docs/tools/level_generator.md](tools/level_generator.md). Events (`assets/events/events.json`) title their days ("Advent #1") and can reward an exclusive skin, which is hidden from players who do not own it.
 

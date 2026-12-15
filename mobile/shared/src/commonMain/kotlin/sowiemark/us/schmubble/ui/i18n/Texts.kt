@@ -121,13 +121,9 @@ interface Texts {
     val streakNotToday: String
     val statsStreak: String
     val dailySolution: String
-    val dailyShowSolution: String
-    val dailyShowMine: String
     fun dailyRank(rank: Int, players: Int): String
     fun dailyBetterThan(percent: Int): String
     fun dailyPlayers(count: Int): String
-    val dailyMissed: String
-    val dailyFound: String
     val dailyFriendsEmpty: String
     fun eventUpcoming(date: String): String
     fun eventProgress(played: Int, total: Int): String

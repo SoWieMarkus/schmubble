@@ -3065,9 +3065,11 @@ const docTemplate = `{
             "required": [
                 "achievedAt",
                 "me",
+                "placements",
                 "rank",
                 "score",
-                "user"
+                "user",
+                "words"
             ],
             "properties": {
                 "achievedAt": {
@@ -3075,6 +3077,13 @@ const docTemplate = `{
                 },
                 "me": {
                     "type": "boolean"
+                },
+                "placements": {
+                    "description": "The move that reached the score.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/level.LevelTileResponse"
+                    }
                 },
                 "rank": {
                     "type": "integer",
@@ -3086,6 +3095,16 @@ const docTemplate = `{
                 },
                 "user": {
                     "$ref": "#/definitions/user.SummaryResponse"
+                },
+                "words": {
+                    "description": "The words of the move, main word first.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "REGIEN"
+                    ]
                 }
             }
         },

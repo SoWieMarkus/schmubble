@@ -74,7 +74,8 @@ fun GamePlay(
     builder: MoveBuilder,
     onChange: ((MoveBuilder) -> MoveBuilder) -> Unit,
     topBar: @Composable () -> Unit,
-    status: @Composable () -> Unit,
+    /** The line above the rack, null for none. */
+    status: (@Composable () -> Unit)?,
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
     board: BoardState = remember { BoardState() },
@@ -83,6 +84,8 @@ fun GamePlay(
     preview: PreviewResult? = null,
     /** The score of the draft is being worked out. */
     checking: Boolean = false,
+    /** The draft cannot be played yet, see [Board]. */
+    tentative: Boolean = false,
     highlighted: Set<Cell> = emptySet(),
     animateIncoming: Boolean = false,
     /** Number of the last move; when it changes the board zooms out and a dragged tile is let go. */
@@ -211,6 +214,7 @@ fun GamePlay(
                 incomingSkinUrl = incomingSkinUrl,
                 preview = preview,
                 checking = checking,
+                tentative = tentative,
                 labelLanguage = t.code,
                 onCellTap = { cell ->
                     val before = currentBuilder
@@ -232,7 +236,7 @@ fun GamePlay(
             ) {
                 Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     panelTop()
-                    Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) { status() }
+                    if (status != null) Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) { status() }
                     if (showRack) {
                         Rack(builder, rack, drag, enabled = interactive, onTap = { index -> currentChange { it.selectRack(index) } })
                     }

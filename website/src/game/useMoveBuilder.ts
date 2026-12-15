@@ -10,9 +10,9 @@ import { rackIndexAt } from './rackIndex'
 import { ZOOMED_CELL, usePanZoom } from './usePanZoom'
 import { type DragSource, type DropTarget, useTileDrag } from './useTileDrag'
 
-export function vibrate() {
+export function vibrate(pattern: number | number[] = 8) {
   try {
-    navigator.vibrate(8)
+    navigator.vibrate(pattern)
   } catch {
     // Not supported, never mind.
   }

@@ -3593,7 +3593,7 @@ export interface components {
     }
     'game.EmoteBody': {
       /**
-       * @description One of clown, skull, party, smirk, fire, thumbsup, mindblown, muscle, hearteyes.
+       * @description One of clown, skull, party, smirk, fire, hourglass, mindblown, muscle, hearteyes.
        * @example fire
        * @enum {string}
        */
@@ -3603,7 +3603,7 @@ export interface components {
         | 'party'
         | 'smirk'
         | 'fire'
-        | 'thumbsup'
+        | 'hourglass'
         | 'mindblown'
         | 'muscle'
         | 'hearteyes'

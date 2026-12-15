@@ -73,8 +73,8 @@ type MoveBody struct {
 }
 
 type EmoteBody struct {
-	// One of clown, skull, party, smirk, fire, thumbsup, mindblown, muscle, hearteyes.
-	Emote string `json:"emote" validate:"required,max=32" enums:"clown,skull,party,smirk,fire,thumbsup,mindblown,muscle,hearteyes" example:"fire"`
+	// One of clown, skull, party, smirk, fire, hourglass, mindblown, muscle, hearteyes.
+	Emote string `json:"emote" validate:"required,max=32" enums:"clown,skull,party,smirk,fire,hourglass,mindblown,muscle,hearteyes" example:"fire"`
 }
 
 // Responses.

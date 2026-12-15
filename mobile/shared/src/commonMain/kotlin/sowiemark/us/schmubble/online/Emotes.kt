@@ -14,7 +14,7 @@ object Emotes {
         "party" to "🎉",
         "smirk" to "😏",
         "fire" to "🔥",
-        "thumbsup" to "👍",
+        "hourglass" to "⏳",
         "mindblown" to "🤯",
         "muscle" to "💪",
         "hearteyes" to "😍",

@@ -6,13 +6,15 @@ import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
 import { useSendEmote } from '@/api/hooks'
-import type { Emote } from '@/api/types'
+import type { Emote, Game } from '@/api/types'
 import { IconButton } from '@/components/ui'
 import { errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { emoteDuration, emotes } from '@/lib/emotes'
+import { playerName } from '@/lib/games'
 
 import type { ShownEmotes } from './useEmotes'
+import { vibrate } from './useMoveBuilder'
 
 /** An avatar with the bubble of the player's current emote over it. */
 export function WithEmote({
@@ -33,13 +35,54 @@ export function WithEmote({
           role="img"
           aria-label={emote.emoji}
           className={cn(
-            'pointer-events-none absolute inset-0 flex animate-emote items-center justify-center rounded-full bg-surface leading-none shadow-md ring-1 ring-line',
+            'pointer-events-none absolute inset-0 flex animate-emote items-center justify-center rounded-full bg-surface leading-none shadow-md ring-1 ring-line motion-reduce:animate-none',
             size === 'sm' ? 'text-lg' : 'text-2xl',
           )}
         >
           {emote.emoji}
         </span>
       )}
+    </div>
+  )
+}
+
+/**
+ * The emotes of the other players, big over the top of the board so nobody
+ * misses them while looking at their tiles. The own emote only shows on the
+ * avatar. Taps go through to the board.
+ */
+export function EmoteBurst({
+  game,
+  emotes: shown,
+}: {
+  game: Pick<Game, 'players' | 'myPlayerId'>
+  emotes: ShownEmotes
+}) {
+  const { t } = useTranslation()
+  return (
+    <div
+      role="status"
+      className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center gap-4 px-4 sm:top-8"
+    >
+      {game.players.map((p) => {
+        const emote = shown[p.id]
+        if (!emote || p.id === game.myPlayerId) return null
+        return <BigEmote key={emote.id} emoji={emote.emoji} name={playerName(p, t)} />
+      })}
+    </div>
+  )
+}
+
+function BigEmote({ emoji, name }: { emoji: string; name: string }) {
+  useEffect(() => vibrate([60, 60, 60]), [])
+  return (
+    <div className="flex min-w-0 animate-emote-burst flex-col items-center motion-reduce:animate-none">
+      <span className="flex size-24 items-center justify-center rounded-full bg-surface text-6xl leading-none shadow-overlay ring-4 ring-primary sm:size-28 sm:text-7xl">
+        {emoji}
+      </span>
+      <span className="-mt-3 max-w-40 truncate rounded-full bg-primary px-3 py-1 text-sm font-semibold text-on-primary shadow-md">
+        {name}
+      </span>
     </div>
   )
 }

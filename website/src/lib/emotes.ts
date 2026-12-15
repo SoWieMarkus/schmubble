@@ -7,7 +7,7 @@ export const emotes: readonly { key: Emote; emoji: string }[] = [
   { key: 'party', emoji: '🎉' },
   { key: 'smirk', emoji: '😏' },
   { key: 'fire', emoji: '🔥' },
-  { key: 'thumbsup', emoji: '👍' },
+  { key: 'hourglass', emoji: '⏳' },
   { key: 'mindblown', emoji: '🤯' },
   { key: 'muscle', emoji: '💪' },
   { key: 'hearteyes', emoji: '😍' },

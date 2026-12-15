@@ -13,6 +13,9 @@ import (
 	pkgdaily "github.com/SoWieMarkus/schmubble/pkg/daily"
 )
 
+// monthLayout is how months are written in the API.
+const monthLayout = "2006-01"
+
 type Handler struct {
 	service *Service
 }
@@ -24,6 +27,7 @@ func NewHandler(service *Service) *Handler {
 // Mount registers the routes. All of them need a logged in user.
 func (h *Handler) Mount(r chi.Router) {
 	r.Get("/daily", h.overview)
+	r.Get("/daily/calendar", h.calendar)
 	r.Route("/daily/{language}/{date}", func(r chi.Router) {
 		r.Get("/", h.get)
 		r.Get("/friends", h.friends)
@@ -48,6 +52,34 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, toOverviewResponse(o))
+}
+
+// calendar returns the daily challenges of a month up to today in every
+// language, with the best moves of the logged in user. The score of the best
+// possible move is missing for today.
+//
+//	@Summary	Daily challenges of a month
+//	@Tags		daily
+//	@Produce	json
+//	@Param		month	query		string	false	"month, YYYY-MM, the current one by default"	example(2026-12)
+//	@Success	200		{object}	CalendarResponse
+//	@Failure	400		{object}	httpx.Problem	"invalid_month"
+//	@Router		/daily/calendar [get]
+func (h *Handler) calendar(w http.ResponseWriter, r *http.Request) {
+	month := h.service.CurrentMonth()
+	if raw := r.URL.Query().Get("month"); raw != "" {
+		var err error
+		if month, err = time.Parse(monthLayout, raw); err != nil {
+			httpx.Error(w, r, ErrInvalidMonth)
+			return
+		}
+	}
+	c, err := h.service.Calendar(r.Context(), auth.CurrentUser(r).UserID, month)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toCalendarResponse(c))
 }
 
 // get returns the daily challenge of a language on a day. Days to come are

@@ -913,6 +913,40 @@ const docTemplate = `{
                 }
             }
         },
+        "/daily/calendar": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "daily"
+                ],
+                "summary": "Daily challenges of a month",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "2026-12",
+                        "description": "month, YYYY-MM, the current one by default",
+                        "name": "month",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/daily.CalendarResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_month",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/daily/{language}/{date}": {
             "get": {
                 "produces": [
@@ -2768,6 +2802,33 @@ const docTemplate = `{
                 "score": {
                     "type": "integer",
                     "example": 31
+                }
+            }
+        },
+        "daily.CalendarResponse": {
+            "type": "object",
+            "required": [
+                "days",
+                "first",
+                "month"
+            ],
+            "properties": {
+                "days": {
+                    "description": "The challenges of the month up to today, by day and language. Days\nwithout a challenge are missing.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/daily.CardResponse"
+                    }
+                },
+                "first": {
+                    "description": "Day of the earliest challenge as YYYY-MM-DD, there is nothing before it.",
+                    "type": "string",
+                    "example": "2026-12-01"
+                },
+                "month": {
+                    "description": "The month as YYYY-MM.",
+                    "type": "string",
+                    "example": "2026-12"
                 }
             }
         },

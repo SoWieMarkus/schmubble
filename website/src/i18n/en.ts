@@ -360,6 +360,12 @@ const en = {
       none: 'No challenge',
       open: 'Not played yet',
     },
+    calendar: {
+      title: 'Calendar',
+      previous: 'Previous month',
+      next: 'Next month',
+      found: 'Best move found',
+    },
     info: {
       title: 'How it works',
       board: 'A new board every day, in German and English.',

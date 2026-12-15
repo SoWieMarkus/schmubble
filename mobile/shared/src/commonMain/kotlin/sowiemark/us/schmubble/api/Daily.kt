@@ -1,5 +1,6 @@
 package sowiemark.us.schmubble.api
 
+import io.ktor.client.request.parameter
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.Serializable
 import sowiemark.us.schmubble.core.PreviewResult
@@ -63,7 +64,10 @@ data class DailyCardDto(
     val solutionScore: Int = 0,
     /** XP the day paid with this challenge once it was over. */
     val xpEarned: Int = 0,
-)
+) {
+    /** Whether I found the best possible move. Never known for today. */
+    val foundBest: Boolean get() = best != null && solutionScore > 0 && best.score >= solutionScore
+}
 
 /** Event states, see EventResponse.status. */
 object EventStates {
@@ -100,6 +104,16 @@ data class DailyOverviewDto(
     val yesterday: List<DailyCardDto> = emptyList(),
     val streak: StreakDto = StreakDto(),
     val events: List<DailyEventDto> = emptyList(),
+)
+
+/** The challenges of a month in every language, days without one are missing. */
+@Serializable
+data class DailyCalendarDto(
+    /** YYYY-MM. */
+    val month: String,
+    /** Day of the earliest challenge, there is nothing before it. */
+    val first: String,
+    val days: List<DailyCardDto> = emptyList(),
 )
 
 @Serializable
@@ -155,6 +169,10 @@ data class DailyRankingDto(
 private fun dailyPath(language: String, date: String) = "/daily/${language.encodeURLPathPart()}/${date.encodeURLPathPart()}"
 
 suspend fun SchmubbleApi.daily(): DailyOverviewDto = get("/daily", DailyOverviewDto.serializer())
+
+/** The challenges of a month (YYYY-MM) up to today. Older servers do not know it. */
+suspend fun SchmubbleApi.dailyCalendar(month: String): DailyCalendarDto =
+    get("/daily/calendar", DailyCalendarDto.serializer()) { parameter("month", month) }
 
 suspend fun SchmubbleApi.dailyChallenge(language: String, date: String): DailyChallengeDto =
     get(dailyPath(language, date), DailyChallengeDto.serializer())

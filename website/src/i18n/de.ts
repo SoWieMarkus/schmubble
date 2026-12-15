@@ -363,6 +363,12 @@ const de: Translation = {
       none: 'Keine Challenge',
       open: 'Noch nicht gespielt',
     },
+    calendar: {
+      title: 'Kalender',
+      previous: 'Voriger Monat',
+      next: 'Nächster Monat',
+      found: 'Besten Zug gefunden',
+    },
     info: {
       title: 'So funktioniert’s',
       board: 'Jeden Tag ein neues Brett, auf Deutsch und Englisch.',

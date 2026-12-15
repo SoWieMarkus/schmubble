@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { useDaily } from '@/api/hooks'
@@ -14,9 +14,10 @@ import {
   TodayRow,
   YesterdayRow,
 } from '@/components/Daily'
+import { DailyCalendar } from '@/components/DailyCalendar'
 import { EmptyState, PageTitle, SectionTitle, Spinner } from '@/components/ui'
 import { currentLocale, errorMessage } from '@/i18n'
-import { useCountdown } from '@/lib/daily'
+import { isMonth, useCountdown } from '@/lib/daily'
 import { useStoredLanguage } from '@/lib/levels'
 
 /** Celebrates skins awarded by this load of the overview, once each. */
@@ -57,6 +58,11 @@ function Overview({ overview: d, countdown }: { overview: DailyOverview; countdo
   const codes = d.challenges.map((c) => c.language)
   const playedToday = d.challenges.find((c) => c.best)?.language
   const [language, setLanguage] = useStoredLanguage('daily:language', codes, playedToday)
+  // In the URL, so going back from a challenge returns to its month.
+  const [params, setParams] = useSearchParams()
+  const thisMonth = d.today.slice(0, 7)
+  const picked = params.get('month')
+  const month = isMonth(picked) && picked < thisMonth ? picked : thisMonth
   const today = d.challenges.find((c) => c.language === language)
   const yesterday = d.yesterday.find((c) => c.language === language && c.available)
   return (
@@ -99,6 +105,20 @@ function Overview({ overview: d, countdown }: { overview: DailyOverview; countdo
           </div>
         </section>
       )}
+
+      <div className="mt-4 border-t border-line pt-4">
+        <DailyCalendar
+          language={language}
+          today={d.today}
+          month={month}
+          onMonth={(m) =>
+            setParams(m === thisMonth ? {} : { month: m }, {
+              replace: true,
+              preventScrollReset: true,
+            })
+          }
+        />
+      </div>
     </>
   )
 }

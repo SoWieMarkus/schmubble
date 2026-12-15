@@ -9,6 +9,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import sowiemark.us.schmubble.ui.i18n.EnglishTexts
 import sowiemark.us.schmubble.ui.i18n.GermanTexts
+import sowiemark.us.schmubble.ui.screens.calendarDayLabel
 import sowiemark.us.schmubble.ui.screens.challengeTitle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +27,15 @@ class DailyApiTest {
                     "yesterday":[{"language":"de","date":"2026-12-01","available":true,"solutionScore":64}],
                     "streak":{"current":3,"longest":7,"playedToday":true,"freezeAvailable":true,"days":[{"date":"2026-12-01","state":"frozen"},{"date":"2026-12-02","state":"played","icon":"santa-hat","iconPaths":["M12 2v3","M5 9h3"]}]},
                     "events":[{"id":"advent-2026","name":{"en":"Advent","de":"Advent"},"from":"2026-12-01","to":"2026-12-24","skin":"","status":"active","played":2,"total":24,"missed":0,"awarded":false,"justAwarded":false}]}""",
+                    HttpStatusCode.OK,
+                    json,
+                )
+                "/api/v1/daily/calendar" -> respond(
+                    """{"month":"${request.url.parameters["month"]}","first":"2026-11-28","days":[
+                    {"language":"de","date":"2026-12-01","available":true,"best":{"score":64,"attempts":1,"placements":[],"achievedAt":""},"solutionScore":64,"xpEarned":50},
+                    {"language":"de","date":"2026-12-02","available":true,"best":{"score":38,"attempts":1,"placements":[],"achievedAt":""},"solutionScore":64},
+                    {"language":"de","date":"2026-12-03","available":true,"solutionScore":64},
+                    {"language":"de","date":"2026-12-04","available":true,"best":{"score":41,"attempts":1,"placements":[],"achievedAt":""}}]}""",
                     HttpStatusCode.OK,
                     json,
                 )
@@ -70,6 +80,24 @@ class DailyApiTest {
         val card = o.challenges.single()
         assertEquals("Advent #2", challengeTitle(EnglishTexts, card.date, card.event))
         assertEquals("Challenge vom 2026-12-01", challengeTitle(GermanTexts, "2026-12-01", null))
+    }
+
+    @Test
+    fun calendar() = runTest {
+        val c = api.dailyCalendar("2026-12")
+        assertEquals("2026-12", c.month)
+        assertEquals("2026-11-28", c.first)
+        // The best move of today is a secret, so it is never found yet.
+        assertEquals(listOf(true, false, false, false), c.days.map { it.foundBest })
+        assertEquals(
+            listOf(
+                "2026-12-01: 64 / 64 pts · Best move found!",
+                "2026-12-02: 38 / 64 pts",
+                "2026-12-03: Not played",
+                "2026-12-04: Your best: 41 pts",
+            ),
+            c.days.map { calendarDayLabel(EnglishTexts, it) },
+        )
     }
 
     @Test

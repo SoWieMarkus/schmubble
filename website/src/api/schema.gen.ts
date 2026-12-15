@@ -1228,6 +1228,57 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/daily/calendar': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Daily challenges of a month */
+    get: {
+      parameters: {
+        query?: {
+          /**
+           * @description month, YYYY-MM, the current one by default
+           * @example 2026-12
+           */
+          month?: string
+        }
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['daily.CalendarResponse']
+          }
+        }
+        /** @description invalid_month */
+        400: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/daily/{language}/{date}': {
     parameters: {
       query?: never
@@ -3211,6 +3262,23 @@ export interface components {
       placements: components['schemas']['level.LevelTileResponse'][]
       /** @example 31 */
       score: number
+    }
+    'daily.CalendarResponse': {
+      /**
+       * @description The challenges of the month up to today, by day and language. Days
+       *     without a challenge are missing.
+       */
+      days: components['schemas']['daily.CardResponse'][]
+      /**
+       * @description Day of the earliest challenge as YYYY-MM-DD, there is nothing before it.
+       * @example 2026-12-01
+       */
+      first: string
+      /**
+       * @description The month as YYYY-MM.
+       * @example 2026-12
+       */
+      month: string
     }
     'daily.CardResponse': {
       /** @description Whether there is a challenge on this day. */

@@ -35,6 +35,13 @@ class DailyApiTest {
                     HttpStatusCode.OK,
                     json,
                 )
+                "/api/v1/daily/de/2026-12-01", "/api/v1/daily/en/2026-12-01" -> respond(
+                    // The German one comes from an older server.
+                    """{"language":"de","date":"2026-12-01","board":{"width":1,"height":1,"layout":["S"]},"rack":[],"revealed":true,"players":8,
+                    "result":{"rank":1,"betterThan":0${if ("/en/" in request.url.encodedPath) ",\"foundBest\":12" else ""}}}""",
+                    HttpStatusCode.OK,
+                    json,
+                )
                 "/api/v1/daily/de/2026-12-01/friends" -> respond(
                     """{"items":[
                     {"rank":1,"user":{"id":2,"username":"anna","displayName":"Anna"},"score":45,"achievedAt":"","me":false,"words":["ZAREN","AB"],
@@ -63,6 +70,12 @@ class DailyApiTest {
         val card = o.challenges.single()
         assertEquals("Advent #2", challengeTitle(EnglishTexts, card.date, card.event))
         assertEquals("Challenge vom 2026-12-01", challengeTitle(GermanTexts, "2026-12-01", null))
+    }
+
+    @Test
+    fun howManyFoundTheBestMove() = runTest {
+        assertEquals(12, api.dailyChallenge("en", "2026-12-01").result?.foundBest)
+        assertNull(api.dailyChallenge("de", "2026-12-01").result?.foundBest)
     }
 
     @Test

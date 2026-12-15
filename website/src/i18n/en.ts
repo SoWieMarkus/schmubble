@@ -373,7 +373,8 @@ const en = {
       betterThan: 'Better than {{percent}} % of players',
       players_one: '{{count}} player',
       players_other: '{{count}} players',
-      found: 'You found the best move!',
+      found: 'Best move found!',
+      foundBy: '{{percent}} % of all players found it.',
       friendsEmpty: 'None of your friends played this challenge.',
     },
     event: {

@@ -512,6 +512,12 @@ definitions:
         description: Percent of the other players with a lower best score.
         example: 87
         type: integer
+      foundBest:
+        description: |-
+          Percent of all players who found the best possible move, 1 to 100.
+          Missing unless the player found it and is not the only player.
+        example: 12
+        type: integer
       rank:
         description: 1 for the best score, equal scores share a rank.
         example: 3

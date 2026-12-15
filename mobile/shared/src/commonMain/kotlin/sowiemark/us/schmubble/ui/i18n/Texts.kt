@@ -124,6 +124,8 @@ interface Texts {
     fun dailyRank(rank: Int, players: Int): String
     fun dailyBetterThan(percent: Int): String
     fun dailyPlayers(count: Int): String
+    val dailyFound: String
+    fun dailyFoundBy(percent: Int): String
     val dailyFriendsEmpty: String
     fun eventUpcoming(date: String): String
     fun eventProgress(played: Int, total: Int): String

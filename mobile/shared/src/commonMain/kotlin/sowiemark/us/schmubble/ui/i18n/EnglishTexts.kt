@@ -134,6 +134,8 @@ object EnglishTexts : Texts {
     override fun dailyRank(rank: Int, players: Int) = "Rank $rank of $players"
     override fun dailyBetterThan(percent: Int) = "Better than $percent % of players"
     override fun dailyPlayers(count: Int) = if (count == 1) "1 player" else "$count players"
+    override val dailyFound = "Best move found!"
+    override fun dailyFoundBy(percent: Int) = "$percent % of all players found it."
     override val dailyFriendsEmpty = "None of your friends played this challenge."
     override fun eventUpcoming(date: String) = "Starts on $date"
     override fun eventProgress(played: Int, total: Int) = "$played of $total days"

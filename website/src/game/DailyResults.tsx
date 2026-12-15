@@ -109,17 +109,30 @@ export function DailyResults({
   const friends = ranking?.filter((r) => !r.me)
   const found = (score: number) => solution !== undefined && score >= solution.score
 
-  const standing = [
-    result
-      ? t('daily.result.rank', { rank: result.rank, players })
-      : t('daily.result.players', { count: players }),
-  ]
-  if (result && players > 1)
-    standing.push(t('daily.result.betterThan', { percent: result.betterThan }))
+  const foundBest = best !== undefined && found(best.score)
+  let standing: string
+  if (foundBest) {
+    // How rare that was says more than a rank shared with everyone who found it.
+    standing = t('daily.result.found')
+    if (result?.foundBest !== undefined)
+      standing += ` ${t('daily.result.foundBy', { percent: result.foundBest })}`
+  } else if (result) {
+    standing = t('daily.result.rank', { rank: result.rank, players })
+    // "Better than 0 %" helps nobody.
+    if (result.betterThan > 0)
+      standing += ` · ${t('daily.result.betterThan', { percent: result.betterThan })}`
+  } else standing = t('daily.result.players', { count: players })
 
   return (
     <div>
-      <p className="px-2 pb-2 text-sm text-fg-muted tabular">{standing.join(' · ')}</p>
+      <p
+        className={cn(
+          'px-2 pb-2 text-sm tabular',
+          foundBest ? 'font-medium text-primary-ink' : 'text-fg-muted',
+        )}
+      >
+        {standing}
+      </p>
       <ul className="flex flex-col gap-0.5">
         {solution && (
           <Row
@@ -141,7 +154,7 @@ export function DailyResults({
           name={t('levels.you')}
           word={mine?.words[0]}
           score={best?.score}
-          found={best && found(best.score)}
+          found={foundBest}
           selected={selected === me.id}
           onSelect={best && (() => onSelect(me.id))}
         />

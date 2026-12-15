@@ -127,6 +127,9 @@ type ResultResponse struct {
 	Rank int `json:"rank" example:"3"`
 	// Percent of the other players with a lower best score.
 	BetterThan int `json:"betterThan" example:"87"`
+	// Percent of all players who found the best possible move, 1 to 100.
+	// Missing unless the player found it and is not the only player.
+	FoundBest *int `json:"foundBest,omitempty" binding:"optional" example:"12"`
 }
 
 type ChallengeResponse struct {
@@ -301,7 +304,7 @@ func toChallengeResponse(d *Detail) ChallengeResponse {
 		r.Solution = &SolutionResponse{Score: d.Solution.Score, Placements: toTiles(d.Solution.Placements), Words: d.Solution.Words}
 	}
 	if d.Result != nil {
-		r.Result = &ResultResponse{Rank: d.Result.Rank, BetterThan: d.Result.BetterThan}
+		r.Result = &ResultResponse{Rank: d.Result.Rank, BetterThan: d.Result.BetterThan, FoundBest: d.Result.FoundBest}
 	}
 	return r
 }

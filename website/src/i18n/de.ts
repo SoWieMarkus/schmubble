@@ -376,7 +376,8 @@ const de: Translation = {
       betterThan: 'Besser als {{percent}} % der Spieler',
       players_one: '{{count}} Spieler',
       players_other: '{{count}} Spieler',
-      found: 'Du hast den besten Zug gefunden!',
+      found: 'Bester Zug gefunden!',
+      foundBy: '{{percent}} % aller Spieler haben ihn gefunden.',
       friendsEmpty: 'Keiner deiner Freunde hat diese Challenge gespielt.',
     },
     event: {

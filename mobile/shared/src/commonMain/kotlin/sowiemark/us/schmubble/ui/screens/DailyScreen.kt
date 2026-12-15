@@ -504,12 +504,25 @@ private fun DailyResults(
     val mine = ranking?.firstOrNull { it.me }
     val friends = ranking?.filter { !it.me }
     fun found(score: Int) = solution != null && score >= solution.score
-    val standing = listOfNotNull(
-        if (result != null) t.dailyRank(result.rank, challenge.players) else t.dailyPlayers(challenge.players),
-        result?.takeIf { challenge.players > 1 }?.let { t.dailyBetterThan(it.betterThan) },
-    )
+    val foundBest = best != null && found(best.score)
+    val standing = when {
+        // How rare that was says more than a rank shared with everyone who found it.
+        foundBest -> listOfNotNull(t.dailyFound, result?.foundBest?.let(t::dailyFoundBy)).joinToString(" ")
+        result == null -> t.dailyPlayers(challenge.players)
+        // "Better than 0 %" helps nobody.
+        else -> listOfNotNull(
+            t.dailyRank(result.rank, challenge.players),
+            result.betterThan.takeIf { it > 0 }?.let(t::dailyBetterThan),
+        ).joinToString(" · ")
+    }
     Column(Modifier.fillMaxWidth()) {
-        Text(standing.joinToString(" · "), Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp), style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+        Text(
+            standing,
+            Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
+            style = Schmubble.type.small,
+            color = if (foundBest) c.primaryInk else c.fgMuted,
+            maxLines = 2,
+        )
         // Five rows and a half, so it shows that there is more; the board keeps the rest of the screen.
         Column(Modifier.fillMaxWidth().heightIn(max = 264.dp).verticalScroll(rememberScrollState())) {
             if (solution != null) {
@@ -527,7 +540,7 @@ private fun DailyResults(
                     best?.score,
                     selected = shownUser == me.id,
                     onClick = if (best != null) ({ onShow(me.id) }) else null,
-                    found = best != null && found(best.score),
+                    found = foundBest,
                 ) { Avatar(graph, me.avatar, me.displayName, size = 32.dp) }
             }
             for (row in friends.orEmpty()) {

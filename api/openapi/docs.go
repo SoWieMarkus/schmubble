@@ -3120,6 +3120,11 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 87
                 },
+                "foundBest": {
+                    "description": "Percent of all players who found the best possible move, 1 to 100.\nMissing unless the player found it and is not the only player.",
+                    "type": "integer",
+                    "example": 12
+                },
                 "rank": {
                     "description": "1 for the best score, equal scores share a rank.",
                     "type": "integer",

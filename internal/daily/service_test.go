@@ -109,6 +109,24 @@ func previewWords(s *Service, code string, d time.Time, placements []board.TileP
 	return words, nil
 }
 
+func TestFoundBest(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ players, lower, want int }{
+		{4, 3, 25},
+		{4, 0, 100},
+		{1000, 999, 1},
+		{1000, 1, 99},
+	} {
+		got := foundBest(Standing{Players: c.players, Lower: c.lower})
+		if got == nil || *got != c.want {
+			t.Errorf("%d players, %d lower: got %v, want %d", c.players, c.lower, got, c.want)
+		}
+	}
+	if got := foundBest(Standing{Players: 1}); got != nil {
+		t.Errorf("only player: got %d, want nothing", *got)
+	}
+}
+
 func TestRevealMoveUnreadable(t *testing.T) {
 	t.Parallel()
 	// A stored move that cannot be read must not break the ranking.
@@ -230,9 +248,15 @@ func TestPlayAndReveal(t *testing.T) {
 	if d.Result == nil || d.Result.Rank != 1 || d.Result.BetterThan != 100 {
 		t.Fatalf("anna beat ben: %+v", d.Result)
 	}
+	if d.Result.FoundBest == nil || *d.Result.FoundBest != 50 {
+		t.Fatalf("one of two found the best move: %v", d.Result.FoundBest)
+	}
 	d, _ = f.s.Get(ctx, ben.ID, "de", today)
 	if d.Result == nil || d.Result.Rank != 2 || d.Result.BetterThan != 0 {
 		t.Fatalf("ben is second: %+v", d.Result)
+	}
+	if d.Result.FoundBest != nil {
+		t.Fatalf("ben did not find the best move: %d", *d.Result.FoundBest)
 	}
 
 	// Friends only see each other once they are friends.

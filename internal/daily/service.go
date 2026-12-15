@@ -58,6 +58,9 @@ type Result struct {
 	Rank int
 	// Percent of the other players with a lower best score.
 	BetterThan int
+	// Percent of all players who found the best possible move, at least 1.
+	// Nil unless the player is one of them and not the only player.
+	FoundBest *int
 }
 
 // Detail is a challenge ready to be played, or revealed once its day is over.
@@ -280,6 +283,9 @@ func (s *Service) Get(ctx context.Context, userID int64, code string, day time.T
 	d.Players = st.Players
 	if sc != nil {
 		d.Result = &Result{Players: st.Players, Rank: st.Higher + 1, BetterThan: betterThan(st)}
+		if sc.Score >= ch.Solution.Score {
+			d.Result.FoundBest = foundBest(st)
+		}
 	}
 	return d, nil
 }
@@ -291,6 +297,21 @@ func betterThan(st Standing) int {
 		return 100
 	}
 	return int(math.Floor(100 * float64(st.Lower) / float64(others)))
+}
+
+// foundBest is the percent of all players who share the top score st belongs
+// to. Rounding never turns a few into 0 or almost all into 100. It is nil for
+// the only player, who has nobody to compare with.
+func foundBest(st Standing) *int {
+	if st.Players <= 1 {
+		return nil
+	}
+	found := st.Players - st.Lower
+	percent := max(1, int(math.Round(100*float64(found)/float64(st.Players))))
+	if found < st.Players {
+		percent = min(percent, 99)
+	}
+	return &percent
 }
 
 // Preview checks and scores a move in the challenge of today without

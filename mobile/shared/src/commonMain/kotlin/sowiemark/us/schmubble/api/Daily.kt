@@ -109,7 +109,12 @@ data class DailyBoardDto(val width: Int, val height: Int, val layout: List<Strin
 data class DailySolutionDto(val score: Int, val placements: List<BoardTileDto> = emptyList(), val words: List<String> = emptyList())
 
 @Serializable
-data class DailyResultDto(val rank: Int, val betterThan: Int)
+data class DailyResultDto(
+    val rank: Int,
+    val betterThan: Int,
+    /** Percent of all players who found the best move; null when I did not, am the only player or the server is older. */
+    val foundBest: Int? = null,
+)
 
 @Serializable
 data class DailyChallengeDto(

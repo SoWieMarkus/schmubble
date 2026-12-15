@@ -3363,6 +3363,12 @@ export interface components {
        */
       betterThan: number
       /**
+       * @description Percent of all players who found the best possible move, 1 to 100.
+       *     Missing unless the player found it and is not the only player.
+       * @example 12
+       */
+      foundBest?: number
+      /**
        * @description 1 for the best score, equal scores share a rank.
        * @example 3
        */

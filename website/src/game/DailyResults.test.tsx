@@ -77,6 +77,31 @@ describe('DailyResults', () => {
     expect(screen.getAllByLabelText('Best possible move')).toHaveLength(1)
   })
 
+  it('praises the best move instead of a rank', () => {
+    const top = {
+      ...challenge,
+      best: { score: 64, attempts: 1, placements: [tile], achievedAt: '' },
+    }
+    // Everybody found it, so nobody is worse.
+    show({ ...top, result: { rank: 1, betterThan: 0, foundBest: 100 } }, ranking)
+    expect(screen.getByText('Best move found! 100 % of all players found it.')).toBeInTheDocument()
+    expect(screen.queryByText(/Rank|Better than/)).not.toBeInTheDocument()
+  })
+
+  it('praises the only player without a percentage', () => {
+    const top = {
+      ...challenge,
+      best: { score: 64, attempts: 1, placements: [tile], achievedAt: '' },
+    }
+    show({ ...top, players: 1, result: { rank: 1, betterThan: 100 } }, ranking)
+    expect(screen.getByText('Best move found!')).toBeInTheDocument()
+  })
+
+  it('never says better than 0 %', () => {
+    show({ ...challenge, players: 4, result: { rank: 4, betterThan: 0 } }, ranking)
+    expect(screen.getByText('Rank 4 of 4')).toBeInTheDocument()
+  })
+
   it('shows the move of a tapped row', () => {
     const onSelect = show(challenge, ranking)
     fireEvent.click(screen.getByRole('button', { name: /ZAREN/ }))

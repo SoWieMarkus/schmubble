@@ -829,7 +829,7 @@ definitions:
   game.EmoteBody:
     properties:
       emote:
-        description: One of clown, skull, party, smirk, fire, thumbsup, mindblown,
+        description: One of clown, skull, party, smirk, fire, hourglass, mindblown,
           muscle, hearteyes.
         enum:
         - clown
@@ -837,7 +837,7 @@ definitions:
         - party
         - smirk
         - fire
-        - thumbsup
+        - hourglass
         - mindblown
         - muscle
         - hearteyes

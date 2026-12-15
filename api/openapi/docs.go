@@ -3564,7 +3564,7 @@ const docTemplate = `{
             ],
             "properties": {
                 "emote": {
-                    "description": "One of clown, skull, party, smirk, fire, thumbsup, mindblown, muscle, hearteyes.",
+                    "description": "One of clown, skull, party, smirk, fire, hourglass, mindblown, muscle, hearteyes.",
                     "type": "string",
                     "maxLength": 32,
                     "enum": [
@@ -3573,7 +3573,7 @@ const docTemplate = `{
                         "party",
                         "smirk",
                         "fire",
-                        "thumbsup",
+                        "hourglass",
                         "mindblown",
                         "muscle",
                         "hearteyes"

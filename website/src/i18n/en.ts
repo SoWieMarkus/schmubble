@@ -195,7 +195,7 @@ const en = {
         party: 'Party',
         smirk: 'Smirk',
         fire: 'Fire',
-        thumbsup: 'Thumbs up',
+        hourglass: 'Hurry up',
         mindblown: 'Mind blown',
         muscle: 'Strong',
         hearteyes: 'Heart eyes',

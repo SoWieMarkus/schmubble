@@ -197,7 +197,7 @@ const de: Translation = {
         party: 'Party',
         smirk: 'Verschmitzt',
         fire: 'Feuer',
-        thumbsup: 'Daumen hoch',
+        hourglass: 'Beeil dich',
         mindblown: 'Umgehauen',
         muscle: 'Stark',
         hearteyes: 'Herzaugen',

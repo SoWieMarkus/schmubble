@@ -27,7 +27,7 @@ import { BingoBurst } from '@/game/Bingo'
 import { SixSevenBurst } from '@/game/SixSeven'
 import { Board } from '@/game/Board'
 import { ConfirmDialog, ExchangeDialog, JokerPicker } from '@/game/Dialogs'
-import { EmoteButton } from '@/game/Emotes'
+import { EmoteBurst, EmoteButton } from '@/game/Emotes'
 import { DragGhost } from '@/game/DragGhost'
 import { useDraft } from '@/game/draft'
 import { cellKey, parseLayout } from '@/game/geometry'
@@ -341,6 +341,7 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
               badgeAt={lastDraft ? { row: lastDraft.row, col: lastDraft.col } : null}
               placing={draft.selected !== null}
             />
+            <EmoteBurst game={game} emotes={emotes} />
           </div>
           {controls}
         </div>

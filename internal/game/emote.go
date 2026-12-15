@@ -18,7 +18,7 @@ var Emotes = []string{
 	"party",     // 🎉
 	"smirk",     // 😏
 	"fire",      // 🔥
-	"thumbsup",  // 👍
+	"hourglass", // ⏳
 	"mindblown", // 🤯
 	"muscle",    // 💪
 	"hearteyes", // 😍

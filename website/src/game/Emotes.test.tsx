@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Game, Player } from '@/api/types'
 import { emoteDuration } from '@/lib/emotes'
 
+import { EmoteBurst } from './Emotes'
 import { PlayerList } from './Players'
 import { useEmotes } from './useEmotes'
 
@@ -49,6 +50,15 @@ function Harness({ show }: { show?: (fn: (playerId: number, emote: string) => vo
   show?.(emotes.show)
   return <PlayerList game={game} emotes={emotes.shown} />
 }
+
+describe('EmoteBurst', () => {
+  it('shows the emotes of the others big, but not my own', () => {
+    const emotes = { 1: { emoji: '🔥', id: 1 }, 2: { emoji: '⏳', id: 2 } }
+    render(<EmoteBurst game={game} emotes={emotes} />)
+    expect(screen.getByRole('status')).toHaveTextContent('⏳Anna')
+    expect(screen.queryByText('🔥')).toBeNull()
+  })
+})
 
 describe('useEmotes', () => {
   beforeEach(() => vi.useFakeTimers())

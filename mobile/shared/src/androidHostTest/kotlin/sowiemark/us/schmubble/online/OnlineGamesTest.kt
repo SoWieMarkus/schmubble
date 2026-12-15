@@ -135,7 +135,7 @@ class OnlineGamesTest {
         assertEquals("🔥", Emotes.emoji(event.emote!!))
         assertEquals(null, Emotes.emoji("banana"))
         assertEquals(
-            listOf("clown", "skull", "party", "smirk", "fire", "thumbsup", "mindblown", "muscle", "hearteyes"),
+            listOf("clown", "skull", "party", "smirk", "fire", "hourglass", "mindblown", "muscle", "hearteyes"),
             Emotes.all.map { it.first },
         )
 

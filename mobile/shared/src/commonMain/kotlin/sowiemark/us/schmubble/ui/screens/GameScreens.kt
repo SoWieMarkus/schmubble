@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -56,13 +57,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.GameStates
 import sowiemark.us.schmubble.api.InviteStatus
@@ -489,6 +494,74 @@ private fun BoxScope.EmoteBubble(emote: ShownEmote?) {
     }
 }
 
+/**
+ * The emotes of the other players, big over the board and with a buzz, so
+ * nobody misses them while looking at their tiles. The own emote only shows
+ * on the avatar.
+ */
+@Composable
+private fun BoxScope.EmoteOverlay(emotes: List<Pair<String, ShownEmote>>) {
+    // Side by side, long names may not be wider than the emotes, so those of all three opponents fit on a phone.
+    val nameWidth = if (emotes.size > 1) BigEmoteSize else 160.dp
+    Row(
+        Modifier.align(BiasAlignment(0f, -0.5f)).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for ((name, emote) in emotes) key(emote.id) { BigEmote(name, emote.emoji, nameWidth) }
+    }
+}
+
+private val BigEmoteSize = 104.dp
+
+/** One emote popping in, wiggling for attention and fading within [Emotes.shown]. */
+@Composable
+private fun BigEmote(name: String, emoji: String, nameWidth: Dp) {
+    val c = Schmubble.colors
+    val haptics = LocalHapticFeedback.current
+    val pop = remember { Animatable(0f) }
+    val tilt = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        launch {
+            delay(Emotes.shown - 300.milliseconds)
+            pop.animateTo(0f, tween(280))
+        }
+        launch {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            delay(150)
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        launch {
+            delay(350)
+            for (angle in listOf(-14f, 14f, -14f, 14f, 0f)) tilt.animateTo(angle, tween(180))
+        }
+        pop.animateTo(1f, Motion.bouncy())
+    }
+    Column(
+        Modifier.graphicsLayer {
+            scaleX = 0.3f + pop.value * 0.7f
+            scaleY = 0.3f + pop.value * 0.7f
+            alpha = pop.value.coerceIn(0f, 1f)
+            rotationZ = tilt.value
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy((-12).dp),
+    ) {
+        Box(
+            Modifier.size(BigEmoteSize).shadow(10.dp, CircleShape).background(c.surface, CircleShape).border(4.dp, c.primary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(emoji, style = Schmubble.type.body.copy(fontSize = 58.sp, lineHeight = 68.sp))
+        }
+        Text(
+            name,
+            style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold),
+            color = c.onPrimary,
+            maxLines = 1,
+            modifier = Modifier.widthIn(max = nameWidth).background(c.primary, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
+        )
+    }
+}
+
 /** The emotes to pick from, in a 3×3 grid. */
 @Composable
 private fun EmoteSheet(open: Boolean, onDismiss: () -> Unit, onPick: (String) -> Unit) {
@@ -764,6 +837,10 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         overlay = {
             SixSevenOverlay(game.lastMove?.turnNumber, sixSeven)
             BingoOverlay(lastMove, lastMove.size >= BINGO_TILES && !sixSeven)
+            EmoteOverlay(
+                game.players.filter { it.id != game.myPlayerId }
+                    .mapNotNull { p -> state.emotes[p.id]?.let { names.getValue(p.id) to it } },
+            )
         },
     )
 

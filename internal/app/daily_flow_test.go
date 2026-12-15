@@ -90,6 +90,28 @@ func TestDailyFlow(t *testing.T) {
 		t.Fatalf("attempt: %d %+v", status, attempt)
 	}
 
+	var calendar struct {
+		Month string `json:"month"`
+		First string `json:"first"`
+		Days  []struct {
+			Date string `json:"date"`
+			Best *struct {
+				Score int `json:"score"`
+			} `json:"best"`
+			SolutionScore int `json:"solutionScore"`
+		} `json:"days"`
+	}
+	status := anna.do("GET", "/daily/calendar", "", &calendar)
+	if status != http.StatusOK || calendar.Month != today.Format("2006-01") || calendar.First != pkgdaily.FormatDate(today) || len(calendar.Days) != 1 {
+		t.Fatalf("calendar: %d %+v", status, calendar)
+	}
+	if d := calendar.Days[0]; d.Best == nil || d.Best.Score != attempt.Score || d.SolutionScore != 0 {
+		t.Fatalf("calendar of today: %+v", d)
+	}
+	if status := anna.do("GET", "/daily/calendar?month=2026-13", "", nil); status != http.StatusBadRequest {
+		t.Fatalf("invalid month: %d", status)
+	}
+
 	var profile struct {
 		Stats struct {
 			Streak struct {

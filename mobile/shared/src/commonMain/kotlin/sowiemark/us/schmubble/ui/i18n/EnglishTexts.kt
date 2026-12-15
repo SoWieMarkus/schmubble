@@ -110,6 +110,11 @@ object EnglishTexts : Texts {
     override val dayNone = "No challenge"
     override val dayOpen = "Not played yet"
     override val weekdaysShort = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+    override val months = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    override val calendarTitle = "Calendar"
+    override val calendarPrevious = "Previous month"
+    override val calendarNext = "Next month"
+    override val calendarFound = "Best move found"
     override fun dailyEventTitle(name: String, day: Int) = "$name #$day"
     override fun dailyDateTitle(date: String) = "Challenge of $date"
     override val dailyToday = "Today"

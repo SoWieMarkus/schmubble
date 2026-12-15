@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,6 +21,9 @@ type Source interface {
 	Get(code string, day time.Time) (*pkgdaily.Challenge, error)
 	// Has reports whether any language has a challenge on day.
 	Has(day time.Time) bool
+	// First returns the day of the earliest challenge in any language. It
+	// reports false when there is none.
+	First() (time.Time, bool)
 }
 
 // missingTTL is how long DirSource remembers that a file is missing. Files
@@ -117,6 +122,31 @@ func (s *DirSource) Has(day time.Time) bool {
 		}
 	}
 	return false
+}
+
+// First goes by the file names, the files are not read.
+func (s *DirSource) First() (time.Time, bool) {
+	var first time.Time
+	for _, code := range s.codes {
+		entries, err := os.ReadDir(filepath.Join(s.dir, code))
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			name, ok := strings.CutSuffix(e.Name(), ".json")
+			if !ok {
+				continue
+			}
+			day, err := pkgdaily.ParseDate(name)
+			if err != nil {
+				continue
+			}
+			if first.IsZero() || day.Before(first) {
+				first = day
+			}
+		}
+	}
+	return first, !first.IsZero()
 }
 
 // upcomingWarning is how many days of challenges should be ready.

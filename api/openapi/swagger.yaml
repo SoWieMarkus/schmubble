@@ -260,6 +260,29 @@ definitions:
     - placements
     - score
     type: object
+  daily.CalendarResponse:
+    properties:
+      days:
+        description: |-
+          The challenges of the month up to today, by day and language. Days
+          without a challenge are missing.
+        items:
+          $ref: '#/definitions/daily.CardResponse'
+        type: array
+      first:
+        description: Day of the earliest challenge as YYYY-MM-DD, there is nothing
+          before it.
+        example: "2026-12-01"
+        type: string
+      month:
+        description: The month as YYYY-MM.
+        example: 2026-12
+        type: string
+    required:
+    - days
+    - first
+    - month
+    type: object
   daily.CardResponse:
     properties:
       available:
@@ -2775,6 +2798,28 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Preview a move in a daily challenge
+      tags:
+      - daily
+  /daily/calendar:
+    get:
+      parameters:
+      - description: month, YYYY-MM, the current one by default
+        example: 2026-12
+        in: query
+        name: month
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/daily.CalendarResponse'
+        "400":
+          description: invalid_month
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Daily challenges of a month
       tags:
       - daily
   /friends:

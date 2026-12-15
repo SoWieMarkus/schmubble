@@ -251,14 +251,13 @@ private fun YesterdayRow(card: DailyCardDto, onOpen: () -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val best = card.solutionScore
-    val found = card.best != null && best > 0 && card.best.score >= best
     ListRow(
         challengeTitle(t, card.date, card.event),
         subtitle = (card.best?.let { t.dailyYesterdayScore(it.score, best) } ?: "${t.dailyNotPlayed} · ${t.dailyBest(best)}") +
             if (card.xpEarned > 0) " · ${t.xpGained(card.xpEarned)}" else "",
         onClick = onOpen,
         trailing = {
-            if (found) Icon(Icons.Check, color = c.primaryInk)
+            if (card.foundBest) Icon(Icons.Check, color = c.primaryInk)
             Icon(Icons.ChevronRight, color = c.fgSubtle)
         },
     )
@@ -272,6 +271,9 @@ fun DailyScreen(graph: AppGraph, viewModel: DailyViewModel, onChallenge: (String
     val state by viewModel.state.collectAsStateWithLifecycle()
     val toaster = LocalToaster.current
     LaunchedEffect(Unit) { viewModel.refresh() }
+    val thisMonth = state.overview?.today?.take(7)
+    val month = state.month ?: thisMonth
+    LaunchedEffect(month, state.overview?.today) { month?.let(viewModel::loadMonth) }
     LaunchedEffect(state.awarded) {
         val overview = state.overview ?: return@LaunchedEffect
         for (id in state.awarded) overview.events.firstOrNull { it.id == id }?.let { toaster.show(t.eventAwarded(it.name.of(t.code)), Tone.Primary) }
@@ -307,6 +309,20 @@ fun DailyScreen(graph: AppGraph, viewModel: DailyViewModel, onChallenge: (String
             Divider()
             SectionTitle(t.dailyYesterday)
             YesterdayRow(card) { onChallenge(card.language, card.date) }
+        }
+        // Nothing loaded yet, or a server that does not know the calendar: the rest of the page works without it.
+        if (month != null && state.calendars.isNotEmpty()) {
+            Divider()
+            DailyCalendar(
+                state.calendars[month],
+                month,
+                state.calendars.values.first().first.take(7),
+                overview.today,
+                language,
+                state.calendarError?.invoke(t),
+                onMonth = { viewModel.showMonth(it.takeIf { m -> m != thisMonth }) },
+                onOpen = { onChallenge(it.language, it.date) },
+            )
         }
     }
     DailyInfoSheet(info) { info = false }

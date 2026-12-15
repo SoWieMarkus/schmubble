@@ -13,12 +13,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.DailyAttemptDto
+import sowiemark.us.schmubble.api.DailyCalendarDto
 import sowiemark.us.schmubble.api.DailyChallengeDto
 import sowiemark.us.schmubble.api.DailyOverviewDto
 import sowiemark.us.schmubble.api.DailyRankingDto
 import sowiemark.us.schmubble.api.PlacementBody
 import sowiemark.us.schmubble.api.daily
 import sowiemark.us.schmubble.api.dailyAttempt
+import sowiemark.us.schmubble.api.dailyCalendar
 import sowiemark.us.schmubble.api.dailyChallenge
 import sowiemark.us.schmubble.api.dailyFriends
 import sowiemark.us.schmubble.api.dailyPreview
@@ -38,6 +40,11 @@ data class DailyState(
     val awarded: List<String> = emptyList(),
     /** The language tab picked in this visit, null until one is picked. */
     val picked: String? = null,
+    /** The month (YYYY-MM) picked in the calendar, null for the current one. */
+    val month: String? = null,
+    /** The months loaded so far. */
+    val calendars: Map<String, DailyCalendarDto> = emptyMap(),
+    val calendarError: Message? = null,
 )
 
 /** Today's and yesterday's challenges, the streak and the events around today. Online only. */
@@ -65,6 +72,21 @@ class DailyViewModel(private val graph: AppGraph) : ViewModel() {
     fun awardedShown() = _state.update { it.copy(awarded = emptyList()) }
 
     fun select(language: String) = _state.update { it.copy(picked = language) }
+
+    /** Shows a month (YYYY-MM) in the calendar, null for the current one. */
+    fun showMonth(month: String?) = _state.update { it.copy(month = month) }
+
+    /** Loads a month of the calendar, again when it is known already: my scores may be new. */
+    fun loadMonth(month: String) {
+        if (graph.account.user == null) return
+        _state.update { it.copy(calendarError = null) }
+        viewModelScope.launch {
+            graph.call({ e -> _state.update { it.copy(calendarError = e) } }) {
+                val calendar = graph.account.api().dailyCalendar(month)
+                _state.update { it.copy(calendars = it.calendars + (month to calendar)) }
+            }
+        }
+    }
 }
 
 // A single challenge.

@@ -9,6 +9,7 @@ import type {
   BotPersona,
   CreateGameBody,
   DailyAttempt,
+  DailyCalendar,
   DailyChallenge,
   Emote,
   DailyOverview,
@@ -61,6 +62,8 @@ export const keys = {
     ['levels', 'friends', language, number] as const,
   daily: ['daily'] as const,
   dailyOverview: ['daily', 'overview'] as const,
+  dailyCalendars: ['daily', 'calendar'] as const,
+  dailyCalendar: (month: string) => ['daily', 'calendar', month] as const,
   dailyChallenge: (language: string, date: string) =>
     ['daily', 'challenge', language, date] as const,
   dailyFriends: (language: string, date: string) => ['daily', 'friends', language, date] as const,
@@ -501,6 +504,16 @@ export function useDaily() {
   })
 }
 
+/** The challenges of a month (YYYY-MM) up to today in every language, with my scores. */
+export function useDailyCalendar(month: string) {
+  return useQuery({
+    queryKey: keys.dailyCalendar(month),
+    queryFn: () => api<DailyCalendar>(`/daily/calendar?month=${encodeURIComponent(month)}`),
+    // Keeps the day of the first challenge while another month loads.
+    placeholderData: (prev) => prev,
+  })
+}
+
 /** A daily challenge. Days that are over come with the solution and my standing. */
 export function useDailyChallenge(language: string, date: string) {
   return useQuery({
@@ -523,6 +536,7 @@ export function useDailyAttempt(language: string, date: string) {
         old ? { ...old, best: attempt.best } : old,
       )
       void qc.invalidateQueries({ queryKey: keys.dailyOverview })
+      void qc.invalidateQueries({ queryKey: keys.dailyCalendars })
       void qc.invalidateQueries({ queryKey: keys.users })
       if (attempt.awarded.length > 0) void qc.invalidateQueries({ queryKey: keys.skins })
     },

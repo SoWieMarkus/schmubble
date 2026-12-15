@@ -189,6 +189,8 @@ export default function DailyPage() {
   const challenge = useDailyChallenge(language, date)
   const [show, setShow] = useState<{ placements: Placement[]; at: number } | null>(null)
   const [newBest, setNewBest] = useState<{ day: string; at: number; from: number } | null>(null)
+  // Back to the month of the calendar the challenge is in.
+  const back = `/daily?month=${date.slice(0, 7)}`
   const id = `${language}:${date}`
   // Only the challenge it was played in celebrates.
   const celebrate = newBest?.day === id ? newBest : null
@@ -207,7 +209,7 @@ export default function DailyPage() {
       <EmptyState
         title={errorMessage(challenge.error)}
         action={
-          <Link to="/daily" className="font-medium text-primary-ink hover:underline">
+          <Link to={back} className="font-medium text-primary-ink hover:underline">
             {t('daily.back')}
           </Link>
         }
@@ -229,7 +231,7 @@ export default function DailyPage() {
     <div className="flex h-dvh flex-col overflow-hidden">
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg/90 px-2 py-1.5 safe-top backdrop-blur lg:px-4">
         <Link
-          to="/daily"
+          to={back}
           aria-label={t('daily.back')}
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg"
         >

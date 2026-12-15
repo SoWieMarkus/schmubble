@@ -114,6 +114,16 @@ type Overview struct {
 	Events     []EventInfo
 }
 
+// Calendar is a month of challenges that are over or run today.
+type Calendar struct {
+	// The first day of the month.
+	Month time.Time
+	// The day of the earliest challenge, today when there is none yet.
+	First time.Time
+	// The challenges of the month by day, then language.
+	Days []Card
+}
+
 // Attempt is the outcome of a submitted move.
 type Attempt struct {
 	Score   int
@@ -189,11 +199,7 @@ func (s *Service) Overview(ctx context.Context, userID int64) (Overview, error) 
 	for _, code := range languageCodes() {
 		o.Challenges = append(o.Challenges, s.card(code, today, scores, false))
 		card := s.card(code, yesterday, scores, true)
-		for _, p := range payouts {
-			if p.Language == code {
-				card.XPEarned = p.XP
-			}
-		}
+		card.XPEarned = paidBy(payouts, code, yesterday)
 		o.Yesterday = append(o.Yesterday, card)
 	}
 	o.Events, err = s.events(ctx, userID, played, today)
@@ -201,6 +207,65 @@ func (s *Service) Overview(ctx context.Context, userID int64) (Overview, error) 
 		return Overview{}, err
 	}
 	return o, nil
+}
+
+// Calendar returns the challenges of the month that starts on month, in every
+// language, with the best moves of userID. Days to come are left out, and so
+// are months before the first challenge.
+func (s *Service) Calendar(ctx context.Context, userID int64, month time.Time) (Calendar, error) {
+	today := s.today()
+	first, ok := s.source.First()
+	if !ok || first.After(today) {
+		first = today
+	}
+	c := Calendar{Month: month, First: first, Days: []Card{}}
+	// Only days that can have a challenge are looked up, the source remembers
+	// every day it was asked for.
+	days := []time.Time{}
+	for day := month; day.Before(month.AddDate(0, 1, 0)); day = day.AddDate(0, 0, 1) {
+		if !day.Before(first) && !day.After(today) {
+			days = append(days, day)
+		}
+	}
+	if len(days) == 0 {
+		return c, nil
+	}
+	scores, err := s.repo.OfDays(ctx, userID, days)
+	if err != nil {
+		return Calendar{}, err
+	}
+	payouts, err := s.repo.Payouts(ctx, userID, days)
+	if err != nil {
+		return Calendar{}, err
+	}
+	codes := languageCodes()
+	for _, day := range days {
+		for _, code := range codes {
+			card := s.card(code, day, scores, day.Before(today))
+			if !card.Available {
+				continue
+			}
+			card.XPEarned = paidBy(payouts, code, day)
+			c.Days = append(c.Days, card)
+		}
+	}
+	return c, nil
+}
+
+// CurrentMonth returns the first day of the month of today.
+func (s *Service) CurrentMonth() time.Time {
+	today := s.today()
+	return today.AddDate(0, 0, 1-today.Day())
+}
+
+// paidBy is the XP the challenge of a language paid for a day.
+func paidBy(payouts []Payout, code string, day time.Time) int {
+	for _, p := range payouts {
+		if p.Language == code && p.Day.Equal(day) {
+			return p.XP
+		}
+	}
+	return 0
 }
 
 func (s *Service) card(code string, day time.Time, scores []Score, revealed bool) Card {

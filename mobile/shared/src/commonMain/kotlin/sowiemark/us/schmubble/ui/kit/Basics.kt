@@ -51,12 +51,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /** Builds a lucide icon: SVG paths on a 24 grid, stroked 2 wide with round ends. */
-internal fun lucide(name: String, vararg paths: String): ImageVector =
+internal fun lucide(name: String, vararg paths: String, filled: Boolean = false): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         for (d in paths) {
             addPath(
                 pathData = PathParser().parsePathString(d).toNodes(),
-                fill = null,
+                fill = if (filled) SolidColor(Color.Black) else null,
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 2f,
                 strokeLineCap = StrokeCap.Round,

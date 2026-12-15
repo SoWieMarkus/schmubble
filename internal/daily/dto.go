@@ -116,6 +116,16 @@ type OverviewResponse struct {
 	Events     []EventResponse `json:"events"`
 }
 
+type CalendarResponse struct {
+	// The month as YYYY-MM.
+	Month string `json:"month" example:"2026-12"`
+	// Day of the earliest challenge as YYYY-MM-DD, there is nothing before it.
+	First string `json:"first" example:"2026-12-01"`
+	// The challenges of the month up to today, by day and language. Days
+	// without a challenge are missing.
+	Days []CardResponse `json:"days"`
+}
+
 type SolutionResponse struct {
 	Score      int                       `json:"score" example:"64"`
 	Placements []level.LevelTileResponse `json:"placements"`
@@ -280,6 +290,18 @@ func toOverviewResponse(o Overview) OverviewResponse {
 			Awarded:     e.Awarded,
 			JustAwarded: e.JustAwarded,
 		}
+	}
+	return r
+}
+
+func toCalendarResponse(c Calendar) CalendarResponse {
+	r := CalendarResponse{
+		Month: c.Month.Format(monthLayout),
+		First: pkgdaily.FormatDate(c.First),
+		Days:  make([]CardResponse, len(c.Days)),
+	}
+	for i, card := range c.Days {
+		r.Days[i] = toCardResponse(card)
 	}
 	return r
 }

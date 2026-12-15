@@ -10,7 +10,7 @@ import { XPAmount, XPBar } from '@/components/LevelBadge'
 import { IconButton } from '@/components/ui'
 import { currentLocale } from '@/i18n'
 import { cn } from '@/lib/cn'
-import { challengeTitle } from '@/lib/daily'
+import { challengeTitle, foundBest, weekday } from '@/lib/daily'
 import { longDate } from '@/lib/format'
 import { flagUrl } from '@/lib/urls'
 
@@ -34,15 +34,6 @@ export function StreakFlame({ streak, className }: { streak: DailyStreak; classN
       {streak.current}
     </span>
   )
-}
-
-/** "Mo", "Tu" for a UTC day in the UI language. */
-function weekday(iso: string): string {
-  const name = new Intl.DateTimeFormat(currentLocale(), {
-    weekday: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(iso))
-  return name.replace('.', '').slice(0, 2)
 }
 
 /**
@@ -303,7 +294,7 @@ export function TodayRow({ card }: { card: DailyCard | undefined }) {
 export function YesterdayRow({ card }: { card: DailyCard }) {
   const { t } = useTranslation()
   const best = card.solutionScore ?? 0
-  const found = card.best && best > 0 && card.best.score >= best
+  const found = foundBest(card)
   return (
     <Link
       to={`/daily/${card.language}/${card.date}`}

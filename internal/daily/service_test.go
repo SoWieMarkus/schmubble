@@ -312,6 +312,97 @@ func TestPlayAndReveal(t *testing.T) {
 	}
 }
 
+func TestCalendar(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	first := day("2026-11-30")
+	december := day("2026-12-01")
+	f := newFixture(t, first.Add(10*time.Hour))
+	// Dec 2 has no challenge, Dec 5 is still to come.
+	for _, d := range []string{"2026-11-30", "2026-12-01", "2026-12-03", "2026-12-04", "2026-12-05"} {
+		writeChallenge(t, f.dir, "de", day(d))
+	}
+	writeChallenge(t, f.dir, "en", day("2026-12-03"))
+	// Other files say nothing about the first challenge.
+	if err := os.WriteFile(filepath.Join(f.dir, "de", "notes.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	anna := storetest.User(t, f.st, "anna")
+
+	d, err := f.s.Get(ctx, anna.ID, "de", first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := moves(t, d)
+	best, worst := all[0], all[len(all)-1]
+	play := func(date string, move solver.SolverResult) {
+		t.Helper()
+		f.clock.now = day(date).Add(10 * time.Hour)
+		if _, err := f.s.Submit(ctx, anna.ID, "de", day(date), inputOf(move.Placements)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	play("2026-11-30", worst)
+	play("2026-12-01", best)
+	play("2026-12-04", best)
+	if err := f.s.PayOutUser(ctx, anna.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	c, err := f.s.Calendar(ctx, anna.ID, december)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.First.Equal(first) || !c.Month.Equal(december) {
+		t.Fatalf("first and month: %+v", c)
+	}
+	got := []string{}
+	for _, card := range c.Days {
+		got = append(got, pkgdaily.FormatDate(card.Day)+" "+card.Language)
+	}
+	want := []string{"2026-12-01 de", "2026-12-03 de", "2026-12-03 en", "2026-12-04 de"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("days: %v, want %v", got, want)
+	}
+	if x := c.Days[0]; x.Best == nil || x.Best.Score != best.Score || x.SolutionScore != best.Score || x.XPEarned == 0 {
+		t.Errorf("found the best move: %+v", x)
+	}
+	if x := c.Days[1]; x.Best != nil || x.SolutionScore != best.Score || x.XPEarned != 0 {
+		t.Errorf("not played: %+v", x)
+	}
+	if x := c.Days[3]; x.Best == nil || x.SolutionScore != 0 {
+		t.Errorf("today hides the solution: %+v", x)
+	}
+
+	c, err = f.s.Calendar(ctx, anna.ID, day("2026-11-01"))
+	if err != nil || len(c.Days) != 1 || c.Days[0].Best == nil || c.Days[0].Best.Score != worst.Score {
+		t.Errorf("november: %+v %v", c, err)
+	}
+	// Nothing before the first challenge and nothing to come, without
+	// looking for files.
+	src := f.s.source.(*DirSource)
+	known := len(src.missing)
+	for _, month := range []string{"2026-10-01", "2027-01-01"} {
+		if c, err := f.s.Calendar(ctx, anna.ID, day(month)); err != nil || len(c.Days) != 0 {
+			t.Errorf("%s: %+v %v", month, c, err)
+		}
+	}
+	if len(src.missing) != known {
+		t.Errorf("looked for %d files of empty months", len(src.missing)-known)
+	}
+}
+
+func TestCalendarWithoutChallenges(t *testing.T) {
+	t.Parallel()
+	today := day("2026-12-02")
+	f := newFixture(t, today.Add(time.Hour))
+	anna := storetest.User(t, f.st, "anna")
+	c, err := f.s.Calendar(context.Background(), anna.ID, f.s.CurrentMonth())
+	if err != nil || !c.First.Equal(today) || !c.Month.Equal(day("2026-12-01")) || len(c.Days) != 0 {
+		t.Fatalf("calendar: %+v %v", c, err)
+	}
+}
+
 func TestEventRewardsSkin(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

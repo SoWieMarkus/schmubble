@@ -63,7 +63,7 @@ Configuration comes from environment variables, see `.env.example`.
 - Accounts without a password confirm sensitive changes (first password, deleting the account) with a login from the last 10 minutes.
 - `PASSWORD_REGISTRATION_ENABLED=false` only allows new accounts from the provider, `PASSWORD_LOGIN_ENABLED=false` also turns off existing passwords. Accounts that are not linked by then are locked out.
 - The mobile app opens `GET /auth/sso/app` in the browser, which returns to the app on `sowiemark.us.schmubble:/sso` with a code. The app redeems it with `POST /auth/token/sso`, see `internal/auth/sso_app.go`.
-- To try it, run `go run ./cmd/dev-idp` in [gokit](https://github.com/SoWieMarkus/gokit), a provider that accepts every username, and start the backend with `OIDC_ISSUER=http://localhost:9000 OIDC_CLIENT_ID=schmubble OIDC_CLIENT_SECRET=dev`. An Android emulator reaches both after `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:9000 tcp:9000`, with `http://localhost:5173` as the server in the app.
+- To try it, run `go run ./cmd/dev-idp` in [gokit](https://github.com/SoWieMarkus/gokit), a provider that accepts every username, and start the backend with `OIDC_ISSUER=http://localhost:9000 OIDC_CLIENT_ID=schmubble OIDC_CLIENT_SECRET=dev`. An Android emulator reaches both after `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:9000 tcp:9000`, with `http://localhost:5173` as the server in the app. Start the website with `npm run dev -- --host 127.0.0.1` for that, adb does not reach it on IPv6.
 
 ## Games
 

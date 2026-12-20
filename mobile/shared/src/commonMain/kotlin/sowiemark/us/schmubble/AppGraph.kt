@@ -7,14 +7,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.FileSystem
 import okio.Path
 import sowiemark.us.schmubble.account.Account
+import sowiemark.us.schmubble.account.SSOResult
 import sowiemark.us.schmubble.account.ProgressTracker
 import sowiemark.us.schmubble.account.SecretStore
+import sowiemark.us.schmubble.api.ApiException
 import sowiemark.us.schmubble.api.User
 import sowiemark.us.schmubble.content.BundledContent
 import sowiemark.us.schmubble.content.ContentRegistry
@@ -62,8 +65,14 @@ class AppGraph(
     val realtime = Realtime(account, httpClient, scope)
     val progress = ProgressTracker(database, account, scope)
 
-    /** Why the last login through the browser failed, until the UI has shown it. */
+    /** Why the last way through the login provider failed, until the UI has shown it. */
     val linkProblem = MutableStateFlow<Exception?>(null)
+
+    /** Whether the account was just linked with the login provider, until the UI has shown it. */
+    val linked = MutableStateFlow(false)
+
+    /** Counts how often the account was linked, the settings load again then. */
+    val links = MutableStateFlow(0)
 
     private val prepareLock = Mutex()
     private var prepared = false
@@ -102,10 +111,18 @@ class AppGraph(
     fun openLink(link: String) {
         scope.launch {
             try {
-                account.finishSSO(link)?.let { signedIn(it) }
+                when (val result = account.finishSSO(link)) {
+                    is SSOResult.LoggedIn -> signedIn(result.user)
+                    SSOResult.Linked -> {
+                        links.update { it + 1 }
+                        linked.value = true
+                    }
+                    null -> {}
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (e is ApiException && e.unauthorized) account.expire()
                 linkProblem.value = e
             }
         }

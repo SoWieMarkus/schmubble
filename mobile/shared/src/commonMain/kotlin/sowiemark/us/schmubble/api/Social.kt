@@ -174,6 +174,11 @@ suspend fun SchmubbleApi.changePassword(current: String, new: String) =
 
 suspend fun SchmubbleApi.signInMethods(): SignInMethodsDto = get("/account/sign-in-methods", SignInMethodsDto.serializer())
 
+/** Links the account with the login of [token], see [sowiemark.us.schmubble.account.Account.startSSO]. */
+suspend fun SchmubbleApi.linkSSO(token: SSOToken) = send(HttpMethod.Post, "/account/sso/app", token, SSOToken.serializer())
+
+suspend fun SchmubbleApi.unlinkSSO() = send<Unit>(HttpMethod.Delete, "/account/sso")
+
 suspend fun SchmubbleApi.sessions(): List<SessionDto> = get("/account/sessions", ItemList.serializer(SessionDto.serializer())).items
 
 suspend fun SchmubbleApi.revokeSession(id: Long) = send<Unit>(HttpMethod.Delete, "/account/sessions/$id")

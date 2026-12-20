@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -426,6 +427,7 @@ fun SettingsScreen(
     val theme by graph.account.theme.collectAsStateWithLifecycle()
     val accountState by viewModel.account.collectAsStateWithLifecycle()
     val loggedIn = accountState is AccountState.LoggedIn
+    val browser = LocalUriHandler.current
     Toasts(state.message.takeIf { state.deletePassword == null }, state.notice)
 
     Page(t.settings) {
@@ -459,6 +461,16 @@ fun SettingsScreen(
                     variant = ButtonVariant.Secondary,
                     enabled = (state.currentPassword.isNotEmpty() || !state.hasPassword) && state.newPassword.isNotEmpty() && !state.busy,
                 )
+            }
+
+            if (state.ssoName.isNotEmpty()) SettingsCard(state.ssoName) {
+                Text(if (state.ssoLinked) t.ssoLinked else t.ssoNotLinked, color = c.fgMuted)
+                if (!state.ssoLinked) {
+                    Button(t.linkSso, { viewModel.linkSSO(browser::openUri) }, variant = ButtonVariant.Secondary, enabled = !state.busy)
+                } else if (state.passwordLogin) {
+                    // Without passwords the provider is the only way into the account.
+                    Button(t.unlinkSso, viewModel::unlinkSSO, variant = ButtonVariant.Secondary, enabled = !state.busy)
+                }
             }
 
             SettingsCard(t.sessions) {

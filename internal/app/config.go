@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -68,10 +67,6 @@ type Config struct {
 
 // loadConfig parses the environment and validates the result.
 func loadConfig() (Config, error) {
-	// Ignoring the old name would open a server whose registration is closed.
-	if os.Getenv("REGISTRATION_ENABLED") != "" {
-		return Config{}, errors.New("REGISTRATION_ENABLED was renamed, set PASSWORD_REGISTRATION_ENABLED instead")
-	}
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)

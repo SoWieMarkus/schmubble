@@ -388,6 +388,46 @@ const docTemplate = `{
                 }
             }
         },
+        "/account/sso/app": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Link the login provider with a code of the app",
+                "operationId": "linkAppSSO",
+                "parameters": [
+                    {
+                        "description": "code and verifier",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SSOTokenBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/config": {
             "get": {
                 "produces": [
@@ -582,7 +622,7 @@ const docTemplate = `{
         },
         "/auth/sso/app": {
             "get": {
-                "description": "Open it in a browser. It ends on sowiemark.us.schmubble:/sso with a code for POST /auth/token/sso, or with an error code.",
+                "description": "Open it in a browser. It ends on sowiemark.us.schmubble:/sso with a code for POST /auth/token/sso or POST /account/sso/app, or with an error code.",
                 "tags": [
                     "auth"
                 ],

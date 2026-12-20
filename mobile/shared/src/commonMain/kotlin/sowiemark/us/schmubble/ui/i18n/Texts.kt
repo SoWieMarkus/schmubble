@@ -285,6 +285,13 @@ interface Texts {
     val newPassword: String
     val changePassword: String
     val setPassword: String
+
+    /** The section of the login provider in the settings. */
+    val ssoLinked: String
+    val ssoNotLinked: String
+    val ssoUnlinked: String
+    val linkSso: String
+    val unlinkSso: String
     val passwordChanged: String
     val sessions: String
     val thisDevice: String

@@ -33,6 +33,7 @@ import sowiemark.us.schmubble.api.sessions
 import sowiemark.us.schmubble.api.signInMethods
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.api.skins
+import sowiemark.us.schmubble.api.unlinkSSO
 import sowiemark.us.schmubble.api.updateProfile
 import sowiemark.us.schmubble.online.RealtimeEvent
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
@@ -254,6 +255,9 @@ data class SettingsState(
     val hasPassword: Boolean = true,
     /** False on servers that only allow the login provider. */
     val passwordLogin: Boolean = true,
+    /** Name of the login provider, empty without one or until the server answered. */
+    val ssoName: String = "",
+    val ssoLinked: Boolean = false,
     val busy: Boolean = false,
     val message: Message? = null,
     val notice: Message? = null,
@@ -276,14 +280,34 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 }
             }
             viewModelScope.launch {
-                // Older servers do not know this, the password stays then.
-                graph.call({ }) {
-                    val methods = graph.account.api().signInMethods()
-                    val config = graph.account.authConfig()
-                    _state.update { it.copy(hasPassword = methods.password, passwordLogin = config.passwordLoginEnabled) }
-                }
+                // Now, and again when the browser comes back from linking.
+                graph.links.collect { loadSignIn() }
             }
         }
+    }
+
+    /** Older servers do not know this, the password stays then. */
+    private suspend fun loadSignIn() = graph.call({ }) {
+        val methods = graph.account.api().signInMethods()
+        val config = graph.account.authConfig()
+        _state.update {
+            it.copy(
+                hasPassword = methods.password,
+                passwordLogin = config.passwordLoginEnabled,
+                ssoName = config.ssoName,
+                ssoLinked = methods.sso,
+            )
+        }
+    }
+
+    /** Continues in the browser, which comes back through [AppGraph.openLink]. */
+    fun linkSSO(openUri: (String) -> Unit) = busy {
+        openUri(graph.account.startSSO(graph.account.user?.locale ?: "en"))
+    }
+
+    fun unlinkSSO() = busy {
+        graph.account.api().unlinkSSO()
+        _state.update { it.copy(ssoLinked = false, notice = { ssoUnlinked }) }
     }
 
     fun edit(change: (SettingsState) -> SettingsState) = _state.update { change(it).copy(message = null, notice = null) }

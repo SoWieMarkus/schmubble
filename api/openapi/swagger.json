@@ -212,6 +212,26 @@
                 }
             }
         },
+        "/account/sign-in-methods": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Sign-in methods",
+                "operationId": "getSignInMethods",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SignInMethodsResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/account/skin": {
             "put": {
                 "consumes": [
@@ -291,6 +311,76 @@
                 }
             }
         },
+        "/account/sso": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Link the login provider",
+                "operationId": "linkSSO",
+                "parameters": [
+                    {
+                        "description": "where to continue",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SSOStartBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SSOStartResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "account"
+                ],
+                "summary": "Unlink the login provider",
+                "operationId": "unlinkSSO",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/config": {
             "get": {
                 "produces": [
@@ -348,6 +438,12 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/httpx.Problem"
                         }
@@ -431,6 +527,112 @@
                 }
             }
         },
+        "/auth/sso": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Log in through the login provider",
+                "operationId": "startSSO",
+                "parameters": [
+                    {
+                        "description": "where to continue",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SSOStartBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.SSOStartResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/sso/app": {
+            "get": {
+                "description": "Open it in a browser. It ends on sowiemark.us.schmubble:/sso with a code for POST /auth/token/sso, or with an error code.",
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Log the app in through the login provider",
+                "operationId": "startAppSSO",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "SHA-256 of the verifier, base64url without padding",
+                        "name": "challenge",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "en",
+                            "de"
+                        ],
+                        "type": "string",
+                        "description": "UI language of a new account",
+                        "name": "locale",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "303": {
+                        "description": "See Other"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/sso/callback": {
+            "get": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Way back from the login provider",
+                "operationId": "finishSSO",
+                "responses": {
+                    "303": {
+                        "description": "See Other"
+                    }
+                }
+            }
+        },
         "/auth/token": {
             "post": {
                 "consumes": [
@@ -469,6 +671,12 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/httpx.Problem"
                         }
@@ -520,6 +728,58 @@
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/token/sso": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Log in with a code of the login provider",
+                "operationId": "loginTokenSSO",
+                "parameters": [
+                    {
+                        "description": "code and verifier",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SSOTokenBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.TokenResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/httpx.Problem"
                         }
@@ -2443,6 +2703,7 @@
             ],
             "properties": {
                 "currentPassword": {
+                    "description": "Empty when the account has no password yet.",
                     "type": "string",
                     "maxLength": 128
                 },
@@ -2456,11 +2717,22 @@
         "auth.ConfigResponse": {
             "type": "object",
             "required": [
-                "registrationEnabled"
+                "passwordLoginEnabled",
+                "passwordRegistrationEnabled",
+                "ssoName"
             ],
             "properties": {
-                "registrationEnabled": {
+                "passwordLoginEnabled": {
+                    "description": "PasswordLoginEnabled is false when the login provider is the only way in.",
                     "type": "boolean"
+                },
+                "passwordRegistrationEnabled": {
+                    "description": "PasswordRegistrationEnabled is false when new accounts need the login\nprovider.",
+                    "type": "boolean"
+                },
+                "ssoName": {
+                    "description": "SSOName of the login provider for the button, empty without one.",
+                    "type": "string"
                 }
             }
         },
@@ -2547,6 +2819,7 @@
             ],
             "properties": {
                 "password": {
+                    "description": "Empty when the account has no password.",
                     "type": "string",
                     "maxLength": 128
                 }
@@ -2589,6 +2862,61 @@
                 }
             }
         },
+        "auth.SSOStartBody": {
+            "type": "object",
+            "required": [
+                "returnTo"
+            ],
+            "properties": {
+                "locale": {
+                    "description": "UI language of a new account. Defaults to en.",
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "de"
+                    ],
+                    "example": "de"
+                },
+                "returnTo": {
+                    "description": "ReturnTo is the path on the website to continue on.",
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "/login"
+                }
+            }
+        },
+        "auth.SSOStartResponse": {
+            "type": "object",
+            "required": [
+                "url"
+            ],
+            "properties": {
+                "url": {
+                    "description": "URL at the login provider the browser has to open.",
+                    "type": "string"
+                }
+            }
+        },
+        "auth.SSOTokenBody": {
+            "type": "object",
+            "required": [
+                "code",
+                "verifier"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code the app got from the browser.",
+                    "type": "string",
+                    "maxLength": 128
+                },
+                "verifier": {
+                    "description": "Verifier whose challenge the app started the login with.",
+                    "type": "string",
+                    "maxLength": 128,
+                    "minLength": 43
+                }
+            }
+        },
         "auth.SessionResponse": {
             "type": "object",
             "required": [
@@ -2618,6 +2946,21 @@
                 },
                 "userAgent": {
                     "type": "string"
+                }
+            }
+        },
+        "auth.SignInMethodsResponse": {
+            "type": "object",
+            "required": [
+                "password",
+                "sso"
+            ],
+            "properties": {
+                "password": {
+                    "type": "boolean"
+                },
+                "sso": {
+                    "type": "boolean"
                 }
             }
         },

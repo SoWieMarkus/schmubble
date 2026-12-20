@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -33,10 +34,23 @@ type Config struct {
 	// cross origin requests.
 	PublicURL *url.URL `env:"PUBLIC_URL" envDefault:"http://localhost:5173"`
 
-	// RegistrationEnabled allows anyone who reaches the site to create an
-	// account.
-	RegistrationEnabled bool          `env:"REGISTRATION_ENABLED" envDefault:"true"`
-	SessionTTL          time.Duration `env:"SESSION_TTL"          envDefault:"720h"`
+	SessionTTL time.Duration `env:"SESSION_TTL" envDefault:"720h"`
+	// PasswordRegistrationEnabled allows anyone who reaches the site to create
+	// an account with a username and password. Without it new accounts only
+	// come from the OpenID Connect provider. Existing passwords keep working.
+	PasswordRegistrationEnabled bool `env:"PASSWORD_REGISTRATION_ENABLED" envDefault:"true"`
+	// PasswordLoginEnabled allows logging in with a username and password.
+	// Without it the OpenID Connect provider is the only way in, accounts that
+	// are not linked with it are locked out.
+	PasswordLoginEnabled bool `env:"PASSWORD_LOGIN_ENABLED" envDefault:"true"`
+	// OIDCIssuer enables the login through an OpenID Connect provider next
+	// to the password login. The provider needs the redirect URL
+	// PUBLIC_URL + /api/v1/auth/sso/callback.
+	OIDCIssuer       string `env:"OIDC_ISSUER"`
+	OIDCClientID     string `env:"OIDC_CLIENT_ID"`
+	OIDCClientSecret string `env:"OIDC_CLIENT_SECRET"`
+	// OIDCName is how the website and the app call the provider.
+	OIDCName string `env:"OIDC_NAME" envDefault:"SSO"`
 	// LoginRateLimit is the number of login and register attempts per IP
 	// and minute.
 	LoginRateLimit int `env:"LOGIN_RATE_LIMIT" envDefault:"10"`
@@ -54,6 +68,10 @@ type Config struct {
 
 // loadConfig parses the environment and validates the result.
 func loadConfig() (Config, error) {
+	// Ignoring the old name would open a server whose registration is closed.
+	if os.Getenv("REGISTRATION_ENABLED") != "" {
+		return Config{}, errors.New("REGISTRATION_ENABLED was renamed, set PASSWORD_REGISTRATION_ENABLED instead")
+	}
 	cfg, err := env.ParseAs[Config]()
 	if err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
@@ -79,6 +97,32 @@ func (c Config) validate() error {
 	}
 	if c.LogFormat != "json" && c.LogFormat != "text" {
 		return errors.New("LOG_FORMAT must be json or text")
+	}
+	return c.validateOIDC()
+}
+
+func (c Config) validateOIDC() error {
+	if (c.OIDCIssuer == "") != (c.OIDCClientID == "") || (c.OIDCIssuer == "") != (c.OIDCClientSecret == "") {
+		return errors.New("set all of OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET, or none")
+	}
+	if !c.PasswordLoginEnabled && c.PasswordRegistrationEnabled {
+		return errors.New("PASSWORD_LOGIN_ENABLED=false needs PASSWORD_REGISTRATION_ENABLED=false, otherwise new accounts could not log in again")
+	}
+	if c.OIDCIssuer == "" {
+		if !c.PasswordRegistrationEnabled {
+			return errors.New("PASSWORD_REGISTRATION_ENABLED=false needs OIDC_ISSUER, otherwise nobody could create an account")
+		}
+		return nil
+	}
+	issuer, err := url.Parse(c.OIDCIssuer)
+	if err != nil || issuer.Host == "" || (issuer.Scheme != "https" && issuer.Scheme != "http") {
+		return errors.New("OIDC_ISSUER must be an http or https URL")
+	}
+	if c.SecureCookies() && issuer.Scheme != "https" {
+		return errors.New("OIDC_ISSUER must be https when PUBLIC_URL is")
+	}
+	if c.OIDCName == "" {
+		return errors.New("OIDC_NAME must not be empty")
 	}
 	return nil
 }

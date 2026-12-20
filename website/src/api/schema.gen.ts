@@ -297,6 +297,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/account/sign-in-methods': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Sign-in methods */
+    get: operations['getSignInMethods']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/account/skin': {
     parameters: {
       query?: never
@@ -394,6 +411,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/account/sso': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Link the login provider */
+    post: operations['linkSSO']
+    /** Unlink the login provider */
+    delete: operations['unlinkSSO']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/auth/config': {
     parameters: {
       query?: never
@@ -469,6 +504,15 @@ export interface paths {
         }
         /** @description Unauthorized */
         401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Forbidden */
+        403: {
           headers: {
             [name: string]: unknown
           }
@@ -599,6 +643,60 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/auth/sso': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Log in through the login provider */
+    post: operations['startSSO']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/sso/app': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Log the app in through the login provider
+     * @description Open it in a browser. It ends on sowiemark.us.schmubble:/sso with a code for POST /auth/token/sso, or with an error code.
+     */
+    get: operations['startAppSSO']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/sso/callback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Way back from the login provider */
+    get: operations['finishSSO']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/auth/token': {
     parameters: {
       query?: never
@@ -638,6 +736,15 @@ export interface paths {
         }
         /** @description Unauthorized */
         401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['httpx.Problem']
+          }
+        }
+        /** @description Forbidden */
+        403: {
           headers: {
             [name: string]: unknown
           }
@@ -728,6 +835,23 @@ export interface paths {
         }
       }
     }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/token/sso': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Log in with a code of the login provider */
+    post: operations['loginTokenSSO']
     delete?: never
     options?: never
     head?: never
@@ -3131,11 +3255,20 @@ export type webhooks = Record<string, never>
 export interface components {
   schemas: {
     'auth.ChangePasswordBody': {
+      /** @description Empty when the account has no password yet. */
       currentPassword: string
       newPassword: string
     }
     'auth.ConfigResponse': {
-      registrationEnabled: boolean
+      /** @description PasswordLoginEnabled is false when the login provider is the only way in. */
+      passwordLoginEnabled: boolean
+      /**
+       * @description PasswordRegistrationEnabled is false when new accounts need the login
+       *     provider.
+       */
+      passwordRegistrationEnabled: boolean
+      /** @description SSOName of the login provider for the button, empty without one. */
+      ssoName: string
     }
     'auth.CredentialsBody': {
       /** @example correct horse battery staple */
@@ -3172,6 +3305,7 @@ export interface components {
       xp: number
     }
     'auth.PasswordBody': {
+      /** @description Empty when the account has no password. */
       password: string
     }
     'auth.RegisterBody': {
@@ -3194,6 +3328,29 @@ export interface components {
        */
       username: string
     }
+    'auth.SSOStartBody': {
+      /**
+       * @description UI language of a new account. Defaults to en.
+       * @example de
+       * @enum {string}
+       */
+      locale?: 'en' | 'de'
+      /**
+       * @description ReturnTo is the path on the website to continue on.
+       * @example /login
+       */
+      returnTo: string
+    }
+    'auth.SSOStartResponse': {
+      /** @description URL at the login provider the browser has to open. */
+      url: string
+    }
+    'auth.SSOTokenBody': {
+      /** @description Code the app got from the browser. */
+      code: string
+      /** @description Verifier whose challenge the app started the login with. */
+      verifier: string
+    }
     'auth.SessionResponse': {
       createdAt: string
       /** @description Current marks the session of this request. */
@@ -3202,6 +3359,10 @@ export interface components {
       ip: string
       lastSeenAt: string
       userAgent: string
+    }
+    'auth.SignInMethodsResponse': {
+      password: boolean
+      sso: boolean
     }
     'auth.TokenResponse': {
       /** @description When the session ends unless it is used. Every use moves it further. */
@@ -4267,6 +4428,12 @@ export interface components {
   responses: never
   parameters: never
   requestBodies: {
+    /** @description where to continue */
+    'auth.SSOStartBody': {
+      content: {
+        'application/json': components['schemas']['auth.SSOStartBody']
+      }
+    }
     /** @description tiles to place */
     'game.PreviewBody': {
       content: {
@@ -4290,4 +4457,248 @@ export interface components {
   pathItems: never
 }
 export type $defs = Record<string, never>
-export type operations = Record<string, never>
+export interface operations {
+  getSignInMethods: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['auth.SignInMethodsResponse']
+        }
+      }
+    }
+  }
+  linkSSO: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: components['requestBodies']['auth.SSOStartBody']
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['auth.SSOStartResponse']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['httpx.Problem']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['httpx.Problem']
+        }
+      }
+    }
+  }
+  unlinkSSO: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['httpx.Problem']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['httpx.Problem']
+        }
+      }
+    }
+  }
+  startSSO: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: components['requestBodies']['auth.SSOStartBody']
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['auth.SSOStartResponse']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['httpx.Problem']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['httpx.Problem']
+        }
+      }
+    }
+  }
+  startAppSSO: {
+    parameters: {
+      query: {
+        /** @description SHA-256 of the verifier, base64url without padding */
+        challenge: string
+        /** @description UI language of a new account */
+        locale?: 'en' | 'de'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description See Other */
+      303: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['httpx.Problem']
+        }
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['httpx.Problem']
+        }
+      }
+    }
+  }
+  finishSSO: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description See Other */
+      303: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  loginTokenSSO: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description code and verifier */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['auth.SSOTokenBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['auth.TokenResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['httpx.Problem']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['httpx.Problem']
+        }
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['httpx.Problem']
+        }
+      }
+    }
+  }
+}

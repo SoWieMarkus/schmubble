@@ -36,11 +36,14 @@ internal suspend fun AppGraph.call(onError: (Message) -> Unit, block: suspend ()
         throw e
     } catch (e: ApiException) {
         if (e.unauthorized) account.expire()
-        onError { error(e.code, e.message) }
+        onError(problemMessage(e))
     } catch (e: Exception) {
-        onError { network }
+        onError(problemMessage(e))
     }
 }
+
+internal fun problemMessage(e: Exception): Message =
+    if (e is ApiException) ({ error(e.code, e.message) }) else ({ network })
 
 /** Minutes since an RFC 3339 time of the server, null when it cannot be read. */
 internal fun minutesSince(time: String): Long? =

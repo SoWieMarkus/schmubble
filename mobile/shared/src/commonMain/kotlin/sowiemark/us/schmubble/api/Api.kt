@@ -52,8 +52,18 @@ data class Registration(
     val locale: String? = null,
 )
 
+/** How the server lets players in. The defaults are the ones of servers without a login provider. */
 @Serializable
-data class AuthConfig(val registrationEnabled: Boolean)
+data class AuthConfig(
+    val passwordRegistrationEnabled: Boolean = true,
+    val passwordLoginEnabled: Boolean = true,
+    /** Name of the login provider for the button, empty without one. */
+    val ssoName: String = "",
+)
+
+/** The code of a login through the provider, see [sowiemark.us.schmubble.account.Account.startSSO]. */
+@Serializable
+data class SSOToken(val code: String, val verifier: String)
 
 /** The error body of the server (RFC 9457). */
 @Serializable
@@ -144,6 +154,9 @@ class SchmubbleApi(
 
     suspend fun register(registration: Registration): TokenResponse =
         post("/auth/token/register", registration, Registration.serializer(), TokenResponse.serializer())
+
+    suspend fun loginSSO(token: SSOToken): TokenResponse =
+        post("/auth/token/sso", token, SSOToken.serializer(), TokenResponse.serializer())
 
     /** Ends the session of the token. */
     suspend fun logout() {

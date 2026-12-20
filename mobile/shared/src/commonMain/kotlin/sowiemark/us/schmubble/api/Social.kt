@@ -113,6 +113,10 @@ data class ChangePasswordBody(val currentPassword: String, val newPassword: Stri
 @Serializable
 data class PasswordBody(val password: String)
 
+/** How the player can log in. */
+@Serializable
+data class SignInMethodsDto(val password: Boolean = true, val sso: Boolean = false)
+
 @Serializable
 data class SessionDto(
     val id: Long,
@@ -167,6 +171,8 @@ suspend fun SchmubbleApi.progress(): ProgressDto = get("/progress", ProgressDto.
 /** Changes the password; the server logs out all other devices. */
 suspend fun SchmubbleApi.changePassword(current: String, new: String) =
     send(HttpMethod.Put, "/account/password", ChangePasswordBody(current, new), ChangePasswordBody.serializer())
+
+suspend fun SchmubbleApi.signInMethods(): SignInMethodsDto = get("/account/sign-in-methods", SignInMethodsDto.serializer())
 
 suspend fun SchmubbleApi.sessions(): List<SessionDto> = get("/account/sessions", ItemList.serializer(SessionDto.serializer())).items
 

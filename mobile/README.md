@@ -116,6 +116,8 @@ only), the SQLite driver and the Darwin engine of Ktor, and
   `POST /auth/token(/register)`. The session token is encrypted with a key
   of the Android keystore (`KeystoreSecretStore`), on iOS it is in the keychain; the user and the server
   are settings in the database. Everything offline works without an account.
+  The login through the provider of the server runs in the browser, which
+  returns with a link (`sowiemark.us.schmubble:/sso`) to `AppGraph.openLink`.
 - **LevelSync** (`game/LevelSync.kt`): pushes the unsynced attempts
   (`POST /levels/sync`, 100 per request), then pulls the best moves changed
   since the last cursor (`GET /levels/scores`) and merges them by maximum,

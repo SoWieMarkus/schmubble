@@ -2,18 +2,25 @@ package sowiemark.us.schmubble.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.account.AccountState
+import sowiemark.us.schmubble.api.AuthConfig
 import sowiemark.us.schmubble.sync.SyncProblem
 import sowiemark.us.schmubble.sync.SyncStatus
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Message
 import sowiemark.us.schmubble.ui.i18n.Texts
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 enum class AccountMode { SignIn, Register }
 
@@ -23,6 +30,8 @@ data class AccountUiState(
     val password: String = "",
     val displayName: String = "",
     val serverUrl: String = "",
+    /** What the server allows, null until it answered or could not be reached. */
+    val config: AuthConfig? = null,
     val busy: Boolean = false,
     val error: Message? = null,
     /** Asks before logging out while this many moves are not synced. */
@@ -33,9 +42,36 @@ class AccountViewModel(private val graph: AppGraph) : ViewModel() {
     private val _state = MutableStateFlow(AccountUiState(serverUrl = graph.account.serverUrl))
     val state: StateFlow<AccountUiState> = _state
     val account = graph.account.state
+    val language = graph.account.language
     val sync = graph.sync.status
 
     fun edit(change: (AccountUiState) -> AccountUiState) = _state.update { change(it).copy(error = null) }
+
+    /** Asks the typed server how it lets players in, again until it answers. */
+    suspend fun loadConfig(serverUrl: String) {
+        // Wait for the end of typing.
+        if (_state.value.config != null) delay(500.milliseconds)
+        while (true) {
+            val config = try {
+                withTimeout(4.seconds) { graph.account.authConfig(serverUrl) }
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                null
+            }
+            _state.update {
+                val known = config ?: AuthConfig()
+                it.copy(config = known, mode = if (known.passwordRegistrationEnabled) it.mode else AccountMode.SignIn)
+            }
+            if (config != null) return
+            delay(5.seconds)
+        }
+    }
+
+    /** Continues in the browser, which comes back through [AppGraph.openLink]. */
+    fun startSSO(locale: String, openUri: (String) -> Unit) = busy {
+        graph.account.setServerUrl(_state.value.serverUrl)
+        openUri(graph.account.startSSO(locale))
+    }
 
     fun submit() {
         val s = _state.value

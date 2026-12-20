@@ -141,6 +141,13 @@ type User struct {
 	Xp           int64
 }
 
+type UserIdentity struct {
+	UserID    int64
+	Issuer    string
+	Subject   string
+	CreatedAt time.Time
+}
+
 type UserReward struct {
 	UserID    int64
 	Kind      string

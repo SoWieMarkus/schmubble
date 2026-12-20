@@ -14,8 +14,9 @@ func newTestService(t *testing.T, registration bool) *Service {
 	t.Helper()
 	st := storetest.New(t)
 	return NewService(NewRepository(st), metrics.New("test", nil), Config{
-		RegistrationEnabled: registration,
-		SessionTTL:          24 * time.Hour,
+		PasswordRegistrationEnabled: registration,
+		PasswordLoginEnabled:        true,
+		SessionTTL:                  24 * time.Hour,
 	})
 }
 
@@ -76,8 +77,38 @@ func TestRegisterAndLogin(t *testing.T) {
 func TestRegistrationDisabled(t *testing.T) {
 	t.Parallel()
 	s := newTestService(t, false)
-	if _, err := s.Register(context.Background(), Registration{Username: "markus", Password: "correct horse"}, client); !errors.Is(err, ErrRegistrationClosed) {
+	if _, err := s.Register(context.Background(), Registration{Username: "markus", Password: "correct horse"}, client); !errors.Is(err, ErrPasswordRegistrationClosed) {
 		t.Fatalf("expected registration closed, got %v", err)
+	}
+}
+
+func TestPasswordLoginDisabled(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newTestService(t, true)
+	issued, err := s.Register(ctx, Registration{Username: "anna", Password: "correct horse"}, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.cfg.PasswordRegistrationEnabled = false
+	s.cfg.PasswordLoginEnabled = false
+
+	if _, err := s.Login(ctx, "anna", "correct horse", client); !errors.Is(err, ErrPasswordLoginClosed) {
+		t.Fatalf("expected password login closed, got %v", err)
+	}
+	// Running sessions survive, so their users can still link the provider.
+	if _, _, err := s.Authenticate(ctx, issued.Token); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.LinkSSO(ctx, issued.Identity.UserID, anna); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.LoginSSO(ctx, anna, client); err != nil {
+		t.Fatal(err)
+	}
+	// The password no longer lets anyone in, the provider has to stay.
+	if err := s.UnlinkSSO(ctx, issued.Identity.UserID); !errors.Is(err, ErrPasswordLoginClosed) {
+		t.Fatalf("unlinked the only login: %v", err)
 	}
 }
 
@@ -184,10 +215,10 @@ func TestDeleteAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.DeleteAccount(ctx, issued.Identity.UserID, "wrong"); !errors.Is(err, ErrWrongPassword) {
+	if err := s.DeleteAccount(ctx, issued.Identity, "wrong"); !errors.Is(err, ErrWrongPassword) {
 		t.Fatalf("wrong password must not delete the account, got %v", err)
 	}
-	if err := s.DeleteAccount(ctx, issued.Identity.UserID, "correct horse"); err != nil {
+	if err := s.DeleteAccount(ctx, issued.Identity, "correct horse"); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := s.Authenticate(ctx, issued.Token); !errors.Is(err, ErrUnauthenticated) {

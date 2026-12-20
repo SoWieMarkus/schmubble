@@ -209,6 +209,14 @@ private fun AppContent(graph: AppGraph) {
     // Levels played offline pay their XP once they reached the server.
     val synced by graph.sync.status.collectAsStateWithLifecycle()
     val toaster = LocalToaster.current
+    // The browser came back without a login. Any screen can be open by then.
+    val linkProblem by graph.linkProblem.collectAsStateWithLifecycle()
+    LaunchedEffect(linkProblem) {
+        linkProblem?.let {
+            toaster.error(problemMessage(it)(t))
+            graph.linkProblem.value = null
+        }
+    }
     // Right after a level, the XP joins the toast of its result.
     LaunchedEffect(synced.lastSynced) {
         val xp = synced.xpEarned

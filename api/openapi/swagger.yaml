@@ -3,6 +3,7 @@ definitions:
   auth.ChangePasswordBody:
     properties:
       currentPassword:
+        description: Empty when the account has no password yet.
         maxLength: 128
         type: string
       newPassword:
@@ -15,10 +16,22 @@ definitions:
     type: object
   auth.ConfigResponse:
     properties:
-      registrationEnabled:
+      passwordLoginEnabled:
+        description: PasswordLoginEnabled is false when the login provider is the
+          only way in.
         type: boolean
+      passwordRegistrationEnabled:
+        description: |-
+          PasswordRegistrationEnabled is false when new accounts need the login
+          provider.
+        type: boolean
+      ssoName:
+        description: SSOName of the login provider for the button, empty without one.
+        type: string
     required:
-    - registrationEnabled
+    - passwordLoginEnabled
+    - passwordRegistrationEnabled
+    - ssoName
     type: object
   auth.CredentialsBody:
     properties:
@@ -81,6 +94,7 @@ definitions:
   auth.PasswordBody:
     properties:
       password:
+        description: Empty when the account has no password.
         maxLength: 128
         type: string
     required:
@@ -115,6 +129,46 @@ definitions:
     - password
     - username
     type: object
+  auth.SSOStartBody:
+    properties:
+      locale:
+        description: UI language of a new account. Defaults to en.
+        enum:
+        - en
+        - de
+        example: de
+        type: string
+      returnTo:
+        description: ReturnTo is the path on the website to continue on.
+        example: /login
+        maxLength: 500
+        type: string
+    required:
+    - returnTo
+    type: object
+  auth.SSOStartResponse:
+    properties:
+      url:
+        description: URL at the login provider the browser has to open.
+        type: string
+    required:
+    - url
+    type: object
+  auth.SSOTokenBody:
+    properties:
+      code:
+        description: Code the app got from the browser.
+        maxLength: 128
+        type: string
+      verifier:
+        description: Verifier whose challenge the app started the login with.
+        maxLength: 128
+        minLength: 43
+        type: string
+    required:
+    - code
+    - verifier
+    type: object
   auth.SessionResponse:
     properties:
       createdAt:
@@ -137,6 +191,16 @@ definitions:
     - ip
     - lastSeenAt
     - userAgent
+    type: object
+  auth.SignInMethodsResponse:
+    properties:
+      password:
+        type: boolean
+      sso:
+        type: boolean
+    required:
+    - password
+    - sso
     type: object
   auth.TokenResponse:
     properties:
@@ -2190,6 +2254,19 @@ paths:
       summary: Revoke a session
       tags:
       - account
+  /account/sign-in-methods:
+    get:
+      operationId: getSignInMethods
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SignInMethodsResponse'
+      summary: Sign-in methods
+      tags:
+      - account
   /account/skin:
     put:
       consumes:
@@ -2238,6 +2315,52 @@ paths:
       summary: Skins
       tags:
       - account
+  /account/sso:
+    delete:
+      operationId: unlinkSSO
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Unlink the login provider
+      tags:
+      - account
+    post:
+      consumes:
+      - application/json
+      operationId: linkSSO
+      parameters:
+      - description: where to continue
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SSOStartBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SSOStartResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Link the login provider
+      tags:
+      - account
   /auth/config:
     get:
       produces:
@@ -2274,6 +2397,10 @@ paths:
             $ref: '#/definitions/httpx.Problem'
         "401":
           description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/httpx.Problem'
         "429":
@@ -2328,6 +2455,77 @@ paths:
       summary: Register
       tags:
       - auth
+  /auth/sso:
+    post:
+      consumes:
+      - application/json
+      operationId: startSSO
+      parameters:
+      - description: where to continue
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SSOStartBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.SSOStartResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Log in through the login provider
+      tags:
+      - auth
+  /auth/sso/app:
+    get:
+      description: Open it in a browser. It ends on sowiemark.us.schmubble:/sso with
+        a code for POST /auth/token/sso, or with an error code.
+      operationId: startAppSSO
+      parameters:
+      - description: SHA-256 of the verifier, base64url without padding
+        in: query
+        name: challenge
+        required: true
+        type: string
+      - description: UI language of a new account
+        enum:
+        - en
+        - de
+        in: query
+        name: locale
+        type: string
+      responses:
+        "303":
+          description: See Other
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Log the app in through the login provider
+      tags:
+      - auth
+  /auth/sso/callback:
+    get:
+      operationId: finishSSO
+      responses:
+        "303":
+          description: See Other
+      summary: Way back from the login provider
+      tags:
+      - auth
   /auth/token:
     post:
       consumes:
@@ -2352,6 +2550,10 @@ paths:
             $ref: '#/definitions/httpx.Problem'
         "401":
           description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/httpx.Problem'
         "429":
@@ -2396,6 +2598,40 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Register with a token
+      tags:
+      - auth
+  /auth/token/sso:
+    post:
+      consumes:
+      - application/json
+      operationId: loginTokenSSO
+      parameters:
+      - description: code and verifier
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SSOTokenBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.TokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Log in with a code of the login provider
       tags:
       - auth
   /avatars:

@@ -65,6 +65,10 @@ interface Texts {
     val passwordHint: String
     val server: String
     val createAccount: String
+    /** The button of the login provider. */
+    fun loginWith(provider: String): String
+    /** In place of the form on servers without password login. */
+    fun ssoOnly(provider: String): String
     val enterCredentials: String
     fun signedInAs(username: String, server: String): String
     val syncIntro: String
@@ -280,6 +284,7 @@ interface Texts {
     val currentPassword: String
     val newPassword: String
     val changePassword: String
+    val setPassword: String
     val passwordChanged: String
     val sessions: String
     val thisDevice: String

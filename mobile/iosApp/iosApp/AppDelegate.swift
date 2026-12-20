@@ -34,6 +34,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = ComposeHostController()
         window.makeKeyAndVisible()
         self.window = window
+        open(connectionOptions.urlContexts)
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        open(URLContexts)
+    }
+
+    /** The way back from the login provider in the browser. */
+    private func open(_ contexts: Set<UIOpenURLContext>) {
+        for context in contexts {
+            MainViewControllerKt.openLink(url: context.url.absoluteString)
+        }
     }
 }
 

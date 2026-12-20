@@ -5,6 +5,8 @@ import type * as Schemas from './schema.gen'
 export type Problem = Schemas.HttpxProblem
 export type Me = Schemas.AuthMeResponse
 export type AuthConfig = Schemas.AuthConfigResponse
+export type SSOStart = Schemas.AuthSSOStartResponse
+export type SignInMethods = Schemas.AuthSignInMethodsResponse
 export type Session = Schemas.AuthSessionResponse
 export type UserSummary = Schemas.UserSummaryResponse
 export type Profile = Schemas.UserProfileResponse

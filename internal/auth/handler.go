@@ -3,12 +3,14 @@ package auth
 import (
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/httprate"
 
 	"github.com/SoWieMarkus/gokit/httpx"
+	"github.com/SoWieMarkus/gokit/oidc"
 )
 
 const (
@@ -23,6 +25,9 @@ type HandlerConfig struct {
 	// LoginRateLimit is the number of login/register attempts per IP and
 	// minute. Zero disables the limit (tests).
 	LoginRateLimit int
+	// SSO is the login provider, nil without one.
+	SSO     *oidc.Client
+	SSOName string
 }
 
 type Handler struct {
@@ -39,6 +44,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Route("/auth", func(r chi.Router) {
 		r.Get("/config", h.config)
 		r.Post("/logout", h.logout)
+		r.Get(strings.TrimPrefix(SSOCallbackPath, "/auth"), h.ssoCallback)
 		r.Group(func(r chi.Router) {
 			if h.cfg.LoginRateLimit > 0 {
 				r.Use(httprate.LimitBy(h.cfg.LoginRateLimit, time.Minute, clientIPKey,
@@ -51,6 +57,9 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Post("/register", h.register)
 			r.Post("/token", h.loginToken)
 			r.Post("/token/register", h.registerToken)
+			r.Post("/sso", h.startSSO)
+			r.Get("/sso/app", h.startAppSSO)
+			r.Post("/token/sso", h.loginTokenSSO)
 		})
 	})
 }
@@ -63,6 +72,9 @@ func (h *Handler) MountProtected(r chi.Router) {
 		r.Get("/sessions", h.sessions)
 		r.Delete("/sessions/{sessionID}", h.revokeSession)
 		r.Post("/delete", h.deleteAccount)
+		r.Get("/sign-in-methods", h.signInMethods)
+		r.Post("/sso", h.linkSSO)
+		r.Delete("/sso", h.unlinkSSO)
 	})
 }
 
@@ -74,7 +86,11 @@ func (h *Handler) MountProtected(r chi.Router) {
 //	@Success	200	{object}	ConfigResponse
 //	@Router		/auth/config [get]
 func (h *Handler) config(w http.ResponseWriter, _ *http.Request) {
-	httpx.JSON(w, http.StatusOK, ConfigResponse{RegistrationEnabled: h.service.RegistrationEnabled()})
+	httpx.JSON(w, http.StatusOK, ConfigResponse{
+		PasswordRegistrationEnabled: h.service.PasswordRegistrationEnabled(),
+		PasswordLoginEnabled:        h.service.PasswordLoginEnabled(),
+		SSOName:                     h.cfg.SSOName,
+	})
 }
 
 // login checks the credentials and sets the session cookie.
@@ -87,6 +103,7 @@ func (h *Handler) config(w http.ResponseWriter, _ *http.Request) {
 //	@Success	200		{object}	MeResponse
 //	@Failure	400		{object}	httpx.Problem
 //	@Failure	401		{object}	httpx.Problem
+//	@Failure	403		{object}	httpx.Problem
 //	@Failure	429		{object}	httpx.Problem
 //	@Router		/auth/login [post]
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
@@ -144,6 +161,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 //	@Success	200		{object}	TokenResponse
 //	@Failure	400		{object}	httpx.Problem
 //	@Failure	401		{object}	httpx.Problem
+//	@Failure	403		{object}	httpx.Problem
 //	@Failure	429		{object}	httpx.Problem
 //	@Router		/auth/token [post]
 func (h *Handler) loginToken(w http.ResponseWriter, r *http.Request) {
@@ -311,7 +329,7 @@ func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	if err := h.service.DeleteAccount(r.Context(), CurrentUser(r).UserID, body.Password); err != nil {
+	if err := h.service.DeleteAccount(r.Context(), CurrentUser(r), body.Password); err != nil {
 		httpx.Error(w, r, err)
 		return
 	}

@@ -2,9 +2,11 @@ package sowiemark.us.schmubble
 
 import app.cash.sqldelight.db.SqlDriver
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,6 +62,9 @@ class AppGraph(
     val realtime = Realtime(account, httpClient, scope)
     val progress = ProgressTracker(database, account, scope)
 
+    /** Why the last login through the browser failed, until the UI has shown it. */
+    val linkProblem = MutableStateFlow<Exception?>(null)
+
     private val prepareLock = Mutex()
     private var prepared = false
 
@@ -91,6 +96,19 @@ class AppGraph(
     suspend fun signedIn(user: User) {
         levelSync.adopt(user.id)
         scope.launch { sync.syncNow() }
+    }
+
+    /** The platform opened the app with [link]: the way back from the login provider. */
+    fun openLink(link: String) {
+        scope.launch {
+            try {
+                account.finishSSO(link)?.let { signedIn(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                linkProblem.value = e
+            }
+        }
     }
 
     /** After the account was deleted: forgets it and its level progress. */

@@ -32,13 +32,16 @@ import type {
   Profile,
   Progress,
   Session,
+  SignInMethods,
   Skin,
+  SSOStart,
 } from './types'
 
 export const keys = {
   authConfig: ['auth-config'] as const,
   me: ['me'] as const,
   sessions: ['sessions'] as const,
+  signInMethods: ['sign-in-methods'] as const,
   languages: ['languages'] as const,
   avatars: ['avatars'] as const,
   skins: ['skins'] as const,
@@ -131,6 +134,40 @@ export function useRegister() {
   })
 }
 
+/**
+ * Leaves the site for the login provider, to log in or to link the account.
+ * The server sends the user back to the current page, with `ssoError` in the
+ * query when it did not work.
+ */
+export function useSSO(path: '/auth/sso' | '/account/sso') {
+  return useMutation({
+    mutationFn: (locale: Locale) => {
+      const { pathname, search, hash } = window.location
+      return api<SSOStart>(path, {
+        method: 'POST',
+        body: { returnTo: pathname + search + hash, locale },
+      })
+    },
+    onSuccess: ({ url }) => window.location.assign(url),
+  })
+}
+
+/** How the logged in user can log in. */
+export function useSignInMethods() {
+  return useQuery({
+    queryKey: keys.signInMethods,
+    queryFn: () => api<SignInMethods>('/account/sign-in-methods'),
+  })
+}
+
+export function useUnlinkSSO() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<void>('/account/sso', { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.signInMethods }),
+  })
+}
+
 export function useLogout() {
   const qc = useQueryClient()
   return useMutation({
@@ -193,9 +230,15 @@ export function invalidateProgress(qc: ReturnType<typeof useQueryClient>) {
 }
 
 export function useChangePassword() {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: { currentPassword: string; newPassword: string }) =>
       api<void>('/account/password', { method: 'PUT', body }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.sessions }),
+        qc.invalidateQueries({ queryKey: keys.signInMethods }),
+      ]),
   })
 }
 

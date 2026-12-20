@@ -26,6 +26,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         SchmubbleServerURL: $(SCHMUBBLE_SERVER_URL)
+        # The way back from the login provider in the browser.
+        CFBundleURLTypes:
+          - CFBundleURLName: sowiemark.us.schmubble
+            CFBundleURLSchemes: [sowiemark.us.schmubble]
         UILaunchScreen: {}
         UIViewControllerBasedStatusBarAppearance: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

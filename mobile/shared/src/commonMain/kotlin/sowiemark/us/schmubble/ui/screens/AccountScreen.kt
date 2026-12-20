@@ -19,8 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +57,11 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit, onDone: () ->
     val state by viewModel.state.collectAsStateWithLifecycle()
     val account by viewModel.account.collectAsStateWithLifecycle()
     LaunchedEffect(account) { if (account is AccountState.LoggedIn) onDone() }
+    LaunchedEffect(state.serverUrl) { viewModel.loadConfig(state.serverUrl) }
+    val browser = LocalUriHandler.current
+    val config = state.config
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    val locale = language ?: Locale.current.language
     var advanced by remember { mutableStateOf(false) }
     val register = state.mode == AccountMode.Register
 
@@ -68,40 +75,54 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit, onDone: () ->
         if ((account as? AccountState.LoggedOut)?.expired == true) {
             Text(t.sessionEndedLogin, color = c.danger)
         }
-        Card {
+        // Do not flash a form that may be turned off.
+        if (config == null) Spinner(Modifier.align(Alignment.CenterHorizontally))
+        else Card {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Segmented(
+                if (config.passwordRegistrationEnabled) Segmented(
                     listOf(AccountMode.SignIn to t.login, AccountMode.Register to t.register),
                     state.mode,
                     { mode -> viewModel.edit { it.copy(mode = mode) } },
                     height = 40.dp,
                 )
-                TextField(
-                    state.username,
-                    { v -> viewModel.edit { it.copy(username = v) } },
-                    label = t.username,
-                    hint = if (register) t.usernameHint else null,
-                    keyboardType = KeyboardType.Ascii,
-                )
-                AnimatedVisibility(register, enter = expandVertically(ease()) + fadeIn(), exit = shrinkVertically(ease()) + fadeOut()) {
-                    TextField(state.displayName, { v -> viewModel.edit { it.copy(displayName = v) } }, label = t.displayNameOptional)
+                if (config.passwordLoginEnabled) {
+                    TextField(
+                        state.username,
+                        { v -> viewModel.edit { it.copy(username = v) } },
+                        label = t.username,
+                        hint = if (register) t.usernameHint else null,
+                        keyboardType = KeyboardType.Ascii,
+                    )
+                    AnimatedVisibility(register, enter = expandVertically(ease()) + fadeIn(), exit = shrinkVertically(ease()) + fadeOut()) {
+                        TextField(state.displayName, { v -> viewModel.edit { it.copy(displayName = v) } }, label = t.displayNameOptional)
+                    }
+                    TextField(
+                        state.password,
+                        { v -> viewModel.edit { it.copy(password = v) } },
+                        label = t.password,
+                        hint = if (register) t.passwordHint else null,
+                        password = true,
+                        imeAction = ImeAction.Done,
+                        onImeAction = viewModel::submit,
+                    )
+                } else {
+                    Text(t.ssoOnly(config.ssoName), color = c.fgMuted)
                 }
-                TextField(
-                    state.password,
-                    { v -> viewModel.edit { it.copy(password = v) } },
-                    label = t.password,
-                    hint = if (register) t.passwordHint else null,
-                    password = true,
-                    imeAction = ImeAction.Done,
-                    onImeAction = viewModel::submit,
-                )
                 state.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }
-                Button(
+                if (config.passwordLoginEnabled) Button(
                     if (register) t.createAccount else t.login,
                     viewModel::submit,
                     Modifier.fillMaxWidth(),
                     size = ButtonSize.Lg,
                     loading = state.busy,
+                )
+                if (config.ssoName.isNotEmpty()) Button(
+                    t.loginWith(config.ssoName),
+                    { viewModel.startSSO(locale, browser::openUri) },
+                    Modifier.fillMaxWidth(),
+                    variant = if (config.passwordLoginEnabled) ButtonVariant.Secondary else ButtonVariant.Primary,
+                    size = ButtonSize.Lg,
+                    enabled = !state.busy,
                 )
             }
         }

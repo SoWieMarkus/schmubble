@@ -450,14 +450,14 @@ fun SettingsScreen(
         }
 
         if (loggedIn) {
-            SettingsCard(t.password) {
-                TextField(state.currentPassword, { v -> viewModel.edit { it.copy(currentPassword = v) } }, label = t.currentPassword, password = true)
+            if (state.passwordLogin) SettingsCard(t.password) {
+                if (state.hasPassword) TextField(state.currentPassword, { v -> viewModel.edit { it.copy(currentPassword = v) } }, label = t.currentPassword, password = true)
                 TextField(state.newPassword, { v -> viewModel.edit { it.copy(newPassword = v) } }, label = t.newPassword, hint = t.passwordHint, password = true)
                 Button(
-                    t.changePassword,
+                    if (state.hasPassword) t.changePassword else t.setPassword,
                     viewModel::changePassword,
                     variant = ButtonVariant.Secondary,
-                    enabled = state.currentPassword.isNotEmpty() && state.newPassword.isNotEmpty() && !state.busy,
+                    enabled = (state.currentPassword.isNotEmpty() || !state.hasPassword) && state.newPassword.isNotEmpty() && !state.busy,
                 )
             }
 
@@ -491,18 +491,22 @@ fun SettingsScreen(
         title = t.deleteAccount,
         footer = {
             Button(t.cancel, { viewModel.askDelete(false) }, variant = ButtonVariant.Ghost)
-            Button(t.deleteAccount, viewModel::delete, variant = ButtonVariant.Danger, enabled = !state.deletePassword.isNullOrEmpty(), loading = state.busy)
+            Button(t.deleteAccount, viewModel::delete, variant = ButtonVariant.Danger, enabled = !state.hasPassword || !state.deletePassword.isNullOrEmpty(), loading = state.busy)
         },
     ) {
         Text(t.dangerHint, color = c.fgMuted)
-        Text(t.deleteConfirm, color = c.fgMuted)
-        TextField(
-            state.deletePassword.orEmpty(),
-            { v -> viewModel.edit { it.copy(deletePassword = v) } },
-            label = t.password,
-            password = true,
-            error = state.message?.let { it(t) },
-        )
+        if (state.hasPassword) {
+            Text(t.deleteConfirm, color = c.fgMuted)
+            TextField(
+                state.deletePassword.orEmpty(),
+                { v -> viewModel.edit { it.copy(deletePassword = v) } },
+                label = t.password,
+                password = true,
+                error = state.message?.let { it(t) },
+            )
+        } else {
+            state.message?.let { Text(it(t), color = c.danger) }
+        }
     }
 }
 

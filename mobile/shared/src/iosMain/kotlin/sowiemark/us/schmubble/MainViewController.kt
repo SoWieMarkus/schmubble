@@ -50,3 +50,7 @@ private val graph: AppGraph by lazy {
 @Suppress("FunctionName", "unused")
 fun MainViewController(onDarkTheme: (Boolean) -> Unit): UIViewController =
     ComposeUIViewController { App(graph, onDarkTheme) }
+
+/** The iOS app was opened with [url], see AppGraph.openLink. */
+@Suppress("unused")
+fun openLink(url: String) = graph.openLink(url)

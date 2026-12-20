@@ -5,16 +5,19 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import {
+  useAuthConfig,
   useChangePassword,
   useCurrentUser,
   useDeleteAccount,
   useLogout,
   useRevokeSession,
   useSessions,
+  useSignInMethods,
   useUpdateProfile,
 } from '@/api/hooks'
 import type { Locale } from '@/api/types'
 import { ResponsiveDialog } from '@/components/Dialog'
+import { SSOSettings } from '@/components/SSO'
 import { Badge, Button, Card, Field, PageTitle } from '@/components/ui'
 import { errorMessage, locales, setLocale } from '@/i18n'
 import { cn } from '@/lib/cn'
@@ -163,7 +166,8 @@ function AppearanceSection() {
   )
 }
 
-function PasswordSection() {
+/** Accounts that came from the login provider set their first password here. */
+function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
   const { t } = useTranslation()
   const change = useChangePassword()
   const [current, setCurrent] = useState('')
@@ -187,14 +191,16 @@ function PasswordSection() {
   return (
     <Section title={t('settings.password')}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field
-          label={t('settings.currentPassword')}
-          type="password"
-          autoComplete="current-password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          required
-        />
+        {hasPassword ? (
+          <Field
+            label={t('settings.currentPassword')}
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            required
+          />
+        ) : null}
         <Field
           label={t('settings.newPassword')}
           hint={t('auth.passwordHint')}
@@ -207,7 +213,7 @@ function PasswordSection() {
         />
         <div>
           <Button type="submit" variant="secondary" loading={change.isPending}>
-            {t('settings.changePassword')}
+            {t(hasPassword ? 'settings.changePassword' : 'settings.setPassword')}
           </Button>
         </div>
       </form>
@@ -245,7 +251,7 @@ function SessionsSection() {
 }
 
 /** Logging out and deleting the account; the dialog explains what deleting costs. */
-function AccountSection() {
+function AccountSection({ hasPassword }: { hasPassword: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const logout = useLogout()
@@ -281,7 +287,7 @@ function AccountSection() {
             </Button>
             <Button
               variant="danger"
-              disabled={!password}
+              disabled={hasPassword && !password}
               loading={del.isPending}
               onClick={() =>
                 del.mutate(password, {
@@ -295,13 +301,15 @@ function AccountSection() {
           </div>
         }
       >
-        <Field
-          label={t('settings.deleteConfirm')}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        {hasPassword ? (
+          <Field
+            label={t('settings.deleteConfirm')}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        ) : null}
       </ResponsiveDialog>
     </Section>
   )
@@ -309,14 +317,24 @@ function AccountSection() {
 
 export default function Settings() {
   const { t } = useTranslation()
+  const config = useAuthConfig().data
+  const methods = useSignInMethods().data
+  const hasPassword = methods?.password ?? true
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle>{t('settings.title')}</PageTitle>
       <ProfileSection />
       <AppearanceSection />
-      <PasswordSection />
+      {(config?.passwordLoginEnabled ?? true) ? (
+        <PasswordSection hasPassword={hasPassword} />
+      ) : null}
+      {config?.ssoName && methods ? (
+        <Section title={config.ssoName}>
+          <SSOSettings linked={methods.sso} />
+        </Section>
+      ) : null}
       <SessionsSection />
-      <AccountSection />
+      <AccountSection hasPassword={hasPassword} />
     </div>
   )
 }

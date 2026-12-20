@@ -30,6 +30,7 @@ import sowiemark.us.schmubble.api.searchUsers
 import sowiemark.us.schmubble.api.selectSkin
 import sowiemark.us.schmubble.api.sendFriendRequest
 import sowiemark.us.schmubble.api.sessions
+import sowiemark.us.schmubble.api.signInMethods
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.api.skins
 import sowiemark.us.schmubble.api.updateProfile
@@ -249,6 +250,10 @@ data class SettingsState(
     val newPassword: String = "",
     val sessions: List<SessionDto> = emptyList(),
     val deletePassword: String? = null,
+    /** False for accounts that only log in through the login provider. */
+    val hasPassword: Boolean = true,
+    /** False on servers that only allow the login provider. */
+    val passwordLogin: Boolean = true,
     val busy: Boolean = false,
     val message: Message? = null,
     val notice: Message? = null,
@@ -268,6 +273,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 graph.call(::fail) {
                     val sessions = graph.account.api().sessions()
                     _state.update { it.copy(sessions = sessions) }
+                }
+            }
+            viewModelScope.launch {
+                // Older servers do not know this, the password stays then.
+                graph.call({ }) {
+                    val methods = graph.account.api().signInMethods()
+                    val config = graph.account.authConfig()
+                    _state.update { it.copy(hasPassword = methods.password, passwordLogin = config.passwordLoginEnabled) }
                 }
             }
         }
@@ -303,7 +316,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             return@busy
         }
         graph.account.api().changePassword(s.currentPassword, s.newPassword)
-        _state.update { it.copy(currentPassword = "", newPassword = "", notice = { passwordChanged }) }
+        _state.update { it.copy(currentPassword = "", newPassword = "", hasPassword = true, notice = { passwordChanged }) }
         // The other devices are logged out now.
         val sessions = graph.account.api().sessions()
         _state.update { it.copy(sessions = sessions) }

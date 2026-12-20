@@ -27,10 +27,11 @@ func newTestServerWith(t *testing.T, configure func(*Config)) *httptest.Server {
 	t.Helper()
 	publicURL, _ := url.Parse(testOrigin)
 	cfg := Config{
-		PublicURL:           publicURL,
-		RegistrationEnabled: true,
-		SessionTTL:          24 * time.Hour,
-		DailyDir:            t.TempDir(),
+		PublicURL:                   publicURL,
+		PasswordRegistrationEnabled: true,
+		PasswordLoginEnabled:        true,
+		SessionTTL:                  24 * time.Hour,
+		DailyDir:                    t.TempDir(),
 	}
 	if configure != nil {
 		configure(&cfg)

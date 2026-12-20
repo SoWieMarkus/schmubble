@@ -51,13 +51,14 @@ function isErrorCode(code: string | undefined): code is ErrorCode {
   return code !== undefined && Object.hasOwn(en.errors, code)
 }
 
+/** Translates a stable error code of the API. */
+export function errorCodeMessage(code: string | undefined): string {
+  return i18n.t(isErrorCode(code) ? `errors.${code}` : 'errors.generic')
+}
+
 /** Translates an API error by its stable code. */
 export function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) {
-    const code = err.code
-    if (isErrorCode(code)) return i18n.t(`errors.${code}`)
-    return i18n.t('errors.generic')
-  }
+  if (err instanceof ApiError) return errorCodeMessage(err.code)
   if (err instanceof TypeError) return i18n.t('errors.network')
   return i18n.t('errors.generic')
 }

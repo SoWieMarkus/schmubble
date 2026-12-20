@@ -343,7 +343,8 @@ private fun AppContent(graph: AppGraph) {
                 val account = viewModel { AccountViewModel(graph) }
                 SettingsScreen(
                     graph,
-                    viewModel(key = "settings-$loggedIn") { SettingsViewModel(graph) },
+                    // Not the state of the last login: that can be another account or server.
+                    viewModel(key = "settings-${graph.account.serverUrl}-${graph.account.user?.id}") { SettingsViewModel(graph) },
                     account = { onDelete -> AccountSection(graph, account, onLogin = { nav.navigate(AccountRoute) }, onDelete = onDelete) },
                     onDiagnostics = { nav.navigate(DiagnosticsRoute) },
                 )

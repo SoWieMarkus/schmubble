@@ -155,7 +155,7 @@ fun AccountSection(graph: AppGraph, viewModel: AccountViewModel, onLogin: () -> 
                     Avatar(graph, a.user.avatar, a.user.displayName, size = 44.dp)
                     Column(Modifier.weight(1f)) {
                         Text(a.user.displayName, style = Schmubble.type.bodyStrong)
-                        Text(t.signedInAs(a.user.username, state.serverUrl.removePrefix("https://")), style = Schmubble.type.small, color = c.fgMuted)
+                        Text(t.signedInAs(a.user.username, graph.account.serverUrl.removePrefix("https://")), style = Schmubble.type.small, color = c.fgMuted)
                     }
                 }
                 Spacer(Modifier.height(12.dp))

@@ -18,9 +18,18 @@ import sowiemark.us.schmubble.api.SSOToken
 import sowiemark.us.schmubble.api.SchmubbleApi
 import sowiemark.us.schmubble.api.TokenResponse
 import sowiemark.us.schmubble.api.User
+import sowiemark.us.schmubble.api.linkSSO
 import sowiemark.us.schmubble.db.SchmubbleDatabase
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+
+/** What came out of the way through the login provider. */
+sealed interface SSOResult {
+    data class LoggedIn(val user: User) : SSOResult
+
+    /** The player was logged in already, the account is linked with the provider now. */
+    data object Linked : SSOResult
+}
 
 /** Keeps secrets like the session token out of the database, encrypted by the platform. */
 interface SecretStore {
@@ -101,9 +110,10 @@ class Account(
         store(api().register(Registration(username.trim(), password, displayName?.trim()?.takeIf { it.isNotEmpty() })))
 
     /**
-     * Starts a login through the login provider and returns the page to open
-     * in the browser. It comes back with a link for [finishSSO]. The verifier
-     * is stored, the system may end the app while the browser is open.
+     * Starts a login through the login provider, or links the account while
+     * logged in, and returns the page to open in the browser. It comes back
+     * with a link for [finishSSO]. The verifier is stored, the system may end
+     * the app while the browser is open.
      */
     @OptIn(ExperimentalUuidApi::class)
     suspend fun startSSO(locale: String): String = withContext(Dispatchers.IO) {
@@ -115,17 +125,20 @@ class Account(
     }
 
     /**
-     * Logs in with the link the browser opened the app with. Null for links
-     * nobody waits for: any app or page could open them.
+     * Logs in, or links the account, with the link the browser opened the app
+     * with. Null for links nobody waits for: any app or page could open them.
      */
-    suspend fun finishSSO(link: String): User? {
+    suspend fun finishSSO(link: String): SSOResult? {
         if (!link.startsWith(SSO_LINK)) return null
         val verifier = withContext(Dispatchers.IO) {
             secrets.read(SSO_VERIFIER)?.also { secrets.write(SSO_VERIFIER, null) }
         } ?: return null
         val query = parseQueryString(link.removePrefix(SSO_LINK))
         val code = query["code"] ?: throw ApiException(400, query["error"] ?: "sso_failed", "the login did not work")
-        return store(api().loginSSO(SSOToken(code, verifier)))
+        val token = SSOToken(code, verifier)
+        if (user == null) return SSOResult.LoggedIn(store(api().loginSSO(token)))
+        api().linkSSO(token)
+        return SSOResult.Linked
     }
 
     /** Ends the session on the server when it can be reached, and forgets it here anyway. */
@@ -157,6 +170,8 @@ class Account(
 
     private suspend fun forget(expired: Boolean) = withContext(Dispatchers.IO) {
         secrets.write(TOKEN, null)
+        // The account to link is gone, the link must not log in instead.
+        secrets.write(SSO_VERIFIER, null)
         settings.remove(USER)
         _state.value = AccountState.LoggedOut(expired)
     }

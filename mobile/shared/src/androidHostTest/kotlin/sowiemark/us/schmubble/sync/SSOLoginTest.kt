@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import okio.ByteString.Companion.encodeUtf8
 import sowiemark.us.schmubble.account.Account
 import sowiemark.us.schmubble.account.AccountState
+import sowiemark.us.schmubble.account.SSOResult
 import sowiemark.us.schmubble.account.SecretStore
 import sowiemark.us.schmubble.api.ApiException
 import sowiemark.us.schmubble.db.SchmubbleDatabase
@@ -56,7 +57,8 @@ class SSOLoginTest {
         assertEquals("de", page.parameters["locale"])
 
         val account = account()
-        assertEquals("anna", account.finishSSO("sowiemark.us.schmubble:/sso?code=abc")?.username)
+        val result = account.finishSSO("sowiemark.us.schmubble:/sso?code=abc")
+        assertEquals("anna", assertIs<SSOResult.LoggedIn>(result).user.username)
 
         val request = requests.single()
         assertEquals("/api/v1/auth/token/sso", request.url.encodedPath)
@@ -69,6 +71,31 @@ class SSOLoginTest {
         assertIs<AccountState.LoggedIn>(account.state.value)
         // The link works once.
         assertNull(account.finishSSO("sowiemark.us.schmubble:/sso?code=abc"))
+    }
+
+    @Test
+    fun linksTheAccountWhileLoggedIn() = runTest {
+        account().login("anna", "correct horse")
+        requests.clear()
+        account().startSSO("en")
+
+        assertEquals(SSOResult.Linked, account().finishSSO("sowiemark.us.schmubble:/sso?code=abc"))
+        val request = requests.single()
+        assertEquals("/api/v1/account/sso/app", request.url.encodedPath)
+        assertEquals("Bearer secret-token", request.headers[HttpHeaders.Authorization])
+    }
+
+    @Test
+    fun neverLogsInWithALinkForALoggedOutAccount() = runTest {
+        val account = account()
+        account.login("anna", "correct horse")
+        account.startSSO("en")
+        account.expire()
+        requests.clear()
+
+        assertNull(account.finishSSO("sowiemark.us.schmubble:/sso?code=abc"))
+        assertEquals(0, requests.size)
+        assertIs<AccountState.LoggedOut>(account.state.value)
     }
 
     @Test

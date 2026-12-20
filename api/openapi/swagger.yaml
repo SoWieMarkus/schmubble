@@ -2361,6 +2361,32 @@ paths:
       summary: Link the login provider
       tags:
       - account
+  /account/sso/app:
+    post:
+      consumes:
+      - application/json
+      operationId: linkAppSSO
+      parameters:
+      - description: code and verifier
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SSOTokenBody'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Link the login provider with a code of the app
+      tags:
+      - account
   /auth/config:
     get:
       produces:
@@ -2488,7 +2514,8 @@ paths:
   /auth/sso/app:
     get:
       description: Open it in a browser. It ends on sowiemark.us.schmubble:/sso with
-        a code for POST /auth/token/sso, or with an error code.
+        a code for POST /auth/token/sso or POST /account/sso/app, or with an error
+        code.
       operationId: startAppSSO
       parameters:
       - description: SHA-256 of the verifier, base64url without padding

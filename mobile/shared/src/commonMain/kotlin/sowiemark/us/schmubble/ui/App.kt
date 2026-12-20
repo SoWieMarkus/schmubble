@@ -217,6 +217,13 @@ private fun AppContent(graph: AppGraph) {
             graph.linkProblem.value = null
         }
     }
+    val linked by graph.linked.collectAsStateWithLifecycle()
+    LaunchedEffect(linked) {
+        if (linked) {
+            toaster.show(t.ssoLinked, Tone.Primary)
+            graph.linked.value = false
+        }
+    }
     // Right after a level, the XP joins the toast of its result.
     LaunchedEffect(synced.lastSynced) {
         val xp = synced.xpEarned

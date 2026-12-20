@@ -70,7 +70,7 @@ func (l *appLogins) take(code string) (appLogin, bool) {
 }
 
 // IssueAppCode returns the code the app of challenge redeems for a session
-// with LoginApp.
+// with LoginApp, or links its account with, see LinkApp.
 func (s *Service) IssueAppCode(ext ExternalIdentity, challenge string) string {
 	code := rand.Text()
 	now := s.now()
@@ -81,13 +81,32 @@ func (s *Service) IssueAppCode(ext ExternalIdentity, challenge string) string {
 // LoginApp issues a session for a code of IssueAppCode. The account of a new
 // user is only created here.
 func (s *Service) LoginApp(ctx context.Context, code, verifier string, client ClientInfo) (Issued, error) {
+	ext, err := s.redeemAppCode(code, verifier)
+	if err != nil {
+		return Issued{}, err
+	}
+	return s.LoginSSO(ctx, ext, client)
+}
+
+// LinkApp links the account of the user with the login behind a code of
+// IssueAppCode. The app proves with its session whose account it is, the
+// browser does not have to know.
+func (s *Service) LinkApp(ctx context.Context, userID int64, code, verifier string) error {
+	ext, err := s.redeemAppCode(code, verifier)
+	if err != nil {
+		return err
+	}
+	return s.LinkSSO(ctx, userID, ext)
+}
+
+func (s *Service) redeemAppCode(code, verifier string) (ExternalIdentity, error) {
 	login, ok := s.appLogins.take(code)
 	sum := sha256.Sum256([]byte(verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
 	if !ok || s.now().After(login.expires) || subtle.ConstantTimeCompare([]byte(challenge), []byte(login.challenge)) != 1 {
-		return Issued{}, ErrSSOCodeInvalid
+		return ExternalIdentity{}, ErrSSOCodeInvalid
 	}
-	return s.LoginSSO(ctx, login.ext, client)
+	return login.ext, nil
 }
 
 // startAppSSO begins a login of the mobile app. The app opens it in the
@@ -95,7 +114,7 @@ func (s *Service) LoginApp(ctx context.Context, code, verifier string, client Cl
 //
 //	@ID				startAppSSO
 //	@Summary		Log the app in through the login provider
-//	@Description	Open it in a browser. It ends on sowiemark.us.schmubble:/sso with a code for POST /auth/token/sso, or with an error code.
+//	@Description	Open it in a browser. It ends on sowiemark.us.schmubble:/sso with a code for POST /auth/token/sso or POST /account/sso/app, or with an error code.
 //	@Tags			auth
 //	@Param			challenge	query	string	true	"SHA-256 of the verifier, base64url without padding"
 //	@Param			locale		query	string	false	"UI language of a new account"	Enums(en, de)
@@ -154,6 +173,30 @@ func (h *Handler) loginTokenSSO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, toTokenResponse(issued))
+}
+
+// linkAppSSO connects the account of the app with the login provider.
+//
+//	@ID			linkAppSSO
+//	@Summary	Link the login provider with a code of the app
+//	@Tags		account
+//	@Accept		json
+//	@Param		body	body	SSOTokenBody	true	"code and verifier"
+//	@Success	204
+//	@Failure	400	{object}	httpx.Problem
+//	@Failure	409	{object}	httpx.Problem
+//	@Router		/account/sso/app [post]
+func (h *Handler) linkAppSSO(w http.ResponseWriter, r *http.Request) {
+	body, err := httpx.Decode[SSOTokenBody](w, r)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	if err := h.service.LinkApp(r.Context(), CurrentUser(r).UserID, body.Code, body.Verifier); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
 }
 
 // appReturnURL opens the app with the code, or with why the login failed.

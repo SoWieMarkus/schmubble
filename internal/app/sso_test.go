@@ -208,6 +208,69 @@ func TestAppSSO(t *testing.T) {
 	}
 }
 
+func TestAppSSOLink(t *testing.T) {
+	t.Parallel()
+	p := oidctest.Start(t, "app", "secret")
+	srv := newSSOServer(t, p)
+	verifier := strings.Repeat("v", 43)
+	sum := sha256.Sum256([]byte(verifier))
+	// code goes through the provider in the browser, like the app does.
+	code := func() string {
+		b := newSSOBrowser(t, srv)
+		start := srv.URL + "/api/v1/auth/sso/app?challenge=" + base64.RawURLEncoding.EncodeToString(sum[:])
+		back := b.visit(b.do(http.MethodGet, start, "").location)
+		code, ok := strings.CutPrefix(back, "sowiemark.us.schmubble:/sso?code=")
+		if !ok {
+			t.Fatalf("did not return to the app: %s", back)
+		}
+		return `{"code":"` + code + `","verifier":"` + verifier + `"}`
+	}
+	register := func(name string) *appClient {
+		app := newAppClient(t, srv)
+		var issued struct{ Token string }
+		if got := app.do(http.MethodPost, "/auth/token/register", `{"username":"`+name+`","password":"correct horse"}`, &issued); got != http.StatusCreated {
+			t.Fatalf("register %s: status %d", name, got)
+		}
+		app.token = issued.Token
+		return app
+	}
+	linked := func(app *appClient) bool {
+		var methods struct{ Password, SSO bool }
+		if got := app.do(http.MethodGet, "/account/sign-in-methods", "", &methods); got != http.StatusOK {
+			t.Fatalf("sign-in methods: status %d", got)
+		}
+		return methods.SSO
+	}
+
+	markus, berta := register("markus"), register("berta")
+	if got := newAppClient(t, srv).do(http.MethodPost, "/account/sso/app", code(), nil); got != http.StatusUnauthorized {
+		t.Fatalf("link without a session: status %d", got)
+	}
+	body := code()
+	if got := markus.do(http.MethodPost, "/account/sso/app", strings.Replace(body, "vvv", "xxx", 1), nil); got != http.StatusBadRequest || linked(markus) {
+		t.Fatalf("link with a wrong verifier: status %d", got)
+	}
+	body = code()
+	if got := markus.do(http.MethodPost, "/account/sso/app", body, nil); got != http.StatusNoContent || !linked(markus) {
+		t.Fatalf("link: status %d", got)
+	}
+	if got := markus.do(http.MethodPost, "/account/sso/app", body, nil); got != http.StatusBadRequest {
+		t.Fatalf("code worked twice: status %d", got)
+	}
+	if got := berta.do(http.MethodPost, "/account/sso/app", code(), nil); got != http.StatusConflict || linked(berta) {
+		t.Fatalf("linked a login of somebody else: status %d", got)
+	}
+
+	// The provider logs into the linked account now, until it is unlinked.
+	var issued struct{ User struct{ Username string } }
+	if got := newAppClient(t, srv).do(http.MethodPost, "/auth/token/sso", code(), &issued); got != http.StatusOK || issued.User.Username != "markus" {
+		t.Fatalf("login: status %d as %q", got, issued.User.Username)
+	}
+	if got := markus.do(http.MethodDelete, "/account/sso", "", nil); got != http.StatusNoContent || linked(markus) {
+		t.Fatalf("unlink: status %d", got)
+	}
+}
+
 func TestPasswordsOffForApps(t *testing.T) {
 	t.Parallel()
 	srv := newTestServerWith(t, func(cfg *Config) {

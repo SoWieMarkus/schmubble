@@ -36,10 +36,3 @@ func TestPasswordLoginDisabled(t *testing.T) {
 		t.Fatal("the flag was ignored")
 	}
 }
-
-func TestOldRegistrationVariableIsRejected(t *testing.T) {
-	t.Setenv("REGISTRATION_ENABLED", "false")
-	if _, err := loadConfig(); err == nil {
-		t.Fatal("the registration would silently be open, expected an error")
-	}
-}

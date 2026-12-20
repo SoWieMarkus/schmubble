@@ -74,6 +74,7 @@ func (h *Handler) MountProtected(r chi.Router) {
 		r.Post("/delete", h.deleteAccount)
 		r.Get("/sign-in-methods", h.signInMethods)
 		r.Post("/sso", h.linkSSO)
+		r.Post("/sso/app", h.linkAppSSO)
 		r.Delete("/sso", h.unlinkSSO)
 	})
 }

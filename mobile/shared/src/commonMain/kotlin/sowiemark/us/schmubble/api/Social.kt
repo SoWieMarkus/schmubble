@@ -2,6 +2,7 @@ package sowiemark.us.schmubble.api
 
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.Serializable
 
@@ -194,6 +195,10 @@ fun SchmubbleApi.avatarUrl(name: String) = "$api/avatars/${name.encodeURLPathPar
 
 fun SchmubbleApi.skinUrl(name: String) = "$api/skins/${name.encodeURLPathPart()}"
 
-fun SchmubbleApi.botAvatarUrl(id: String) = "$api/bots/${id.encodeURLPathPart()}/avatar"
+/** The avatar of a bot; with a game [language], that of its persona for it. */
+fun SchmubbleApi.botAvatarUrl(id: String, language: String? = null): String {
+    val query = language?.takeIf { it.isNotEmpty() }?.let { "?language=${it.encodeURLParameter()}" }.orEmpty()
+    return "$api/bots/${id.encodeURLPathPart()}/avatar$query"
+}
 
 fun SchmubbleApi.flagUrl(language: String) = "$api/languages/${language.encodeURLPathPart()}/flag"

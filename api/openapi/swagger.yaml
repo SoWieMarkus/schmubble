@@ -1189,7 +1189,7 @@ definitions:
         example: pip
         type: string
       botName:
-        description: Display name of the bot persona.
+        description: Display name of the bot persona in the language of the game.
         example: Pip
         type: string
       finalAdjustment:
@@ -2721,6 +2721,12 @@ paths:
       - meta
   /bots:
     get:
+      parameters:
+      - description: game language
+        example: de
+        in: query
+        name: language
+        type: string
       produces:
       - application/json
       responses:
@@ -2745,6 +2751,11 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: game language
+        example: de
+        in: query
+        name: language
         type: string
       produces:
       - image/svg+xml

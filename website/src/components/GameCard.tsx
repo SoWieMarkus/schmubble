@@ -14,16 +14,27 @@ import { Badge, Button } from './ui'
 
 export function PlayerAvatar({
   player,
+  language,
   size = 'md',
   presence = false,
 }: {
   player: Player
+  /** Language of the game: a bot shows its persona for it. */
+  language?: string
   size?: 'sm' | 'md' | 'lg'
   /** Show the online dot of humans and the badge of bots. */
   presence?: boolean
 }) {
   if (player.bot)
-    return <BotAvatar level={player.bot} botId={player.botId} size={size} badge={presence} />
+    return (
+      <BotAvatar
+        level={player.bot}
+        botId={player.botId}
+        language={language}
+        size={size}
+        badge={presence}
+      />
+    )
   return <UserAvatar user={player.user} size={size} online={presence ? player.online : undefined} />
 }
 
@@ -106,7 +117,7 @@ export function GameCard({ game }: { game: GameSummary }) {
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="flex -space-x-3">
           {opponents.slice(0, 3).map((p) => (
-            <PlayerAvatar key={p.id} player={p} />
+            <PlayerAvatar key={p.id} player={p} language={game.language} />
           ))}
         </div>
         <div className="min-w-0">

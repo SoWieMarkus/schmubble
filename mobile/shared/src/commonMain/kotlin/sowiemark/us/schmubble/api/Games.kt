@@ -2,6 +2,7 @@ package sowiemark.us.schmubble.api
 
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
+import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.Serializable
 import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.PreviewResult
@@ -222,7 +223,11 @@ data class EmoteBody(val emote: String)
 suspend fun SchmubbleApi.emote(id: Long, emote: String) =
     send(HttpMethod.Post, "/games/$id/emote", EmoteBody(emote), EmoteBody.serializer())
 
-suspend fun SchmubbleApi.bots(): List<BotDto> = get("/bots", ItemList.serializer(BotDto.serializer())).items
+/** Bots that can be invited now, named as their personas for the game [language]. */
+suspend fun SchmubbleApi.bots(language: String? = null): List<BotDto> {
+    val query = language?.takeIf { it.isNotEmpty() }?.let { "?language=${it.encodeURLParameter()}" }.orEmpty()
+    return get("/bots$query", ItemList.serializer(BotDto.serializer())).items
+}
 
 suspend fun SchmubbleApi.boards(): List<BoardPresetDto> = get("/boards", ItemList.serializer(BoardPresetDto.serializer())).items
 

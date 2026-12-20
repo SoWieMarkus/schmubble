@@ -644,7 +644,7 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
                 val user = graph.account.user
                 if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = m) else sowiemark.us.schmubble.ui.kit.Avatar(null, t.you, modifier = m)
             } else {
-                BotAvatar(graph, botId.orEmpty(), playerName(t, game, player, state.bots), state.bots[botId]?.level, modifier = m)
+                BotAvatar(graph, botId.orEmpty(), playerName(t, game, player, state.bots), state.bots[botId]?.level, modifier = m, language = game.language)
             }
         }
     }
@@ -752,7 +752,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
             Box(m) {
                 val fill = Modifier.matchParentSize()
                 if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = fill, online = player.online.takeIf { presence })
-                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = fill, badge = presence && player.bot != null)
+                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = fill, badge = presence && player.bot != null, language = game.language)
                 EmoteBubble(state.emotes[player.id])
             }
         }
@@ -877,7 +877,7 @@ private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDt
                 val user = player.user
                 val presence = game.showsPresence(player)
                 if (user != null) Avatar(graph, user.avatar, user.displayName, size = 28.dp, online = player.online.takeIf { presence })
-                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, size = 28.dp, badge = presence && player.bot != null)
+                else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, size = 28.dp, badge = presence && player.bot != null, language = game.language)
                 Text(names.getValue(player.id), modifier = Modifier.weight(1f))
                 Badge(t.inviteStatus(player.inviteStatus), tone = if (player.inviteStatus == InviteStatus.PENDING) Tone.Neutral else Tone.Primary)
             }

@@ -82,12 +82,15 @@ const botTones: Record<BotLevel, string> = {
 export function BotAvatar({
   level,
   botId,
+  language,
   size = 'md',
   badge = false,
   className,
 }: {
   level: BotLevel
   botId?: string
+  /** Language of the game: the bot may have a persona for it. */
+  language?: string
   size?: keyof typeof sizes
   /** Show the bot badge in the corner, next to online dots of humans. */
   badge?: boolean
@@ -97,7 +100,7 @@ export function BotAvatar({
     return (
       <span className={cn('relative inline-flex shrink-0', sizes[size], className)}>
         <img
-          src={botAvatarUrl(botId)}
+          src={botAvatarUrl(botId, language)}
           alt=""
           className="size-full rounded-full bg-surface-2 object-cover ring-2 ring-surface"
           loading="lazy"

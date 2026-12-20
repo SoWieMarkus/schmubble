@@ -166,13 +166,24 @@ class NewOnlineGameViewModel(private val graph: AppGraph) : ViewModel() {
             _state.update { it.copy(languages = languages, language = languages.firstOrNull(), presets = graph.core.boardPresets) }
             graph.call({ e -> _state.update { it.copy(error = e) } }) {
                 val friends = graph.online.friends()
-                val bots = graph.online.bots()
-                _state.update { it.copy(friends = friends, bots = bots) }
+                _state.update { it.copy(friends = friends) }
             }
+            loadBots(_state.value.language)
         }
     }
 
-    fun language(code: String) = _state.update { it.copy(language = code) }
+    fun language(code: String) {
+        _state.update { it.copy(language = code) }
+        viewModelScope.launch { loadBots(code) }
+    }
+
+    /** Bots get the names of their personas for the game language. */
+    private suspend fun loadBots(language: String?) {
+        graph.call({ e -> _state.update { it.copy(error = e) } }) {
+            val bots = graph.online.bots(language)
+            _state.update { if (it.language == language) it.copy(bots = bots) else it }
+        }
+    }
 
     fun preset(name: String) = _state.update { it.copy(preset = name) }
 

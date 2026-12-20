@@ -19,6 +19,10 @@ data class Season(val from: String, val to: String) {
     }
 }
 
+/** How a bot appears in games of one language; an empty [avatar] keeps the bot's own. */
+@Serializable
+data class Persona(val name: String, val avatar: String = "")
+
 /** A computer opponent of the roster (assets/bots/bots.json). */
 @Serializable
 data class Bot(
@@ -29,8 +33,16 @@ data class Bot(
     val skin: String = "",
     val season: Season? = null,
     val retired: Boolean = false,
+    /** Personas by game language; games in other languages show the bot as it is. */
+    val personas: Map<String, Persona> = emptyMap(),
 ) {
     fun availableOn(date: LocalDate): Boolean = !retired && (season?.contains(date) ?: true)
+
+    /** The bot as it appears in games of [language]: with the name and avatar of its persona for it, if it has one. */
+    fun forLanguage(language: String?): Bot {
+        val p = personas[language] ?: return this
+        return copy(name = p.name, avatar = p.avatar.ifEmpty { avatar })
+    }
 }
 
 /** The roster of bots of the active content. */

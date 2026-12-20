@@ -67,7 +67,17 @@ fun Avatar(graph: AppGraph, name: String, initial: String, size: Dp = 40.dp, mod
 
 /** The avatar of a bot, tinted by its level like on the website. [badge] marks it as a bot where humans show their online dot. */
 @Composable
-fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: Dp = 40.dp, modifier: Modifier = Modifier, badge: Boolean = false) {
+fun BotAvatar(
+    graph: AppGraph,
+    id: String,
+    name: String,
+    level: String?,
+    size: Dp = 40.dp,
+    modifier: Modifier = Modifier,
+    badge: Boolean = false,
+    /** The language of the game: the bot may have a persona for it. */
+    language: String? = null,
+) {
     val c = Schmubble.colors
     val tint = when (level) {
         "easy" -> c.primarySoft
@@ -76,7 +86,7 @@ fun BotAvatar(graph: AppGraph, id: String, name: String, level: String?, size: D
         else -> c.surface3
     }
     val status = if (badge) LocalTexts.current.botBadge else null
-    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().botAvatarUrl(id), name, size, modifier, tint = tint, bot = badge, status = status)
+    sowiemark.us.schmubble.ui.kit.Avatar(graph.account.api().botAvatarUrl(id, language), name, size, modifier, tint = tint, bot = badge, status = status)
 }
 
 /** The flag of a game language, like on the website; the language code while it loads or without a connection. */

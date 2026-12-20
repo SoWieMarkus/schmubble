@@ -29,10 +29,10 @@ export function NewGameDialog({
   const navigate = useNavigate()
   const languages = useLanguages()
   const friends = useFriends()
-  const bots = useBots()
+  const [language, setLanguage] = useState<string>(currentLocale())
+  const bots = useBots(language)
   const boards = useBoards()
   const create = useCreateGame()
-  const [language, setLanguage] = useState<string>(currentLocale())
   const [opponents, setOpponents] = useState<Opponent[]>([])
   const [board, setBoard] = useState('default')
   const [assists, setAssists] = useState<Assists>({ moveRating: false, noMove: false })
@@ -55,6 +55,9 @@ export function NewGameDialog({
       setOpponents((o) => [...o, { kind: 'bot', bot }])
     }
   }
+  // Chosen bots keep the name they had when picked; show the persona of the
+  // language chosen now.
+  const botName = (bot: BotPersona) => bots.data?.find((b) => b.id === bot.id)?.name ?? bot.name
   const remove = (index: number) => setOpponents((o) => o.filter((_, i) => i !== index))
 
   const submit = () => {
@@ -194,10 +197,16 @@ export function NewGameDialog({
                   {o.kind === 'friend' ? (
                     <UserAvatar user={o.user} size="sm" className="size-7" />
                   ) : (
-                    <BotAvatar level={o.bot.level} botId={o.bot.id} size="sm" className="size-7" />
+                    <BotAvatar
+                      level={o.bot.level}
+                      botId={o.bot.id}
+                      language={language}
+                      size="sm"
+                      className="size-7"
+                    />
                   )}
                   <span className="text-sm font-medium">
-                    {o.kind === 'friend' ? o.user.displayName : o.bot.name}
+                    {o.kind === 'friend' ? o.user.displayName : botName(o.bot)}
                   </span>
                   <button
                     type="button"
@@ -232,7 +241,7 @@ export function NewGameDialog({
                         : 'border-line',
                     )}
                   >
-                    <BotAvatar level={bot.level} botId={bot.id} size="sm" />
+                    <BotAvatar level={bot.level} botId={bot.id} language={language} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{bot.name}</span>
                       <span className="flex items-center gap-1 text-xs text-fg-muted">

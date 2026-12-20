@@ -34,7 +34,7 @@ export function WaitingRoom({ game }: { game: Game }) {
         <ul className="flex flex-col divide-y divide-line">
           {game.players.map((p) => (
             <li key={p.id} className="flex items-center gap-3 py-3">
-              <PlayerAvatar player={p} />
+              <PlayerAvatar player={p} language={game.language} />
               <span className="flex-1 font-medium">
                 {playerName(p, t)}
                 {p.id === game.myPlayerId && (

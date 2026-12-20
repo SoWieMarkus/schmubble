@@ -954,6 +954,15 @@ const docTemplate = `{
                     "meta"
                 ],
                 "summary": "Bots",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "game language",
+                        "name": "language",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -997,6 +1006,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "de",
+                        "description": "game language",
+                        "name": "language",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4335,7 +4351,7 @@ const docTemplate = `{
                     "example": "pip"
                 },
                 "botName": {
-                    "description": "Display name of the bot persona.",
+                    "description": "Display name of the bot persona in the language of the game.",
                     "type": "string",
                     "example": "Pip"
                 },

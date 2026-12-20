@@ -117,7 +117,7 @@ type PlayerResponse struct {
 	// The persona of a bot, see GET /bots. Missing for humans and for bots
 	// of older games.
 	BotID string `json:"botId,omitempty" binding:"optional" example:"pip"`
-	// Display name of the bot persona.
+	// Display name of the bot persona in the language of the game.
 	BotName string `json:"botName,omitempty" binding:"optional" example:"Pip"`
 	// Skin on the back of the player's tiles: the user's choice or the skin
 	// of the bot persona. "default" for older bots and deleted accounts.
@@ -230,7 +230,9 @@ func toTileResponse(t tiles.Tile) TileResponse {
 	return TileResponse{Letter: string(t.Letter), Score: t.Score, IsJoker: t.IsJoker}
 }
 
-func toPlayerResponse(p *player) PlayerResponse {
+// toPlayerResponse describes a player of a game in the given language; bots
+// show their persona for that language.
+func toPlayerResponse(p *player, lang string) PlayerResponse {
 	r := PlayerResponse{
 		ID:              p.row.ID,
 		Seat:            int(p.row.Seat),
@@ -254,6 +256,7 @@ func toPlayerResponse(p *player) PlayerResponse {
 	}
 	if p.row.BotID != nil {
 		if b, ok := bots.Get(*p.row.BotID); ok {
+			b = b.For(lang)
 			r.BotID, r.BotName, r.Skin = b.ID, b.Name, b.TileSkin()
 		}
 	}
@@ -293,7 +296,7 @@ func toMoveResponse(m *move) MoveResponse {
 func (v *View) players() []PlayerResponse {
 	players := make([]PlayerResponse, len(v.st.players))
 	for i, p := range v.st.players {
-		players[i] = toPlayerResponse(p)
+		players[i] = toPlayerResponse(p, v.st.game.Language)
 		if u := players[i].User; u != nil && v.presence != nil {
 			online := v.presence.IsOnline(u.ID)
 			players[i].Online = &online

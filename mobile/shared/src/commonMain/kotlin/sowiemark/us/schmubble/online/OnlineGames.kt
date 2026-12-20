@@ -64,7 +64,7 @@ class OnlineGames(
 
     suspend fun moves(id: Long) = api().moves(id)
 
-    suspend fun bots() = api().bots()
+    suspend fun bots(language: String?) = api().bots(language)
 
     suspend fun friends() = api().friends().friends
 

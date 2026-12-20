@@ -291,11 +291,12 @@ export function useBoards() {
   })
 }
 
-/** Bots that can be invited right now; seasonal ones come and go. */
-export function useBots() {
+/** Bots that can be invited right now, named as their personas for the
+ * game language; seasonal ones come and go. */
+export function useBots(language: string) {
   return useQuery({
-    queryKey: keys.bots,
-    queryFn: () => api<List<BotPersona>>('/bots'),
+    queryKey: [...keys.bots, language],
+    queryFn: () => api<List<BotPersona>>(`/bots?language=${encodeURIComponent(language)}`),
     select: (d) => d.items,
     staleTime: 60 * 60 * 1000,
   })

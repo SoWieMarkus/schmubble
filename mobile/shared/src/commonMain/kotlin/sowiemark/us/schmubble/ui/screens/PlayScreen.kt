@@ -225,10 +225,10 @@ private fun AvatarStack(count: Int, size: Dp = 40.dp, avatar: @Composable (Int, 
 }
 
 @Composable
-private fun PlayerAvatar(graph: AppGraph, player: PlayerDto, modifier: Modifier = Modifier) {
+private fun PlayerAvatar(graph: AppGraph, player: PlayerDto, language: String, modifier: Modifier = Modifier) {
     val user = player.user
     if (user != null) Avatar(graph, user.avatar, user.displayName, modifier = modifier)
-    else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = modifier)
+    else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = modifier, language = language)
 }
 
 @Composable
@@ -249,7 +249,7 @@ internal fun OnlineGameCard(
     val warning = game.state == GameStates.IN_PROGRESS && forfeitWarning(game.forfeitAt) != null
     GameRow({ onGame(game.id) }, modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AvatarStack(others.size) { i, m -> PlayerAvatar(graph, others[i], m) }
+            AvatarStack(others.size) { i, m -> PlayerAvatar(graph, others[i], game.language, m) }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(others.joinToString { it.name }, style = Schmubble.type.bodyStrong, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
@@ -309,8 +309,8 @@ internal fun OfflineGameCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AvatarStack(opponents.size) { i, m ->
                 val botId = game.botIds.getOrNull((opponents[i].id - 2).toInt()).orEmpty()
-                val bot = bots[botId]
-                BotAvatar(graph, botId, bot?.name ?: "?", bot?.level, modifier = m)
+                val bot = bots[botId]?.forLanguage(game.language)
+                BotAvatar(graph, botId, bot?.name ?: "?", bot?.level, modifier = m, language = game.language)
             }
             Column(Modifier.weight(1f)) {
                 // Games against bots run on this device; the offline icon marks them in the list of all games.

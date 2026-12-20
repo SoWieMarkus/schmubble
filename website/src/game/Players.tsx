@@ -28,7 +28,12 @@ export function PlayerStrip({ game, emotes = noEmotes }: { game: Game; emotes?: 
             )}
           >
             <WithEmote emote={emotes[p.id]} size="sm">
-              <PlayerAvatar player={p} size="sm" presence={showsPresence(game, p)} />
+              <PlayerAvatar
+                player={p}
+                language={game.language}
+                size="sm"
+                presence={showsPresence(game, p)}
+              />
             </WithEmote>
             <div className="min-w-0">
               <div className="hidden truncate text-xs font-medium text-fg-muted sm:block">
@@ -54,7 +59,7 @@ export function PlayerList({
   game,
   emotes = noEmotes,
 }: {
-  game: Pick<Game, 'players' | 'myPlayerId' | 'currentPlayerId' | 'state'>
+  game: Pick<Game, 'players' | 'myPlayerId' | 'currentPlayerId' | 'state'> & { language?: string }
   emotes?: ShownEmotes
 }) {
   const { t } = useTranslation()
@@ -72,7 +77,7 @@ export function PlayerList({
             )}
           >
             <WithEmote emote={emotes[p.id]}>
-              <PlayerAvatar player={p} presence={showsPresence(game, p)} />
+              <PlayerAvatar player={p} language={game.language} presence={showsPresence(game, p)} />
             </WithEmote>
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">
@@ -119,7 +124,16 @@ function describeMove(m: Move, t: ReturnType<typeof useTranslation>['t']): strin
 }
 
 /** The moves of a game, newest first. */
-export function History({ moves, players }: { moves: Move[]; players: Player[] }) {
+export function History({
+  moves,
+  players,
+  language,
+}: {
+  moves: Move[]
+  players: Player[]
+  /** Language of the game: bots show their persona for it. */
+  language?: string
+}) {
   const { t } = useTranslation()
   if (moves.length === 0)
     return <p className="py-6 text-center text-sm text-fg-subtle">{t('game.noMoves')}</p>
@@ -129,7 +143,7 @@ export function History({ moves, players }: { moves: Move[]; players: Player[] }
         const p = players.find((x) => x.id === m.playerId)
         return (
           <li key={m.turnNumber} className="flex items-center gap-3 py-2.5">
-            {p && <PlayerAvatar player={p} size="sm" />}
+            {p && <PlayerAvatar player={p} language={language} size="sm" />}
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm">
                 <span className="font-medium">{p ? playerName(p, t) : '?'}</span>{' '}

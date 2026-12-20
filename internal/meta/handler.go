@@ -106,34 +106,40 @@ func (h *Handler) boards(w http.ResponseWriter, r *http.Request) {
 }
 
 // bots lists the bots that can be invited to a game right now. Seasonal
-// bots only show up during their season.
+// bots only show up during their season. Names are those of the bots'
+// personas for the given game language, the default names without one.
 //
 //	@Summary	Bots
 //	@Tags		meta
 //	@Produce	json
-//	@Success	200	{object}	httpx.ListDoc{items=[]BotResponse}
+//	@Param		language	query		string	false	"game language"	example(de)
+//	@Success	200			{object}	httpx.ListDoc{items=[]BotResponse}
 //	@Router		/bots [get]
-func (h *Handler) bots(w http.ResponseWriter, _ *http.Request) {
+func (h *Handler) bots(w http.ResponseWriter, r *http.Request) {
+	lang := r.URL.Query().Get("language")
 	available := bots.Available(time.Now())
 	items := make([]BotResponse, len(available))
 	for i, b := range available {
+		b = b.For(lang)
 		items[i] = BotResponse{ID: b.ID, Name: b.Name, Skin: b.TileSkin(), Level: b.Level, Seasonal: b.Seasonal()}
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[BotResponse]{Items: items})
 }
 
 // botAvatar returns the avatar image of a bot, also out of its season so
-// past games keep showing it.
+// past games keep showing it. With a language, the avatar of the bot's
+// persona for that language, if it has one.
 //
 //	@Summary	Bot avatar
 //	@Tags		meta
 //	@Produce	image/svg+xml,jpeg,png
-//	@Param		id	path	string	true	"bot id"
+//	@Param		id			path	string	true	"bot id"
+//	@Param		language	query	string	false	"game language"	example(de)
 //	@Success	200
 //	@Failure	404	{object}	httpx.Problem
 //	@Router		/bots/{id}/avatar [get]
 func (h *Handler) botAvatar(w http.ResponseWriter, r *http.Request) {
-	data, contentType, err := bots.Avatar(chi.URLParam(r, "id"))
+	data, contentType, err := bots.Avatar(chi.URLParam(r, "id"), r.URL.Query().Get("language"))
 	if err != nil {
 		httpx.Error(w, r, errBotNotFound)
 		return

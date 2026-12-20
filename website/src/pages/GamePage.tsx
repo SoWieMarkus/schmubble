@@ -356,7 +356,7 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
               <h2 className="mb-1 text-sm font-semibold tracking-wide text-fg-muted uppercase">
                 {t('game.history')}
               </h2>
-              <History moves={moves.data ?? []} players={game.players} />
+              <History moves={moves.data ?? []} players={game.players} language={game.language} />
             </div>
           </aside>
         )}
@@ -417,7 +417,7 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
       <ResponsiveDialog open={historyOpen} onOpenChange={setHistoryOpen} title={t('game.history')}>
         <PlayerList game={game} emotes={emotes} />
         <div className="mt-4">
-          <History moves={moves.data ?? []} players={game.players} />
+          <History moves={moves.data ?? []} players={game.players} language={game.language} />
         </div>
       </ResponsiveDialog>
     </>

@@ -40,7 +40,7 @@ internal const val HUMAN = 1L
 internal fun playerName(t: Texts, game: OfflineGame, player: GamePlayer, bots: Map<String, Bot>): String {
     if (player.id == HUMAN) return t.you
     val botId = game.botIds.getOrNull((player.id - 2).toInt())
-    return bots[botId]?.name ?: player.bot.orEmpty()
+    return bots[botId]?.forLanguage(game.language)?.name ?: player.bot.orEmpty()
 }
 
 // Game list.

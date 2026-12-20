@@ -61,6 +61,12 @@ describe('PlayerList', () => {
     expect(within(row('Me')).queryByRole('img')).toBeNull()
   })
 
+  it('shows the bot avatar of the game language', () => {
+    render(<PlayerList game={{ ...game('in_progress'), language: 'fr' }} />)
+    const img = row('Pip').querySelector('img')
+    expect(img?.getAttribute('src')).toBe('/api/v1/bots/pip/avatar?language=fr')
+  })
+
   it('shows nothing once the game is over', () => {
     render(<PlayerList game={game('completed')} />)
     expect(screen.queryAllByRole('img')).toHaveLength(0)

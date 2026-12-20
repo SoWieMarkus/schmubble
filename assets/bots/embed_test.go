@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/SoWieMarkus/schmubble/assets/cosmetics"
+	"github.com/SoWieMarkus/schmubble/assets/languages"
+	"github.com/SoWieMarkus/schmubble/pkg/language"
 )
 
 func day(s string) time.Time {
@@ -31,10 +33,41 @@ func TestRosterIsValid(t *testing.T) {
 		}
 	}
 	for _, b := range All() {
-		data, ct, err := Avatar(b.ID)
+		data, ct, err := Avatar(b.ID, "")
 		if err != nil || len(data) == 0 || ct == "" {
 			t.Errorf("avatar of %s: %v", b.ID, err)
 		}
+		for lang := range b.Personas {
+			if _, err := languages.GetLanguage(language.Code(lang)); err != nil {
+				t.Errorf("bot %s has a persona for unknown language %q", b.ID, lang)
+			}
+			data, ct, err := Avatar(b.ID, lang)
+			if err != nil || len(data) == 0 || ct == "" {
+				t.Errorf("avatar of %s in %s: %v", b.ID, lang, err)
+			}
+		}
+	}
+}
+
+func TestFor(t *testing.T) {
+	b := Bot{ID: "c", Name: "Chester", Avatar: "pip.svg", Personas: map[string]Persona{
+		"fr": {Name: "Monsieur Chester", Avatar: "quill.svg"},
+		"de": {Name: "Herr Chester"},
+	}}
+	cases := []struct{ lang, name, avatar string }{
+		{"", "Chester", "pip.svg"},
+		{"en", "Chester", "pip.svg"},
+		{"fr", "Monsieur Chester", "quill.svg"},
+		{"de", "Herr Chester", "pip.svg"},
+	}
+	for _, c := range cases {
+		got := b.For(c.lang)
+		if got.Name != c.name || got.Avatar != c.avatar || got.ID != b.ID {
+			t.Errorf("For(%q) = %s/%s, want %s/%s", c.lang, got.Name, got.Avatar, c.name, c.avatar)
+		}
+	}
+	if b.Name != "Chester" {
+		t.Error("For must not change the bot")
 	}
 }
 
@@ -74,6 +107,8 @@ func TestParseRejectsBadRoster(t *testing.T) {
 		`[{"id":"x","name":"X","avatar":"missing.svg","level":"easy"}]`,
 		`[{"id":"x","name":"X","avatar":"pip.svg","level":"easy"},{"id":"x","name":"Y","avatar":"pip.svg","level":"easy"}]`,
 		`[{"id":"x","name":"X","avatar":"pip.svg","level":"easy","season":{"from":"13-01","to":"12-01"}}]`,
+		`[{"id":"x","name":"X","avatar":"pip.svg","level":"easy","personas":{"fr":{"name":""}}}]`,
+		`[{"id":"x","name":"X","avatar":"pip.svg","level":"easy","personas":{"fr":{"name":"Y","avatar":"missing.svg"}}}]`,
 	}
 	for _, b := range bad {
 		if _, err := parse([]byte(b)); err == nil {

@@ -91,7 +91,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
                     "${bot.name} · ${t.botLevel(bot.level)}",
                     bot.id in state.chosenBots,
                     { viewModel.toggleBot(bot.id) },
-                    leading = { BotAvatar(graph, bot.id, bot.name, bot.level, size = 28.dp) },
+                    leading = { BotAvatar(graph, bot.id, bot.name, bot.level, size = 28.dp, language = state.language) },
                 )
             }
         }
@@ -113,11 +113,12 @@ fun NewGameScreen(graph: AppGraph, viewModel: NewGameViewModel, onStarted: (Long
         SectionTitle(t.opponents, count = state.chosen.size)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (bot in state.bots) {
+                val persona = bot.forLanguage(state.language)
                 Chip(
-                    "${bot.name} · ${t.botLevel(bot.level)}",
+                    "${persona.name} · ${t.botLevel(bot.level)}",
                     bot.id in state.chosen,
                     { viewModel.toggle(bot) },
-                    leading = { BotAvatar(graph, bot.id, bot.name, bot.level, size = 28.dp) },
+                    leading = { BotAvatar(graph, bot.id, persona.name, bot.level, size = 28.dp, language = state.language) },
                 )
             }
         }

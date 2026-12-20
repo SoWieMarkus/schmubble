@@ -762,7 +762,7 @@ export interface GamePlayerResponse {
    */
   botId?: string
   /**
-   * Display name of the bot persona.
+   * Display name of the bot persona in the language of the game.
    * @example "Pip"
    */
   botName?: string

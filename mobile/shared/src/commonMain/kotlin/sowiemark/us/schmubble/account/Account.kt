@@ -1,18 +1,26 @@
 package sowiemark.us.schmubble.account
 
 import io.ktor.client.HttpClient
+import io.ktor.http.encodeURLParameter
+import io.ktor.http.parseQueryString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import okio.ByteString.Companion.encodeUtf8
+import sowiemark.us.schmubble.api.ApiException
+import sowiemark.us.schmubble.api.AuthConfig
 import sowiemark.us.schmubble.api.Credentials
 import sowiemark.us.schmubble.api.Registration
+import sowiemark.us.schmubble.api.SSOToken
 import sowiemark.us.schmubble.api.SchmubbleApi
 import sowiemark.us.schmubble.api.TokenResponse
 import sowiemark.us.schmubble.api.User
 import sowiemark.us.schmubble.db.SchmubbleDatabase
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** Keeps secrets like the session token out of the database, encrypted by the platform. */
 interface SecretStore {
@@ -75,19 +83,50 @@ class Account(
     fun setServerUrl(url: String) {
         check(user == null) { "log out before changing the server" }
         val trimmed = url.trim().trimEnd('/')
+        // A login that still waits in the browser belongs to the old server.
+        secrets.write(SSO_VERIFIER, null)
         if (trimmed.isEmpty() || trimmed == defaultServerUrl) settings.remove(SERVER_URL) else settings.put(SERVER_URL, trimmed)
     }
 
     /** The API of [serverUrl], with the session token while logged in. */
     fun api(): SchmubbleApi = SchmubbleApi(httpClient, serverUrl) { secrets.read(TOKEN) }
 
-    suspend fun registrationEnabled(): Boolean = api().authConfig().registrationEnabled
+    /** How the server at [url] lets players in, also before it is the chosen one. */
+    suspend fun authConfig(url: String = serverUrl): AuthConfig = SchmubbleApi(httpClient, url.trim()).authConfig()
 
     suspend fun login(username: String, password: String): User =
         store(api().login(Credentials(username.trim(), password)))
 
     suspend fun register(username: String, password: String, displayName: String?): User =
         store(api().register(Registration(username.trim(), password, displayName?.trim()?.takeIf { it.isNotEmpty() })))
+
+    /**
+     * Starts a login through the login provider and returns the page to open
+     * in the browser. It comes back with a link for [finishSSO]. The verifier
+     * is stored, the system may end the app while the browser is open.
+     */
+    @OptIn(ExperimentalUuidApi::class)
+    suspend fun startSSO(locale: String): String = withContext(Dispatchers.IO) {
+        // Uuid.random is cryptographically secure on every platform.
+        val verifier = Uuid.random().toHexString() + Uuid.random().toHexString()
+        secrets.write(SSO_VERIFIER, verifier)
+        val challenge = verifier.encodeUtf8().sha256().base64Url().trimEnd('=')
+        "$serverUrl/api/v1/auth/sso/app?challenge=$challenge&locale=${locale.encodeURLParameter()}"
+    }
+
+    /**
+     * Logs in with the link the browser opened the app with. Null for links
+     * nobody waits for: any app or page could open them.
+     */
+    suspend fun finishSSO(link: String): User? {
+        if (!link.startsWith(SSO_LINK)) return null
+        val verifier = withContext(Dispatchers.IO) {
+            secrets.read(SSO_VERIFIER)?.also { secrets.write(SSO_VERIFIER, null) }
+        } ?: return null
+        val query = parseQueryString(link.removePrefix(SSO_LINK))
+        val code = query["code"] ?: throw ApiException(400, query["error"] ?: "sso_failed", "the login did not work")
+        return store(api().loginSSO(SSOToken(code, verifier)))
+    }
 
     /** Ends the session on the server when it can be reached, and forgets it here anyway. */
     suspend fun logout() {
@@ -110,6 +149,7 @@ class Account(
 
     private suspend fun store(response: TokenResponse): User = withContext(Dispatchers.IO) {
         secrets.write(TOKEN, response.token)
+        secrets.write(SSO_VERIFIER, null)
         settings.put(USER, json.encodeToString(User.serializer(), response.user))
         _state.value = AccountState.LoggedIn(response.user)
         response.user
@@ -128,6 +168,9 @@ class Account(
     }
 
     private companion object {
+        /** The server sends the browser here, see internal/auth/sso_app.go. */
+        const val SSO_LINK = "sowiemark.us.schmubble:/sso?"
+        const val SSO_VERIFIER = "sso_verifier"
         const val TOKEN = "session_token"
         const val USER = "account_user"
         const val SERVER_URL = "server_url"

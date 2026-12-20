@@ -63,6 +63,12 @@ type Repository interface {
 	ChangePassword(ctx context.Context, userID int64, passwordHash string, keepSessionID int64) error
 	DeleteUser(ctx context.Context, id int64) error
 
+	UserBySSO(ctx context.Context, issuer, subject string) (User, error)
+	CreateSSOUser(ctx context.Context, u NewUser, issuer, subject string) (User, error)
+	LinkSSO(ctx context.Context, userID int64, issuer, subject string) error
+	UnlinkSSO(ctx context.Context, userID int64) error
+	HasSSO(ctx context.Context, userID int64) (bool, error)
+
 	CreateSession(ctx context.Context, s NewSession) (Session, error)
 	SessionByTokenHash(ctx context.Context, hash []byte, now time.Time) (Session, User, error)
 	TouchSession(ctx context.Context, id int64, now, expiresAt time.Time) error

@@ -7,7 +7,13 @@ import (
 )
 
 type ConfigResponse struct {
-	RegistrationEnabled bool `json:"registrationEnabled"`
+	// PasswordRegistrationEnabled is false when new accounts need the login
+	// provider.
+	PasswordRegistrationEnabled bool `json:"passwordRegistrationEnabled"`
+	// PasswordLoginEnabled is false when the login provider is the only way in.
+	PasswordLoginEnabled bool `json:"passwordLoginEnabled"`
+	// SSOName of the login provider for the button, empty without one.
+	SSOName string `json:"ssoName"`
 }
 
 type CredentialsBody struct {
@@ -26,12 +32,38 @@ type RegisterBody struct {
 }
 
 type ChangePasswordBody struct {
-	CurrentPassword string `json:"currentPassword" validate:"required,max=128"`
+	// Empty when the account has no password yet.
+	CurrentPassword string `json:"currentPassword" validate:"max=128"`
 	NewPassword     string `json:"newPassword"     validate:"required,min=8,max=128"`
 }
 
 type PasswordBody struct {
-	Password string `json:"password" validate:"required,max=128"`
+	// Empty when the account has no password.
+	Password string `json:"password" validate:"max=128"`
+}
+
+type SSOStartBody struct {
+	// ReturnTo is the path on the website to continue on.
+	ReturnTo string `json:"returnTo" validate:"required,max=500" example:"/login"`
+	// UI language of a new account. Defaults to en.
+	Locale string `json:"locale,omitempty" validate:"omitempty,oneof=en de" example:"de" binding:"optional"`
+}
+
+type SSOStartResponse struct {
+	// URL at the login provider the browser has to open.
+	URL string `json:"url"`
+}
+
+type SSOTokenBody struct {
+	// Code the app got from the browser.
+	Code string `json:"code" validate:"required,max=128"`
+	// Verifier whose challenge the app started the login with.
+	Verifier string `json:"verifier" validate:"required,min=43,max=128"`
+}
+
+type SignInMethodsResponse struct {
+	Password bool `json:"password"`
+	SSO      bool `json:"sso"`
 }
 
 type MeResponse struct {

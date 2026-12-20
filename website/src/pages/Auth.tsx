@@ -6,6 +6,7 @@ import { ApiError } from '@/api/client'
 import { useAuthConfig, useLogin, useMe, useRegister } from '@/api/hooks'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { Logo } from '@/components/Logo'
+import { SSOLogin } from '@/components/SSO'
 import { Button, Field, FullPageSpinner } from '@/components/ui'
 import { currentLocale, errorMessage } from '@/i18n'
 
@@ -14,14 +15,20 @@ function safeNext(next: string | null): string {
   return next?.startsWith('/') && !next.startsWith('//') ? next : '/play'
 }
 
+/**
+ * The login provider comes in as a prop: loading the config again in here would
+ * loop when it fails, the pages show a spinner instead of the frame meanwhile.
+ */
 function AuthFrame({
   title,
   children,
   footer,
+  ssoName,
 }: {
   title: string
   children: ReactNode
   footer: ReactNode
+  ssoName?: string
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -35,7 +42,8 @@ function AuthFrame({
         <div className="w-full max-w-sm">
           <h1 className="mb-6 font-display text-3xl font-semibold tracking-tight">{title}</h1>
           {children}
-          <p className="mt-6 text-center text-sm text-fg-muted">{footer}</p>
+          <SSOLogin name={ssoName} />
+          {footer ? <p className="mt-6 text-center text-sm text-fg-muted">{footer}</p> : null}
         </div>
       </main>
     </div>
@@ -51,16 +59,24 @@ function FormError({ error }: { error: unknown }) {
   )
 }
 
+/** Takes the place of a form the server has turned off. */
+function SSOOnly({ name }: { name?: string }) {
+  const { t } = useTranslation()
+  return <p className="rounded-md bg-surface-2 p-4 text-fg-muted">{t('auth.ssoOnly', { name })}</p>
+}
+
 export function Login() {
   const { t } = useTranslation()
   const me = useMe()
+  const config = useAuthConfig()
   const login = useLogin()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
 
-  if (me.isPending) return <FullPageSpinner />
+  // Wait for the config too, do not flash a form that may be turned off.
+  if (me.isPending || config.isPending) return <FullPageSpinner />
   if (me.data) return <Navigate to={safeNext(params.get('next'))} replace />
 
   const submit = (e: FormEvent) => {
@@ -74,38 +90,45 @@ export function Login() {
   return (
     <AuthFrame
       title={t('auth.loginTitle')}
+      ssoName={config.data?.ssoName}
       footer={
-        <>
-          {t('auth.noAccount')}{' '}
-          <Link to="/register" className="font-medium text-primary-ink hover:underline">
-            {t('auth.toRegister')}
-          </Link>
-        </>
+        (config.data?.passwordRegistrationEnabled ?? true) ? (
+          <>
+            {t('auth.noAccount')}{' '}
+            <Link to="/register" className="font-medium text-primary-ink hover:underline">
+              {t('auth.toRegister')}
+            </Link>
+          </>
+        ) : null
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field
-          label={t('auth.username')}
-          autoComplete="username"
-          autoCapitalize="none"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          required
-          autoFocus
-        />
-        <Field
-          label={t('auth.password')}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <FormError error={login.error} />
-        <Button type="submit" size="lg" loading={login.isPending}>
-          {t('auth.login')}
-        </Button>
-      </form>
+      {(config.data?.passwordLoginEnabled ?? true) ? (
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <Field
+            label={t('auth.username')}
+            autoComplete="username"
+            autoCapitalize="none"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            autoFocus
+          />
+          <Field
+            label={t('auth.password')}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <FormError error={login.error} />
+          <Button type="submit" size="lg" loading={login.isPending}>
+            {t('auth.login')}
+          </Button>
+        </form>
+      ) : (
+        <SSOOnly name={config.data?.ssoName} />
+      )}
     </AuthFrame>
   )
 }
@@ -120,7 +143,7 @@ export function Register() {
   const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
 
-  if (me.isPending) return <FullPageSpinner />
+  if (me.isPending || config.isPending) return <FullPageSpinner />
   if (me.data) return <Navigate to="/play" replace />
 
   const fieldErrors = register.error instanceof ApiError ? register.error.fieldErrors : {}
@@ -135,6 +158,7 @@ export function Register() {
   return (
     <AuthFrame
       title={t('auth.registerTitle')}
+      ssoName={config.data?.ssoName}
       footer={
         <>
           {t('auth.haveAccount')}{' '}
@@ -144,8 +168,8 @@ export function Register() {
         </>
       }
     >
-      {config.data && !config.data.registrationEnabled ? (
-        <p className="rounded-md bg-surface-2 p-4 text-fg-muted">{t('auth.registrationClosed')}</p>
+      {config.data && !config.data.passwordRegistrationEnabled ? (
+        <SSOOnly name={config.data.ssoName} />
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Field

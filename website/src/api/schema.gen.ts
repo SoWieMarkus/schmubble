@@ -15,7 +15,10 @@ export type UserRelation = 'self' | 'none' | 'friends' | 'incoming' | 'outgoing'
 export type GameBotLevel = 'easy' | 'medium' | 'hard' | 'expert'
 
 export interface AuthChangePasswordBody {
-  /** @maxLength 128 */
+  /**
+   * Empty when the account has no password yet.
+   * @maxLength 128
+   */
   currentPassword: string
   /**
    * @minLength 8
@@ -25,7 +28,15 @@ export interface AuthChangePasswordBody {
 }
 
 export interface AuthConfigResponse {
-  registrationEnabled: boolean
+  /** PasswordLoginEnabled is false when the login provider is the only way in. */
+  passwordLoginEnabled: boolean
+  /**
+   * PasswordRegistrationEnabled is false when new accounts need the login
+   * provider.
+   */
+  passwordRegistrationEnabled: boolean
+  /** SSOName of the login provider for the button, empty without one. */
+  ssoName: string
 }
 
 export interface AuthCredentialsBody {
@@ -68,7 +79,10 @@ export interface AuthMeResponse {
 }
 
 export interface AuthPasswordBody {
-  /** @maxLength 128 */
+  /**
+   * Empty when the account has no password.
+   * @maxLength 128
+   */
   password: string
 }
 
@@ -99,6 +113,39 @@ export interface AuthRegisterBody {
   username: string
 }
 
+export interface AuthSSOStartBody {
+  /**
+   * UI language of a new account. Defaults to en.
+   * @example "de"
+   */
+  locale?: 'en' | 'de'
+  /**
+   * ReturnTo is the path on the website to continue on.
+   * @maxLength 500
+   * @example "/login"
+   */
+  returnTo: string
+}
+
+export interface AuthSSOStartResponse {
+  /** URL at the login provider the browser has to open. */
+  url: string
+}
+
+export interface AuthSSOTokenBody {
+  /**
+   * Code the app got from the browser.
+   * @maxLength 128
+   */
+  code: string
+  /**
+   * Verifier whose challenge the app started the login with.
+   * @minLength 43
+   * @maxLength 128
+   */
+  verifier: string
+}
+
 export interface AuthSessionResponse {
   createdAt: string
   /** Current marks the session of this request. */
@@ -107,6 +154,11 @@ export interface AuthSessionResponse {
   ip: string
   lastSeenAt: string
   userAgent: string
+}
+
+export interface AuthSignInMethodsResponse {
+  password: boolean
+  sso: boolean
 }
 
 export interface AuthTokenResponse {

@@ -26,8 +26,12 @@ const DefaultLocale = "en"
 
 // Config tunes sign-up and sessions.
 type Config struct {
-	RegistrationEnabled bool
-	SessionTTL          time.Duration
+	// PasswordRegistrationEnabled allows accounts that do not come from the
+	// login provider.
+	PasswordRegistrationEnabled bool
+	// PasswordLoginEnabled allows logging in without the login provider.
+	PasswordLoginEnabled bool
+	SessionTTL           time.Duration
 }
 
 // Identity is the authenticated caller of a request.
@@ -42,6 +46,8 @@ type Identity struct {
 	XP        int
 	CreatedAt time.Time
 	SessionID int64
+	// LoggedInAt is when the session started.
+	LoggedInAt time.Time
 }
 
 // ClientInfo describes the device a session belongs to.
@@ -72,6 +78,8 @@ type Service struct {
 	metrics *metrics.Metrics
 	cfg     Config
 	now     func() time.Time
+	// appLogins wait for the mobile app to pick up its session.
+	appLogins appLogins
 	// beforeDelete runs before an account is deleted, see SetBeforeDelete.
 	beforeDelete func(ctx context.Context, userID int64) error
 }
@@ -86,15 +94,23 @@ func (s *Service) SetBeforeDelete(fn func(ctx context.Context, userID int64) err
 	s.beforeDelete = fn
 }
 
-// RegistrationEnabled reports whether new accounts can be created.
-func (s *Service) RegistrationEnabled() bool {
-	return s.cfg.RegistrationEnabled
+// PasswordRegistrationEnabled reports whether new accounts can be created with
+// a username and password instead of the login provider.
+func (s *Service) PasswordRegistrationEnabled() bool {
+	return s.cfg.PasswordRegistrationEnabled
 }
 
-// Register creates an account and logs it in.
+// PasswordLoginEnabled reports whether users can log in with a username and
+// password instead of the login provider.
+func (s *Service) PasswordLoginEnabled() bool {
+	return s.cfg.PasswordLoginEnabled
+}
+
+// Register creates an account and logs it in, unless new accounts need the
+// login provider.
 func (s *Service) Register(ctx context.Context, reg Registration, client ClientInfo) (Issued, error) {
-	if !s.cfg.RegistrationEnabled {
-		return Issued{}, ErrRegistrationClosed
+	if !s.cfg.PasswordRegistrationEnabled {
+		return Issued{}, ErrPasswordRegistrationClosed
 	}
 	username := strings.TrimSpace(reg.Username)
 	displayName := strings.TrimSpace(reg.DisplayName)
@@ -122,8 +138,12 @@ func (s *Service) Register(ctx context.Context, reg Registration, client ClientI
 	return s.issue(ctx, user, client)
 }
 
-// Login checks the credentials and issues a new session.
+// Login checks the credentials and issues a new session, unless logging in
+// needs the login provider.
 func (s *Service) Login(ctx context.Context, username, password string, client ClientInfo) (Issued, error) {
+	if !s.cfg.PasswordLoginEnabled {
+		return Issued{}, ErrPasswordLoginClosed
+	}
 	user, err := s.repo.UserByUsername(ctx, strings.TrimSpace(username))
 	if errors.Is(err, errUserNotFound) {
 		// Spend the same time as a real check so timing does not reveal
@@ -134,6 +154,12 @@ func (s *Service) Login(ctx context.Context, username, password string, client C
 	}
 	if err != nil {
 		return Issued{}, err
+	}
+	if user.PasswordHash == "" {
+		// Only logs in through the provider. Do not reveal that either.
+		_, _ = verifyPassword(password, dummyHash)
+		s.metrics.Login("failure")
+		return Issued{}, ErrInvalidCredentials
 	}
 	ok, err := verifyPassword(password, user.PasswordHash)
 	if err != nil {
@@ -162,7 +188,7 @@ func (s *Service) issue(ctx context.Context, user User, client ClientInfo) (Issu
 	if err != nil {
 		return Issued{}, err
 	}
-	return Issued{Token: token, ExpiresAt: expires, Identity: identityOf(user, session.ID)}, nil
+	return Issued{Token: token, ExpiresAt: expires, Identity: identityOf(user, session)}, nil
 }
 
 // Authenticate resolves a session token to its user and slides the expiry.
@@ -177,7 +203,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (Identity, tim
 	if err != nil {
 		return Identity{}, time.Time{}, err
 	}
-	identity := identityOf(user, session.ID)
+	identity := identityOf(user, session)
 	if now.Sub(session.LastSeenAt) < touchInterval {
 		return identity, time.Time{}, nil
 	}
@@ -193,9 +219,10 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	return s.repo.DeleteSessionByTokenHash(ctx, hashToken(token))
 }
 
-// ChangePassword replaces the password and ends all other sessions.
+// ChangePassword replaces the password and ends all other sessions. Accounts
+// without a password get their first one.
 func (s *Service) ChangePassword(ctx context.Context, id Identity, current, next string) error {
-	if err := s.checkPassword(ctx, id.UserID, current); err != nil {
+	if err := s.confirm(ctx, id, current); err != nil {
 		return err
 	}
 	hash, err := hashPassword(next)
@@ -215,18 +242,18 @@ func (s *Service) RevokeSession(ctx context.Context, userID, sessionID int64) er
 	return s.repo.DeleteSession(ctx, userID, sessionID)
 }
 
-// DeleteAccount removes the user and everything they own after checking
-// their password.
-func (s *Service) DeleteAccount(ctx context.Context, userID int64, password string) error {
-	if err := s.checkPassword(ctx, userID, password); err != nil {
+// DeleteAccount removes the user and everything they own after confirming
+// that it is really them.
+func (s *Service) DeleteAccount(ctx context.Context, id Identity, password string) error {
+	if err := s.confirm(ctx, id, password); err != nil {
 		return err
 	}
 	if s.beforeDelete != nil {
-		if err := s.beforeDelete(ctx, userID); err != nil {
+		if err := s.beforeDelete(ctx, id.UserID); err != nil {
 			return err
 		}
 	}
-	return s.repo.DeleteUser(ctx, userID)
+	return s.repo.DeleteUser(ctx, id.UserID)
 }
 
 // PurgeExpiredSessions removes sessions that can no longer be used.
@@ -234,13 +261,21 @@ func (s *Service) PurgeExpiredSessions(ctx context.Context) (int64, error) {
 	return s.repo.DeleteExpiredSessions(ctx, s.now())
 }
 
-func (s *Service) checkPassword(ctx context.Context, userID int64, password string) error {
-	user, err := s.repo.UserByID(ctx, userID)
+// confirm checks the password before a sensitive change. Accounts without one
+// need a fresh login instead.
+func (s *Service) confirm(ctx context.Context, id Identity, password string) error {
+	user, err := s.repo.UserByID(ctx, id.UserID)
 	if errors.Is(err, errUserNotFound) {
 		return ErrUnauthenticated
 	}
 	if err != nil {
 		return err
+	}
+	if user.PasswordHash == "" {
+		if s.now().Sub(id.LoggedInAt) > reauthWindow {
+			return ErrReauthRequired
+		}
+		return nil
 	}
 	ok, err := verifyPassword(password, user.PasswordHash)
 	if err != nil {
@@ -252,7 +287,7 @@ func (s *Service) checkPassword(ctx context.Context, userID int64, password stri
 	return nil
 }
 
-func identityOf(u User, sessionID int64) Identity {
+func identityOf(u User, session Session) Identity {
 	return Identity{
 		UserID:      u.ID,
 		Username:    u.Username,
@@ -262,7 +297,8 @@ func identityOf(u User, sessionID int64) Identity {
 		Locale:      u.Locale,
 		XP:          u.XP,
 		CreatedAt:   u.CreatedAt,
-		SessionID:   sessionID,
+		SessionID:   session.ID,
+		LoggedInAt:  session.CreatedAt,
 	}
 }
 

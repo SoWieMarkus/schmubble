@@ -10,7 +10,7 @@
 ├── api/openapi/          generated OpenAPI spec (swag), served at /api/docs
 ├── internal/
 │   ├── app/              config, wiring, router, health checks, background jobs, shutdown
-│   ├── auth/             accounts, argon2id passwords, server side sessions (cookie or bearer token), RequireUser
+│   ├── auth/             accounts, argon2id passwords, login through an OpenID Connect provider, server side sessions (cookie or bearer token), RequireUser
 │   ├── user/             public profiles, user search, profile changes
 │   ├── friend/           friend requests and friendships
 │   ├── game/             games, invitations, moves, previews; adapters to the pkg/match rules
@@ -55,6 +55,15 @@ Configuration comes from environment variables, see `.env.example`.
 - State changing requests must come from `PUBLIC_URL` (cross origin protection).
 - Errors are RFC 9457 problem details. The `code` field is stable, and the website translates it.
 - `GET /ws` is a websocket of JSON events `{type, data}`: `presence`, `friend.request`, `friend.accepted` and `game.invited|updated|started|move|finished|abandoned`. Events only say what changed, the client refetches over HTTP. `presence` goes to friends and to the players of shared waiting or running games; the game page patches the `online` flag of players with it.
+
+## Login provider
+
+- `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` turn on the login through an OpenID Connect provider, `OIDC_NAME` is its name on the button. The provider needs the redirect URL `PUBLIC_URL/api/v1/auth/sso/callback`.
+- Unknown users get an account without a password. An existing account with the same username is never taken over, its owner links it in the settings of the website.
+- Accounts without a password confirm sensitive changes (first password, deleting the account) with a login from the last 10 minutes.
+- `PASSWORD_REGISTRATION_ENABLED=false` only allows new accounts from the provider, `PASSWORD_LOGIN_ENABLED=false` also turns off existing passwords. Accounts that are not linked by then are locked out.
+- The mobile app opens `GET /auth/sso/app` in the browser, which returns to the app on `sowiemark.us.schmubble:/sso` with a code. The app redeems it with `POST /auth/token/sso`, see `internal/auth/sso_app.go`.
+- To try it, run `go run ./cmd/dev-idp` in [gokit](https://github.com/SoWieMarkus/gokit), a provider that accepts every username, and start the backend with `OIDC_ISSUER=http://localhost:9000 OIDC_CLIENT_ID=schmubble OIDC_CLIENT_SECRET=dev`. An Android emulator reaches both after `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:9000 tcp:9000`, with `http://localhost:5173` as the server in the app.
 
 ## Games
 

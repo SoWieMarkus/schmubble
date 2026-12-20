@@ -18,11 +18,13 @@ type Querier interface {
 	ClearLevelPositions(ctx context.Context) error
 	// Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
 	CountActiveGamesOfUser(ctx context.Context, userID *int64) (int64, error)
+	CountIdentities(ctx context.Context, userID int64) (int64, error)
 	// Records the XP of a day. Affects no row when the day was paid already.
 	CreateDailyXP(ctx context.Context, arg CreateDailyXPParams) (int64, error)
 	CreateFriendRequest(ctx context.Context, arg CreateFriendRequestParams) (Friendship, error)
 	CreateGame(ctx context.Context, arg CreateGameParams) (Game, error)
 	CreateGamePlayer(ctx context.Context, arg CreateGamePlayerParams) (GamePlayer, error)
+	CreateIdentity(ctx context.Context, arg CreateIdentityParams) error
 	// Remembers a synced attempt. Affects no row when it was synced before.
 	CreateLevelAttempt(ctx context.Context, arg CreateLevelAttemptParams) (int64, error)
 	CreateMove(ctx context.Context, arg CreateMoveParams) error
@@ -32,6 +34,7 @@ type Querier interface {
 	CreateUserReward(ctx context.Context, arg CreateUserRewardParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context, now time.Time) (int64, error)
 	DeleteFriendship(ctx context.Context, arg DeleteFriendshipParams) (int64, error)
+	DeleteIdentity(ctx context.Context, userID int64) error
 	DeleteLevelScore(ctx context.Context, arg DeleteLevelScoreParams) error
 	DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error
 	DeleteSession(ctx context.Context, arg DeleteSessionParams) (int64, error)
@@ -47,6 +50,7 @@ type Querier interface {
 	GetSessionWithUser(ctx context.Context, arg GetSessionWithUserParams) (GetSessionWithUserRow, error)
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserBestMove(ctx context.Context, userID *int64) (GetUserBestMoveRow, error)
+	GetUserByIdentity(ctx context.Context, arg GetUserByIdentityParams) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
 	GetUserGameStats(ctx context.Context, userID *int64) (GetUserGameStatsRow, error)
 	GetUserXP(ctx context.Context, id int64) (int64, error)

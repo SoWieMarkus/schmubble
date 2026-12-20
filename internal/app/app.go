@@ -17,6 +17,7 @@ import (
 
 	"github.com/SoWieMarkus/gokit/jobs"
 	"github.com/SoWieMarkus/gokit/logging"
+	"github.com/SoWieMarkus/gokit/oidc"
 	"github.com/SoWieMarkus/gokit/server"
 	"github.com/SoWieMarkus/gokit/sqlite"
 
@@ -118,6 +119,9 @@ func Run(version string) error {
 	}
 	metricsServer := server.MetricsServer(cfg.MetricsAddr, m.Handler())
 
+	if cfg.PasswordRegistrationEnabled {
+		slog.Warn("password registration is enabled - anyone who can reach the site can create an account. Set PASSWORD_REGISTRATION_ENABLED=false to only allow accounts from the OpenID Connect provider.")
+	}
 	if !cfg.SecureCookies() {
 		slog.Warn("PUBLIC_URL is not https - session cookies are sent without the Secure flag. Only use this for local development.")
 	}
@@ -184,8 +188,9 @@ type components struct {
 // temporary store.
 func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (components, error) {
 	authService := auth.NewService(auth.NewRepository(st), m, auth.Config{
-		RegistrationEnabled: cfg.RegistrationEnabled,
-		SessionTTL:          cfg.SessionTTL,
+		PasswordRegistrationEnabled: cfg.PasswordRegistrationEnabled,
+		PasswordLoginEnabled:        cfg.PasswordLoginEnabled,
+		SessionTTL:                  cfg.SessionTTL,
 	})
 	progressService := progress.NewService(progress.NewRepository(st))
 	userService := user.NewService(user.NewRepository(st), progressService.UnlockedAvatars)
@@ -221,10 +226,7 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		publicOrigin:      cfg.PublicOrigin(),
 		trustProxyHeaders: cfg.TrustProxyHeaders,
 	}, st.DB(), m, handlers{
-		auth: auth.NewHandler(authService, auth.HandlerConfig{
-			SecureCookies:  cfg.SecureCookies(),
-			LoginRateLimit: cfg.LoginRateLimit,
-		}),
+		auth:     auth.NewHandler(authService, authHandlerConfig(cfg)),
 		user:     user.NewHandler(userService),
 		friend:   friend.NewHandler(friendService),
 		game:     game.NewHandler(gameService),
@@ -240,4 +242,23 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		return components{}, err
 	}
 	return components{router: router, auth: authService, games: gameService, levels: levelService, daily: dailyService, bots: botWorker, hub: hub}, nil
+}
+
+func authHandlerConfig(cfg Config) auth.HandlerConfig {
+	out := auth.HandlerConfig{
+		SecureCookies:  cfg.SecureCookies(),
+		LoginRateLimit: cfg.LoginRateLimit,
+	}
+	if cfg.OIDCIssuer != "" {
+		out.SSOName = cfg.OIDCName
+		out.SSO = oidc.New(oidc.Config{
+			Issuer:        cfg.OIDCIssuer,
+			ClientID:      cfg.OIDCClientID,
+			ClientSecret:  cfg.OIDCClientSecret,
+			RedirectURL:   cfg.PublicOrigin() + "/api/v1" + auth.SSOCallbackPath,
+			CookieName:    "schmubble_sso",
+			SecureCookies: cfg.SecureCookies(),
+		})
+	}
+	return out
 }

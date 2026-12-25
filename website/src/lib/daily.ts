@@ -18,6 +18,18 @@ export function challengeTitle(
   return t('daily.dateTitle', { date: longDate(date) })
 }
 
+/** "24 December" in the UI language. Days are UTC days, whatever the time zone here. */
+export function dayMonth(date: string): string {
+  const day = new Date(date)
+  // The date of the page comes from its URL.
+  if (Number.isNaN(day.getTime())) return date
+  return new Intl.DateTimeFormat(currentLocale(), {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(day)
+}
+
 /** Whether I found the best possible move. Never known for today. */
 export function foundBest(card: Pick<DailyCard, 'best' | 'solutionScore'>): boolean {
   const best = card.solutionScore ?? 0

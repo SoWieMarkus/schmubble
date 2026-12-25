@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,6 +63,7 @@ import sowiemark.us.schmubble.ui.board.GamePlay
 import sowiemark.us.schmubble.ui.board.JokerSheet
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Texts
+import sowiemark.us.schmubble.ui.longDate
 import sowiemark.us.schmubble.ui.kit.BestMovePill
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
@@ -85,9 +87,21 @@ import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.shell.Page
 import sowiemark.us.schmubble.ui.shell.TopBar
 
-/** "Advent #3" on event days, "Challenge of 2026-12-03" otherwise. */
+/** "Advent #3" on event days, "3 December 2026" otherwise. */
 internal fun challengeTitle(t: Texts, date: String, event: EventDayDto?): String =
-    if (event != null) t.dailyEventTitle(event.name.of(t.code), event.day) else t.dailyDateTitle(date)
+    if (event != null) t.dailyEventTitle(event.name.of(t.code), event.day) else longDate(t, date)
+
+/** The bar of a challenge: its day first, so it is readable next to the best move, and the event below. */
+@Composable
+private fun ChallengeBar(challenge: DailyChallengeDto, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    val t = LocalTexts.current
+    TopBar(
+        longDate(t, challenge.date, year = false),
+        onBack,
+        actions = actions,
+        subtitle = challenge.event?.let { t.dailyEventTitle(it.name.of(t.code), it.day) } ?: t.dailyTitle,
+    )
+}
 
 /** Monday is 0. [date] is YYYY-MM-DD. */
 internal fun weekdayIndex(date: String): Int {
@@ -201,7 +215,7 @@ private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val status = when (event.status) {
-        EventStates.UPCOMING -> t.eventUpcoming(event.from)
+        EventStates.UPCOMING -> t.eventUpcoming(longDate(t, event.from, year = false))
         EventStates.COMPLETED -> t.eventCompleted
         EventStates.FAILED -> t.eventFailed
         else -> t.eventProgress(event.played, event.total) + if (event.missed > 0) " · ${t.eventMissed(event.missed)}" else ""
@@ -209,9 +223,10 @@ private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.rememberEvent(event.iconPaths) ?: Icons.Gift, size = 24.dp, color = c.primaryInk)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(event.name.of(t.code), style = Schmubble.type.heading, modifier = Modifier.weight(1f), maxLines = 1)
-                Text(status, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+            // Below each other: next to the status there is no room for the name on a phone.
+            Column {
+                Text(event.name.of(t.code), style = Schmubble.type.heading, maxLines = 1)
+                Text(status, style = Schmubble.type.small, color = c.fgMuted)
             }
             if (event.status != EventStates.UPCOMING) {
                 ProgressBar(if (event.total > 0) event.played.toFloat() / event.total else 0f, color = c.gold)
@@ -415,8 +430,8 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
         preview = state.preview,
         checking = state.checking,
         topBar = {
-            TopBar(
-                challengeTitle(t, challenge.date, challenge.event),
+            ChallengeBar(
+                challenge,
                 onBack,
                 actions = {
                     // The best move with its word; a tap lays it out on the board again, like in the levels.
@@ -603,7 +618,7 @@ private fun DailyReveal(
         interactive = false,
         showRack = false,
         highlighted = highlighted,
-        topBar = { TopBar(challengeTitle(t, challenge.date, challenge.event), onBack) },
+        topBar = { ChallengeBar(challenge, onBack) },
         panelTop = { DailyResults(graph, challenge, ranking, error, shownUser, onShow) },
         status = null,
         actions = {},

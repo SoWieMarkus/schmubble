@@ -25,6 +25,7 @@ import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Message
+import sowiemark.us.schmubble.ui.i18n.Texts
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -49,12 +50,13 @@ internal fun problemMessage(e: Exception): Message =
 internal fun minutesSince(time: String): Long? =
     runCatching { (Clock.System.now() - Instant.parse(time)).inWholeMinutes }.getOrNull()
 
-/** The day of an RFC 3339 time, like 22.11.2026 in German and 2026-11-22 otherwise. */
-internal fun day(time: String, language: String): String {
-    val date = time.take(10)
-    if (date.length != 10) return time
-    val (year, month, dayOfMonth) = date.split("-")
-    return if (language == "de") "${dayOfMonth.trimStart('0')}.${month.trimStart('0')}.$year" else date
+/** "24 December 2026" in the UI language, for a YYYY-MM-DD date or an RFC 3339 time. Anything else stays as it is. */
+internal fun longDate(t: Texts, date: String, year: Boolean = true): String {
+    val parts = date.take(10).split("-")
+    if (parts.size != 3) return date
+    val month = parts[1].toIntOrNull()?.let { t.months.getOrNull(it - 1) } ?: return date
+    val day = parts[2].toIntOrNull() ?: return date
+    return t.dayMonth(day, month) + if (year) " ${parts[0]}" else ""
 }
 
 /** The avatar of a player, loaded from the server; the initial while it loads. */

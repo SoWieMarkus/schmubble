@@ -106,12 +106,14 @@ interface Texts {
     val weekdaysShort: List<String>
     /** January first. */
     val months: List<String>
+
+    /** "24 December", with a month of [months]. */
+    fun dayMonth(day: Int, month: String): String
     val calendarTitle: String
     val calendarPrevious: String
     val calendarNext: String
     val calendarFound: String
     fun dailyEventTitle(name: String, day: Int): String
-    fun dailyDateTitle(date: String): String
     val dailyToday: String
     val dailyYesterday: String
     val dailyPlay: String

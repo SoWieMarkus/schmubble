@@ -42,7 +42,6 @@ import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.FriendsViewModel
 import sowiemark.us.schmubble.ui.ProfileViewModel
 import sowiemark.us.schmubble.ui.SettingsViewModel
-import sowiemark.us.schmubble.ui.day
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Message
 import sowiemark.us.schmubble.ui.kit.Button
@@ -73,6 +72,7 @@ import sowiemark.us.schmubble.ui.kit.TextField
 import sowiemark.us.schmubble.ui.kit.TileBack
 import sowiemark.us.schmubble.ui.kit.TileFace
 import sowiemark.us.schmubble.ui.kit.Tone
+import sowiemark.us.schmubble.ui.longDate
 import sowiemark.us.schmubble.ui.minutesSince
 import sowiemark.us.schmubble.ui.shell.Page
 import sowiemark.us.schmubble.ui.shell.appear
@@ -231,7 +231,7 @@ fun ProfileScreen(graph: AppGraph, viewModel: ProfileViewModel, onSettings: (() 
                         color = c.primaryInk,
                         maxLines = 1,
                     )
-                    if (profile.createdAt.isNotEmpty()) Text(t.member(day(profile.createdAt, t.code)), style = Schmubble.type.small, color = c.fgSubtle)
+                    if (profile.createdAt.isNotEmpty()) Text(t.member(longDate(t, profile.createdAt)), style = Schmubble.type.small, color = c.fgSubtle)
                 }
                 if (self && onSettings != null) IconButton(Icons.Settings, onSettings)
             }

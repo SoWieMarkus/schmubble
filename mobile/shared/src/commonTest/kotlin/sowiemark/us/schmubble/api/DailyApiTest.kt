@@ -79,7 +79,7 @@ class DailyApiTest {
         assertEquals(EventStates.ACTIVE, o.events.single().status)
         val card = o.challenges.single()
         assertEquals("Advent #2", challengeTitle(EnglishTexts, card.date, card.event))
-        assertEquals("Challenge vom 2026-12-01", challengeTitle(GermanTexts, "2026-12-01", null))
+        assertEquals("1. Dezember 2026", challengeTitle(GermanTexts, "2026-12-01", null))
     }
 
     @Test
@@ -91,10 +91,10 @@ class DailyApiTest {
         assertEquals(listOf(true, false, false, false), c.days.map { it.foundBest })
         assertEquals(
             listOf(
-                "2026-12-01: 64 / 64 pts · Best move found!",
-                "2026-12-02: 38 / 64 pts",
-                "2026-12-03: Not played",
-                "2026-12-04: Your best: 41 pts",
+                "1 December 2026: 64 / 64 pts · Best move found!",
+                "2 December 2026: 38 / 64 pts",
+                "3 December 2026: Not played",
+                "4 December 2026: Your best: 41 pts",
             ),
             c.days.map { calendarDayLabel(EnglishTexts, it) },
         )

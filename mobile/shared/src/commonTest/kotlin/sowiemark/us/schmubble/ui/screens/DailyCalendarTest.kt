@@ -2,6 +2,7 @@ package sowiemark.us.schmubble.ui.screens
 
 import sowiemark.us.schmubble.ui.i18n.EnglishTexts
 import sowiemark.us.schmubble.ui.i18n.GermanTexts
+import sowiemark.us.schmubble.ui.longDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -32,5 +33,14 @@ class DailyCalendarTest {
         assertEquals("2026-12", shiftMonth("2027-01", -1))
         assertEquals("December 2026", monthTitle(EnglishTexts, "2026-12"))
         assertEquals("März 2027", monthTitle(GermanTexts, "2027-03"))
+    }
+
+    @Test
+    fun longDates() {
+        assertEquals("1. Januar 2027", longDate(GermanTexts, "2027-01-01"))
+        assertEquals("24 December 2026", longDate(EnglishTexts, "2026-12-24"))
+        assertEquals("1. Januar", longDate(GermanTexts, "2027-01-01", year = false))
+        assertEquals("22. November 2026", longDate(GermanTexts, "2026-11-22T23:30:00Z"))
+        for (odd in listOf("", "soon", "2026-13-01")) assertEquals(odd, longDate(EnglishTexts, odd))
     }
 }

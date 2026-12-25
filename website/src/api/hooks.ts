@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { ApiError, api, query } from './client'
 import type {
@@ -531,20 +537,45 @@ function paidXP(o?: DailyOverview): number | undefined {
   return o?.yesterday.reduce((n, c) => n + (c.xpEarned ?? 0), 0)
 }
 
+async function loadDaily(qc: QueryClient): Promise<DailyOverview> {
+  const before = qc.getQueryData<DailyOverview>(keys.dailyOverview)
+  const overview = await api<DailyOverview>('/daily')
+  // Loading the overview pays the XP of the days that are over.
+  if ((paidXP(overview) ?? 0) > 0 && paidXP(overview) !== paidXP(before)) invalidateProgress(qc)
+  return overview
+}
+
 /** Today's and yesterday's daily challenges, my streak and the events around today. */
 export function useDaily() {
   const qc = useQueryClient()
   return useQuery({
     queryKey: keys.dailyOverview,
-    queryFn: async () => {
-      const before = qc.getQueryData<DailyOverview>(keys.dailyOverview)
-      const overview = await api<DailyOverview>('/daily')
-      // Loading the overview pays the XP of the days that are over.
-      if ((paidXP(overview) ?? 0) > 0 && paidXP(overview) !== paidXP(before)) invalidateProgress(qc)
-      return overview
-    },
+    queryFn: () => loadDaily(qc),
     // A new day starts at midnight UTC.
     refetchInterval: 5 * 60_000,
+  })
+}
+
+/** The daily overview as other places loaded it, never loads it itself. */
+export function useCachedDaily() {
+  return useQuery<DailyOverview>({ queryKey: keys.dailyOverview, queryFn: skipToken })
+}
+
+/**
+ * A move completed events: loads them and marks them as just awarded, like an
+ * overview that awards a skin itself, so EventCelebration notices them.
+ */
+async function noticeAwards(qc: QueryClient, skins: string[]) {
+  const overview = await qc.fetchQuery({
+    queryKey: keys.dailyOverview,
+    queryFn: () => loadDaily(qc),
+    staleTime: 0,
+  })
+  qc.setQueryData<DailyOverview>(keys.dailyOverview, {
+    ...overview,
+    events: overview.events.map((e) =>
+      e.skin && skins.includes(e.skin) ? Object.assign({}, e, { justAwarded: true }) : e,
+    ),
   })
 }
 
@@ -582,7 +613,11 @@ export function useDailyAttempt(language: string, date: string) {
       void qc.invalidateQueries({ queryKey: keys.dailyOverview })
       void qc.invalidateQueries({ queryKey: keys.dailyCalendars })
       void qc.invalidateQueries({ queryKey: keys.users })
-      if (attempt.awarded.length > 0) void qc.invalidateQueries({ queryKey: keys.skins })
+      if (attempt.awarded.length > 0) {
+        void qc.invalidateQueries({ queryKey: keys.skins })
+        // Offline right after the move: the skin is there, only the animation is missed.
+        noticeAwards(qc, attempt.awarded).catch(() => undefined)
+      }
     },
   })
 }

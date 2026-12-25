@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import okio.FileSystem
 import okio.Path
 import sowiemark.us.schmubble.account.Account
+import sowiemark.us.schmubble.account.EventAwards
 import sowiemark.us.schmubble.account.SSOResult
 import sowiemark.us.schmubble.account.ProgressTracker
 import sowiemark.us.schmubble.account.SecretStore
@@ -64,6 +65,7 @@ class AppGraph(
     val online = OnlineGames(account, languages, core)
     val realtime = Realtime(account, httpClient, scope)
     val progress = ProgressTracker(database, account, scope)
+    val eventAwards = EventAwards(account, scope)
 
     /** Why the last way through the login provider failed, until the UI has shown it. */
     val linkProblem = MutableStateFlow<Exception?>(null)

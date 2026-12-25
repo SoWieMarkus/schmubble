@@ -571,6 +571,89 @@
   animation: level-spark 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
 
+/* A day of a completed event lights up in the ring. */
+@keyframes event-day {
+  0% {
+    opacity: 0;
+    stroke-width: 11;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@utility animate-event-day {
+  animation: event-day 0.35s var(--ease-out-quick) both;
+}
+
+/* The icon of the event swells and trembles until the skin comes out. */
+@keyframes event-charge {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.05) rotate(0);
+  }
+  70%,
+  90% {
+    transform: scale(1.12) rotate(-7deg);
+  }
+  80% {
+    transform: scale(1.12) rotate(7deg);
+  }
+  100% {
+    transform: scale(0.7) rotate(0);
+  }
+}
+
+@utility animate-event-charge {
+  animation: event-charge 1.3s ease-in-out both;
+}
+
+/* The skin turns around out of the icon and settles. */
+@keyframes event-reveal {
+  0% {
+    transform: perspective(500px) rotateY(-270deg) scale(0.4);
+  }
+  65% {
+    transform: perspective(500px) rotateY(15deg) scale(1.15);
+  }
+  100% {
+    transform: perspective(500px) rotateY(0) scale(1);
+  }
+}
+
+@utility animate-event-reveal {
+  animation: event-reveal 0.8s var(--ease-out-quick) both;
+}
+
+/* Rays of light turning slowly behind the skin. */
+@keyframes event-rays {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes event-rays-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility event-rays {
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--color-medal-gold) 28%, transparent) 0 12deg,
+    transparent 12deg 30deg
+  );
+  mask-image: radial-gradient(closest-side, black 25%, transparent);
+  animation:
+    event-rays 24s linear infinite,
+    event-rays-in 0.6s ease-out both;
+}
+
 /* The header badge after a level up. */
 @keyframes level-glow {
   0%,

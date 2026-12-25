@@ -269,16 +269,10 @@ fun DailyScreen(graph: AppGraph, viewModel: DailyViewModel, onChallenge: (String
     val t = LocalTexts.current
     val c = Schmubble.colors
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val toaster = LocalToaster.current
     LaunchedEffect(Unit) { viewModel.refresh() }
     val thisMonth = state.overview?.today?.take(7)
     val month = state.month ?: thisMonth
     LaunchedEffect(month, state.overview?.today) { month?.let(viewModel::loadMonth) }
-    LaunchedEffect(state.awarded) {
-        val overview = state.overview ?: return@LaunchedEffect
-        for (id in state.awarded) overview.events.firstOrNull { it.id == id }?.let { toaster.show(t.eventAwarded(it.name.of(t.code)), Tone.Primary) }
-        if (state.awarded.isNotEmpty()) viewModel.awardedShown()
-    }
     var info by remember { mutableStateOf(false) }
     Page(t.dailyTitle, onBack = onBack, tabbed = false, header = { IconButton(Icons.Info, { info = true }) }) {
         state.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }

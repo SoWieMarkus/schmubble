@@ -401,7 +401,7 @@ const de: Translation = {
       failed: 'Diesmal zu viele Tage verpasst',
       reward: 'Belohnung',
       rewardEarned: 'Bekommen',
-      awardedToast: 'Du hast {{name}} geschafft und einen neuen Skin bekommen!',
+      awarded: 'Du hast {{name}} geschafft und einen neuen Skin bekommen!',
     },
   },
   progress: {

@@ -113,7 +113,7 @@ fun TabBar(items: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifie
     }
 }
 
-/** The bar of a page that was opened from another one: back, title, actions. */
+/** The bar of a page that was opened from another one: back, title with an optional line below, actions. */
 @Composable
 fun TopBar(
     title: String?,
@@ -121,6 +121,7 @@ fun TopBar(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     center: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
 ) {
     val c = Schmubble.colors
     Row(
@@ -135,7 +136,12 @@ fun TopBar(
         if (onBack != null) IconButton(Icons.ArrowLeft, onBack, tint = c.fg) else Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
             if (center != null) center()
-            else if (title != null) Text(title, style = Schmubble.type.heading, maxLines = 1)
+            else if (title != null) {
+                Column {
+                    Text(title, style = Schmubble.type.heading, maxLines = 1)
+                    if (subtitle != null) Text(subtitle, style = Schmubble.type.caption, color = c.fgMuted, maxLines = 1)
+                }
+            }
         }
         actions()
     }

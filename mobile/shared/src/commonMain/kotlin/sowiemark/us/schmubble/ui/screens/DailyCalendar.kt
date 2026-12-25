@@ -28,6 +28,7 @@ import sowiemark.us.schmubble.api.DailyCalendarDto
 import sowiemark.us.schmubble.api.DailyCardDto
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Texts
+import sowiemark.us.schmubble.ui.longDate
 import sowiemark.us.schmubble.ui.kit.Icon
 import sowiemark.us.schmubble.ui.kit.IconButton
 import sowiemark.us.schmubble.ui.kit.Icons
@@ -64,7 +65,7 @@ internal fun monthTitle(t: Texts, month: String): String {
     return "${t.months[m.toInt() - 1]} $year"
 }
 
-/** What a screen reader says for a day: "2026-12-02: 38 / 64 pts". */
+/** What a screen reader says for a day: "2 December 2026: 38 / 64 pts". */
 internal fun calendarDayLabel(t: Texts, card: DailyCardDto): String {
     val status = when {
         card.best == null -> t.dailyNotPlayed
@@ -73,7 +74,7 @@ internal fun calendarDayLabel(t: Texts, card: DailyCardDto): String {
         card.foundBest -> "${t.dailyYesterdayScore(card.best.score, card.solutionScore)} · ${t.dailyFound}"
         else -> t.dailyYesterdayScore(card.best.score, card.solutionScore)
     }
-    return "${card.date}: $status"
+    return "${longDate(t, card.date)}: $status"
 }
 
 /** A day of the grid. Without a challenge it is only a faint number. */

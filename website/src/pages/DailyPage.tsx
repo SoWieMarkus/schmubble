@@ -23,7 +23,7 @@ import { PuzzlePlay } from '@/game/PuzzlePlay'
 import { usePanZoom } from '@/game/usePanZoom'
 import { vibrate } from '@/game/useMoveBuilder'
 import { errorMessage } from '@/i18n'
-import { challengeTitle } from '@/lib/daily'
+import { challengeTitle, dayMonth } from '@/lib/daily'
 import { useMediaQuery } from '@/lib/hooks'
 
 const noop = () => undefined
@@ -236,13 +236,17 @@ export default function DailyPage() {
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="min-w-0 truncate font-display text-lg font-semibold">
-          {challengeTitle(t, date, c?.event)}
-        </h1>
-        <div className="ml-auto flex min-w-0 items-center justify-end gap-1">
-          <span className="shrink-0 text-sm text-fg-muted">
+        {/* The day first, so it is readable next to the best move on a phone. */}
+        <h1 className="max-w-[65%] shrink-0">
+          <span className="block truncate font-display text-lg leading-tight font-semibold">
+            {dayMonth(date)}
+          </span>
+          <span className="block truncate text-xs text-fg-muted">
+            {c?.event ? challengeTitle(t, date, c.event) : t('daily.title')} ·{' '}
             {t(`common.languages.${language}`, { defaultValue: language })}
           </span>
+        </h1>
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-1">
           {c?.best && !c.revealed && (
             // Like in the levels: a tap lays the best move out on the board again.
             <BestMoveButton

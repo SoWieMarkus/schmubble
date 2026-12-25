@@ -113,12 +113,12 @@ object GermanTexts : Texts {
     override val dayOpen = "Noch nicht gespielt"
     override val weekdaysShort = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
     override val months = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
+    override fun dayMonth(day: Int, month: String) = "$day. $month"
     override val calendarTitle = "Kalender"
     override val calendarPrevious = "Voriger Monat"
     override val calendarNext = "Nächster Monat"
     override val calendarFound = "Besten Zug gefunden"
     override fun dailyEventTitle(name: String, day: Int) = "$name #$day"
-    override fun dailyDateTitle(date: String) = "Challenge vom $date"
     override val dailyToday = "Heute"
     override val dailyYesterday = "Gestern"
     override val dailyPlay = "Spielen"

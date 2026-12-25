@@ -398,7 +398,7 @@ const en = {
       failed: 'Missed too many days this time',
       reward: 'Reward',
       rewardEarned: 'Earned',
-      awardedToast: 'You completed {{name}} and earned a new skin!',
+      awarded: 'You completed {{name}} and earned a new skin!',
     },
   },
   progress: {

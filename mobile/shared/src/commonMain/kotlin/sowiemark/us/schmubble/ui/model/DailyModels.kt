@@ -36,8 +36,6 @@ data class DailyState(
     val overview: DailyOverviewDto? = null,
     val loading: Boolean = false,
     val error: Message? = null,
-    /** Names of the events whose skin this load awarded, to celebrate once. */
-    val awarded: List<String> = emptyList(),
     /** The language tab picked in this visit, null until one is picked. */
     val picked: String? = null,
     /** The month (YYYY-MM) picked in the calendar, null for the current one. */
@@ -61,15 +59,12 @@ class DailyViewModel(private val graph: AppGraph) : ViewModel() {
                 // Loading the overview pays the days that are over.
                 val paid = overview.yesterday.sumOf { it.xpEarned }
                 if (paid > 0 && paid != _state.value.overview?.yesterday?.sumOf { it.xpEarned }) graph.progress.request()
-                _state.update { s ->
-                    s.copy(overview = overview, awarded = overview.events.filter { it.justAwarded }.map { it.id })
-                }
+                graph.eventAwards.notice(overview)
+                _state.update { it.copy(overview = overview) }
             }
             _state.update { it.copy(loading = false) }
         }
     }
-
-    fun awardedShown() = _state.update { it.copy(awarded = emptyList()) }
 
     fun select(language: String) = _state.update { it.copy(picked = language) }
 
@@ -172,6 +167,7 @@ class DailyChallengeViewModel(private val graph: AppGraph, private val language:
         viewModelScope.launch {
             graph.call(::fail) {
                 val result = graph.account.api().dailyAttempt(language, challenge.date, s.builder.draft.toPlacements().map { it.toBody() })
+                graph.eventAwards.completed(result.awarded)
                 _state.update {
                     it.copy(
                         result = result,

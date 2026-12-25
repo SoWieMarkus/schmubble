@@ -38,9 +38,10 @@ export function StreakFlame({ streak, className }: { streak: DailyStreak; classN
 
 /**
  * The icon of an event from the SVG paths the API sends (assets/events/icons.json),
- * drawn like the lucide icons: 24 px grid, 2 px round strokes.
+ * drawn like the lucide icons: 24 px grid, 2 px round strokes. A gift without paths.
  */
-function EventIcon({ paths, className }: { paths: string[]; className?: string }) {
+export function EventIcon({ paths, className }: { paths?: string[]; className?: string }) {
+  if (!paths?.length) return <Gift className={className} aria-hidden />
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -194,11 +195,7 @@ export function EventBanner({ event }: { event: DailyEvent }) {
   }
   return (
     <div className="mt-5 flex items-center gap-3">
-      {event.iconPaths?.length ? (
-        <EventIcon paths={event.iconPaths} className="size-6 shrink-0 text-primary-ink" />
-      ) : (
-        <Gift className="size-6 shrink-0 text-primary-ink" aria-hidden />
-      )}
+      <EventIcon paths={event.iconPaths} className="size-6 shrink-0 text-primary-ink" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="font-display text-lg font-semibold">{name}</h2>

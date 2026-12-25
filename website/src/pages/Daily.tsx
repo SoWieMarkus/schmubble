@@ -1,11 +1,9 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { toast } from 'sonner'
 
 import { useDaily } from '@/api/hooks'
-import type { DailyEvent, DailyOverview } from '@/api/types'
+import type { DailyOverview } from '@/api/types'
 import {
   DailyInfo,
   EventBanner,
@@ -16,29 +14,13 @@ import {
 } from '@/components/Daily'
 import { DailyCalendar } from '@/components/DailyCalendar'
 import { EmptyState, PageTitle, SectionTitle, Spinner } from '@/components/ui'
-import { currentLocale, errorMessage } from '@/i18n'
+import { errorMessage } from '@/i18n'
 import { isMonth, useCountdown } from '@/lib/daily'
 import { useStoredLanguage } from '@/lib/levels'
-
-/** Celebrates skins awarded by this load of the overview, once each. */
-function useAwardToasts(events: DailyEvent[] | undefined) {
-  const { t } = useTranslation()
-  const shown = useRef(new Set<string>())
-  useEffect(() => {
-    for (const e of events ?? []) {
-      if (!e.justAwarded || shown.current.has(e.id)) continue
-      shown.current.add(e.id)
-      toast.success(
-        t('daily.event.awardedToast', { name: currentLocale() === 'de' ? e.name.de : e.name.en }),
-      )
-    }
-  }, [events, t])
-}
 
 export default function Daily() {
   const daily = useDaily()
   const countdown = useCountdown(daily.data?.nextAt)
-  useAwardToasts(daily.data?.events)
 
   if (daily.isPending) {
     return (

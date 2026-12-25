@@ -96,7 +96,6 @@ function Play({
                 position: 'bottom-center',
               })
             played(a.score)
-            if (a.awarded.length > 0) toast.success(t('daily.event.completed'))
           },
           onError: (err) => toast.error(moveError(err, t)),
         })

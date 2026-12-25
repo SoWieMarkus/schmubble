@@ -240,6 +240,7 @@ private fun AppContent(graph: AppGraph) {
     }
     val progress by graph.progress.progress.collectAsStateWithLifecycle()
     val levelUp by graph.progress.levelUp.collectAsStateWithLifecycle()
+    val completedEvents by graph.eventAwards.waiting.collectAsStateWithLifecycle()
 
     // The tab shown before, the indicator of the tab bar slides from there.
     var lastTab by remember { mutableIntStateOf(0) }
@@ -410,6 +411,8 @@ private fun AppContent(graph: AppGraph) {
                 DiagnosticsScreen(viewModel { DiagnosticsViewModel(graph) }, onBack = { nav.popBackStack() })
             }
         }
-        LevelUpOverlay(graph, levelUp, onDismiss = graph.progress::dismissLevelUp)
+        // One celebration at a time, a completed event comes first.
+        EventOverlay(graph, completedEvents.firstOrNull(), onDismiss = graph.eventAwards::dismiss)
+        LevelUpOverlay(graph, levelUp.takeIf { completedEvents.isEmpty() }, onDismiss = graph.progress::dismissLevelUp)
     }
 }

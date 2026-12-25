@@ -15,6 +15,7 @@ import {
 import { onUnauthorized } from './api/client'
 import { keys, useMe } from './api/hooks'
 import { useRealtime } from './api/realtime'
+import { EventCelebration } from './components/EventCelebration'
 import { Layout } from './components/Layout'
 import { Button, EmptyState, FullPageSpinner } from './components/ui'
 import { setLocale } from './i18n'
@@ -89,6 +90,7 @@ function RequireAuth() {
   return (
     <>
       <Realtime />
+      <EventCelebration />
       <ScrollRestoration getKey={scrollKey} />
       <Suspense fallback={<FullPageSpinner />}>
         <Outlet />

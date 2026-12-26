@@ -19,6 +19,7 @@ type Querier interface {
 	// Same games as ListActiveGameIDsOfUser, see game.MaxActiveGames.
 	CountActiveGamesOfUser(ctx context.Context, userID *int64) (int64, error)
 	CountIdentities(ctx context.Context, userID int64) (int64, error)
+	CountPushSubscriptionsOfSession(ctx context.Context, sessionID int64) (int64, error)
 	// Records the XP of a day. Affects no row when the day was paid already.
 	CreateDailyXP(ctx context.Context, arg CreateDailyXPParams) (int64, error)
 	CreateFriendRequest(ctx context.Context, arg CreateFriendRequestParams) (Friendship, error)
@@ -28,6 +29,8 @@ type Querier interface {
 	// Remembers a synced attempt. Affects no row when it was synced before.
 	CreateLevelAttempt(ctx context.Context, arg CreateLevelAttemptParams) (int64, error)
 	CreateMove(ctx context.Context, arg CreateMoveParams) error
+	// A device that logged into another account moves there.
+	CreatePushSubscription(ctx context.Context, arg CreatePushSubscriptionParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	// Gives a user an item. Affects no row when they own it already.
@@ -37,6 +40,9 @@ type Querier interface {
 	DeleteIdentity(ctx context.Context, userID int64) error
 	DeleteLevelScore(ctx context.Context, arg DeleteLevelScoreParams) error
 	DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error
+	// Only while it still has the endpoint that turned out to be gone.
+	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) error
+	DeletePushSubscriptionOfSession(ctx context.Context, sessionID int64) error
 	DeleteSession(ctx context.Context, arg DeleteSessionParams) (int64, error)
 	DeleteSessionByHash(ctx context.Context, tokenHash []byte) error
 	DeleteUser(ctx context.Context, id int64) error
@@ -47,6 +53,7 @@ type Querier interface {
 	GetFriendship(ctx context.Context, arg GetFriendshipParams) (Friendship, error)
 	GetGame(ctx context.Context, id int64) (Game, error)
 	GetLevelScore(ctx context.Context, arg GetLevelScoreParams) (LevelScore, error)
+	GetPushSettings(ctx context.Context, userID int64) (PushSetting, error)
 	GetSessionWithUser(ctx context.Context, arg GetSessionWithUserParams) (GetSessionWithUserRow, error)
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserBestMove(ctx context.Context, userID *int64) (GetUserBestMoveRow, error)
@@ -63,6 +70,8 @@ type Querier interface {
 	// The best moves of a user and their accepted friends in a challenge, best
 	// first. Of equal scores the one played earlier comes first.
 	ListDailyLeaderboard(ctx context.Context, arg ListDailyLeaderboardParams) ([]ListDailyLeaderboardRow, error)
+	// Users with a device who want to be reminded and were not yet for today.
+	ListDailyReminders(ctx context.Context, today string) ([]ListDailyRemindersRow, error)
 	// The scores of a user on some days, in every language.
 	ListDailyScoresOfDays(ctx context.Context, arg ListDailyScoresOfDaysParams) ([]DailyScore, error)
 	ListDailyXPOfDays(ctx context.Context, arg ListDailyXPOfDaysParams) ([]DailyXp, error)
@@ -91,6 +100,7 @@ type Querier interface {
 	// game.TurnTimeout.
 	ListOverdueGames(ctx context.Context, cutoff *time.Time) ([]int64, error)
 	ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error)
+	ListPushSubscriptionsOfUser(ctx context.Context, arg ListPushSubscriptionsOfUserParams) ([]PushSubscription, error)
 	ListSessions(ctx context.Context, arg ListSessionsParams) ([]Session, error)
 	// Scores not played on the current position of their level: recorded before
 	// positions were stored (empty position_id) or on a replaced position.
@@ -104,6 +114,7 @@ type Querier interface {
 	ListUnrewardedLevelScores(ctx context.Context, max int64) ([]LevelScore, error)
 	ListUserRewards(ctx context.Context, arg ListUserRewardsParams) ([]UserReward, error)
 	ListUsersByIDs(ctx context.Context, ids []int64) ([]User, error)
+	MarkDailyReminded(ctx context.Context, arg MarkDailyRemindedParams) error
 	// Counts the attempt and keeps the better of the stored and the new move:
 	// the higher score, of equal scores the one played first.
 	RecordDailyScore(ctx context.Context, arg RecordDailyScoreParams) (DailyScore, error)
@@ -112,12 +123,18 @@ type Querier interface {
 	// another position is replaced as if the level was never played: its
 	// attempts start over and medals pay out XP again.
 	RecordLevelScore(ctx context.Context, arg RecordLevelScoreParams) (LevelScore, error)
+	SavePushSettings(ctx context.Context, arg SavePushSettingsParams) error
+	// Also creates the settings of a user who has none yet.
+	SavePushTimeZone(ctx context.Context, arg SavePushTimeZoneParams) error
 	// Prefix search on username and display name, case insensitive.
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]User, error)
 	// Remembers the current position of a published level.
 	SetLevelPosition(ctx context.Context, arg SetLevelPositionParams) error
 	SetLevelScorePosition(ctx context.Context, arg SetLevelScorePositionParams) error
 	SetLevelScoreRewardedMedal(ctx context.Context, arg SetLevelScoreRewardedMedalParams) error
+	// Games where a human is on turn since before cutoff and that were not
+	// returned for this turn yet. Each turn is returned only once.
+	TakeWaitingTurns(ctx context.Context, cutoff *time.Time) ([]int64, error)
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	TouchUserLastSeen(ctx context.Context, arg TouchUserLastSeenParams) error
 	// Optimistic update: fails when somebody else changed the game meanwhile.

@@ -63,6 +63,11 @@ type Config struct {
 	// they do not answer instantly.
 	BotMinDelay time.Duration `env:"BOT_MIN_DELAY" envDefault:"1500ms"`
 	BotMaxDelay time.Duration `env:"BOT_MAX_DELAY" envDefault:"4s"`
+
+	// FCMCredentialsFile is the key of a Firebase service account (JSON). It
+	// enables notifications in the Android app. Browsers need no
+	// configuration, their keys are created in DataDir.
+	FCMCredentialsFile string `env:"FCM_CREDENTIALS_FILE"`
 }
 
 // loadConfig parses the environment and validates the result.

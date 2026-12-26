@@ -32,6 +32,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/platform/store"
 	"github.com/SoWieMarkus/schmubble/internal/progress"
+	"github.com/SoWieMarkus/schmubble/internal/push"
 	"github.com/SoWieMarkus/schmubble/internal/realtime"
 	"github.com/SoWieMarkus/schmubble/internal/skin"
 	"github.com/SoWieMarkus/schmubble/internal/user"
@@ -41,6 +42,9 @@ const shutdownTimeout = 20 * time.Second
 
 // forfeitInterval is how often games past game.TurnTimeout are forfeited.
 const forfeitInterval = 10 * time.Minute
+
+// pushInterval is how often the server looks for players to notify.
+const pushInterval = 30 * time.Second
 
 // Run starts the application and blocks until it receives SIGINT or SIGTERM.
 func Run(version string) error {
@@ -165,6 +169,24 @@ func Run(version string) error {
 		})
 	})
 	g.Go(func() error {
+		return jobs.Every(ctx, pushInterval, "notify players on turn", func(ctx context.Context) error {
+			n, err := c.push.NotifyTurns(ctx)
+			if n > 0 {
+				slog.InfoContext(ctx, "notified players on turn", "count", n)
+			}
+			return err
+		})
+	})
+	g.Go(func() error {
+		return jobs.Every(ctx, pushInterval, "remind of daily challenge", func(ctx context.Context) error {
+			n, err := c.push.RemindDaily(ctx)
+			if n > 0 {
+				slog.InfoContext(ctx, "reminded of daily challenge", "count", n)
+			}
+			return err
+		})
+	})
+	g.Go(func() error {
 		<-ctx.Done()
 		// Websockets are hijacked connections that Shutdown does not close.
 		c.hub.CloseAll()
@@ -182,6 +204,7 @@ type components struct {
 	daily  *daily.Service
 	bots   *bot.Worker
 	hub    *realtime.Hub
+	push   *push.Service
 }
 
 // build wires repositories, services and handlers. Tests call it with a
@@ -216,6 +239,20 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 	dailyService := daily.NewService(daily.NewRepository(st), dailySource)
 	userService.SetStreak(dailyService.Streaks)
 
+	vapid, err := push.LoadVAPIDKeys(cfg.DataDir)
+	if err != nil {
+		return components{}, err
+	}
+	senders := map[push.Kind]push.Sender{push.KindWeb: push.NewWeb(vapid, cfg.PublicURL.Host)}
+	if cfg.FCMCredentialsFile != "" {
+		fcm, err := push.NewFCM(cfg.FCMCredentialsFile)
+		if err != nil {
+			return components{}, err
+		}
+		senders[push.KindFCM] = fcm
+	}
+	pushService := push.NewService(st, senders, gameService, dailyService, hub, m)
+
 	contentHandler, err := content.NewHandler()
 	if err != nil {
 		return components{}, fmt.Errorf("content manifest: %w", err)
@@ -237,11 +274,12 @@ func build(cfg Config, version string, st *store.Store, m *metrics.Metrics) (com
 		meta:     meta.NewHandler(),
 		content:  contentHandler,
 		realtime: realtime.NewHandler(hub, cfg.PublicURL.Host),
+		push:     push.NewHandler(pushService, vapid.Public),
 	})
 	if err != nil {
 		return components{}, err
 	}
-	return components{router: router, auth: authService, games: gameService, levels: levelService, daily: dailyService, bots: botWorker, hub: hub}, nil
+	return components{router: router, auth: authService, games: gameService, levels: levelService, daily: dailyService, bots: botWorker, hub: hub, push: pushService}, nil
 }
 
 func authHandlerConfig(cfg Config) auth.HandlerConfig {

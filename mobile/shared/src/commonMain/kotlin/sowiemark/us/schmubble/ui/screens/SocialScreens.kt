@@ -418,6 +418,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     /** The account card; logged in it also offers to delete the account. */
     account: @Composable (onDelete: (() -> Unit)?) -> Unit,
+    /** What the player is notified about, only shown logged in. */
+    notifications: @Composable () -> Unit,
     onDiagnostics: () -> Unit,
 ) {
     val t = LocalTexts.current
@@ -452,6 +454,8 @@ fun SettingsScreen(
         }
 
         if (loggedIn) {
+            notifications()
+
             if (state.passwordLogin) SettingsCard(t.password) {
                 if (state.hasPassword) TextField(state.currentPassword, { v -> viewModel.edit { it.copy(currentPassword = v) } }, label = t.currentPassword, password = true)
                 TextField(state.newPassword, { v -> viewModel.edit { it.copy(newPassword = v) } }, label = t.newPassword, hint = t.passwordHint, password = true)
@@ -550,7 +554,7 @@ private fun deviceName(userAgent: String): Device? {
 }
 
 @Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
+internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
     Divider()
     Card {
         Text(title, style = Schmubble.type.title.copy(fontSize = 20.sp))

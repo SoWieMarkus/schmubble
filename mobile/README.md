@@ -78,6 +78,9 @@ only), the SQLite driver and the Darwin engine of Ktor, and
   A tag `mobile-v<version>` (for example `mobile-v0.2.0`) makes a GitHub
   release with both; a manual run keeps them as artifacts. The version name
   comes from the tag, the version code counts up with every run.
+- Notifications need `androidApp/google-services.json`, which git ignores. The
+  release workflow writes it from the repository secret
+  `GOOGLE_SERVICES_JSON_BASE64`, see "Notifications" in [docs/development.md](../docs/development.md).
 - Signing needs the repository secrets `ANDROID_KEYSTORE_BASE64`,
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
   An upload key is made once with

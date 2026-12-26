@@ -187,6 +187,21 @@ const de: Translation = {
     lastSeen: 'zuletzt aktiv {{time}}',
     revoke: 'Abmelden',
     account: 'Konto',
+    push: {
+      title: 'Benachrichtigungen',
+      device: 'Auf diesem Gerät',
+      deviceHint: 'Wenn schmubble nicht geöffnet ist',
+      turns: 'Du bist dran',
+      turnsHint: 'In Spielen mit anderen',
+      daily: 'Tageschallenge',
+      dailyHint: 'Wenn du sie noch nicht gespielt hast',
+      dailyTime: 'Erinnern um',
+      blocked:
+        'Dein Browser blockiert Benachrichtigungen für diese Website. Erlaube sie in seinen Einstellungen.',
+      install:
+        'Füge schmubble zum Home-Bildschirm hinzu und öffne es von dort, um Benachrichtigungen zu bekommen.',
+      unsupported: 'Dieser Browser unterstützt keine Benachrichtigungen.',
+    },
     dangerHint:
       'Laufende Spiele werden aufgegeben und dein Konto entfernt. Das lässt sich nicht rückgängig machen.',
     deleteConfirm: 'Gib dein Passwort ein, um dein Konto zu löschen.',

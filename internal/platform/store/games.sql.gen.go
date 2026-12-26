@@ -32,7 +32,7 @@ func (q *Queries) CountActiveGamesOfUser(ctx context.Context, userID *int64) (in
 const createGame = `-- name: CreateGame :one
 INSERT INTO games (language, dictionary, board, created_by, assist_move_rating, assist_no_move, created_at, updated_at)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
-RETURNING id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move
+RETURNING id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move, turn_notified_at
 `
 
 type CreateGameParams struct {
@@ -73,6 +73,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 		&i.Dictionary,
 		&i.AssistMoveRating,
 		&i.AssistNoMove,
+		&i.TurnNotifiedAt,
 	)
 	return i, err
 }
@@ -154,7 +155,7 @@ func (q *Queries) CreateMove(ctx context.Context, arg CreateMoveParams) error {
 }
 
 const getGame = `-- name: GetGame :one
-SELECT id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move FROM games WHERE id = ?
+SELECT id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move, turn_notified_at FROM games WHERE id = ?
 `
 
 func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
@@ -177,6 +178,7 @@ func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
 		&i.Dictionary,
 		&i.AssistMoveRating,
 		&i.AssistNoMove,
+		&i.TurnNotifiedAt,
 	)
 	return i, err
 }
@@ -339,7 +341,7 @@ func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlay
 }
 
 const listGamesOfUser = `-- name: ListGamesOfUser :many
-SELECT g.id, g.language, g.board, g.bag, g.state, g.current_turn_order, g.created_by, g.version, g.created_at, g.updated_at, g.started_at, g.turn_started_at, g.finished_at, g.dictionary, g.assist_move_rating, g.assist_no_move
+SELECT g.id, g.language, g.board, g.bag, g.state, g.current_turn_order, g.created_by, g.version, g.created_at, g.updated_at, g.started_at, g.turn_started_at, g.finished_at, g.dictionary, g.assist_move_rating, g.assist_no_move, g.turn_notified_at
 FROM games g
 JOIN game_players p ON p.game_id = g.id
 WHERE p.user_id = ?1
@@ -394,6 +396,7 @@ func (q *Queries) ListGamesOfUser(ctx context.Context, arg ListGamesOfUserParams
 			&i.Dictionary,
 			&i.AssistMoveRating,
 			&i.AssistNoMove,
+			&i.TurnNotifiedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -553,6 +556,47 @@ func (q *Queries) ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]Ga
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const takeWaitingTurns = `-- name: TakeWaitingTurns :many
+UPDATE games
+SET turn_notified_at = turn_started_at
+WHERE games.state = 'in_progress'
+  AND games.turn_started_at < ?1
+  AND (games.turn_notified_at IS NULL OR games.turn_notified_at <> games.turn_started_at)
+  AND EXISTS (
+    SELECT 1 FROM game_players p
+    WHERE p.game_id = games.id
+      AND p.turn_order = games.current_turn_order
+      AND p.user_id IS NOT NULL
+      AND p.active = 1
+  )
+RETURNING games.id
+`
+
+// Games where a human is on turn since before cutoff and that were not
+// returned for this turn yet. Each turn is returned only once.
+func (q *Queries) TakeWaitingTurns(ctx context.Context, cutoff *time.Time) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, takeWaitingTurns, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

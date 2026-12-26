@@ -19,6 +19,7 @@
 │   ├── daily/            daily challenges from DAILY_DIR: best scores, reveal the day after, streaks, event rewards
 │   ├── content/          content manifest and files apps keep offline (dictionaries, letters, levels, bots), by content id
 │   ├── realtime/         websocket hub: presence, friend and game events
+│   ├── push/             notifications while the app is closed: Firebase Cloud Messaging (Android) and Web Push (browsers)
 │   ├── meta/             languages (letters, scores, flags) and avatars
 │   ├── domain/           business errors with stable codes, mapped to HTTP status codes
 │   └── platform/
@@ -87,6 +88,18 @@ Configuration comes from environment variables, see `.env.example`.
 - Playing either language keeps the streak, shown on profiles. One missed day per ISO week (Monday to Sunday) is forgiven.
 - Challenges are generated with `tools/level_generator -daily` and read from `DAILY_DIR` (a volume, `dev/daily` holds an example), see [docs/tools/level_generator.md](tools/level_generator.md). Events (`assets/events/events.json`) title their days ("Advent #1") and can reward an exclusive skin, which is hidden from players who do not own it.
 
+## Notifications
+
+- Players who are not online are notified when it is their turn in a game with another person, and at a time they choose (19:00 by default) when they have not played the daily challenge. Both are set in the settings of the app and the website, and each device turns them on for itself.
+- "Online" means an open websocket. The app closes it in the background, the website 15 seconds after its tab was hidden.
+- `internal/push` runs both as jobs every 30 seconds. A turn has to wait for a minute first, and `games.turn_notified_at` makes sure it is reported once. A reminder comes at most an hour late, and once per UTC day.
+- A device is subscribed with its session (`PUT /push/subscription`), logging out ends its notifications. Devices the push service reports as gone are deleted.
+- Browsers need no setup. The server creates its keys in `DATA_DIR/vapid.json` at the first start; keep the file, without it every browser has to subscribe again. Browsers only allow notifications on https and localhost, iPhones only after adding the website to the home screen.
+- The Android app needs a Firebase project with an Android app `sowiemark.us.schmubble`:
+  - `google-services.json` goes to `mobile/androidApp/`. Git ignores it, the release workflow writes it from the repository secret `GOOGLE_SERVICES_JSON_BASE64`. Builds without it do not offer notifications.
+  - The key of a service account (Project settings, Service accounts) is secret. It stays on the server, `FCM_CREDENTIALS_FILE` is its path. It must be readable for user 65532 in the image.
+- iOS has no notifications yet, the app does not show their settings.
+
 ## Website
 
 - `src/api`: fetch client, generated types (`schema.gen.ts`), TanStack Query hooks and the websocket client (`realtime.ts`), which invalidates queries and shows toasts.
@@ -100,7 +113,7 @@ Configuration comes from environment variables, see `.env.example`.
 
 - `deploy/backend.Dockerfile` builds from the repository root (`go.mod`, `pkg/`, `assets/`, `cmd/`, `api/` and `internal/`), `backend.Dockerfile.dockerignore` keeps the context small. The image is distroless and stores the database in `/data`.
 - `deploy/website.Dockerfile` serves the build with nginx and proxies `/api/` and the websocket (`/api/v1/ws`, long timeouts, upgrade headers) to `BACKEND_URL`.
-- Metrics are served on `:9091/metrics`: HTTP, logins, friend requests, games, moves, bot thinking time, websocket connections and events, Go runtime and database pool. `monitoring/alerts.yml` alerts on a down backend, 5xx rate, slow requests, slow bots and dropped live events.
+- Metrics are served on `:9091/metrics`: HTTP, logins, friend requests, games, moves, bot thinking time, websocket connections and events, push notifications, Go runtime and database pool. `monitoring/alerts.yml` alerts on a down backend, 5xx rate, slow requests, slow bots and dropped live events.
 
 ## Tools
 

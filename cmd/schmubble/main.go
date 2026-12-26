@@ -18,6 +18,8 @@
 //	@tag.description	Games, invitations, moves and previews
 //	@tag.name			realtime
 //	@tag.description	Live events over a websocket
+//	@tag.name			push
+//	@tag.description	Notifications while the app is closed
 //	@tag.name			meta
 //	@tag.description	Languages and avatars
 package main

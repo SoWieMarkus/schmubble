@@ -128,3 +128,20 @@ WHERE g.state = 'in_progress'
   AND p.bot_level IS NULL
   AND p.active = 1
   AND g.turn_started_at < @cutoff;
+
+-- name: TakeWaitingTurns :many
+-- Games where a human is on turn since before cutoff and that were not
+-- returned for this turn yet. Each turn is returned only once.
+UPDATE games
+SET turn_notified_at = turn_started_at
+WHERE games.state = 'in_progress'
+  AND games.turn_started_at < @cutoff
+  AND (games.turn_notified_at IS NULL OR games.turn_notified_at <> games.turn_started_at)
+  AND EXISTS (
+    SELECT 1 FROM game_players p
+    WHERE p.game_id = games.id
+      AND p.turn_order = games.current_turn_order
+      AND p.user_id IS NOT NULL
+      AND p.active = 1
+  )
+RETURNING games.id;

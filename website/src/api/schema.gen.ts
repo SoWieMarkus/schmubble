@@ -1191,6 +1191,73 @@ export interface ProgressProgressResponse {
   xp: number
 }
 
+export interface PushSettingsBody {
+  daily: boolean
+  /**
+   * @maxLength 5
+   * @example "19:00"
+   */
+  dailyTime: string
+  /**
+   * @maxLength 64
+   * @example "Europe/Berlin"
+   */
+  timeZone: string
+  turns: boolean
+}
+
+export interface PushSettingsResponse {
+  /** Remind of the daily challenge when it was not played yet. */
+  daily: boolean
+  /**
+   * Local time of the daily reminder, HH:MM.
+   * @example "19:00"
+   */
+  dailyTime: string
+  /**
+   * IANA time zone of dailyTime.
+   * @example "Europe/Berlin"
+   */
+  timeZone: string
+  /** Notify when it is the user's turn in a game with other people. */
+  turns: boolean
+}
+
+export interface PushStatusResponse {
+  /** Whether the server can reach the Android app (fcm). */
+  fcm: boolean
+  settings: PushSettingsResponse
+  /** Whether this device (the session) gets notifications. */
+  subscribed: boolean
+  /**
+   * Key browsers subscribe with (applicationServerKey).
+   * @example "BNc..."
+   */
+  webPublicKey: string
+}
+
+export interface PushSubscriptionBody {
+  /** @maxLength 64 */
+  auth?: string
+  /**
+   * The registration token of the app or the push URL of the browser.
+   * @maxLength 2048
+   */
+  endpoint: string
+  /** @example "web" */
+  kind: 'fcm' | 'web'
+  /**
+   * Keys of the browser, base64url. Only for kind web.
+   * @maxLength 128
+   */
+  p256dh?: string
+  /**
+   * @maxLength 64
+   * @example "Europe/Berlin"
+   */
+  timeZone: string
+}
+
 export interface SkinSelectSkinBody {
   /**
    * @maxLength 64

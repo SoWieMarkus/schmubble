@@ -9,12 +9,18 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -56,7 +62,9 @@ data class RealtimeEvent(val type: String, val data: JsonObject? = null) {
 /**
  * The live events of the logged in player. The websocket is open while
  * somebody collects [events] (and a few seconds longer, so screen changes
- * keep it), and reconnects with a growing pause when it drops.
+ * keep it) and the app is in the [foreground], and reconnects with a growing
+ * pause when it drops. The server sends notifications to players without a
+ * connection, so it must not outlive the visible app.
  */
 class Realtime(private val account: Account, httpClient: HttpClient, scope: CoroutineScope) {
     private val client = httpClient.config {
@@ -64,7 +72,22 @@ class Realtime(private val account: Account, httpClient: HttpClient, scope: Coro
     }
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Whether the player sees the app, set by the UI. */
+    val foreground = MutableStateFlow(false)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     val events: SharedFlow<RealtimeEvent> = channelFlow {
+        foreground
+            // Rotating the device or a glance at another app keeps the connection.
+            .transformLatest { visible ->
+                if (!visible) delay(BACKGROUND_GRACE)
+                emit(visible)
+            }
+            .distinctUntilChanged()
+            .collectLatest { visible -> if (visible) receive() }
+    }.shareIn(scope, SharingStarted.WhileSubscribed(5_000))
+
+    private suspend fun ProducerScope<RealtimeEvent>.receive() {
         val out = this
         var pause = 1.seconds
         while (true) {
@@ -88,11 +111,15 @@ class Realtime(private val account: Account, httpClient: HttpClient, scope: Coro
             delay(pause)
             pause = minOf(pause * 2, 30.seconds)
         }
-    }.shareIn(scope, SharingStarted.WhileSubscribed(5_000))
+    }
 
     private fun websocketUrl(api: String) = when {
         api.startsWith("https://") -> "wss://" + api.removePrefix("https://")
         api.startsWith("http://") -> "ws://" + api.removePrefix("http://")
         else -> api
     } + "/ws"
+
+    private companion object {
+        val BACKGROUND_GRACE = 5.seconds
+    }
 }

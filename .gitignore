@@ -5,6 +5,10 @@ bin/
 data/
 .env
 
+# Firebase: the app configuration and keys of service accounts
+google-services.json
+*firebase-adminsdk*.json
+
 # Test and coverage output
 coverage.out
 *.test

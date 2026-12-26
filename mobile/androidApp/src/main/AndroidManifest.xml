@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Asked for when the player turns notifications on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- No predictive back: the system would shrink the page and zoom it away; back slides the pages like the rest of the app. -->
     <application
@@ -31,6 +33,16 @@
                 <data android:scheme="sowiemark.us.schmubble" />
             </intent-filter>
         </activity>
+
+        <!-- The app only registers at Firebase once the player turns notifications on. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <service
+            android:name=".PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

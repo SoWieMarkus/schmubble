@@ -29,6 +29,8 @@ services:
       PASSWORD_LOGIN_ENABLED: ${PASSWORD_LOGIN_ENABLED:-true}
       BOT_MIN_DELAY: ${BOT_MIN_DELAY:-1500ms}
       BOT_MAX_DELAY: ${BOT_MAX_DELAY:-4s}
+      # Set when FCM_CREDENTIALS_FILE names a file on the host, mounted below.
+      FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:+/run/fcm.json}
       # The nginx of the website sets X-Real-IP.
       TRUST_PROXY_HEADERS: "true"
       LOG_FORMAT: text
@@ -38,6 +40,7 @@ services:
       # Daily challenges, see docs/tools/level_generator.md. The repository
       # only holds an example, point DAILY_VOLUME to a real directory.
       - ${DAILY_VOLUME:-./daily}:/daily:ro
+      - ${FCM_CREDENTIALS_FILE:-/dev/null}:/run/fcm.json:ro
 
   website:
     build:

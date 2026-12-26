@@ -25,6 +25,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/internal/meta"
 	"github.com/SoWieMarkus/schmubble/internal/platform/metrics"
 	"github.com/SoWieMarkus/schmubble/internal/progress"
+	"github.com/SoWieMarkus/schmubble/internal/push"
 	"github.com/SoWieMarkus/schmubble/internal/realtime"
 	"github.com/SoWieMarkus/schmubble/internal/skin"
 	"github.com/SoWieMarkus/schmubble/internal/user"
@@ -43,6 +44,7 @@ type handlers struct {
 	meta     *meta.Handler
 	content  *content.Handler
 	realtime *realtime.Handler
+	push     *push.Handler
 }
 
 type routerConfig struct {
@@ -102,6 +104,7 @@ func newRouter(cfg routerConfig, db server.Pinger, m *metrics.Metrics, h handler
 				h.daily.Mount(r)
 				h.skin.Mount(r)
 				h.progress.Mount(r)
+				h.push.Mount(r)
 			})
 		})
 	})

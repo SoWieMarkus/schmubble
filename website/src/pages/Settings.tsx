@@ -17,6 +17,7 @@ import {
 } from '@/api/hooks'
 import type { Locale } from '@/api/types'
 import { ResponsiveDialog } from '@/components/Dialog'
+import { NotificationSettings } from '@/components/NotificationSettings'
 import { SSOSettings } from '@/components/SSO'
 import { Badge, Button, Card, Field, PageTitle } from '@/components/ui'
 import { errorMessage, locales, setLocale } from '@/i18n'
@@ -325,6 +326,9 @@ export default function Settings() {
       <PageTitle>{t('settings.title')}</PageTitle>
       <ProfileSection />
       <AppearanceSection />
+      <Section title={t('settings.push.title')}>
+        <NotificationSettings />
+      </Section>
       {(config?.passwordLoginEnabled ?? true) ? (
         <PasswordSection hasPassword={hasPassword} />
       ) : null}

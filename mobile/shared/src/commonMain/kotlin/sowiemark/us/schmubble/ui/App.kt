@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
@@ -48,6 +49,7 @@ import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.textsFor
 import sowiemark.us.schmubble.ui.kit.Icons
 import sowiemark.us.schmubble.ui.kit.LevelRing
+import sowiemark.us.schmubble.online.PushNotifications
 import sowiemark.us.schmubble.online.RealtimeEvent
 import sowiemark.us.schmubble.ui.kit.LocalToaster
 import sowiemark.us.schmubble.ui.kit.Toaster
@@ -71,6 +73,7 @@ import sowiemark.us.schmubble.ui.screens.NewGameScreen
 import sowiemark.us.schmubble.ui.screens.NewOnlineGameScreen
 import sowiemark.us.schmubble.ui.screens.PlayScreen
 import sowiemark.us.schmubble.ui.screens.ProfileScreen
+import sowiemark.us.schmubble.ui.screens.PushSettings
 import sowiemark.us.schmubble.ui.screens.SettingsScreen
 import sowiemark.us.schmubble.ui.shell.TabBar
 import sowiemark.us.schmubble.ui.shell.TabItem
@@ -109,6 +112,13 @@ import sowiemark.us.schmubble.ui.shell.TabItem
 @Serializable private data object DailyRoute
 
 @Serializable private data class DailyChallengeRoute(val language: String, val date: String)
+
+/** The page of a notification, see Path in internal/push. Null for pages this version does not know. */
+private fun routeOf(path: String): Any? = when {
+    path == "/daily" -> DailyRoute
+    path.startsWith("/games/") -> path.removePrefix("/games/").toLongOrNull()?.let(::OnlineGameRoute)
+    else -> null
+}
 
 /**
  * Gives a page an opaque background, so pages sliding over each other do not
@@ -180,6 +190,10 @@ fun App(graph: AppGraph, onDarkTheme: (Boolean) -> Unit = {}) {
         else -> isSystemInDarkTheme()
     }
     LaunchedEffect(dark) { onDarkTheme(dark) }
+    LifecycleStartEffect(Unit) {
+        graph.realtime.foreground.value = true
+        onStopOrDispose { graph.realtime.foreground.value = false }
+    }
     CompositionLocalProvider(LocalTexts provides textsFor(chosen ?: Locale.current.language)) {
         SchmubbleTheme(dark) {
             OverlayRoot { AppContent(graph) }
@@ -223,6 +237,23 @@ private fun AppContent(graph: AppGraph) {
             toaster.show(t.ssoLinked, Tone.Primary)
             graph.linked.value = false
         }
+    }
+    // A tapped notification opens its page above the first tab.
+    val openedPath by graph.openedPath.collectAsStateWithLifecycle()
+    LaunchedEffect(openedPath) {
+        val route = openedPath?.let(::routeOf)
+        if (route != null && loggedIn) nav.navigate(route) {
+            popUpTo<PlayTab>()
+            launchSingleTop = true
+        }
+        graph.openedPath.value = null
+    }
+    // Its notification is done once the player sees the page, however they got there.
+    LifecycleStartEffect(entry) {
+        val route = entry?.destination
+        if (route?.hasRoute(OnlineGameRoute::class) == true) graph.push.cancel(PushNotifications.gameTag(entry!!.toRoute<OnlineGameRoute>().id))
+        if (route?.hasRoute(DailyRoute::class) == true || route?.hasRoute(DailyChallengeRoute::class) == true) graph.push.cancel(PushNotifications.DAILY_TAG)
+        onStopOrDispose { }
     }
     // Right after a level, the XP joins the toast of its result.
     LaunchedEffect(synced.lastSynced) {
@@ -354,6 +385,7 @@ private fun AppContent(graph: AppGraph) {
                     // Not the state of the last login: that can be another account or server.
                     viewModel(key = "settings-${graph.account.serverUrl}-${graph.account.user?.id}") { SettingsViewModel(graph) },
                     account = { onDelete -> AccountSection(graph, account, onLogin = { nav.navigate(AccountRoute) }, onDelete = onDelete) },
+                    notifications = { PushSettings(viewModel(key = "push-${graph.account.serverUrl}-${graph.account.user?.id}") { PushViewModel(graph) }) },
                     onDiagnostics = { nav.navigate(DiagnosticsRoute) },
                 )
             }

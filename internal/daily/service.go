@@ -489,6 +489,16 @@ func (s *Service) Streaks(ctx context.Context, userID int64) (int, int, error) {
 	return st.Current, st.Longest, err
 }
 
+// Reminder returns the running streak of userID, and whether there is a
+// challenge today that they have not played in any language.
+func (s *Service) Reminder(ctx context.Context, userID int64) (int, bool, error) {
+	st, err := s.StreakOf(ctx, userID)
+	if err != nil {
+		return 0, false, err
+	}
+	return st.Current, !st.PlayedToday && s.source.Has(s.today()), nil
+}
+
 // Friends ranks the best moves of userID and their friends in a challenge,
 // with the words they played. It is revealed the day after, like the
 // solution, so nobody can copy the move of a friend.

@@ -1934,6 +1934,96 @@ definitions:
     - nextLevelXp
     - xp
     type: object
+  push.SettingsBody:
+    properties:
+      daily:
+        type: boolean
+      dailyTime:
+        example: "19:00"
+        maxLength: 5
+        type: string
+      timeZone:
+        example: Europe/Berlin
+        maxLength: 64
+        type: string
+      turns:
+        type: boolean
+    required:
+    - daily
+    - dailyTime
+    - timeZone
+    - turns
+    type: object
+  push.SettingsResponse:
+    properties:
+      daily:
+        description: Remind of the daily challenge when it was not played yet.
+        type: boolean
+      dailyTime:
+        description: Local time of the daily reminder, HH:MM.
+        example: "19:00"
+        type: string
+      timeZone:
+        description: IANA time zone of dailyTime.
+        example: Europe/Berlin
+        type: string
+      turns:
+        description: Notify when it is the user's turn in a game with other people.
+        type: boolean
+    required:
+    - daily
+    - dailyTime
+    - timeZone
+    - turns
+    type: object
+  push.StatusResponse:
+    properties:
+      fcm:
+        description: Whether the server can reach the Android app (fcm).
+        type: boolean
+      settings:
+        $ref: '#/definitions/push.SettingsResponse'
+      subscribed:
+        description: Whether this device (the session) gets notifications.
+        type: boolean
+      webPublicKey:
+        description: Key browsers subscribe with (applicationServerKey).
+        example: BNc...
+        type: string
+    required:
+    - fcm
+    - settings
+    - subscribed
+    - webPublicKey
+    type: object
+  push.SubscriptionBody:
+    properties:
+      auth:
+        maxLength: 64
+        type: string
+      endpoint:
+        description: The registration token of the app or the push URL of the browser.
+        maxLength: 2048
+        type: string
+      kind:
+        enum:
+        - fcm
+        - web
+        example: web
+        type: string
+      p256dh:
+        description: Keys of the browser, base64url. Only for kind web.
+        maxLength: 128
+        type: string
+      timeZone:
+        example: Europe/Berlin
+        maxLength: 64
+        type: string
+    required:
+    - endpoint
+    - kind
+    - timeZone
+    type: object
   skin.SelectSkinBody:
     properties:
       skin:
@@ -3801,6 +3891,71 @@ paths:
       summary: Progress
       tags:
       - progress
+  /push:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/push.StatusResponse'
+      summary: Notification settings
+      tags:
+      - push
+  /push/settings:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/push.SettingsBody'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: invalid_time, invalid_time_zone
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Change notification settings
+      tags:
+      - push
+  /push/subscription:
+    delete:
+      responses:
+        "204":
+          description: No Content
+      summary: Turn off notifications on this device
+      tags:
+      - push
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: device
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/push.SubscriptionBody'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: invalid_push_subscription, invalid_time_zone
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: push_not_supported
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Turn on notifications on this device
+      tags:
+      - push
   /skins/{name}:
     get:
       parameters:
@@ -3900,5 +4055,7 @@ tags:
   name: games
 - description: Live events over a websocket
   name: realtime
+- description: Notifications while the app is closed
+  name: push
 - description: Languages and avatars
   name: meta

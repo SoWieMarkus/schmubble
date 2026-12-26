@@ -48,6 +48,7 @@ export const keys = {
   me: ['me'] as const,
   sessions: ['sessions'] as const,
   signInMethods: ['sign-in-methods'] as const,
+  push: ['push'] as const,
   languages: ['languages'] as const,
   avatars: ['avatars'] as const,
   skins: ['skins'] as const,

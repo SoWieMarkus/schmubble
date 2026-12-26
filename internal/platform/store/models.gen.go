@@ -53,6 +53,7 @@ type Game struct {
 	Dictionary       string
 	AssistMoveRating int64
 	AssistNoMove     int64
+	TurnNotifiedAt   *time.Time
 }
 
 type GamePlayer struct {
@@ -114,6 +115,26 @@ type Move struct {
 	Score        int64
 	Words        string
 	CreatedAt    time.Time
+}
+
+type PushSetting struct {
+	UserID      int64
+	Turns       int64
+	Daily       int64
+	DailyMinute int64
+	TimeZone    string
+	RemindedDay string
+}
+
+type PushSubscription struct {
+	ID        int64
+	UserID    int64
+	SessionID int64
+	Kind      string
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	CreatedAt time.Time
 }
 
 type Session struct {

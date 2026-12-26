@@ -308,6 +308,17 @@ interface Texts {
     val appearance: String
     val theme: String
     fun themeName(theme: String?): String
+    // Notifications while the app is closed.
+    val notifications: String
+    val pushThisDevice: String
+    val pushHint: String
+    val pushTurns: String
+    val pushTurnsHint: String
+    val pushDaily: String
+    val pushDailyHint: String
+    val pushDailyTime: String
+    val pushBlocked: String
+
     val invitations: String
     val theirTurn: String
     val waitingAnswers: String

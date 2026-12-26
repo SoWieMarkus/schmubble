@@ -14,6 +14,7 @@ import {
 
 import { onUnauthorized } from './api/client'
 import { keys, useMe } from './api/hooks'
+import { usePush } from './api/push'
 import { useRealtime } from './api/realtime'
 import { EventCelebration } from './components/EventCelebration'
 import { Layout } from './components/Layout'
@@ -35,6 +36,7 @@ const DailyPage = lazy(() => import('./pages/DailyPage'))
 /** Opens the live event stream for the logged in user. */
 function Realtime() {
   useRealtime()
+  usePush()
   return null
 }
 

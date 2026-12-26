@@ -326,9 +326,7 @@ export default function Settings() {
       <PageTitle>{t('settings.title')}</PageTitle>
       <ProfileSection />
       <AppearanceSection />
-      <Section title={t('settings.push.title')}>
-        <NotificationSettings />
-      </Section>
+      <NotificationSettings />
       {(config?.passwordLoginEnabled ?? true) ? (
         <PasswordSection hasPassword={hasPassword} />
       ) : null}

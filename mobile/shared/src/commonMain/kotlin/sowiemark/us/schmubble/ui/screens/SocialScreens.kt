@@ -554,7 +554,7 @@ private fun deviceName(userAgent: String): Device? {
 }
 
 @Composable
-internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
+private fun SettingsCard(title: String, content: @Composable () -> Unit) {
     Divider()
     Card {
         Text(title, style = Schmubble.type.title.copy(fontSize = 20.sp))

@@ -27,6 +27,7 @@ type Metrics struct {
 	botThinking   *prometheus.HistogramVec
 	wsConnections prometheus.Gauge
 	wsEvents      *prometheus.CounterVec
+	pushMessages  *prometheus.CounterVec
 }
 
 // New registers all collectors on a fresh registry. db may be nil, which is
@@ -71,12 +72,16 @@ func New(version string, db *sql.DB) *Metrics {
 			Namespace: namespace, Subsystem: "websocket", Name: "events_total",
 			Help: "Events pushed to clients, by type and outcome (sent, dropped).",
 		}, []string{"type", "outcome"}),
+		pushMessages: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Subsystem: "push", Name: "messages_total",
+			Help: "Push notifications per device, by kind (fcm, web), topic (turn, daily) and outcome (sent, gone, failed).",
+		}, []string{"kind", "topic", "outcome"}),
 	}
 
 	m.MustRegister(
 		m.logins, m.friendRequests,
 		m.gamesCreated, m.gamesFinished, m.moves, m.emotes, m.botThinking,
-		m.wsConnections, m.wsEvents,
+		m.wsConnections, m.wsEvents, m.pushMessages,
 	)
 	return m
 }
@@ -109,6 +114,11 @@ func (m *Metrics) Emote(emote string) {
 
 func (m *Metrics) BotThinking(level string, d time.Duration) {
 	m.botThinking.WithLabelValues(level).Observe(d.Seconds())
+}
+
+// Push counts a push notification to one device.
+func (m *Metrics) Push(kind, topic, outcome string) {
+	m.pushMessages.WithLabelValues(kind, topic, outcome).Inc()
 }
 
 func (m *Metrics) WebsocketConnected(delta int) {

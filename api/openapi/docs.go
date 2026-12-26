@@ -2628,6 +2628,108 @@ const docTemplate = `{
                 }
             }
         },
+        "/push": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "push"
+                ],
+                "summary": "Notification settings",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/push.StatusResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/push/settings": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "push"
+                ],
+                "summary": "Change notification settings",
+                "parameters": [
+                    {
+                        "description": "settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/push.SettingsBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "invalid_time, invalid_time_zone",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
+        "/push/subscription": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "push"
+                ],
+                "summary": "Turn on notifications on this device",
+                "parameters": [
+                    {
+                        "description": "device",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/push.SubscriptionBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "invalid_push_subscription, invalid_time_zone",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "push_not_supported",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "push"
+                ],
+                "summary": "Turn off notifications on this device",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/skins/{name}": {
             "get": {
                 "produces": [
@@ -5315,6 +5417,126 @@ const docTemplate = `{
                 }
             }
         },
+        "push.SettingsBody": {
+            "type": "object",
+            "required": [
+                "daily",
+                "dailyTime",
+                "timeZone",
+                "turns"
+            ],
+            "properties": {
+                "daily": {
+                    "type": "boolean"
+                },
+                "dailyTime": {
+                    "type": "string",
+                    "maxLength": 5,
+                    "example": "19:00"
+                },
+                "timeZone": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "example": "Europe/Berlin"
+                },
+                "turns": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "push.SettingsResponse": {
+            "type": "object",
+            "required": [
+                "daily",
+                "dailyTime",
+                "timeZone",
+                "turns"
+            ],
+            "properties": {
+                "daily": {
+                    "description": "Remind of the daily challenge when it was not played yet.",
+                    "type": "boolean"
+                },
+                "dailyTime": {
+                    "description": "Local time of the daily reminder, HH:MM.",
+                    "type": "string",
+                    "example": "19:00"
+                },
+                "timeZone": {
+                    "description": "IANA time zone of dailyTime.",
+                    "type": "string",
+                    "example": "Europe/Berlin"
+                },
+                "turns": {
+                    "description": "Notify when it is the user's turn in a game with other people.",
+                    "type": "boolean"
+                }
+            }
+        },
+        "push.StatusResponse": {
+            "type": "object",
+            "required": [
+                "fcm",
+                "settings",
+                "subscribed",
+                "webPublicKey"
+            ],
+            "properties": {
+                "fcm": {
+                    "description": "Whether the server can reach the Android app (fcm).",
+                    "type": "boolean"
+                },
+                "settings": {
+                    "$ref": "#/definitions/push.SettingsResponse"
+                },
+                "subscribed": {
+                    "description": "Whether this device (the session) gets notifications.",
+                    "type": "boolean"
+                },
+                "webPublicKey": {
+                    "description": "Key browsers subscribe with (applicationServerKey).",
+                    "type": "string",
+                    "example": "BNc..."
+                }
+            }
+        },
+        "push.SubscriptionBody": {
+            "type": "object",
+            "required": [
+                "endpoint",
+                "kind",
+                "timeZone"
+            ],
+            "properties": {
+                "auth": {
+                    "type": "string",
+                    "maxLength": 64
+                },
+                "endpoint": {
+                    "description": "The registration token of the app or the push URL of the browser.",
+                    "type": "string",
+                    "maxLength": 2048
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "fcm",
+                        "web"
+                    ],
+                    "example": "web"
+                },
+                "p256dh": {
+                    "description": "Keys of the browser, base64url. Only for kind web.",
+                    "type": "string",
+                    "maxLength": 128
+                },
+                "timeZone": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "example": "Europe/Berlin"
+                }
+            }
+        },
         "skin.SelectSkinBody": {
             "type": "object",
             "required": [
@@ -5583,6 +5805,10 @@ const docTemplate = `{
         {
             "description": "Live events over a websocket",
             "name": "realtime"
+        },
+        {
+            "description": "Notifications while the app is closed",
+            "name": "push"
         },
         {
             "description": "Languages and avatars",

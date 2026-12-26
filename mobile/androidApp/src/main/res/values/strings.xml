@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">schmubble</string>
+    <!-- Notification channels, shown in the system settings. -->
+    <string name="channel_turn">Your turn</string>
+    <string name="channel_daily">Daily challenge</string>
 </resources>

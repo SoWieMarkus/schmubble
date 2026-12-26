@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// The Firebase project of the notifications. Without the file the app builds
+// and runs, but does not offer notifications.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 // The Go side of the app lives in the repository around this Gradle build.
 val repoRoot: File = rootDir.parentFile
 
@@ -110,4 +114,6 @@ dependencies {
     implementation(project(":shared"))
     implementation(files(goCore.flatMap { it.output }))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.firebase.messaging)
+    implementation(libs.kotlinx.coroutines.android)
 }

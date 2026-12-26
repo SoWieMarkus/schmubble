@@ -32,6 +32,7 @@ func newTestServerWith(t *testing.T, configure func(*Config)) *httptest.Server {
 		PasswordLoginEnabled:        true,
 		SessionTTL:                  24 * time.Hour,
 		DailyDir:                    t.TempDir(),
+		DataDir:                     t.TempDir(),
 	}
 	if configure != nil {
 		configure(&cfg)

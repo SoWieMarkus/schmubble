@@ -10,6 +10,8 @@ import sowiemark.us.schmubble.androidHttpClient
 import sowiemark.us.schmubble.content.BundledContent
 
 class SchmubbleApplication : Application() {
+    val push by lazy { FirebasePush(this) }
+
     val graph: AppGraph by lazy {
         AppGraph(
             native = GoNativeCore,
@@ -21,6 +23,7 @@ class SchmubbleApplication : Application() {
             httpClient = androidHttpClient(),
             secrets = KeystoreSecretStore(this),
             defaultServerUrl = getString(R.string.default_server_url),
+            pushPlatform = push,
         )
     }
 

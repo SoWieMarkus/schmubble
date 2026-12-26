@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -314,6 +318,26 @@ fun ListRow(
             if (subtitle != null) Text(subtitle, style = Schmubble.type.small, color = c.fgMuted, maxLines = 2)
         }
         trailing?.invoke(this)
+    }
+}
+
+/** Turns something on or off right away. [label] names it for screen readers. */
+@Composable
+fun Switch(on: Boolean, onChange: (Boolean) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val c = Schmubble.colors
+    val offset by animateDpAsState(if (on) 20.dp else 0.dp, Motion.bouncy(), label = "switch")
+    val track by animateColorAsState(if (on) c.primary else c.line, Motion.tween(Motion.Fast), label = "track")
+    Box(
+        modifier
+            .size(48.dp, 28.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .clip(CircleShape)
+            .background(track)
+            .toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = label }
+            .padding(4.dp),
+    ) {
+        Box(Modifier.offset(x = offset).size(20.dp).clip(CircleShape).background(Color.White))
     }
 }
 

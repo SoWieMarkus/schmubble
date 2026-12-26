@@ -53,9 +53,13 @@ export function onRealtimeEvent(listener: Listener): () => void {
 
 const minBackoff = 1000
 const maxBackoff = 30_000
+/** How long a hidden tab stays connected, so a glance at another one costs nothing. */
+const hiddenGrace = 15_000
 
 /**
- * Keeps one websocket open while the user is logged in. Events invalidate
+ * Keeps one websocket open while the user is logged in and sees the page. The
+ * server sends notifications to users without a connection, so a forgotten tab
+ * must not keep one. Events invalidate
  * the matching queries, so lists and games refresh on their own, and some
  * of them show a toast.
  */
@@ -73,6 +77,7 @@ export function useRealtime() {
   useEffect(() => {
     let socket: WebSocket | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
+    let hiding: ReturnType<typeof setTimeout> | undefined
     let backoff = minBackoff
     let stopped = false
     let connectedBefore = false
@@ -142,15 +147,17 @@ export function useRealtime() {
     }
 
     const connect = () => {
+      retry = undefined
       const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-      socket = new WebSocket(`${protocol}://${window.location.host}/api/v1/ws`)
-      socket.addEventListener('open', () => {
+      const opened = new WebSocket(`${protocol}://${window.location.host}/api/v1/ws`)
+      socket = opened
+      opened.addEventListener('open', () => {
         backoff = minBackoff
         // Events may have been missed while offline, refresh everything.
         if (connectedBefore) void qc.invalidateQueries()
         connectedBefore = true
       })
-      socket.addEventListener('message', (msg) => {
+      opened.addEventListener('message', (msg) => {
         let parsed: unknown
         try {
           parsed = JSON.parse(String(msg.data))
@@ -160,16 +167,39 @@ export function useRealtime() {
         }
         if (isRealtimeEvent(parsed)) handle(parsed)
       })
-      socket.addEventListener('close', () => {
-        if (stopped) return
+      opened.addEventListener('close', () => {
+        // Closed on purpose, or replaced by a newer connection.
+        if (stopped || socket !== opened) return
+        socket = null
         retry = setTimeout(connect, backoff)
         backoff = Math.min(backoff * 2, maxBackoff)
       })
     }
 
-    connect()
+    const disconnect = () => {
+      clearTimeout(retry)
+      retry = undefined
+      const open = socket
+      socket = null
+      open?.close()
+    }
+
+    const onVisibility = () => {
+      clearTimeout(hiding)
+      if (document.visibilityState === 'hidden') {
+        hiding = setTimeout(disconnect, hiddenGrace)
+      } else if (!socket && retry === undefined) {
+        backoff = minBackoff
+        connect()
+      }
+    }
+
+    if (document.visibilityState !== 'hidden') connect()
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
       stopped = true
+      document.removeEventListener('visibilitychange', onVisibility)
+      clearTimeout(hiding)
       clearTimeout(retry)
       socket?.close()
     }

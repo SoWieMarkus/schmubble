@@ -33,6 +33,8 @@ import sowiemark.us.schmubble.game.Campaign
 import sowiemark.us.schmubble.game.LevelSync
 import sowiemark.us.schmubble.game.OfflineGames
 import sowiemark.us.schmubble.online.OnlineGames
+import sowiemark.us.schmubble.online.PushNotifications
+import sowiemark.us.schmubble.online.PushPlatform
 import sowiemark.us.schmubble.online.Realtime
 import sowiemark.us.schmubble.sync.Syncer
 
@@ -47,6 +49,8 @@ class AppGraph(
     secrets: SecretStore,
     /** The server the app talks to unless the player picks another one. */
     defaultServerUrl: String,
+    /** Null on platforms without notifications. */
+    pushPlatform: PushPlatform? = null,
 ) {
     /** Lives as long as the app: background syncs. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -66,6 +70,7 @@ class AppGraph(
     val realtime = Realtime(account, httpClient, scope)
     val progress = ProgressTracker(database, account, scope)
     val eventAwards = EventAwards(account, scope)
+    val push = PushNotifications(account, pushPlatform, database, scope)
 
     /** Why the last way through the login provider failed, until the UI has shown it. */
     val linkProblem = MutableStateFlow<Exception?>(null)
@@ -76,6 +81,9 @@ class AppGraph(
     /** Counts how often the account was linked, the settings load again then. */
     val links = MutableStateFlow(0)
 
+    /** The page of a tapped notification, like /games/12, until the UI has opened it. */
+    val openedPath = MutableStateFlow<String?>(null)
+
     private val prepareLock = Mutex()
     private var prepared = false
 
@@ -85,6 +93,7 @@ class AppGraph(
             prepareContent()
             sync.syncNow()
         }
+        push.start()
     }
 
     /**

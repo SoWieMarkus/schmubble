@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_turn">Du bist dran</string>
+    <string name="channel_invite">Einladungen</string>
     <string name="channel_daily">Tageschallenge</string>
 </resources>

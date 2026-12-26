@@ -132,6 +132,9 @@ type Querier interface {
 	SetLevelPosition(ctx context.Context, arg SetLevelPositionParams) error
 	SetLevelScorePosition(ctx context.Context, arg SetLevelScorePositionParams) error
 	SetLevelScoreRewardedMedal(ctx context.Context, arg SetLevelScoreRewardedMedalParams) error
+	// Invitations from before cutoff that nobody answered and that were not
+	// returned yet. Each invitation is returned only once.
+	TakeWaitingInvites(ctx context.Context, cutoff time.Time) ([]TakeWaitingInvitesRow, error)
 	// Games where a human is on turn since before cutoff and that were not
 	// returned for this turn yet. Each turn is returned only once.
 	TakeWaitingTurns(ctx context.Context, cutoff *time.Time) ([]int64, error)

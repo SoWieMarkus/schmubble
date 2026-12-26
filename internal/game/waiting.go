@@ -97,3 +97,35 @@ func (st *state) playerName(p *player) string {
 	}
 	return ""
 }
+
+// WaitingInvite is an invitation to a game that was not answered yet.
+type WaitingInvite struct {
+	GameID int64
+	// The invited user.
+	UserID int64
+	// Name of the player who invited them, empty when the account was deleted.
+	From string
+}
+
+// TakeWaitingInvites returns the invitations nobody answered for minWait,
+// each only once, like TakeWaitingTurns.
+func (s *Service) TakeWaitingInvites(ctx context.Context, minWait time.Duration) ([]WaitingInvite, error) {
+	rows, err := s.repo.st.TakeWaitingInvites(ctx, s.now().Add(-minWait))
+	if err != nil {
+		return nil, fmt.Errorf("take waiting invites: %w", err)
+	}
+	invites := []WaitingInvite{}
+	var errs []error
+	for _, row := range rows {
+		st, err := s.repo.load(ctx, s.repo.st.Queries, row.GameID)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		// The first seat belongs to the creator.
+		if p := st.playerByID(row.ID); p != nil && p.user != nil {
+			invites = append(invites, WaitingInvite{GameID: row.GameID, UserID: p.user.ID, From: st.playerName(st.players[0])})
+		}
+	}
+	return invites, errors.Join(errs...)
+}

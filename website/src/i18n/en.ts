@@ -192,6 +192,8 @@ const en = {
       deviceHint: 'While schmubble is not open',
       turns: 'Your turn',
       turnsHint: 'In games with other people',
+      invites: 'Invitations',
+      invitesHint: 'When a friend invites you to a game',
       daily: 'Daily challenge',
       dailyHint: 'If you have not played it yet',
       dailyTime: 'Remind me at',

@@ -26,6 +26,7 @@ fun PushSettings(viewModel: PushViewModel) {
         SwitchRow(t.pushThisDevice, t.pushHint, state.enabled, viewModel::setEnabled, enabled = !state.busy)
         if (state.enabled) {
             SwitchRow(t.pushTurns, t.pushTurnsHint, settings.turns, viewModel::setTurns)
+            settings.invites?.let { SwitchRow(t.pushInvites, t.pushInvitesHint, it, viewModel::setInvites) }
             SwitchRow(t.pushDaily, t.pushDailyHint, settings.daily, viewModel::setDaily)
             if (settings.daily) ListRow(
                 title = t.pushDailyTime,

@@ -145,3 +145,17 @@ WHERE games.state = 'in_progress'
       AND p.active = 1
   )
 RETURNING games.id;
+
+-- name: TakeWaitingInvites :many
+-- Invitations from before cutoff that nobody answered and that were not
+-- returned yet. Each invitation is returned only once.
+UPDATE game_players
+SET invite_notified = 1
+WHERE game_players.invite_notified = 0
+  AND game_players.invite_status = 'pending'
+  AND game_players.user_id IS NOT NULL
+  AND game_players.game_id IN (
+    SELECT g.id FROM games g
+    WHERE g.state = 'waiting_for_players' AND g.created_at < @cutoff
+  )
+RETURNING game_players.id, game_players.game_id;

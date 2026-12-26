@@ -17,6 +17,7 @@ func TestPushFlow(t *testing.T) {
 	type status struct {
 		Settings struct {
 			Turns     bool   `json:"turns"`
+			Invites   bool   `json:"invites"`
 			Daily     bool   `json:"daily"`
 			DailyTime string `json:"dailyTime"`
 			TimeZone  string `json:"timeZone"`
@@ -33,7 +34,7 @@ func TestPushFlow(t *testing.T) {
 		}
 		return s
 	}
-	if s := get(); !s.Settings.Turns || !s.Settings.Daily || s.Settings.DailyTime != "19:00" || s.Subscribed || s.FCM || s.WebPublicKey == "" {
+	if s := get(); !s.Settings.Turns || !s.Settings.Invites || !s.Settings.Daily || s.Settings.DailyTime != "19:00" || s.Subscribed || s.FCM || s.WebPublicKey == "" {
 		t.Fatalf("unexpected defaults %+v", s)
 	}
 
@@ -52,8 +53,13 @@ func TestPushFlow(t *testing.T) {
 	if code := anna.do("PUT", "/push/settings", `{"turns":false,"daily":true,"dailyTime":"07:05","timeZone":"Europe/Berlin"}`, nil); code != http.StatusNoContent {
 		t.Fatalf("settings: %d", code)
 	}
-	if s := get(); s.Settings.Turns || s.Settings.DailyTime != "07:05" {
+	// An older app does not know about invitations.
+	if s := get(); s.Settings.Turns || !s.Settings.Invites || s.Settings.DailyTime != "07:05" {
 		t.Fatalf("after saving: %+v", s)
+	}
+	anna.do("PUT", "/push/settings", `{"turns":true,"invites":false,"daily":true,"dailyTime":"07:05","timeZone":"UTC"}`, nil)
+	if s := get(); !s.Settings.Turns || s.Settings.Invites {
+		t.Fatalf("after turning invitations off: %+v", s)
 	}
 	if code := anna.do("PUT", "/push/settings", `{"dailyTime":"25:00","timeZone":"UTC"}`, nil); code != http.StatusBadRequest {
 		t.Fatalf("bad time: %d", code)

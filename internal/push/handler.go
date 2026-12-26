@@ -60,12 +60,18 @@ func (h *Handler) saveSettings(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	settings, err := body.settings()
+	userID := auth.CurrentUser(r).UserID
+	current, err := h.service.settings(r.Context(), userID)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
-	if err := h.service.SaveSettings(r.Context(), auth.CurrentUser(r).UserID, settings); err != nil {
+	settings, err := body.settings(current)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	if err := h.service.SaveSettings(r.Context(), userID, settings); err != nil {
 		httpx.Error(w, r, err)
 		return
 	}

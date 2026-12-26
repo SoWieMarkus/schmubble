@@ -8,6 +8,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -37,8 +38,12 @@ class PushNotificationsTest {
             permitted = allow
             return allow
         }
-        override suspend fun token() = "device-token"
-        override suspend fun deleteToken() = Unit
+        var registrations = 0
+        override suspend fun register(): String {
+            registrations++
+            return "device"
+        }
+        override suspend fun unregister() = Unit
         override fun cancel(tag: String) = Unit
     }
     private val database = SchmubbleDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { SchmubbleDatabase.Schema.create(it) })
@@ -67,7 +72,7 @@ class PushNotificationsTest {
         platform.allow = true
         assertTrue(push.enable())
         assertTrue(push.enabled)
-        assertEquals("PUT /push/subscription device-token", requests.last())
+        assertEquals("PUT /push/subscription device", requests.last())
 
         // Taking the permission away in the system turns it off too.
         platform.permitted = false
@@ -77,6 +82,19 @@ class PushNotificationsTest {
         push.disable()
         assertFalse(push.enabled)
         assertEquals("DELETE /push/subscription", requests.last())
+    }
+
+    @Test
+    fun announcesANewAddressWithoutRegisteringAgain() = runTest {
+        account.login("anna", "password")
+        val push = PushNotifications(account, platform, database, this)
+        push.enable()
+        push.registered("new-device")
+        // The requests run outside of the virtual time of the test.
+        coroutineContext.job.children.forEach { it.join() }
+        assertEquals("PUT /push/subscription new-device", requests.last())
+        // Registering reports back, so doing it here would never end.
+        assertEquals(1, platform.registrations)
     }
 
     @Test

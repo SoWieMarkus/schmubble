@@ -16,12 +16,13 @@ import (
 )
 
 const (
-	// turnWait is how long a turn waits before its player is notified. It
+	// gameWait is how long a turn or an invitation waits before its player is
+	// notified. It
 	// covers switching between apps and connections that died unnoticed,
 	// which count as online until the next ping (see package realtime).
-	turnWait = time.Minute
-	// turnTTL is how long the notification about a turn is worth delivering.
-	turnTTL = 24 * time.Hour
+	gameWait = time.Minute
+	// gameTTL is how long a notification about a game is worth delivering.
+	gameTTL = 24 * time.Hour
 	// reminderWindow is how late a daily reminder may come, for example
 	// because the player was online or the server was down.
 	reminderWindow = time.Hour
@@ -36,8 +37,9 @@ const (
 
 // Settings are what a user wants to be notified about.
 type Settings struct {
-	Turns bool
-	Daily bool
+	Turns   bool
+	Invites bool
+	Daily   bool
 	// Local time of the daily reminder in minutes after midnight.
 	DailyMinute int
 	TimeZone    string
@@ -63,7 +65,7 @@ type Subscription struct {
 type Service struct {
 	st       *store.Store
 	senders  map[Kind]Sender
-	turns    Turns
+	games    Games
 	daily    Daily
 	presence Presence
 	metrics  Metrics
@@ -71,8 +73,8 @@ type Service struct {
 }
 
 // NewService creates the service. Kinds without a sender are turned off.
-func NewService(st *store.Store, senders map[Kind]Sender, turns Turns, daily Daily, presence Presence, m Metrics) *Service {
-	return &Service{st: st, senders: senders, turns: turns, daily: daily, presence: presence, metrics: m,
+func NewService(st *store.Store, senders map[Kind]Sender, games Games, daily Daily, presence Presence, m Metrics) *Service {
+	return &Service{st: st, senders: senders, games: games, daily: daily, presence: presence, metrics: m,
 		now: func() time.Time { return time.Now().UTC() }}
 }
 
@@ -92,7 +94,7 @@ func (s *Service) Status(ctx context.Context, userID, sessionID int64) (Status, 
 func (s *Service) settings(ctx context.Context, userID int64) (Settings, error) {
 	row, err := s.st.GetPushSettings(ctx, userID)
 	if store.IsNotFound(err) {
-		return Settings{Turns: true, Daily: true, DailyMinute: defaultDailyMinute, TimeZone: defaultTimeZone}, nil
+		return Settings{Turns: true, Invites: true, Daily: true, DailyMinute: defaultDailyMinute, TimeZone: defaultTimeZone}, nil
 	}
 	if err != nil {
 		return Settings{}, fmt.Errorf("get push settings: %w", err)
@@ -101,7 +103,7 @@ func (s *Service) settings(ctx context.Context, userID int64) (Settings, error) 
 }
 
 func fromStore(row store.PushSetting) Settings {
-	return Settings{Turns: row.Turns == 1, Daily: row.Daily == 1, DailyMinute: int(row.DailyMinute), TimeZone: row.TimeZone}
+	return Settings{Turns: row.Turns == 1, Invites: row.Invites == 1, Daily: row.Daily == 1, DailyMinute: int(row.DailyMinute), TimeZone: row.TimeZone}
 }
 
 // SaveSettings changes what a user is notified about.
@@ -113,7 +115,7 @@ func (s *Service) SaveSettings(ctx context.Context, userID int64, in Settings) e
 		return ErrInvalidTime
 	}
 	if err := s.st.SavePushSettings(ctx, store.SavePushSettingsParams{
-		UserID: userID, Turns: boolInt(in.Turns), Daily: boolInt(in.Daily),
+		UserID: userID, Turns: boolInt(in.Turns), Invites: boolInt(in.Invites), Daily: boolInt(in.Daily),
 		DailyMinute: int64(in.DailyMinute), TimeZone: in.TimeZone,
 	}); err != nil {
 		return fmt.Errorf("save push settings: %w", err)
@@ -163,36 +165,67 @@ func (s *Service) Unsubscribe(ctx context.Context, sessionID int64) error {
 // NotifyTurns tells players who are not online that it is their turn. It
 // returns the number of players notified. A background job calls it.
 func (s *Service) NotifyTurns(ctx context.Context) (int, error) {
-	turns, err := s.turns.TakeWaitingTurns(ctx, turnWait)
+	turns, err := s.games.TakeWaitingTurns(ctx, gameWait)
 	// The turns that could be read are taken now, notify about them anyway.
 	errs := []error{err}
 	jobs := make([]job, 0, len(turns))
 	for _, turn := range turns {
-		// Who is online saw the turn in the app.
-		if s.presence.IsOnline(turn.UserID) {
-			continue
-		}
-		settings, err := s.settings(ctx, turn.UserID)
+		settings, locale, ok, err := s.away(ctx, turn.UserID)
 		if err != nil {
 			errs = append(errs, err)
-			continue
 		}
-		if !settings.Turns {
-			continue
+		if ok && settings.Turns {
+			title, body := turnText(locale, turn)
+			jobs = append(jobs, job{userID: turn.UserID, message: gameMessage(TopicTurn, turn.GameID, title, body)})
 		}
-		user, err := s.st.GetUser(ctx, turn.UserID)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("get user: %w", err))
-			continue
-		}
-		title, body := turnText(user.Locale, turn)
-		id := strconv.FormatInt(turn.GameID, 10)
-		jobs = append(jobs, job{userID: turn.UserID, message: Message{
-			Topic: TopicTurn, Title: title, Body: body, Tag: "game-" + id, Path: "/games/" + id, TTL: turnTTL, Urgent: true,
-		}})
 	}
 	n, err := s.deliver(ctx, jobs)
 	return n, errors.Join(append(errs, err)...)
+}
+
+// NotifyInvites tells players who are not online that a friend invited them
+// to a game. It returns the number of invitations delivered. A background job
+// calls it.
+func (s *Service) NotifyInvites(ctx context.Context) (int, error) {
+	invites, err := s.games.TakeWaitingInvites(ctx, gameWait)
+	errs := []error{err}
+	jobs := make([]job, 0, len(invites))
+	for _, invite := range invites {
+		settings, locale, ok, err := s.away(ctx, invite.UserID)
+		if err != nil {
+			errs = append(errs, err)
+		}
+		if ok && settings.Invites {
+			title, body := inviteText(locale, invite)
+			jobs = append(jobs, job{userID: invite.UserID, message: gameMessage(TopicInvite, invite.GameID, title, body)})
+		}
+	}
+	n, err := s.deliver(ctx, jobs)
+	return n, errors.Join(append(errs, err)...)
+}
+
+// away returns the settings and the language of a user. ok is false when they
+// are online: they saw the news in the app.
+func (s *Service) away(ctx context.Context, userID int64) (settings Settings, locale string, ok bool, err error) {
+	if s.presence.IsOnline(userID) {
+		return Settings{}, "", false, nil
+	}
+	settings, err = s.settings(ctx, userID)
+	if err != nil {
+		return Settings{}, "", false, err
+	}
+	user, err := s.st.GetUser(ctx, userID)
+	if err != nil {
+		return Settings{}, "", false, fmt.Errorf("get user: %w", err)
+	}
+	return settings, user.Locale, true, nil
+}
+
+// gameMessage is a notification about a game. The latest one of a game
+// replaces those before.
+func gameMessage(topic string, gameID int64, title, body string) Message {
+	id := strconv.FormatInt(gameID, 10)
+	return Message{Topic: topic, Title: title, Body: body, Tag: "game-" + id, Path: "/games/" + id, TTL: gameTTL, Urgent: true}
 }
 
 // RemindDaily reminds players of the daily challenge they have not played

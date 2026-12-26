@@ -5434,6 +5434,10 @@ const docTemplate = `{
                     "maxLength": 5,
                     "example": "19:00"
                 },
+                "invites": {
+                    "description": "Unchanged when missing, apps from before invitations do not send it.",
+                    "type": "boolean"
+                },
                 "timeZone": {
                     "type": "string",
                     "maxLength": 64,
@@ -5449,6 +5453,7 @@ const docTemplate = `{
             "required": [
                 "daily",
                 "dailyTime",
+                "invites",
                 "timeZone",
                 "turns"
             ],
@@ -5461,6 +5466,10 @@ const docTemplate = `{
                     "description": "Local time of the daily reminder, HH:MM.",
                     "type": "string",
                     "example": "19:00"
+                },
+                "invites": {
+                    "description": "Notify when a friend invites the user to a game.",
+                    "type": "boolean"
                 },
                 "timeZone": {
                     "description": "IANA time zone of dailyTime.",
@@ -5513,7 +5522,7 @@ const docTemplate = `{
                     "maxLength": 64
                 },
                 "endpoint": {
-                    "description": "The registration token of the app or the push URL of the browser.",
+                    "description": "The Firebase installation id of the app or the push URL of the browser.",
                     "type": "string",
                     "maxLength": 2048
                 },

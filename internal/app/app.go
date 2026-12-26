@@ -178,6 +178,15 @@ func Run(version string) error {
 		})
 	})
 	g.Go(func() error {
+		return jobs.Every(ctx, pushInterval, "notify invited players", func(ctx context.Context) error {
+			n, err := c.push.NotifyInvites(ctx)
+			if n > 0 {
+				slog.InfoContext(ctx, "notified invited players", "count", n)
+			}
+			return err
+		})
+	})
+	g.Go(func() error {
 		return jobs.Every(ctx, pushInterval, "remind of daily challenge", func(ctx context.Context) error {
 			n, err := c.push.RemindDaily(ctx)
 			if n > 0 {

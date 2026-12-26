@@ -1,5 +1,5 @@
 // Package push notifies players who do not have the app open: when it is
-// their turn in a game, and when the daily challenge is still unplayed in the
+// their turn in a game, when they are invited to one, and when the daily challenge is still unplayed in the
 // evening. Messages reach the Android app through Firebase Cloud Messaging
 // and browsers through Web Push.
 package push
@@ -22,8 +22,9 @@ const (
 
 // Topics of messages. The app shows each in its own notification channel.
 const (
-	TopicTurn  = "turn"
-	TopicDaily = "daily"
+	TopicTurn   = "turn"
+	TopicInvite = "invite"
+	TopicDaily  = "daily"
 )
 
 // Message is a notification, already in the language of the player.
@@ -43,7 +44,7 @@ type Message struct {
 
 // Target is a subscribed device.
 type Target struct {
-	// Registration token or push URL.
+	// Firebase installation id or push URL.
 	Endpoint string
 	// Keys of a browser.
 	P256dh, Auth string
@@ -59,9 +60,11 @@ type Sender interface {
 	Send(ctx context.Context, t Target, m Message) error
 }
 
-// Turns hands out the turns players should be notified about, each once.
-type Turns interface {
+// Games hands out what players should be notified about, each turn and
+// invitation once.
+type Games interface {
 	TakeWaitingTurns(ctx context.Context, minWait time.Duration) ([]game.WaitingTurn, error)
+	TakeWaitingInvites(ctx context.Context, minWait time.Duration) ([]game.WaitingInvite, error)
 }
 
 // Daily tells about the challenge of today.

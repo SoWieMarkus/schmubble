@@ -2,10 +2,11 @@
 SELECT * FROM push_settings WHERE user_id = ?;
 
 -- name: SavePushSettings :exec
-INSERT INTO push_settings (user_id, turns, daily, daily_minute, time_zone)
-VALUES (@user_id, @turns, @daily, @daily_minute, @time_zone)
+INSERT INTO push_settings (user_id, turns, invites, daily, daily_minute, time_zone)
+VALUES (@user_id, @turns, @invites, @daily, @daily_minute, @time_zone)
 ON CONFLICT (user_id) DO UPDATE
 SET turns        = excluded.turns,
+    invites      = excluded.invites,
     daily        = excluded.daily,
     daily_minute = excluded.daily_minute,
     time_zone    = excluded.time_zone;

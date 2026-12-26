@@ -59,7 +59,8 @@ type fcmRequest struct {
 }
 
 type fcmMessage struct {
-	Token string `json:"token"`
+	// FID is the Firebase installation id of the app.
+	FID string `json:"fid"`
 	// Only data: the app builds the notification itself, so it can drop it
 	// while it is open.
 	Data    map[string]string `json:"data"`
@@ -87,7 +88,7 @@ func (f *FCM) Send(ctx context.Context, t Target, m Message) error {
 		priority = "HIGH"
 	}
 	body, err := json.Marshal(fcmRequest{Message: fcmMessage{
-		Token:   t.Endpoint,
+		FID:     t.Endpoint,
 		Data:    map[string]string{"topic": m.Topic, "title": m.Title, "body": m.Body, "tag": m.Tag, "path": m.Path},
 		Android: fcmAndroid{Priority: priority, TTL: fmt.Sprintf("%ds", int(m.TTL.Seconds()))},
 	}})

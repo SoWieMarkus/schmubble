@@ -57,6 +57,8 @@ class PushViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setTurns(on: Boolean) = save { it.copy(turns = on) }
 
+    fun setInvites(on: Boolean) = save { it.copy(invites = on) }
+
     fun setDaily(on: Boolean) = save { it.copy(daily = on) }
 
     fun moveDailyTime(steps: Int) = save { it.copy(dailyTime = moveTime(it.dailyTime, steps)) }

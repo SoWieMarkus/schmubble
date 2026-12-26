@@ -81,7 +81,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 const createGamePlayer = `-- name: CreateGamePlayer :one
 INSERT INTO game_players (game_id, seat, user_id, bot_level, bot_id, invite_status, active, turn_order)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?2)
-RETURNING id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level
+RETURNING id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level, invite_notified
 `
 
 type CreateGamePlayerParams struct {
@@ -120,6 +120,7 @@ func (q *Queries) CreateGamePlayer(ctx context.Context, arg CreateGamePlayerPara
 		&i.BotID,
 		&i.XpEarned,
 		&i.BotLevel,
+		&i.InviteNotified,
 	)
 	return i, err
 }
@@ -299,7 +300,7 @@ func (q *Queries) ListCoPlayerIDsOfUser(ctx context.Context, userID *int64) ([]i
 }
 
 const listGamePlayers = `-- name: ListGamePlayers :many
-SELECT id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level FROM game_players WHERE game_id = ? ORDER BY seat
+SELECT id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level, invite_notified FROM game_players WHERE game_id = ? ORDER BY seat
 `
 
 func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlayer, error) {
@@ -326,6 +327,7 @@ func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlay
 			&i.BotID,
 			&i.XpEarned,
 			&i.BotLevel,
+			&i.InviteNotified,
 		); err != nil {
 			return nil, err
 		}
@@ -515,7 +517,7 @@ func (q *Queries) ListOverdueGames(ctx context.Context, cutoff *time.Time) ([]in
 }
 
 const listPlayersOfGames = `-- name: ListPlayersOfGames :many
-SELECT id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level FROM game_players WHERE game_id IN (/*SLICE:game_ids*/?) ORDER BY game_id, seat
+SELECT id, game_id, seat, user_id, invite_status, active, turn_order, rack, score, final_adjustment, won, bot_id, xp_earned, bot_level, invite_notified FROM game_players WHERE game_id IN (/*SLICE:game_ids*/?) ORDER BY game_id, seat
 `
 
 func (q *Queries) ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]GamePlayer, error) {
@@ -552,7 +554,51 @@ func (q *Queries) ListPlayersOfGames(ctx context.Context, gameIds []int64) ([]Ga
 			&i.BotID,
 			&i.XpEarned,
 			&i.BotLevel,
+			&i.InviteNotified,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const takeWaitingInvites = `-- name: TakeWaitingInvites :many
+UPDATE game_players
+SET invite_notified = 1
+WHERE game_players.invite_notified = 0
+  AND game_players.invite_status = 'pending'
+  AND game_players.user_id IS NOT NULL
+  AND game_players.game_id IN (
+    SELECT g.id FROM games g
+    WHERE g.state = 'waiting_for_players' AND g.created_at < ?1
+  )
+RETURNING game_players.id, game_players.game_id
+`
+
+type TakeWaitingInvitesRow struct {
+	ID     int64
+	GameID int64
+}
+
+// Invitations from before cutoff that nobody answered and that were not
+// returned yet. Each invitation is returned only once.
+func (q *Queries) TakeWaitingInvites(ctx context.Context, cutoff time.Time) ([]TakeWaitingInvitesRow, error) {
+	rows, err := q.db.QueryContext(ctx, takeWaitingInvites, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TakeWaitingInvitesRow{}
+	for rows.Next() {
+		var i TakeWaitingInvitesRow
+		if err := rows.Scan(&i.ID, &i.GameID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

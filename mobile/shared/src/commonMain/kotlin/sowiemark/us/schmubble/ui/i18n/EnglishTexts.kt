@@ -350,6 +350,8 @@ object EnglishTexts : Texts {
     override val pushHint = "While the app is closed"
     override val pushTurns = "Your turn"
     override val pushTurnsHint = "In games with other people"
+    override val pushInvites = "Invitations"
+    override val pushInvitesHint = "When a friend invites you to a game"
     override val pushDaily = "Daily challenge"
     override val pushDailyHint = "If you have not played it yet"
     override val pushDailyTime = "Remind me at"

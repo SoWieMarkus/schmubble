@@ -107,6 +107,11 @@ export function NotificationSettings() {
           <Row title={t('settings.push.turns')} hint={t('settings.push.turnsHint')}>
             {(id) => <Toggle id={id} on={settings.turns} onChange={(turns) => change({ turns })} />}
           </Row>
+          <Row title={t('settings.push.invites')} hint={t('settings.push.invitesHint')}>
+            {(id) => (
+              <Toggle id={id} on={settings.invites} onChange={(invites) => change({ invites })} />
+            )}
+          </Row>
           <Row title={t('settings.push.daily')} hint={t('settings.push.dailyHint')}>
             {(id) => <Toggle id={id} on={settings.daily} onChange={(daily) => change({ daily })} />}
           </Row>

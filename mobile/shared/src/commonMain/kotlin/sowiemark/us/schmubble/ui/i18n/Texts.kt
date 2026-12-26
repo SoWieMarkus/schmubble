@@ -314,6 +314,8 @@ interface Texts {
     val pushHint: String
     val pushTurns: String
     val pushTurnsHint: String
+    val pushInvites: String
+    val pushInvitesHint: String
     val pushDaily: String
     val pushDailyHint: String
     val pushDailyTime: String

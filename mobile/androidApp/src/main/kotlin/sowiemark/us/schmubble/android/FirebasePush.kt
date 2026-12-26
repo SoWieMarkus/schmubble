@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
+import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -46,10 +47,13 @@ class FirebasePush(private val context: Context) : PushPlatform {
         answer = null
     }
 
-    override suspend fun token(): String = FirebaseMessaging.getInstance().token.await()
+    override suspend fun register(): String {
+        FirebaseMessaging.getInstance().register().await()
+        return FirebaseInstallations.getInstance().id.await()
+    }
 
-    override suspend fun deleteToken() {
-        FirebaseMessaging.getInstance().deleteToken().await()
+    override suspend fun unregister() {
+        FirebaseMessaging.getInstance().unregister().await()
     }
 
     override fun cancel(tag: String) = manager.cancel(tag, ID)
@@ -58,12 +62,15 @@ class FirebasePush(private val context: Context) : PushPlatform {
     fun show(data: Map<String, String>) {
         val title = data["title"] ?: return
         val tag = data["tag"].orEmpty()
-        val daily = data["topic"] == "daily"
-        val channel = if (daily) "daily" else "turn"
+        val (channel, name) = when (data["topic"]) {
+            "daily" -> "daily" to R.string.channel_daily
+            "invite" -> "invite" to R.string.channel_invite
+            else -> "turn" to R.string.channel_turn
+        }
         manager.createNotificationChannel(
             NotificationChannel(
                 channel,
-                context.getString(if (daily) R.string.channel_daily else R.string.channel_turn),
+                context.getString(name),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )

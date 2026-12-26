@@ -13,5 +13,6 @@ class PushService : FirebaseMessagingService() {
         app.push.show(message.data)
     }
 
-    override fun onNewToken(token: String) = app.graph.push.tokenChanged()
+    /** After every registration, and when Firebase gave the app a new id. */
+    override fun onRegistered(installationId: String) = app.graph.push.registered(installationId)
 }

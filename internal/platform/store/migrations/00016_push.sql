@@ -7,7 +7,7 @@ CREATE TABLE push_subscriptions (
     session_id INTEGER  NOT NULL UNIQUE REFERENCES sessions (id) ON DELETE CASCADE,
     -- fcm: the Android app through Firebase Cloud Messaging, web: a browser.
     kind       TEXT     NOT NULL CHECK (kind IN ('fcm', 'web')),
-    -- The registration token of the app or the push URL of the browser.
+    -- The Firebase installation id of the app or the push URL of the browser.
     endpoint   TEXT     NOT NULL UNIQUE,
     -- Keys of the browser that encrypt the messages, empty for apps.
     p256dh     TEXT     NOT NULL DEFAULT '',

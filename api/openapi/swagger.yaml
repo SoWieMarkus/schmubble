@@ -1942,6 +1942,10 @@ definitions:
         example: "19:00"
         maxLength: 5
         type: string
+      invites:
+        description: Unchanged when missing, apps from before invitations do not send
+          it.
+        type: boolean
       timeZone:
         example: Europe/Berlin
         maxLength: 64
@@ -1963,6 +1967,9 @@ definitions:
         description: Local time of the daily reminder, HH:MM.
         example: "19:00"
         type: string
+      invites:
+        description: Notify when a friend invites the user to a game.
+        type: boolean
       timeZone:
         description: IANA time zone of dailyTime.
         example: Europe/Berlin
@@ -1973,6 +1980,7 @@ definitions:
     required:
     - daily
     - dailyTime
+    - invites
     - timeZone
     - turns
     type: object
@@ -2002,7 +2010,8 @@ definitions:
         maxLength: 64
         type: string
       endpoint:
-        description: The registration token of the app or the push URL of the browser.
+        description: The Firebase installation id of the app or the push URL of the
+          browser.
         maxLength: 2048
         type: string
       kind:

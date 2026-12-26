@@ -21,7 +21,7 @@ A word game for 2 to 4 players, friends and bots, played asynchronously in the b
 - Events with exclusive tile skins
 - XP levels that unlock skins and avatars
 - Friends, profiles and statistics
-- Notifications when it is your turn or the daily challenge is still waiting
+- Notifications when it is your turn, a friend invites you or the daily challenge is still waiting
 - German and English, for the game and the interface
 - Android app with offline levels, synced with your account
 

@@ -71,6 +71,7 @@ type GamePlayer struct {
 	BotID           *string
 	XpEarned        *int64
 	BotLevel        *string
+	InviteNotified  int64
 }
 
 type LevelAttempt struct {
@@ -124,6 +125,7 @@ type PushSetting struct {
 	DailyMinute int64
 	TimeZone    string
 	RemindedDay string
+	Invites     int64
 }
 
 type PushSubscription struct {

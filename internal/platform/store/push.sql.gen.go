@@ -82,7 +82,7 @@ func (q *Queries) DeletePushSubscriptionOfSession(ctx context.Context, sessionID
 }
 
 const getPushSettings = `-- name: GetPushSettings :one
-SELECT user_id, turns, daily, daily_minute, time_zone, reminded_day FROM push_settings WHERE user_id = ?
+SELECT user_id, turns, daily, daily_minute, time_zone, reminded_day, invites FROM push_settings WHERE user_id = ?
 `
 
 func (q *Queries) GetPushSettings(ctx context.Context, userID int64) (PushSetting, error) {
@@ -95,12 +95,13 @@ func (q *Queries) GetPushSettings(ctx context.Context, userID int64) (PushSettin
 		&i.DailyMinute,
 		&i.TimeZone,
 		&i.RemindedDay,
+		&i.Invites,
 	)
 	return i, err
 }
 
 const listDailyReminders = `-- name: ListDailyReminders :many
-SELECT ps.user_id, ps.turns, ps.daily, ps.daily_minute, ps.time_zone, ps.reminded_day, u.locale
+SELECT ps.user_id, ps.turns, ps.daily, ps.daily_minute, ps.time_zone, ps.reminded_day, ps.invites, u.locale
 FROM push_settings ps
 JOIN users u ON u.id = ps.user_id
 WHERE ps.daily = 1
@@ -130,6 +131,7 @@ func (q *Queries) ListDailyReminders(ctx context.Context, today string) ([]ListD
 			&i.PushSetting.DailyMinute,
 			&i.PushSetting.TimeZone,
 			&i.PushSetting.RemindedDay,
+			&i.PushSetting.Invites,
 			&i.Locale,
 		); err != nil {
 			return nil, err
@@ -205,10 +207,11 @@ func (q *Queries) MarkDailyReminded(ctx context.Context, arg MarkDailyRemindedPa
 }
 
 const savePushSettings = `-- name: SavePushSettings :exec
-INSERT INTO push_settings (user_id, turns, daily, daily_minute, time_zone)
-VALUES (?1, ?2, ?3, ?4, ?5)
+INSERT INTO push_settings (user_id, turns, invites, daily, daily_minute, time_zone)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6)
 ON CONFLICT (user_id) DO UPDATE
 SET turns        = excluded.turns,
+    invites      = excluded.invites,
     daily        = excluded.daily,
     daily_minute = excluded.daily_minute,
     time_zone    = excluded.time_zone
@@ -217,6 +220,7 @@ SET turns        = excluded.turns,
 type SavePushSettingsParams struct {
 	UserID      int64
 	Turns       int64
+	Invites     int64
 	Daily       int64
 	DailyMinute int64
 	TimeZone    string
@@ -226,6 +230,7 @@ func (q *Queries) SavePushSettings(ctx context.Context, arg SavePushSettingsPara
 	_, err := q.db.ExecContext(ctx, savePushSettings,
 		arg.UserID,
 		arg.Turns,
+		arg.Invites,
 		arg.Daily,
 		arg.DailyMinute,
 		arg.TimeZone,

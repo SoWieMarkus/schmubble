@@ -36,6 +36,8 @@
 
         <!-- The app only registers at Firebase once the player turns notifications on. -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <!-- Addressed by the Firebase installation id, registration tokens are deprecated. -->
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
         <service
             android:name=".PushService"
             android:exported="false">

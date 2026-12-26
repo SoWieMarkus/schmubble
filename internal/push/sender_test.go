@@ -31,21 +31,21 @@ func TestFCM(t *testing.T) {
 	defer srv.Close()
 	f := newFCM(srv.Client(), srv.URL, "my-project")
 
-	if err := f.Send(context.Background(), Target{Endpoint: "token"}, message); err != nil {
+	if err := f.Send(context.Background(), Target{Endpoint: "installation"}, message); err != nil {
 		t.Fatal(err)
 	}
 	m := got.Message
-	if path != "/v1/projects/my-project/messages:send" || m.Token != "token" || m.Data["path"] != "/games/7" || m.Android.Priority != "HIGH" || m.Android.TTL != "3600s" {
+	if path != "/v1/projects/my-project/messages:send" || m.FID != "installation" || m.Data["path"] != "/games/7" || m.Android.Priority != "HIGH" || m.Android.TTL != "3600s" {
 		t.Fatalf("unexpected request %s %+v", path, m)
 	}
 
 	status, answer = http.StatusNotFound, `{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}`
-	if err := f.Send(context.Background(), Target{Endpoint: "token"}, message); !errors.Is(err, ErrGone) {
+	if err := f.Send(context.Background(), Target{Endpoint: "installation"}, message); !errors.Is(err, ErrGone) {
 		t.Fatalf("unregistered: got %v", err)
 	}
 	// A wrong project id must not delete every device.
 	status, answer = http.StatusNotFound, `{"error":{"status":"NOT_FOUND"}}`
-	if err := f.Send(context.Background(), Target{Endpoint: "token"}, message); err == nil || errors.Is(err, ErrGone) {
+	if err := f.Send(context.Background(), Target{Endpoint: "installation"}, message); err == nil || errors.Is(err, ErrGone) {
 		t.Fatalf("unknown project: got %v", err)
 	}
 }

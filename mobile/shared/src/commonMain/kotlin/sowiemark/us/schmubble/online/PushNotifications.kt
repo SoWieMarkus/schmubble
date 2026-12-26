@@ -23,10 +23,10 @@ interface PushPlatform {
     /** Asks for the permission, returns whether it is given. */
     suspend fun requestPermission(): Boolean
 
-    /** The address of this app at the push service. */
-    suspend fun token(): String
+    /** Registers this app at the push service, returns its address there. */
+    suspend fun register(): String
 
-    suspend fun deleteToken()
+    suspend fun unregister()
 
     /** Removes a shown notification, see Tag in internal/push. */
     fun cancel(tag: String)
@@ -52,7 +52,7 @@ class PushNotifications(
 
     private val wanted: Boolean get() = settings.get(ENABLED).executeAsOneOrNull() != null
 
-    /** Announces the device after every start and login: its token or time zone may have changed. */
+    /** Announces the device after every start and login: its address or time zone may have changed. */
     fun start() {
         if (!available) return
         scope.launch {
@@ -60,15 +60,18 @@ class PushNotifications(
         }
     }
 
-    /** The push service gave the app a new token. */
-    fun tokenChanged() {
-        scope.launch { renew() }
+    /**
+     * The push service registered the app, maybe with a new address. It says so
+     * after every registration, so this must not register again.
+     */
+    fun registered(address: String) {
+        scope.launch { renew(address) }
     }
 
-    private suspend fun renew() {
+    private suspend fun renew(address: String? = null) {
         if (!enabled || account.user == null) return
         try {
-            subscribe()
+            subscribe(address)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -88,9 +91,9 @@ class PushNotifications(
     suspend fun disable() {
         account.api().unsubscribePush()
         settings.remove(ENABLED)
-        // The server does not use the token anymore, it may stay when this fails.
+        // The server does not use the address anymore, it may stay when this fails.
         try {
-            platform?.deleteToken()
+            platform?.unregister()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -102,9 +105,9 @@ class PushNotifications(
         platform?.cancel(tag)
     }
 
-    private suspend fun subscribe() {
-        val token = checkNotNull(platform).token()
-        account.api().subscribePush(token, TimeZone.currentSystemDefault().id)
+    private suspend fun subscribe(known: String? = null) {
+        val address = known ?: checkNotNull(platform).register()
+        account.api().subscribePush(address, TimeZone.currentSystemDefault().id)
     }
 
     companion object {

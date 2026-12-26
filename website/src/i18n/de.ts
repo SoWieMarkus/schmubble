@@ -193,6 +193,8 @@ const de: Translation = {
       deviceHint: 'Wenn schmubble nicht geöffnet ist',
       turns: 'Du bist dran',
       turnsHint: 'In Spielen mit anderen',
+      invites: 'Einladungen',
+      invitesHint: 'Wenn dich jemand zu einem Spiel einlädt',
       daily: 'Tageschallenge',
       dailyHint: 'Wenn du sie noch nicht gespielt hast',
       dailyTime: 'Erinnern um',

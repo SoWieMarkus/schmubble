@@ -90,9 +90,9 @@ Configuration comes from environment variables, see `.env.example`.
 
 ## Notifications
 
-- Players who are not online are notified when it is their turn in a game with another person, and at a time they choose (19:00 by default) when they have not played the daily challenge. Both are set in the settings of the app and the website, and each device turns them on for itself.
+- Players who are not online are notified when it is their turn in a game with another person, when a friend invites them to a game, and at a time they choose (19:00 by default) when they have not played the daily challenge. All of it is set in the settings of the app and the website, and each device turns them on for itself.
 - "Online" means an open websocket. The app closes it in the background, the website 15 seconds after its tab was hidden.
-- `internal/push` runs both as jobs every 30 seconds. A turn has to wait for a minute first, and `games.turn_notified_at` makes sure it is reported once. A reminder comes at most an hour late, and once per UTC day.
+- `internal/push` runs them as jobs every 30 seconds. A turn or an invitation has to wait for a minute first, `games.turn_notified_at` and `game_players.invite_notified` make sure it is reported once. A reminder comes at most an hour late, and once per UTC day.
 - A device is subscribed with its session (`PUT /push/subscription`), logging out ends its notifications. Devices the push service reports as gone are deleted.
 - Browsers need no setup. The server creates its keys in `DATA_DIR/vapid.json` at the first start; keep the file, without it every browser has to subscribe again. Browsers only allow notifications on https and localhost, iPhones only after adding the website to the home screen.
 - The Android app needs a Firebase project with an Android app `sowiemark.us.schmubble`:

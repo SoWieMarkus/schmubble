@@ -14,6 +14,8 @@ data class PushSettingsDto(
     /** Local time of the daily reminder, HH:MM. */
     val dailyTime: String,
     val timeZone: String,
+    /** Notify when a friend invites me to a game. Null from older servers, which do not do that. */
+    val invites: Boolean? = null,
 )
 
 @Serializable
@@ -33,7 +35,7 @@ suspend fun SchmubbleApi.pushStatus(): PushStatusDto = get("/push", PushStatusDt
 suspend fun SchmubbleApi.savePushSettings(settings: PushSettingsDto) =
     send(HttpMethod.Put, "/push/settings", settings, PushSettingsDto.serializer())
 
-/** Sends notifications to this app, [token] is its registration at Firebase. */
+/** Sends notifications to this app, [token] is its installation id at Firebase. */
 suspend fun SchmubbleApi.subscribePush(token: String, timeZone: String) =
     send(HttpMethod.Put, "/push/subscription", PushSubscriptionBody("fcm", token, timeZone), PushSubscriptionBody.serializer())
 

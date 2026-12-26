@@ -1198,6 +1198,8 @@ export interface PushSettingsBody {
    * @example "19:00"
    */
   dailyTime: string
+  /** Unchanged when missing, apps from before invitations do not send it. */
+  invites?: boolean
   /**
    * @maxLength 64
    * @example "Europe/Berlin"
@@ -1214,6 +1216,8 @@ export interface PushSettingsResponse {
    * @example "19:00"
    */
   dailyTime: string
+  /** Notify when a friend invites the user to a game. */
+  invites: boolean
   /**
    * IANA time zone of dailyTime.
    * @example "Europe/Berlin"
@@ -1240,7 +1244,7 @@ export interface PushSubscriptionBody {
   /** @maxLength 64 */
   auth?: string
   /**
-   * The registration token of the app or the push URL of the browser.
+   * The Firebase installation id of the app or the push URL of the browser.
    * @maxLength 2048
    */
   endpoint: string

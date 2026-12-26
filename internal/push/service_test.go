@@ -41,6 +41,20 @@ func (f fakeTurns) TakeWaitingTurns(context.Context, time.Duration) ([]game.Wait
 	return f, nil
 }
 
+func (fakeTurns) TakeWaitingInvites(context.Context, time.Duration) ([]game.WaitingInvite, error) {
+	return nil, nil
+}
+
+type fakeInvites []game.WaitingInvite
+
+func (fakeInvites) TakeWaitingTurns(context.Context, time.Duration) ([]game.WaitingTurn, error) {
+	return nil, nil
+}
+
+func (f fakeInvites) TakeWaitingInvites(context.Context, time.Duration) ([]game.WaitingInvite, error) {
+	return f, nil
+}
+
 type fakeDaily struct {
 	streak int
 	open   bool
@@ -127,7 +141,7 @@ func TestNotifyTurns(t *testing.T) {
 		t.Fatal(err)
 	}
 	last := &game.LastMove{Player: "Anna", Type: match.MoveTypePlace, Word: "QUIZ", Score: 48}
-	f.svc.turns = fakeTurns{{GameID: 7, UserID: away, Last: last}, {GameID: 8, UserID: here, Last: last}, {GameID: 9, UserID: muted, Last: last}}
+	f.svc.games = fakeTurns{{GameID: 7, UserID: away, Last: last}, {GameID: 8, UserID: here, Last: last}, {GameID: 9, UserID: muted, Last: last}}
 
 	n, err := f.svc.NotifyTurns(f.ctx)
 	if err != nil || n != 1 || len(f.fcm.sent) != 1 {
@@ -139,11 +153,31 @@ func TestNotifyTurns(t *testing.T) {
 	}
 }
 
+func TestNotifyInvites(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	away, here, muted := f.device("away"), f.device("here"), f.device("muted")
+	f.online[here] = true
+	if err := f.svc.SaveSettings(f.ctx, muted, Settings{Turns: true, Daily: true, TimeZone: "Europe/Berlin"}); err != nil {
+		t.Fatal(err)
+	}
+	f.svc.games = fakeInvites{{GameID: 7, UserID: away, From: "Anna"}, {GameID: 7, UserID: here, From: "Anna"}, {GameID: 7, UserID: muted, From: "Anna"}}
+
+	n, err := f.svc.NotifyInvites(f.ctx)
+	if err != nil || n != 1 || len(f.fcm.sent) != 1 {
+		t.Fatalf("expected one notification, got %d, %v, %+v", n, err, f.fcm.sent)
+	}
+	got := f.fcm.sent[0]
+	if got.endpoint != "away-phone" || got.message.Topic != TopicInvite || got.message.Body != "Anna invites you to a game." || got.message.Path != "/games/7" {
+		t.Fatalf("unexpected notification %+v", got)
+	}
+}
+
 func TestGoneDeviceIsForgotten(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	id := f.device("anna")
-	f.svc.turns = fakeTurns{{GameID: 7, UserID: id}}
+	f.svc.games = fakeTurns{{GameID: 7, UserID: id}}
 
 	f.fcm.err = errors.New("no network")
 	if n, err := f.svc.NotifyTurns(f.ctx); err != nil || n != 0 {

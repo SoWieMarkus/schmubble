@@ -105,6 +105,7 @@ type WaitingInvite struct {
 	UserID int64
 	// Name of the player who invited them, empty when the account was deleted.
 	From string
+	Mode match.Mode
 }
 
 // TakeWaitingInvites returns the invitations nobody answered for minWait,
@@ -124,7 +125,7 @@ func (s *Service) TakeWaitingInvites(ctx context.Context, minWait time.Duration)
 		}
 		// The first seat belongs to the creator.
 		if p := st.playerByID(row.ID); p != nil && p.user != nil {
-			invites = append(invites, WaitingInvite{GameID: row.GameID, UserID: p.user.ID, From: st.playerName(st.players[0])})
+			invites = append(invites, WaitingInvite{GameID: row.GameID, UserID: p.user.ID, From: st.playerName(st.players[0]), Mode: st.mode()})
 		}
 	}
 	return invites, errors.Join(errs...)

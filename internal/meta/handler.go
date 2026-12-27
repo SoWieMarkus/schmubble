@@ -19,6 +19,7 @@ import (
 	"github.com/SoWieMarkus/schmubble/assets/languages"
 	"github.com/SoWieMarkus/schmubble/pkg/board"
 	"github.com/SoWieMarkus/schmubble/pkg/language"
+	"github.com/SoWieMarkus/schmubble/pkg/match"
 )
 
 // Embedded images never change for a given build, let browsers keep them.
@@ -40,6 +41,8 @@ type BoardPresetResponse struct {
 	ID     string `json:"id"     example:"diamond"`
 	Width  int    `json:"width"  example:"15"`
 	Height int    `json:"height" example:"15"`
+	// Mode of games on this board.
+	Mode string `json:"mode" enums:"classic,blitz,marathon"`
 	// One string per row, one character per cell: '#' no cell, '.' plain,
 	// 'S' start, '1' double letter, '2' triple letter, '3' double word,
 	// '4' triple word.
@@ -87,7 +90,7 @@ func (h *Handler) Mount(r chi.Router) {
 //	@Success	200	{object}	httpx.ListDoc{items=[]BoardPresetResponse}
 //	@Router		/boards [get]
 func (h *Handler) boards(w http.ResponseWriter, r *http.Request) {
-	names := board.Presets()
+	names := board.GamePresets()
 	items := make([]BoardPresetResponse, 0, len(names))
 	for _, name := range names {
 		b, err := board.Preset(name)
@@ -99,6 +102,7 @@ func (h *Handler) boards(w http.ResponseWriter, r *http.Request) {
 			ID:     name,
 			Width:  b.Width(),
 			Height: b.Height(),
+			Mode:   string(match.ModeOf(name)),
 			Layout: strings.Split(b.Encode(), "\n"),
 		})
 	}

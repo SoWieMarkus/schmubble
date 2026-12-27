@@ -18,10 +18,12 @@ import kotlinx.coroutines.launch
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.BoardPreset
+import sowiemark.us.schmubble.core.GameModes
 import sowiemark.us.schmubble.core.GamePlayer
 import sowiemark.us.schmubble.core.MoveRequest
 import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.core.TileInput
+import sowiemark.us.schmubble.core.boardOf
 import sowiemark.us.schmubble.game.Bot
 import sowiemark.us.schmubble.game.BoardLayout
 import sowiemark.us.schmubble.game.Cell
@@ -68,6 +70,8 @@ data class NewGameState(
     val languages: List<String> = emptyList(),
     val language: String? = null,
     val presets: List<BoardPreset> = emptyList(),
+    val mode: String = GameModes.CLASSIC,
+    /** The board of classic games; it is kept while another mode is chosen. */
     val preset: String = "default",
     val bots: List<Bot> = emptyList(),
     val chosen: List<String> = emptyList(),
@@ -105,6 +109,8 @@ class NewGameViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun preset(name: String) = _state.update { it.copy(preset = name) }
 
+    fun mode(mode: String) = _state.update { it.copy(mode = mode) }
+
     fun toggle(bot: Bot) = _state.update {
         val chosen = if (bot.id in it.chosen) it.chosen - bot.id else (it.chosen + bot.id).takeLast(3)
         it.copy(chosen = chosen)
@@ -119,7 +125,7 @@ class NewGameViewModel(private val graph: AppGraph) : ViewModel() {
         val language = s.language ?: return
         val bots = s.chosen.mapNotNull { id -> s.bots.firstOrNull { it.id == id } }
         if (bots.isEmpty()) return
-        viewModelScope.launch { onStarted(graph.games.create(language, s.preset, bots, s.assists)) }
+        viewModelScope.launch { onStarted(graph.games.create(language, s.presets.boardOf(s.mode, s.preset)?.name ?: s.preset, bots, s.assists)) }
     }
 }
 

@@ -81,17 +81,17 @@ type Game struct {
 	Moves   []*Move         `json:"moves"`
 }
 
-// New starts a game on layout with a bag shuffled by seed. Players get the
+// New starts a game on layout with the bag of mode, shuffled by seed. Players get the
 // ids 1 to n in the order of seats, which is also their turn order. seed
 // also picks the player who moves first.
-func New(lang *language.Language, layout *board.Board, seats []Seat, seed int64) (*Game, error) {
+func New(lang *language.Language, layout *board.Board, mode match.Mode, seats []Seat, seed int64) (*Game, error) {
 	if len(seats) < match.MinRequiredPlayers {
 		return nil, ErrNotEnoughPlayers
 	}
 	if len(seats) > MaxPlayers {
 		return nil, ErrTooManyPlayers
 	}
-	bag, err := tiles.NewBagFromLanguage(lang)
+	bag, err := mode.NewBag(lang)
 	if err != nil {
 		return nil, fmt.Errorf("create bag: %w", err)
 	}

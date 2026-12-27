@@ -101,6 +101,18 @@ const de: Translation = {
       name: 'Kein Wort passt',
       hint: 'Sagt dir, wenn sich mit deinen Steinen kein Wort legen lässt.',
     },
+    mode: 'Spielmodus',
+    modes: {
+      classic: { name: 'Klassisch', hint: 'Das volle Spiel, auf einem Brett deiner Wahl.' },
+      blitz: {
+        name: 'Blitz',
+        hint: 'Kleines Brett, halb so viele Steine. Schnell vorbei, halbe XP.',
+      },
+      marathon: {
+        name: 'Marathon',
+        hint: 'Riesiges Brett, doppelt so viele Steine. Dauert, gibt aber doppelte XP.',
+      },
+    },
     board: 'Spielbrett',
     boards: {
       default: { name: 'Klassisch', hint: 'Das vertraute Brett.' },
@@ -109,7 +121,6 @@ const de: Translation = {
       donut: { name: 'Donut', hint: 'Ein Loch in der Mitte und vier Startfelder.' },
       islands: { name: 'Inseln', hint: 'Felsen versperren den Weg, riskante Felder lohnen sich.' },
       gates: { name: 'Tore', hint: 'Vier Mauern umzäunen die Mitte, durch Lücken geht es hinein.' },
-      blitz: { name: 'Blitz', hint: 'Klein, voll und schnell.' },
       duel: { name: 'Duell', hint: 'Breites Brett, zwei Starts, ein Jackpot in der Mitte.' },
     },
   },

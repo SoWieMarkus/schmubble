@@ -39,7 +39,8 @@ type AssistsBody struct {
 
 type CreateGameBody struct {
 	Language string `json:"language" validate:"required,max=8" example:"de"`
-	// Board preset from GET /boards, the default board when empty.
+	// Board preset from GET /boards, the default board when empty. It decides
+	// the mode of the game.
 	Board     string         `json:"board,omitempty" validate:"max=32"                     example:"diamond"`
 	Opponents []OpponentBody `json:"opponents"       validate:"required,min=1,max=3,dive"`
 	// Help for every player, all off when missing.
@@ -174,12 +175,14 @@ type GameResponse struct {
 	CurrentPlayerID *int64 `json:"currentPlayerId,omitempty" binding:"optional"`
 	MyPlayerID      int64  `json:"myPlayerId" example:"11"`
 	// Player id of the creator.
-	CreatorPlayerID *int64         `json:"creatorPlayerId,omitempty" binding:"optional"`
-	Assists         AssistsBody    `json:"assists"`
-	Board           BoardResponse  `json:"board"`
-	Rack            []TileResponse `json:"rack"`
-	BagCount        int            `json:"bagCount" example:"64"`
-	LastMove        *MoveResponse  `json:"lastMove,omitempty" binding:"optional"`
+	CreatorPlayerID *int64      `json:"creatorPlayerId,omitempty" binding:"optional"`
+	Assists         AssistsBody `json:"assists"`
+	// How long the game takes: size of the board and the bag, and XP.
+	Mode     string         `json:"mode" enums:"classic,blitz,marathon"`
+	Board    BoardResponse  `json:"board"`
+	Rack     []TileResponse `json:"rack"`
+	BagCount int            `json:"bagCount" example:"64"`
+	LastMove *MoveResponse  `json:"lastMove,omitempty" binding:"optional"`
 }
 
 // AssistResponse is the help for the player on turn, see GET
@@ -208,6 +211,8 @@ type GameSummaryResponse struct {
 	CreatorPlayerID *int64           `json:"creatorPlayerId,omitempty" binding:"optional"`
 	MyPlayerID      int64            `json:"myPlayerId" example:"11"`
 	Assists         AssistsBody      `json:"assists"`
+	// How long the game takes: size of the board and the bag, and XP.
+	Mode string `json:"mode" enums:"classic,blitz,marathon"`
 }
 
 type MoveErrorResponse struct {
@@ -346,6 +351,7 @@ func (v *View) Summary() GameSummaryResponse {
 		CreatorPlayerID: v.creatorPlayerID(),
 		MyPlayerID:      v.myPlayerID(),
 		Assists:         AssistsBody(v.st.assists()),
+		Mode:            string(v.st.mode()),
 	}
 }
 
@@ -370,6 +376,7 @@ func (v *View) Response() GameResponse {
 		CreatorPlayerID: v.creatorPlayerID(),
 		MyPlayerID:      v.myPlayerID(),
 		Assists:         AssistsBody(v.st.assists()),
+		Mode:            string(v.st.mode()),
 		Board: BoardResponse{
 			Width:  layout.Width(),
 			Height: layout.Height(),

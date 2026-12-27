@@ -1,5 +1,7 @@
 package progress
 
+import "github.com/SoWieMarkus/schmubble/pkg/match"
+
 // XP for finished games.
 const (
 	// FinishXP is paid to every player still in the game when it ends.
@@ -32,12 +34,14 @@ func (o Opponent) winXP() int {
 
 // GameXP is the XP a player earns with a completed game. finished is false
 // when the player gave up. A win pays by the strongest opponent, and every
-// bingo of the player pays BingoXP. With assists turned on the XP is halved.
-func GameXP(won, finished bool, opponents []Opponent, bingos int, assisted bool) int {
+// bingo of the player pays BingoXP. Finishing and winning pay by the length of
+// the mode, a bingo is worth the same in every mode. With assists turned on
+// the XP is halved.
+func GameXP(mode match.Mode, won, finished bool, opponents []Opponent, bingos int, assisted bool) int {
 	if !finished {
 		return 0
 	}
-	xp := FinishXP + bingos*BingoXP
+	xp := FinishXP
 	if won {
 		best := 0
 		for _, o := range opponents {
@@ -45,6 +49,7 @@ func GameXP(won, finished bool, opponents []Opponent, bingos int, assisted bool)
 		}
 		xp += best
 	}
+	xp = xp*mode.Percent()/100 + bingos*BingoXP
 	if assisted {
 		xp /= 2
 	}

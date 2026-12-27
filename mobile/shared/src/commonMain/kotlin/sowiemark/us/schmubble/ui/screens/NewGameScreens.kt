@@ -40,6 +40,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.BoardPreset
+import sowiemark.us.schmubble.core.GameModes
+import sowiemark.us.schmubble.core.boardOf
+import sowiemark.us.schmubble.game.BoardLayout
 import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.BotAvatar
 import sowiemark.us.schmubble.ui.NewGameViewModel
@@ -71,6 +74,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
         error = state.error?.let { it(t) },
     ) {
         LanguagePicker(state.languages, state.language, viewModel::language)
+        ModePicker(state.presets, state.mode, state.preset, viewModel::mode)
         SectionTitle(t.opponents, count = state.opponents)
         if (state.friends.isNotEmpty()) {
             Text(t.friendsInviteHint, style = Schmubble.type.small, color = Schmubble.colors.fgMuted)
@@ -96,7 +100,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
             }
         }
         AssistPicker(state.assists, viewModel::toggleMoveRating, viewModel::toggleNoMove)
-        BoardPicker(state.presets, state.preset, viewModel::preset)
+        if (state.mode == GameModes.CLASSIC) BoardPicker(state.presets.filter { it.mode == GameModes.CLASSIC }, state.preset, viewModel::preset)
     }
 }
 
@@ -110,6 +114,7 @@ fun NewGameScreen(graph: AppGraph, viewModel: NewGameViewModel, onStarted: (Long
         start = { Button(t.start, { viewModel.start(onStarted) }, Modifier.fillMaxWidth(), size = ButtonSize.Lg, enabled = state.chosen.isNotEmpty() && state.language != null) },
     ) {
         LanguagePicker(state.languages, state.language, viewModel::language)
+        ModePicker(state.presets, state.mode, state.preset, viewModel::mode)
         SectionTitle(t.opponents, count = state.chosen.size)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (bot in state.bots) {
@@ -123,7 +128,7 @@ fun NewGameScreen(graph: AppGraph, viewModel: NewGameViewModel, onStarted: (Long
             }
         }
         AssistPicker(state.assists, viewModel::toggleMoveRating, viewModel::toggleNoMove)
-        BoardPicker(state.presets, state.preset, viewModel::preset)
+        if (state.mode == GameModes.CLASSIC) BoardPicker(state.presets.filter { it.mode == GameModes.CLASSIC }, state.preset, viewModel::preset)
     }
 }
 
@@ -178,6 +183,38 @@ private fun LanguagePicker(languages: List<String>, language: String?, onSelect:
     Segmented(languages.map { it to t.languageName(it) }, language, onSelect)
 }
 
+/**
+ * How long the game takes. The boards are drawn to the same scale, so the
+ * cards show how much smaller or larger a mode is.
+ */
+@Composable
+private fun ModePicker(presets: List<BoardPreset>, selected: String, classicBoard: String, onSelect: (String) -> Unit) {
+    val t = LocalTexts.current
+    val c = Schmubble.colors
+    val boards = remember(presets, classicBoard) {
+        GameModes.all.mapNotNull { mode -> presets.boardOf(mode, classicBoard)?.let { Triple(mode, it.layout, BoardLayout(it.layout)) } }
+    }
+    // A core without modes only has classic games.
+    if (boards.size < 2) return
+    val largest = boards.maxOf { (_, _, board) -> maxOf(board.columns, board.rows) }
+    SectionTitle(t.gameMode)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for ((mode, layout, board) in boards) {
+            val active = mode == selected
+            val ink by animateColorAsState(if (active) c.primaryInk else c.fg, Motion.tween(Motion.Fast), label = "modeInk")
+            SelectableCard(active, onClick = { onSelect(mode) }, modifier = Modifier.weight(1f)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (active) 1f else 0.75f), contentAlignment = Alignment.Center) {
+                    MiniBoard(layout, Modifier.fillMaxWidth(board.columns.toFloat() / largest))
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(t.modeName(mode), style = Schmubble.type.label.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium), color = ink, maxLines = 1)
+                Text("${board.columns} × ${board.rows}", style = Schmubble.type.caption, color = c.fgSubtle, maxLines = 1)
+            }
+        }
+    }
+    Text(t.modeHint(selected), style = Schmubble.type.small, color = c.fgMuted)
+}
+
 /** The boards as a flat grid, three a row: a small picture, the name and the size; the chosen one tinted and checked. */
 @Composable
 private fun BoardPicker(presets: List<BoardPreset>, selected: String, onSelect: (String) -> Unit) {
@@ -189,7 +226,7 @@ private fun BoardPicker(presets: List<BoardPreset>, selected: String, onSelect: 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (preset in row) {
                     val active = preset.name == selected
-                    val board = remember(preset.layout) { sowiemark.us.schmubble.game.BoardLayout(preset.layout) }
+                    val board = remember(preset.layout) { BoardLayout(preset.layout) }
                     val ink by animateColorAsState(if (active) c.primaryInk else c.fg, Motion.tween(Motion.Fast), label = "boardInk")
                     SelectableCard(active, onClick = { onSelect(preset.name) }, modifier = Modifier.weight(1f)) {
                         // A square for every picture, so the names line up whatever the shape of the board.

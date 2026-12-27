@@ -864,7 +864,9 @@ definitions:
         - $ref: '#/definitions/game.AssistsBody'
         description: Help for every player, all off when missing.
       board:
-        description: Board preset from GET /boards, the default board when empty.
+        description: |-
+          Board preset from GET /boards, the default board when empty. It decides
+          the mode of the game.
         example: diamond
         maxLength: 32
         type: string
@@ -949,6 +951,14 @@ definitions:
         type: string
       lastMove:
         $ref: '#/definitions/game.MoveResponse'
+      mode:
+        description: 'How long the game takes: size of the board and the bag, and
+          XP.'
+        enum:
+        - classic
+        - blitz
+        - marathon
+        type: string
       myPlayerId:
         example: 11
         type: integer
@@ -985,6 +995,7 @@ definitions:
     - dictionaryId
     - id
     - language
+    - mode
     - myPlayerId
     - players
     - rack
@@ -1013,6 +1024,14 @@ definitions:
       language:
         example: de
         type: string
+      mode:
+        description: 'How long the game takes: size of the board and the bag, and
+          XP.'
+        enum:
+        - classic
+        - blitz
+        - marathon
+        type: string
       myPlayerId:
         example: 11
         type: integer
@@ -1039,6 +1058,7 @@ definitions:
     - createdAt
     - id
     - language
+    - mode
     - myPlayerId
     - players
     - state
@@ -1799,6 +1819,13 @@ definitions:
         items:
           type: string
         type: array
+      mode:
+        description: Mode of games on this board.
+        enum:
+        - classic
+        - blitz
+        - marathon
+        type: string
       width:
         example: 15
         type: integer
@@ -1806,6 +1833,7 @@ definitions:
     - height
     - id
     - layout
+    - mode
     - width
     type: object
   meta.BotResponse:

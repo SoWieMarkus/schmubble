@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import type { DailyCard, DailyStreak, Game, GameSummary, Player } from '@/api/types'
+import type { DailyCard, DailyStreak, GameSummary, Player } from '@/api/types'
 import { Scoreboard } from '@/game/Players'
 import i18n from '@/i18n'
 
@@ -68,9 +68,7 @@ describe('Scoreboard', () => {
   it('shows score, name and rack of everybody and who is on turn', () => {
     const declined = player(3, 'Ben', { inviteStatus: 'declined' })
     const g = game()
-    const { container } = render(
-      <Scoreboard game={{ ...g, players: [...g.players, declined] } as unknown as Game} />,
-    )
+    const { container } = render(<Scoreboard game={{ ...g, players: [...g.players, declined] }} />)
     const rows = screen.getAllByRole('listitem')
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent('20you')
@@ -90,12 +88,12 @@ describe('DailyTeaser', () => {
       freezeAvailable: true,
       days: [],
     }
-    const card = {
+    const card: DailyCard = {
       language: 'de',
       date: '2026-12-27',
       available: true,
-      best: { score: 30 },
-    } as DailyCard
+      best: { score: 30, attempts: 1, achievedAt: '2026-12-27T10:00:00Z', placements: [] },
+    }
     render(
       <MemoryRouter>
         <DailyTeaser streak={streak} today={[card]} />

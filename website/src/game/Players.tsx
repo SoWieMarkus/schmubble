@@ -16,7 +16,13 @@ import { noEmotes, type ShownEmotes } from './useEmotes'
  * and score, the name and the tiles on the rack. A bar below the player on
  * turn slides over when the turn changes.
  */
-export function Scoreboard({ game, emotes = noEmotes }: { game: Game; emotes?: ShownEmotes }) {
+export function Scoreboard({
+  game,
+  emotes = noEmotes,
+}: {
+  game: Pick<Game, 'players' | 'myPlayerId' | 'currentPlayerId' | 'state' | 'language'>
+  emotes?: ShownEmotes
+}) {
   const { t } = useTranslation()
   const players = game.players.filter((p) => p.inviteStatus !== 'declined')
   const turn = players.findIndex((p) => p.id === game.currentPlayerId)

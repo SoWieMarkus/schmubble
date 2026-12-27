@@ -127,8 +127,13 @@ func (st *state) layout() *board.Board {
 
 // boardWithTiles returns the board with every tile placed so far.
 func (st *state) boardWithTiles() *board.Board {
+	return st.replay(st.allMoves())
+}
+
+// replay places the tiles of moves on the empty board.
+func (st *state) replay(moves []*move) *board.Board {
 	b := st.layout()
-	for _, m := range st.allMoves() {
+	for _, m := range moves {
 		if m.row.Type != string(match.MoveTypePlace) {
 			continue
 		}
@@ -162,13 +167,15 @@ func (st *state) engine() *match.Match {
 
 // addMove creates a move the engine will append and number. Create the
 // engine before calling it: an engine built afterwards already counts the
-// move and numbers it one too high.
+// move and numbers it one too high. The move records the rack of p, so add
+// it before the engine takes and draws tiles.
 func (st *state) addMove(p *player, t match.MoveType, payload string, now time.Time) *move {
 	m := &move{row: store.Move{
 		GameID:       st.game.ID,
 		GamePlayerID: p.row.ID,
 		Type:         string(t),
 		Payload:      payload,
+		Rack:         p.rack.Encode(),
 		CreatedAt:    now,
 	}, words: []Word{}}
 	st.newMoves = append(st.newMoves, m)

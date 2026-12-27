@@ -113,6 +113,7 @@ type Service struct {
 	seed     func() int64
 	first    func() uint64 // picks who moves first, see match.Match.Start
 	assists  *assistCache
+	analyses *analysisCache
 	// emoteLimit throttles the emotes of each player.
 	emoteLimit *emoteLimiter
 }
@@ -130,6 +131,7 @@ func NewService(st *store.Store, friends FriendChecker, m *metrics.Metrics) *Ser
 		seed:       cryptoSeed,
 		first:      func() uint64 { return uint64(cryptoSeed()) }, //nolint:gosec // any value is fine
 		assists:    newAssistCache(),
+		analyses:   newAnalysisCache(),
 		emoteLimit: newEmoteLimiter(),
 	}
 }

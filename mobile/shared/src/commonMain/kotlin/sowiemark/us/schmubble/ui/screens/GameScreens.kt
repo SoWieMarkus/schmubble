@@ -80,6 +80,7 @@ import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.game.BoardLayout
 import sowiemark.us.schmubble.game.Cell
 import sowiemark.us.schmubble.game.Encoding
+import sowiemark.us.schmubble.game.playedMoves
 import sowiemark.us.schmubble.game.Medal
 import sowiemark.us.schmubble.game.MoveBuilder
 import sowiemark.us.schmubble.game.Tile
@@ -270,8 +271,14 @@ internal fun previewText(t: Texts, preview: PreviewResult?): Pair<String, Tone> 
 private fun MoveRating(assist: AssistHelp?, preview: PreviewResult?, builder: MoveBuilder) {
     val best = assist?.bestScore?.takeIf { it > 0 } ?: return
     val t = LocalTexts.current
-    val c = Schmubble.colors
     val score = preview?.takeIf { it.valid && !builder.draft.isEmpty }?.score ?: 0
+    RatingBar(score, best, if (score >= best) t.bestMove else t.moveRating)
+}
+
+/** A bar that fills as [score] comes closer to [best], with [label] behind it. */
+@Composable
+internal fun RatingBar(score: Int, best: Int, label: String) {
+    val c = Schmubble.colors
     val share = (score.toFloat() / best).coerceIn(0f, 1f)
     val top = share >= 1f
     val fill by animateFloatAsState(share, tween(300, easing = Motion.Ease), label = "rating")
@@ -281,7 +288,7 @@ private fun MoveRating(assist: AssistHelp?, preview: PreviewResult?, builder: Mo
             Box(Modifier.fillMaxWidth(fill).fillMaxHeight().clip(CircleShape).background(fillColor))
         }
         Text(
-            if (top) t.bestMove else t.moveRating,
+            label,
             style = Schmubble.type.caption.copy(fontWeight = if (top) FontWeight.SemiBold else FontWeight.Normal),
             color = if (top) c.primaryInk else c.fgMuted,
             maxLines = 1,
@@ -595,7 +602,14 @@ private fun EmoteSheet(open: Boolean, onDismiss: () -> Unit, onPick: (String) ->
 
 /** The end of a game: who won, and the way back. */
 @Composable
-private fun ResultPanel(text: String, won: Boolean, onBack: () -> Unit, onMore: () -> Unit) {
+private fun ResultPanel(
+    text: String,
+    won: Boolean,
+    onBack: () -> Unit,
+    /** Null when no move of the game can be analyzed. */
+    onAnalysis: (() -> Unit)?,
+    onMore: () -> Unit,
+) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -605,6 +619,7 @@ private fun ResultPanel(text: String, won: Boolean, onBack: () -> Unit, onMore: 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(t.history, onMore, variant = ButtonVariant.Secondary, icon = Icons.History)
+            if (onAnalysis != null) Button(t.analysis, onAnalysis, variant = ButtonVariant.Secondary, icon = Icons.ChartNoAxesColumn)
             Button(t.back, onBack, icon = Icons.ArrowLeft)
         }
     }
@@ -613,7 +628,7 @@ private fun ResultPanel(text: String, won: Boolean, onBack: () -> Unit, onMore: 
 // Offline games against bots.
 
 @Composable
-fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
+fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onAnalysis: () -> Unit, onBack: () -> Unit) {
     val t = LocalTexts.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val game = state.game
@@ -700,7 +715,8 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
                 PlayButton(state.preview, myTurn, false, viewModel::play)
             } else {
                 val me = view.players.first { it.id == HUMAN }
-                ResultPanel(if (me.won) t.resultWon else t.gameOver, me.won, onBack) { more = true }
+                val analyzable = remember(view) { view.playedMoves().any { it.analyzable } }
+                ResultPanel(if (me.won) t.resultWon else t.gameOver, me.won, onBack, onAnalysis.takeIf { analyzable }) { more = true }
             }
         },
         overlay = {
@@ -717,7 +733,7 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
 // Online games.
 
 @Composable
-fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: () -> Unit) {
+fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onAnalysis: () -> Unit, onBack: () -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -835,7 +851,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
                         game.me?.won == true -> t.resultWon
                         else -> t.resultLost(game.players.filter { it.won }.joinToString { names.getValue(it.id) })
                     }
-                    ResultPanel(text, game.me?.won == true, onBack) { more = true }
+                    ResultPanel(text, game.me?.won == true, onBack, onAnalysis.takeIf { state.moves.any { it.analyzable } }) { more = true }
                 }
             }
         },

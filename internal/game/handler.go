@@ -3,6 +3,7 @@ package game
 import (
 	"context"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -31,6 +32,7 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Get("/", h.get)
 			r.Get("/moves", h.moves)
 			r.Post("/moves", h.play)
+			r.Get("/moves/{turn}/analysis", h.analysis)
 			r.Post("/preview", h.preview)
 			r.Get("/assist", h.assist)
 			r.Post("/accept", h.accept)
@@ -142,6 +144,39 @@ func (h *Handler) moves(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, httpx.List[MoveResponse]{Items: v.Moves()})
+}
+
+// analysis returns the rack and the best possible move at a turn of a
+// finished game. Every player may look at every move.
+//
+//	@Summary	Analysis of a move
+//	@Tags		games
+//	@Produce	json
+//	@Param		gameID	path		int	true	"game id"
+//	@Param		turn	path		int	true	"turn number of the move"
+//	@Success	200		{object}	MoveAnalysisResponse
+//	@Failure	403		{object}	httpx.Problem
+//	@Failure	404		{object}	httpx.Problem
+//	@Failure	409		{object}	httpx.Problem	"the game still runs or the move was not recorded"
+//	@Router		/games/{gameID}/moves/{turn}/analysis [get]
+func (h *Handler) analysis(w http.ResponseWriter, r *http.Request) {
+	gameID, err := httpx.PathID(r, "gameID")
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	// Not PathID: turns count from 0.
+	turn, err := strconv.ParseInt(chi.URLParam(r, "turn"), 10, 64)
+	if err != nil {
+		httpx.Error(w, r, ErrMoveNotFound)
+		return
+	}
+	a, err := h.service.AnalyzeMove(r.Context(), auth.CurrentUser(r).UserID, gameID, turn)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toMoveAnalysisResponse(a, int(turn)))
 }
 
 // play makes a move: place tiles, exchange tiles, pass or forfeit. Forfeit

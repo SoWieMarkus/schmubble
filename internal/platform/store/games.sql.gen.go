@@ -129,8 +129,8 @@ func (q *Queries) CreateGamePlayer(ctx context.Context, arg CreateGamePlayerPara
 }
 
 const createMove = `-- name: CreateMove :exec
-INSERT INTO moves (game_id, game_player_id, turn_number, type, payload, score, words, created_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+INSERT INTO moves (game_id, game_player_id, turn_number, type, payload, score, words, rack, created_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
 `
 
 type CreateMoveParams struct {
@@ -141,6 +141,7 @@ type CreateMoveParams struct {
 	Payload      string
 	Score        int64
 	Words        string
+	Rack         string
 	Now          time.Time
 }
 
@@ -153,6 +154,7 @@ func (q *Queries) CreateMove(ctx context.Context, arg CreateMoveParams) error {
 		arg.Payload,
 		arg.Score,
 		arg.Words,
+		arg.Rack,
 		arg.Now,
 	)
 	return err
@@ -451,7 +453,7 @@ func (q *Queries) ListGamesWaitingForBot(ctx context.Context) ([]int64, error) {
 }
 
 const listMoves = `-- name: ListMoves :many
-SELECT id, game_id, game_player_id, turn_number, type, payload, score, words, created_at FROM moves WHERE game_id = ? ORDER BY turn_number
+SELECT id, game_id, game_player_id, turn_number, type, payload, score, words, created_at, rack FROM moves WHERE game_id = ? ORDER BY turn_number
 `
 
 func (q *Queries) ListMoves(ctx context.Context, gameID int64) ([]Move, error) {
@@ -473,6 +475,7 @@ func (q *Queries) ListMoves(ctx context.Context, gameID int64) ([]Move, error) {
 			&i.Score,
 			&i.Words,
 			&i.CreatedAt,
+			&i.Rack,
 		); err != nil {
 			return nil, err
 		}

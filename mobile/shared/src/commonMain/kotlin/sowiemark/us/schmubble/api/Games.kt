@@ -85,7 +85,21 @@ data class MoveDto(
     val exchangedCount: Int = 0,
     /** The server gave up for the player because the turn timed out. */
     val timedOut: Boolean = false,
+    /** Whether [moveAnalysis] works for the move; false from servers before there was an analysis. */
+    val analyzable: Boolean = false,
 )
+
+/** What was possible at a move of a finished game, see GET /games/{id}/moves/{turn}/analysis. */
+@Serializable
+data class MoveAnalysisDto(
+    /** The rack of the player before the move. */
+    val rack: List<TileDto> = emptyList(),
+    /** The placement with the most points, null when no word could be placed. */
+    val best: BestMoveDto? = null,
+)
+
+@Serializable
+data class BestMoveDto(val score: Int, val words: List<Word> = emptyList(), val placements: List<BoardTileDto> = emptyList())
 
 object GameStates {
     const val WAITING = "waiting_for_players"
@@ -202,6 +216,9 @@ suspend fun SchmubbleApi.games(filter: GameFilter): List<GameSummaryDto> =
 suspend fun SchmubbleApi.game(id: Long): GameDto = get("/games/$id", GameDto.serializer())
 
 suspend fun SchmubbleApi.moves(id: Long): List<MoveDto> = get("/games/$id/moves", ItemList.serializer(MoveDto.serializer())).items
+
+suspend fun SchmubbleApi.moveAnalysis(id: Long, turn: Int): MoveAnalysisDto =
+    get("/games/$id/moves/$turn/analysis", MoveAnalysisDto.serializer())
 
 suspend fun SchmubbleApi.createGame(body: CreateGameBody): Long =
     post("/games", body, CreateGameBody.serializer(), CreatedGame.serializer()).id

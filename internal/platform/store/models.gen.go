@@ -117,6 +117,7 @@ type Move struct {
 	Score        int64
 	Words        string
 	CreatedAt    time.Time
+	Rack         string
 }
 
 type PushSetting struct {

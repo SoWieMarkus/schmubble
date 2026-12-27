@@ -2,6 +2,7 @@ import {
   type QueryClient,
   skipToken,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
@@ -32,6 +33,7 @@ import type {
   Locale,
   Me,
   Move,
+  MoveAnalysis,
   MoveBody,
   Placement,
   Preview,
@@ -64,6 +66,8 @@ export const keys = {
   gameDetails: ['games', 'detail'] as const,
   game: (id: number) => ['games', 'detail', id] as const,
   moves: (id: number) => ['games', 'moves', id] as const,
+  /** Not below games: a move of a finished game never changes. */
+  moveAnalysis: (id: number, turn: number) => ['analysis', id, turn] as const,
   assist: (id: number, version: number) => ['games', 'assist', id, version] as const,
   levels: ['levels'] as const,
   levelList: (language: string) => ['levels', 'list', language] as const,
@@ -410,6 +414,28 @@ export function useMoves(id: number, enabled = true) {
     select: (d) => d.items,
     enabled,
   })
+}
+
+/**
+ * The analyses of the moves at [turns] of a finished game, by turn. The one at
+ * [current] loads first, the others one after another: the server solves a
+ * position for each, so they must not all be asked for at once.
+ */
+export function useMoveAnalyses(id: number, turns: number[], current: number) {
+  const qc = useQueryClient()
+  const next = turns.find((turn) => {
+    const status = qc.getQueryState(keys.moveAnalysis(id, turn))?.status
+    return status === undefined || status === 'pending'
+  })
+  const results = useQueries({
+    queries: turns.map((turn) => ({
+      queryKey: keys.moveAnalysis(id, turn),
+      queryFn: () => api<MoveAnalysis>(`/games/${id}/moves/${turn}/analysis`),
+      enabled: turn === current || turn === next,
+      staleTime: Infinity,
+    })),
+  })
+  return new Map(turns.map((turn, i) => [turn, results[i]]))
 }
 
 /**

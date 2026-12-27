@@ -70,6 +70,7 @@ import sowiemark.us.schmubble.ui.screens.DiagnosticsScreen
 import sowiemark.us.schmubble.ui.screens.FriendsScreen
 import sowiemark.us.schmubble.ui.screens.GameScreen
 import sowiemark.us.schmubble.ui.screens.LevelScreen
+import sowiemark.us.schmubble.ui.screens.AnalysisScreen
 import sowiemark.us.schmubble.ui.screens.OnlineGameScreen
 import sowiemark.us.schmubble.ui.screens.LoginPrompt
 import sowiemark.us.schmubble.ui.screens.NewGameScreen
@@ -102,6 +103,8 @@ import sowiemark.us.schmubble.ui.shell.TabItem
 @Serializable private data object NewOnlineGameRoute
 
 @Serializable private data class OnlineGameRoute(val id: Long)
+
+@Serializable private data class AnalysisRoute(val id: Long, val online: Boolean)
 
 @Serializable private data object ArchiveRoute
 
@@ -461,14 +464,18 @@ private fun AppContent(graph: AppGraph) {
             }
             screen<GameRoute> { entry ->
                 val id = entry.toRoute<GameRoute>().id
-                GameScreen(graph, viewModel(key = "game-$id") { GameViewModel(graph, id) }, onBack = { nav.popBackStack() })
+                GameScreen(graph, viewModel(key = "game-$id") { GameViewModel(graph, id) }, onAnalysis = { nav.navigate(AnalysisRoute(id, online = false)) }, onBack = { nav.popBackStack() })
             }
             screen<NewOnlineGameRoute> {
                 NewOnlineGameScreen(graph, viewModel { NewOnlineGameViewModel(graph) }, onStarted = { id -> nav.navigate(OnlineGameRoute(id)) { popUpTo<PlayTab>() } }, onBack = { nav.popBackStack() })
             }
             screen<OnlineGameRoute> { entry ->
                 val id = entry.toRoute<OnlineGameRoute>().id
-                OnlineGameScreen(graph, viewModel(key = "online-$id") { OnlineGameViewModel(graph, id) }, onBack = { nav.popBackStack() })
+                OnlineGameScreen(graph, viewModel(key = "online-$id") { OnlineGameViewModel(graph, id) }, onAnalysis = { nav.navigate(AnalysisRoute(id, online = true)) }, onBack = { nav.popBackStack() })
+            }
+            screen<AnalysisRoute> { entry ->
+                val route = entry.toRoute<AnalysisRoute>()
+                AnalysisScreen(graph, viewModel(key = "analysis-${route.online}-${route.id}") { AnalysisViewModel(graph, route.id, route.online) }, onBack = { nav.popBackStack() })
             }
             screen<AccountRoute> {
                 AccountScreen(viewModel { AccountViewModel(graph) }, onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() })

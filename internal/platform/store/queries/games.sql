@@ -42,8 +42,8 @@ SET invite_status    = @invite_status,
 WHERE id = @id;
 
 -- name: CreateMove :exec
-INSERT INTO moves (game_id, game_player_id, turn_number, type, payload, score, words, created_at)
-VALUES (@game_id, @game_player_id, @turn_number, @type, @payload, @score, @words, @now);
+INSERT INTO moves (game_id, game_player_id, turn_number, type, payload, score, words, rack, created_at)
+VALUES (@game_id, @game_player_id, @turn_number, @type, @payload, @score, @words, @rack, @now);
 
 -- name: ListMoves :many
 SELECT * FROM moves WHERE game_id = ? ORDER BY turn_number;

@@ -34,6 +34,7 @@ const NotificationSettings = lazy(() =>
   settings().then((m) => ({ default: m.NotificationSettings })),
 )
 const GamePage = lazy(() => import('./pages/GamePage'))
+const AnalysisPage = lazy(() => import('./pages/AnalysisPage'))
 const Levels = lazy(() => import('./pages/Levels'))
 const LevelPage = lazy(() => import('./pages/LevelPage'))
 const Daily = lazy(() => import('./pages/Daily'))
@@ -139,6 +140,7 @@ const router = createBrowserRouter([
     children: [
       // The game and level pages fill the screen with their own header.
       { path: 'games/:id', element: <GamePage /> },
+      { path: 'games/:id/analysis', element: <AnalysisPage /> },
       { path: 'levels/:language/:number', element: <LevelPage /> },
       { path: 'daily/:language/:date', element: <DailyPage /> },
       {

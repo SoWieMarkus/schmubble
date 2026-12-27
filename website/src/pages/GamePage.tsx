@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ChartNoAxesColumn,
   Check,
   Flag,
   History as HistoryIcon,
@@ -259,6 +260,15 @@ function Play({
           <HistoryIcon className="size-4 lg:hidden" />
           {t('game.history')}
         </Button>
+        {moves.data?.some((m) => m.analyzable) && (
+          <Link
+            to={`/games/${game.id}/analysis`}
+            className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-surface px-4 font-medium hover:bg-surface-2"
+          >
+            <ChartNoAxesColumn className="size-4" />
+            {t('analysis.title')}
+          </Link>
+        )}
         <Link
           to="/play"
           className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-medium text-on-primary hover:bg-primary-hover"

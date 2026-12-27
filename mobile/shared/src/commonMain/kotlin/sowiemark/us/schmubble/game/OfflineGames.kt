@@ -18,6 +18,7 @@ import sowiemark.us.schmubble.core.Placement
 import sowiemark.us.schmubble.core.PlayResult
 import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.core.Seat
+import sowiemark.us.schmubble.core.SolveRequest
 import sowiemark.us.schmubble.db.SchmubbleDatabase
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -99,6 +100,30 @@ class OfflineGames(
     /** The help for the human on turn in a game with assists, null when it has none. */
     suspend fun assist(game: OfflineGame): AssistResult? =
         if (game.assists.any && !game.finished) core.assist(dictionary(game), game.state) else null
+
+    /**
+     * Works out the best move at [turn] of a finished game. The dictionary of
+     * a finished game may be gone, then the current one judges the words, see
+     * [hasDictionary].
+     */
+    suspend fun analyze(game: OfflineGame, turn: Int): MoveAnalysis {
+        val dictionary = languages.withDictionary(game.language, game.dictionaryId) ?: languages.current(game.language)
+        val position = game.state.view.positionAt(turn)
+        val best = core.solve(dictionary, SolveRequest(position, limit = 1)).firstOrNull()
+        return MoveAnalysis(
+            rack = Encoding.tiles(position.rack),
+            best = best?.let { move ->
+                BestMove(
+                    score = move.score,
+                    words = move.words.map { it.word },
+                    placed = move.placements.associate { Cell(it.row, it.column) to Tile(it.letter, it.score, it.isJoker) },
+                )
+            },
+        )
+    }
+
+    /** Whether the dictionary [game] was played with is still installed. */
+    suspend fun hasDictionary(game: OfflineGame): Boolean = languages.withDictionary(game.language, game.dictionaryId) != null
 
     /** Lets the bot on turn move. Returns null when a human is on turn or the game is over. */
     suspend fun botTurn(game: OfflineGame): PlayResult? {

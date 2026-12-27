@@ -67,6 +67,9 @@ type Move struct {
 	Payload string       `json:"payload"`
 	Score   int          `json:"score"`
 	Words   []rules.Word `json:"words"`
+	// Encoded rack of the player before the move. Empty for moves made
+	// before it was recorded.
+	Rack string `json:"rack,omitempty"`
 }
 
 // Game is the complete state of a game.
@@ -334,7 +337,7 @@ func (r *run) play(playerID int64, input rules.MoveInput) (*Move, error) {
 	// handled here.
 	if input.Type == match.MoveTypeForfeit && r.currentPlayer() != p {
 		p.Active = false
-		m := &Move{Turn: len(r.moves), PlayerID: p.ID, Type: input.Type, Words: []rules.Word{}}
+		m := &Move{Turn: len(r.moves), PlayerID: p.ID, Type: input.Type, Words: []rules.Word{}, Rack: p.rack.Encode()}
 		r.moves = append(r.moves, m)
 		return m, r.finishOrAdvance(false)
 	}
@@ -342,7 +345,7 @@ func (r *run) play(playerID int64, input rules.MoveInput) (*Move, error) {
 		return nil, ErrNotYourTurn
 	}
 
-	m := &Move{PlayerID: p.ID, Type: input.Type, Words: []rules.Word{}}
+	m := &Move{PlayerID: p.ID, Type: input.Type, Words: []rules.Word{}, Rack: p.rack.Encode()}
 	switch input.Type {
 	case match.MoveTypePlace:
 		b, err := r.board()

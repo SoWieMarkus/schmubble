@@ -223,6 +223,21 @@ interface Texts {
     fun resultTimedOutOther(name: String): String
     val youGaveUp: String
 
+    // Analysis of a finished game.
+    val analysis: String
+    fun analysisPosition(number: Int, total: Int): String
+    val analysisPlayed: String
+    fun analysisScore(score: Int, best: Int): String
+    fun analysisBest(words: String, score: Int): String
+    val analysisNoWord: String
+    val analysisNotRecorded: String
+    val analysisLoading: String
+    fun analysisProgress(done: Int, total: Int): String
+    fun analysisPoints(played: Int, possible: Int): String
+    fun analysisMissed(points: Int, number: Int): String
+    val analysisHint: String
+    val analysisOtherDictionary: String
+
     // Archive of ended games.
     val archive: String
     val archiveHint: String

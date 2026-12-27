@@ -151,6 +151,24 @@ type MoveResponse struct {
 	// The server forfeited the turn because the player did not move for
 	// too long, for type forfeit.
 	TimedOut bool `json:"timedOut"`
+	// Whether GET /games/{gameID}/moves/{turn}/analysis works for the move:
+	// the game is over and the rack of the move was recorded.
+	Analyzable bool `json:"analyzable"`
+}
+
+// MoveAnalysisResponse compares a move with what was possible.
+type MoveAnalysisResponse struct {
+	// The rack of the player before the move.
+	Rack []TileResponse `json:"rack"`
+	// The placement with the most points. Missing when no word could be placed.
+	Best *BestMoveResponse `json:"best,omitempty" binding:"optional"`
+}
+
+type BestMoveResponse struct {
+	Score int    `json:"score" example:"42"`
+	Words []Word `json:"words"`
+	// Tiles to place, with the turn of the analyzed move.
+	Placements []BoardTileResponse `json:"placements"`
 }
 
 type GameResponse struct {
@@ -268,6 +286,28 @@ func toPlayerResponse(p *player, lang string) PlayerResponse {
 	return r
 }
 
+func toBoardTiles(placements []board.TilePlacement, turn int) []BoardTileResponse {
+	r := make([]BoardTileResponse, len(placements))
+	for i, p := range placements {
+		r[i] = BoardTileResponse{
+			Row: p.Coordinate.Row, Column: p.Coordinate.Column,
+			TileResponse: toTileResponse(p.Tile), TurnNumber: turn,
+		}
+	}
+	return r
+}
+
+func toMoveAnalysisResponse(a *MoveAnalysis, turn int) MoveAnalysisResponse {
+	r := MoveAnalysisResponse{Rack: make([]TileResponse, len(a.Rack))}
+	for i, t := range a.Rack {
+		r.Rack[i] = toTileResponse(t)
+	}
+	if a.Best != nil {
+		r.Best = &BestMoveResponse{Score: a.Best.Score, Words: a.Best.Words, Placements: toBoardTiles(a.Best.Placements, turn)}
+	}
+	return r
+}
+
 func toMoveResponse(m *move) MoveResponse {
 	r := MoveResponse{
 		TurnNumber: int(m.row.TurnNumber),
@@ -285,12 +325,7 @@ func toMoveResponse(m *move) MoveResponse {
 	switch match.MoveType(m.row.Type) {
 	case match.MoveTypePlace:
 		placements, _ := board.DecodeTilePlacements(m.row.Payload)
-		for _, p := range placements {
-			r.Placements = append(r.Placements, BoardTileResponse{
-				Row: p.Coordinate.Row, Column: p.Coordinate.Column,
-				TileResponse: toTileResponse(p.Tile), TurnNumber: r.TurnNumber,
-			})
-		}
+		r.Placements = toBoardTiles(placements, r.TurnNumber)
 	case match.MoveTypeExchange:
 		exchanged, _ := tiles.DecodeTiles(m.row.Payload)
 		r.ExchangedCount = len(exchanged)
@@ -397,7 +432,7 @@ func (v *View) Response() GameResponse {
 		}
 	}
 	if n := len(v.st.moves); n > 0 {
-		last := toMoveResponse(v.st.moves[n-1])
+		last := v.move(v.st.moves[n-1])
 		r.LastMove = &last
 	}
 	return r
@@ -407,9 +442,15 @@ func (v *View) Response() GameResponse {
 func (v *View) Moves() []MoveResponse {
 	moves := make([]MoveResponse, len(v.st.moves))
 	for i, m := range v.st.moves {
-		moves[i] = toMoveResponse(m)
+		moves[i] = v.move(m)
 	}
 	return moves
+}
+
+func (v *View) move(m *move) MoveResponse {
+	r := toMoveResponse(m)
+	r.Analyzable = v.st.analyzable(m)
+	return r
 }
 
 func splitLines(s string) []string {

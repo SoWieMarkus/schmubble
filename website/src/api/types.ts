@@ -29,6 +29,7 @@ export type Game = Schemas.GameGameResponse
 export type GameSummary = Schemas.GameGameSummaryResponse
 export type Player = Schemas.GamePlayerResponse
 export type Move = Schemas.GameMoveResponse
+export type MoveAnalysis = Schemas.GameMoveAnalysisResponse
 export type Tile = Schemas.GameTileResponse
 export type BoardTile = Schemas.GameBoardTileResponse
 export type Placement = Schemas.GamePlacementBody

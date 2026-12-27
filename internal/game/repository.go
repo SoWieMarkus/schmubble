@@ -237,6 +237,7 @@ func (r *repository) save(ctx context.Context, q *store.Queries, st *state, now 
 			Payload:      m.row.Payload,
 			Score:        m.row.Score,
 			Words:        m.row.Words,
+			Rack:         m.row.Rack,
 			Now:          now,
 		}); err != nil {
 			return fmt.Errorf("create move: %w", err)

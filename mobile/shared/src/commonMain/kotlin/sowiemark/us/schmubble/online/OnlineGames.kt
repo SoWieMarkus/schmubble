@@ -7,6 +7,7 @@ import sowiemark.us.schmubble.api.CreateGameBody
 import sowiemark.us.schmubble.api.GameDto
 import sowiemark.us.schmubble.api.GameFilter
 import sowiemark.us.schmubble.api.MoveBody
+import sowiemark.us.schmubble.api.MoveDto
 import sowiemark.us.schmubble.api.MoveTypes
 import sowiemark.us.schmubble.api.OpponentBody
 import sowiemark.us.schmubble.api.PlacementBody
@@ -23,6 +24,7 @@ import sowiemark.us.schmubble.api.emote
 import sowiemark.us.schmubble.api.friends
 import sowiemark.us.schmubble.api.game
 import sowiemark.us.schmubble.api.games
+import sowiemark.us.schmubble.api.moveAnalysis
 import sowiemark.us.schmubble.api.moves
 import sowiemark.us.schmubble.api.play
 import sowiemark.us.schmubble.api.preview
@@ -34,7 +36,10 @@ import sowiemark.us.schmubble.core.Placement
 import sowiemark.us.schmubble.core.Position
 import sowiemark.us.schmubble.core.PreviewRequest
 import sowiemark.us.schmubble.core.PreviewResult
+import sowiemark.us.schmubble.game.BestMove
 import sowiemark.us.schmubble.game.Cell
+import sowiemark.us.schmubble.game.MoveAnalysis
+import sowiemark.us.schmubble.game.PlayedMove
 import sowiemark.us.schmubble.game.Tile
 
 /** Outcome of a move in an online game. */
@@ -63,6 +68,15 @@ class OnlineGames(
     suspend fun game(id: Long) = api().game(id)
 
     suspend fun moves(id: Long) = api().moves(id)
+
+    /** What was possible at [turn] of a finished game. */
+    suspend fun analyze(id: Long, turn: Int): MoveAnalysis {
+        val analysis = api().moveAnalysis(id, turn)
+        return MoveAnalysis(
+            rack = rack(analysis.rack),
+            best = analysis.best?.let { best -> BestMove(best.score, best.words.map { it.word }, tiles(best.placements)) },
+        )
+    }
 
     suspend fun bots(language: String?) = api().bots(language)
 
@@ -133,6 +147,18 @@ class OnlineGames(
 
         fun tiles(board: List<BoardTileDto>): Map<Cell, Tile> =
             board.associate { Cell(it.row, it.column) to Tile(it.letter, it.score, it.isJoker) }
+
+        fun playedMove(move: MoveDto) = PlayedMove(
+            turn = move.turnNumber,
+            playerId = move.playerId,
+            type = move.type,
+            score = move.score,
+            words = move.words.map { it.word },
+            placed = tiles(move.placements),
+            exchanged = move.exchangedCount,
+            timedOut = move.timedOut,
+            analyzable = move.analyzable,
+        )
 
         fun rack(rack: List<TileDto>): List<Tile> = rack.map { if (it.isJoker) Tile.Joker else Tile(it.letter, it.score) }
 

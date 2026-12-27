@@ -26,5 +26,8 @@ var (
 	ErrNoTilesToExchange    = apperr.New(apperr.KindInvalid, "no_tiles", "choose at least one tile")
 	ErrInvalidEmote         = apperr.New(apperr.KindInvalid, "invalid_emote", "this emote does not exist")
 	ErrEmoteTooFast         = apperr.New(apperr.KindTooManyRequests, "emote_too_fast", "wait a moment before sending the next emote")
+	ErrNotFinished          = apperr.New(apperr.KindConflict, "game_not_finished", "the game can be analyzed once it is over")
+	ErrMoveNotFound         = apperr.New(apperr.KindNotFound, "move_not_found", "move does not exist")
+	ErrAnalysisUnavailable  = apperr.New(apperr.KindConflict, "analysis_unavailable", "this move cannot be analyzed")
 	ErrAssistsOff           = apperr.New(apperr.KindForbidden, "assists_off", "this game was created without assists")
 )

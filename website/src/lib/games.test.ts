@@ -88,6 +88,7 @@ function move(extra: Partial<Move> = {}): Move {
     playerId: 1,
     score: 10,
     timedOut: false,
+    analyzable: false,
     turnNumber: 3,
     type: 'place',
     words: [],

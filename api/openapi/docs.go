@@ -2118,6 +2118,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/games/{gameID}/moves/{turn}/analysis": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Analysis of a move",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "game id",
+                        "name": "gameID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "turn number of the move",
+                        "name": "turn",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/game.MoveAnalysisResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "the game still runs or the move was not recorded",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.Problem"
+                        }
+                    }
+                }
+            }
+        },
         "/games/{gameID}/preview": {
             "post": {
                 "consumes": [
@@ -3925,6 +3978,33 @@ const docTemplate = `{
                 }
             }
         },
+        "game.BestMoveResponse": {
+            "type": "object",
+            "required": [
+                "placements",
+                "score",
+                "words"
+            ],
+            "properties": {
+                "placements": {
+                    "description": "Tiles to place, with the turn of the analyzed move.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.BoardTileResponse"
+                    }
+                },
+                "score": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "words": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.Word"
+                    }
+                }
+            }
+        },
         "game.BoardResponse": {
             "type": "object",
             "required": [
@@ -4275,6 +4355,29 @@ const docTemplate = `{
                 }
             }
         },
+        "game.MoveAnalysisResponse": {
+            "type": "object",
+            "required": [
+                "rack"
+            ],
+            "properties": {
+                "best": {
+                    "description": "The placement with the most points. Missing when no word could be placed.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/game.BestMoveResponse"
+                        }
+                    ]
+                },
+                "rack": {
+                    "description": "The rack of the player before the move.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/game.TileResponse"
+                    }
+                }
+            }
+        },
         "game.MoveBody": {
             "type": "object",
             "required": [
@@ -4328,6 +4431,7 @@ const docTemplate = `{
         "game.MoveResponse": {
             "type": "object",
             "required": [
+                "analyzable",
                 "createdAt",
                 "exchangedCount",
                 "placements",
@@ -4339,6 +4443,10 @@ const docTemplate = `{
                 "words"
             ],
             "properties": {
+                "analyzable": {
+                    "description": "Whether GET /games/{gameID}/moves/{turn}/analysis works for the move:\nthe game is over and the rack of the move was recorded.",
+                    "type": "boolean"
+                },
                 "createdAt": {
                     "type": "string"
                 },

@@ -66,9 +66,13 @@ func TestBotsPlayWholeGame(t *testing.T) {
 					t.Fatalf("expected a bot on turn, got ok=%v err=%v", ok, err)
 				}
 				input := bot.Decide(bt, rng)
+				rack := g.CurrentPlayer().Rack
 				m, err := g.Play(lang, g.CurrentPlayer().ID, input)
 				if err != nil {
 					t.Fatalf("bot move rejected: %v (%+v)", err, input)
+				}
+				if m.Rack != rack {
+					t.Fatalf("move recorded the rack %q, want the one before it %q", m.Rack, rack)
 				}
 				if m.Type == match.MoveTypePlace {
 					placed++
@@ -123,6 +127,24 @@ func TestInvalidMoveLeavesGameUnchanged(t *testing.T) {
 	}
 	if string(before) != string(after) {
 		t.Fatal("a rejected move changed the game")
+	}
+}
+
+// Games saved before racks were recorded go on.
+func TestGameWithoutRecordedRacks(t *testing.T) {
+	t.Parallel()
+	g, lang := newGame(t, language.DE, memstate.Seat{}, memstate.Seat{})
+	if _, err := g.Play(lang, g.CurrentPlayer().ID, rules.MoveInput{Type: match.MoveTypePass}); err != nil {
+		t.Fatal(err)
+	}
+	g.Moves[0].Rack = ""
+	g = roundTrip(t, g)
+	rack := g.CurrentPlayer().Rack
+	if _, err := g.Play(lang, g.CurrentPlayer().ID, rules.MoveInput{Type: match.MoveTypePass}); err != nil {
+		t.Fatal(err)
+	}
+	if g.Moves[0].Rack != "" || g.Moves[1].Rack != rack {
+		t.Fatalf("unexpected racks %q and %q", g.Moves[0].Rack, g.Moves[1].Rack)
 	}
 }
 

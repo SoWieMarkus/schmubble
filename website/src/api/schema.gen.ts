@@ -524,6 +524,14 @@ export interface GameAssistsBody {
   noMove: boolean
 }
 
+export interface GameBestMoveResponse {
+  /** Tiles to place, with the turn of the analyzed move. */
+  placements: GameBoardTileResponse[]
+  /** @example 42 */
+  score: number
+  words: GameWord[]
+}
+
 export interface GameBoardResponse {
   /** @example 15 */
   height: number
@@ -671,6 +679,13 @@ export interface GameGameSummaryResponse {
   version: number
 }
 
+export interface GameMoveAnalysisResponse {
+  /** The placement with the most points. Missing when no word could be placed. */
+  best?: GameBestMoveResponse
+  /** The rack of the player before the move. */
+  rack: GameTileResponse[]
+}
+
 export interface GameMoveBody {
   /**
    * Tiles to place, for type place.
@@ -696,6 +711,11 @@ export interface GameMoveErrorResponse {
 }
 
 export interface GameMoveResponse {
+  /**
+   * Whether GET /games/{gameID}/moves/{turn}/analysis works for the move:
+   * the game is over and the rack of the move was recorded.
+   */
+  analyzable: boolean
   createdAt: string
   /**
    * Number of tiles swapped, for type exchange. Which tiles stays secret.

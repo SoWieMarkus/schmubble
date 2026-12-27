@@ -8,7 +8,16 @@ import { cn } from '@/lib/cn'
  * How close the move being built comes to the best possible move, as a bar
  * without numbers: the best score stays a secret, only the distance shows.
  */
-export function MoveRating({ score, best }: { score: number | null; best: number }) {
+export function MoveRating({
+  score,
+  best,
+  label,
+}: {
+  score: number | null
+  best: number
+  /** Replaces the text, for finished games where the best score is no secret. */
+  label?: string
+}) {
   const { t } = useTranslation()
   const share = best > 0 && score !== null ? Math.min(1, score / best) : 0
   const top = share >= 1
@@ -37,7 +46,7 @@ export function MoveRating({ score, best }: { score: number | null; best: number
           top ? 'font-semibold text-primary-ink' : 'text-fg-muted',
         )}
       >
-        {top ? t('game.bestMove') : t('game.rating')}
+        {label ?? (top ? t('game.bestMove') : t('game.rating'))}
       </span>
     </div>
   )

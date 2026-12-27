@@ -5,7 +5,7 @@ import { PlayerAvatar } from '@/components/GameCard'
 import { TileBack } from '@/components/Tile'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
-import { playerName, showsPresence } from '@/lib/games'
+import { describeMove, playerName, showsPresence } from '@/lib/games'
 
 import { WithEmote } from './Emotes'
 import { noEmotes, type ShownEmotes } from './useEmotes'
@@ -144,20 +144,6 @@ export function PlayerList({
         ))}
     </ul>
   )
-}
-
-function describeMove(m: Move, t: ReturnType<typeof useTranslation>['t']): string {
-  switch (m.type) {
-    case 'place':
-      return t('game.moves.place', { words: m.words.map((w) => w.word).join(', ') })
-    case 'exchange':
-      return t('game.moves.exchange', { count: m.exchangedCount })
-    case 'pass':
-      return t('game.moves.pass')
-    case 'forfeit':
-      return t('game.moves.forfeit')
-  }
-  return ''
 }
 
 /** The moves of a game, newest first. */

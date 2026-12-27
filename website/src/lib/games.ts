@@ -9,6 +9,21 @@ export function playerName(p: Player, t: TFunction): string {
   return p.user?.displayName ?? '?'
 }
 
+/** What a player did, like "legte HAUS". */
+export function describeMove(m: Move, t: TFunction): string {
+  switch (m.type) {
+    case 'place':
+      return t('game.moves.place', { words: m.words.map((w) => w.word).join(', ') })
+    case 'exchange':
+      return t('game.moves.exchange', { count: m.exchangedCount })
+    case 'pass':
+      return t('game.moves.pass')
+    case 'forfeit':
+      return t('game.moves.forfeit')
+  }
+  return ''
+}
+
 /** Whether the game page marks a player as online, offline or bot: every
  * other player still in a running or waiting game. */
 export function showsPresence(g: Pick<Game, 'state' | 'myPlayerId'>, p: Player): boolean {

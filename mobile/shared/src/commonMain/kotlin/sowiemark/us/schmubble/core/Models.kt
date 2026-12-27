@@ -160,6 +160,8 @@ data class GameMove(
     val payload: String = "",
     val score: Int = 0,
     val words: List<Word> = emptyList(),
+    /** Encoded rack of the player before the move; empty for moves made before it was recorded. */
+    val rack: String = "",
 )
 
 /** The readable part of the state of an offline game, see memstate.Game. */

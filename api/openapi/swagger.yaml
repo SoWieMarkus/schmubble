@@ -790,6 +790,25 @@ definitions:
     - moveRating
     - noMove
     type: object
+  game.BestMoveResponse:
+    properties:
+      placements:
+        description: Tiles to place, with the turn of the analyzed move.
+        items:
+          $ref: '#/definitions/game.BoardTileResponse'
+        type: array
+      score:
+        example: 42
+        type: integer
+      words:
+        items:
+          $ref: '#/definitions/game.Word'
+        type: array
+    required:
+    - placements
+    - score
+    - words
+    type: object
   game.BoardResponse:
     properties:
       height:
@@ -1065,6 +1084,21 @@ definitions:
     - updatedAt
     - version
     type: object
+  game.MoveAnalysisResponse:
+    properties:
+      best:
+        allOf:
+        - $ref: '#/definitions/game.BestMoveResponse'
+        description: The placement with the most points. Missing when no word could
+          be placed.
+      rack:
+        description: The rack of the player before the move.
+        items:
+          $ref: '#/definitions/game.TileResponse'
+        type: array
+    required:
+    - rack
+    type: object
   game.MoveBody:
     properties:
       placements:
@@ -1103,6 +1137,11 @@ definitions:
     type: object
   game.MoveResponse:
     properties:
+      analyzable:
+        description: |-
+          Whether GET /games/{gameID}/moves/{turn}/analysis works for the move:
+          the game is over and the rack of the move was recorded.
+        type: boolean
       createdAt:
         type: string
       exchangedCount:
@@ -1141,6 +1180,7 @@ definitions:
           $ref: '#/definitions/game.Word'
         type: array
     required:
+    - analyzable
     - createdAt
     - exchangedCount
     - placements
@@ -3603,6 +3643,41 @@ paths:
           schema:
             $ref: '#/definitions/httpx.Problem'
       summary: Make a move
+      tags:
+      - games
+  /games/{gameID}/moves/{turn}/analysis:
+    get:
+      parameters:
+      - description: game id
+        in: path
+        name: gameID
+        required: true
+        type: integer
+      - description: turn number of the move
+        in: path
+        name: turn
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/game.MoveAnalysisResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+        "409":
+          description: the game still runs or the move was not recorded
+          schema:
+            $ref: '#/definitions/httpx.Problem'
+      summary: Analysis of a move
       tags:
       - games
   /games/{gameID}/preview:

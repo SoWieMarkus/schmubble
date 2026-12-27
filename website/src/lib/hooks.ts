@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 /** Tracks a CSS media query. */
@@ -16,6 +17,15 @@ export function useMediaQuery(query: string): boolean {
 /** True on phones, where dialogs become bottom sheets. */
 export function useIsMobile(): boolean {
   return useMediaQuery('(max-width: 639px)')
+}
+
+/** False without a connection. Changes would wait and run later then, so the settings lock. */
+export function useOnline(): boolean {
+  return useSyncExternalStore(
+    (onChange) => onlineManager.subscribe(onChange),
+    () => onlineManager.isOnline(),
+    () => true,
+  )
 }
 
 /** Returns value once it stopped changing for delay milliseconds. */

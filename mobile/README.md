@@ -139,11 +139,16 @@ only), the SQLite driver and the Darwin engine of Ktor, and
   bearer token, open while a screen listens and reconnecting with a growing
   pause. Events only say what changed, the screens refetch; after every
   (re)connect they refetch everything.
-- **Friends, profiles and settings** (`api/Social.kt`, `ui/SocialScreens.kt`):
+- **Friends and profiles** (`api/Social.kt`, `ui/screens/SocialScreens.kt`):
   friend search and requests (live over the websocket), profiles with stats
-  and skins, the ranking of a level among friends, and the account settings
-  (display name, avatar, password, logged in devices, deleting the account).
+  and skins, and the ranking of a level among friends.
   Avatars and skin images load with Coil through the Ktor client.
+- **Settings** (`ui/model/SettingsModels.kt`, `ui/model/PushModels.kt`,
+  `ui/screens/SettingsScreens.kt`): what the server said last stays in the
+  database (`account/SettingsCache.kt`). Without a connection the settings of
+  the account show that and are locked, until the websocket is back. Language
+  and theme belong to the device and always work; the account learns the
+  language with the next connection.
 - **Texts** (`ui/i18n`): German and English, worded like the website. Every
   language implements the `Texts` interface, so a missing text does not
   compile. The language follows the system unless the player picks one in
@@ -164,7 +169,9 @@ only), the SQLite driver and the Darwin engine of Ktor, and
   (bots move by themselves).
 - Friends: search, requests, friends → Profile (stats, relation; the own one
   with skins).
-- Settings: language, profile and avatar, password, devices, delete account.
+- Settings: a row for every group → Account (name, password, login provider,
+  devices, delete account), Appearance (language, theme), Notifications,
+  App & sync (sync now, diagnostics).
 - Diagnostics: installed content, content sync, solver and bot game runs on
   the device.
 

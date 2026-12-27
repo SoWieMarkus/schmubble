@@ -164,6 +164,8 @@ export function useSignInMethods() {
   return useQuery({
     queryKey: keys.signInMethods,
     queryFn: () => api<SignInMethods>('/account/sign-in-methods'),
+    // Shown without a connection too, like the other settings.
+    gcTime: Infinity,
   })
 }
 
@@ -254,6 +256,7 @@ export function useSessions() {
     queryKey: keys.sessions,
     queryFn: () => api<List<Session>>('/account/sessions'),
     select: (d) => d.items,
+    gcTime: Infinity,
   })
 }
 

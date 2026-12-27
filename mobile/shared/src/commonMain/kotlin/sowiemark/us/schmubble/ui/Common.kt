@@ -43,6 +43,38 @@ internal suspend fun AppGraph.call(onError: (Message) -> Unit, block: suspend ()
     }
 }
 
+/** How far the settings of the server are loaded. */
+enum class LoadState {
+    Loading,
+    Ready,
+
+    /** The server could not be reached: what is known stays, but can not be changed. */
+    Offline,
+
+    /** The server does not offer this. */
+    Unsupported,
+}
+
+/** Like [call], and tells whether the server was there to answer. */
+internal suspend fun AppGraph.reach(onError: (Message) -> Unit = {}, block: suspend () -> Unit): Boolean {
+    var reached = true
+    call(onError) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiException) {
+            // 502 to 504 come from the proxy in front of a server that is down.
+            reached = e.status !in 502..504
+            throw e
+        } catch (e: Exception) {
+            reached = false
+            throw e
+        }
+    }
+    return reached
+}
+
 internal fun problemMessage(e: Exception): Message =
     if (e is ApiException) ({ error(e.code, e.message) }) else ({ network })
 

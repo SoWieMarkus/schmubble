@@ -15,7 +15,12 @@ import { keys } from './hooks'
 import type { PushSettings, PushStatus } from './types'
 
 export function usePushStatus(enabled: boolean) {
-  return useQuery({ queryKey: keys.push, queryFn: () => api<PushStatus>('/push'), enabled })
+  return useQuery({
+    queryKey: keys.push,
+    queryFn: () => api<PushStatus>('/push'),
+    enabled,
+    gcTime: Infinity,
+  })
 }
 
 /** Turns the notifications of this browser on or off. Resolves to false when they are blocked. */

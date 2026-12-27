@@ -197,6 +197,7 @@ object EnglishTexts : Texts {
     override val newGame = "New game"
     override val language = "Language"
     override val opponents = "Opponents (up to three)"
+    override val bots = "Bots"
     override val board = "Board"
     override val assists = "Help"
     override val assistMoveRating = "Move rating"

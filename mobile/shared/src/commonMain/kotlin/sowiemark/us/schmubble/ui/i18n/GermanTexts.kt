@@ -197,6 +197,7 @@ object GermanTexts : Texts {
     override val newGame = "Neues Spiel"
     override val language = "Sprache"
     override val opponents = "Gegner (bis zu drei)"
+    override val bots = "Bots"
     override val board = "Spielbrett"
     override val assists = "Hilfen"
     override val assistMoveRating = "Zugbewertung"

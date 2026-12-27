@@ -68,6 +68,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
         ModePicker(state.presets, state.mode, state.preset, viewModel::mode)
         SectionTitle(t.opponents, count = state.opponents)
         if (state.friends.isNotEmpty()) {
+            OpponentGroup(t.friends)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (friend in state.friends) {
                     Chip(
@@ -79,6 +80,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
                 }
             }
         }
+        OpponentGroup(t.bots)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (bot in state.bots) {
                 Chip(
@@ -120,6 +122,12 @@ fun NewGameScreen(graph: AppGraph, viewModel: NewGameViewModel, onStarted: (Long
         AssistPicker(state.assists, viewModel::toggleMoveRating, viewModel::toggleNoMove)
         if (state.mode == GameModes.CLASSIC) BoardPicker(state.presets.filter { it.mode == GameModes.CLASSIC }, state.preset, viewModel::preset)
     }
+}
+
+/** The heading of a kind of opponents: friends or bots. */
+@Composable
+private fun OpponentGroup(title: String) {
+    Text(title, style = Schmubble.type.label, color = Schmubble.colors.fgMuted)
 }
 
 /** The assists of the new game, for every player. */

@@ -246,9 +246,43 @@ export function NewGameDialog({
           )}
 
           <h4 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
+            {t('newGame.friends')}
+          </h4>
+          {friends.data && friends.data.friends.length === 0 ? (
+            <p className="text-sm text-fg-subtle">{t('newGame.noFriends')}</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {(friends.data?.friends ?? []).map((f) => {
+                const chosen = isChosen(f.user.id)
+                return (
+                  <li key={f.user.id}>
+                    <button
+                      type="button"
+                      disabled={!chosen && full}
+                      onClick={() => toggleFriend(f.user)}
+                      aria-pressed={chosen}
+                      className={cn(
+                        'flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50',
+                        chosen && 'bg-primary-soft hover:bg-primary-soft',
+                      )}
+                    >
+                      <UserAvatar user={f.user} size="sm" online={f.online} />
+                      <span className="flex-1">
+                        <span className="block font-medium">{f.user.displayName}</span>
+                        <span className="block text-xs text-fg-muted">@{f.user.username}</span>
+                      </span>
+                      {chosen && <Check className="size-5 text-primary-ink" />}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          <h4 className="mt-4 mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
             {t('newGame.bots')}
           </h4>
-          <ul className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {(bots.data ?? []).map((bot) => {
               const chosen = isBotChosen(bot.id)
               return (
@@ -284,40 +318,6 @@ export function NewGameDialog({
               )
             })}
           </ul>
-
-          <h4 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
-            {t('newGame.friends')}
-          </h4>
-          {friends.data && friends.data.friends.length === 0 ? (
-            <p className="text-sm text-fg-subtle">{t('newGame.noFriends')}</p>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {(friends.data?.friends ?? []).map((f) => {
-                const chosen = isChosen(f.user.id)
-                return (
-                  <li key={f.user.id}>
-                    <button
-                      type="button"
-                      disabled={!chosen && full}
-                      onClick={() => toggleFriend(f.user)}
-                      aria-pressed={chosen}
-                      className={cn(
-                        'flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50',
-                        chosen && 'bg-primary-soft hover:bg-primary-soft',
-                      )}
-                    >
-                      <UserAvatar user={f.user} size="sm" online={f.online} />
-                      <span className="flex-1">
-                        <span className="block font-medium">{f.user.displayName}</span>
-                        <span className="block text-xs text-fg-muted">@{f.user.username}</span>
-                      </span>
-                      {chosen && <Check className="size-5 text-primary-ink" />}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
           {full && <p className="mt-3 text-sm text-fg-subtle">{t('newGame.full')}</p>}
         </section>
       </div>

@@ -168,6 +168,7 @@ interface Texts {
     val newGame: String
     val language: String
     val opponents: String
+    val bots: String
     val board: String
     fun boardName(preset: String): String
     val gameMode: String

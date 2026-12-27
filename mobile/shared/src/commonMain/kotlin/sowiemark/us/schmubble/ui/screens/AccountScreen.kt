@@ -61,8 +61,6 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit, onDone: () ->
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(8.dp))
             Logo(tile = 30.dp)
-            Spacer(Modifier.height(16.dp))
-            Text(t.accountIntro, color = c.fgMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         if ((account as? AccountState.LoggedOut)?.expired == true) {
             Text(t.sessionEndedLogin, color = c.danger)

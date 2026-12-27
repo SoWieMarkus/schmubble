@@ -53,7 +53,6 @@ object GermanTexts : Texts {
     override val notSyncedYet = "Noch nicht synchronisiert"
     override fun waitingMoves(count: Long) = if (count == 1L) "1 Zug wartet auf die Synchronisierung" else "$count Züge warten auf die Synchronisierung"
     override val account = "Konto"
-    override val accountIntro = "Alles Offline geht auch ohne Konto. Mit Konto spielst du online, und deine Medaillen kommen auf deine anderen Geräte und die Website."
     override val login = "Anmelden"
     override val register = "Registrieren"
     override val username = "Benutzername"
@@ -68,7 +67,6 @@ object GermanTexts : Texts {
     override fun ssoOnly(provider: String) = "Melde dich mit $provider an. Dein Konto wird automatisch erstellt."
     override val enterCredentials = "Gib Benutzername und Passwort ein."
     override fun signedInAs(username: String, server: String) = "@$username auf $server"
-    override val syncIntro = "Deine Medaillen werden mit diesem Konto synchronisiert, auch die offline gespielten."
     override fun rejected(count: Int, codes: String) = "Der Server hat $count Züge nicht gezählt: $codes"
     override val syncNow = "Jetzt synchronisieren"
     override val logout = "Abmelden"
@@ -103,8 +101,6 @@ object GermanTexts : Texts {
 
     override val dailyTitle = "Tageschallenge"
     override val dailyInfoTitle = "So funktioniert’s"
-    override val dailyInfoBoard = "Jeden Tag ein neues Brett, auf Deutsch und Englisch."
-    override val dailyInfoStreak = "Spiel eins davon, um deine Serie zu halten."
     override val dailyInfoScore = "Du siehst nur deine Punkte. Den besten Zug erfährst du morgen."
     override val dailyInfoFreeze = "Ein verpasster Tag innerhalb von 7 Tagen wird verziehen, auch bei Events."
     override val dayPlayed = "Gespielt"
@@ -203,7 +199,6 @@ object GermanTexts : Texts {
     override val opponents = "Gegner (bis zu drei)"
     override val board = "Spielbrett"
     override val assists = "Hilfen"
-    override val assistsHint = "Gelten für alle Spieler in diesem Spiel."
     override val assistMoveRating = "Zugbewertung"
     override val assistNoMove = "Kein Wort passt"
     override val noWordFits = "Mit deinen Steinen passt kein Wort. Tausche oder passe."
@@ -227,11 +222,6 @@ object GermanTexts : Texts {
         GameModes.MARATHON -> "Marathon"
         else -> "Klassisch"
     }
-    override fun modeHint(mode: String) = when (mode) {
-        GameModes.BLITZ -> "Kleines Brett, halb so viele Steine. Schnell vorbei, halbe XP."
-        GameModes.MARATHON -> "Riesiges Brett, doppelt so viele Steine. Dauert, gibt aber doppelte XP."
-        else -> "Das volle Spiel, auf einem Brett deiner Wahl."
-    }
     override fun botLevel(level: String) = when (level) {
         "easy" -> "Leicht"
         "medium" -> "Mittel"
@@ -252,10 +242,7 @@ object GermanTexts : Texts {
     override val noOnlineGames = "Noch keine Spiele. Starte eins gegen einen Bot oder lade einen Freund ein."
     override val newOnlineGame = "Neues Spiel"
     override val newGameOnline = "Online gegen Freunde"
-    override val newGameOnlineHint = "Lade Freunde ein, ihr spielt abwechselnd."
     override val newGameOffline = "Offline gegen Bots"
-    override val newGameOfflineHint = "Läuft auf diesem Gerät, auch ohne Verbindung."
-    override val friendsInviteHint = "Freunde bekommen eine Einladung, Bots sind sofort dabei."
     override val accept = "Mitspielen"
     override val decline = "Ablehnen"
     override fun invitedBy(name: String) = "$name lädt dich ein"
@@ -346,7 +333,6 @@ object GermanTexts : Texts {
     override val thisDevice = "Dieses Gerät"
     override fun lastSeen(time: String) = "zuletzt aktiv $time"
     override val revoke = "Abmelden"
-    override val dangerHint = "Laufende Spiele werden aufgegeben und dein Konto entfernt. Das lässt sich nicht rückgängig machen."
     override val deleteConfirm = "Gib dein Passwort ein, um dein Konto zu löschen."
     override val deleteAccount = "Konto löschen"
 

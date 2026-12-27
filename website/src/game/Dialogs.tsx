@@ -27,7 +27,6 @@ export function JokerPicker({
         if (!o) onCancel()
       }}
       title={t('game.jokerTitle')}
-      description={t('game.jokerHint')}
     >
       <div className="grid grid-cols-6 gap-2 pb-2 text-[44px] sm:grid-cols-8">
         {alphabet.map((letter) => (

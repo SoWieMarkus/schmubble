@@ -10,11 +10,12 @@ import { cn } from '@/lib/cn'
 import { flagUrl } from '@/lib/urls'
 
 import { BotAvatar, UserAvatar } from './Avatar'
-import { BoardPicker, ModePicker } from './BoardPicker'
+import { BoardPicker } from './BoardPicker'
 import { ResponsiveDialog } from './Dialog'
-import { Button } from './ui'
+import { Button, Segmented } from './ui'
 
 const maxOpponents = 3
+const modes: GameMode[] = ['classic', 'blitz', 'marathon']
 
 type Opponent = { kind: 'friend'; user: UserSummary } | { kind: 'bot'; bot: BotPersona }
 
@@ -141,7 +142,15 @@ export function NewGameDialog({
         {boards.data && (
           <section>
             <h3 className="mb-2 text-sm font-semibold">{t('newGame.mode')}</h3>
-            <ModePicker boards={modeBoards} value={mode} onChange={setMode} />
+            <Segmented
+              wide
+              label={t('newGame.mode')}
+              value={mode}
+              options={modes
+                .filter((m) => modeBoards[m])
+                .map((m) => ({ value: m, label: t(`newGame.modes.${m}.name`) }))}
+              onChange={setMode}
+            />
           </section>
         )}
 
@@ -153,8 +162,7 @@ export function NewGameDialog({
         )}
 
         <section>
-          <h3 className="text-sm font-semibold">{t('newGame.assists')}</h3>
-          <p className="mb-3 text-sm text-fg-muted">{t('newGame.assistsHint')}</p>
+          <h3 className="mb-2 text-sm font-semibold">{t('newGame.assists')}</h3>
           <ul className="flex flex-col gap-2">
             {(['moveRating', 'noMove'] as const).map((key) => (
               <li key={key}>
@@ -196,13 +204,12 @@ export function NewGameDialog({
         </section>
 
         <section>
-          <h3 className="text-sm font-semibold">
+          <h3 className="mb-3 text-sm font-semibold">
             {t('newGame.opponents')}{' '}
             <span className="font-normal text-fg-subtle tabular">
               {opponents.length}/{maxOpponents}
             </span>
           </h3>
-          <p className="mb-3 text-sm text-fg-muted">{t('newGame.opponentsHint')}</p>
 
           {opponents.length > 0 && (
             <ul className="mb-4 flex flex-wrap gap-2">

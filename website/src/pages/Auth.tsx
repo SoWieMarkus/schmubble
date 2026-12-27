@@ -188,7 +188,6 @@ export function Register() {
           />
           <Field
             label={t('auth.displayName')}
-            hint={t('auth.displayNameHint')}
             autoComplete="nickname"
             maxLength={32}
             value={displayName}

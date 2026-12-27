@@ -89,7 +89,7 @@ fun SettingsScreen(
                 PageRow(Icons.User, t.account, "${user.displayName} · @${user.username}", onAccount)
             } else {
                 val expired = (accountState as? AccountState.LoggedOut)?.expired == true
-                PageRow(Icons.LogIn, t.login, if (expired) t.sessionEndedLogin else t.accountIntro, onLogin)
+                PageRow(Icons.LogIn, t.login, if (expired) t.sessionEndedLogin else null, onLogin)
             }
             PageRow(Icons.Palette, t.appearance, "${t.languageName(language ?: shownLanguage())}, ${t.themeName(theme)}", onAppearance)
             if (user != null && push.available) {
@@ -129,7 +129,7 @@ private fun shownLanguage(): String = LocalTexts.current.code
 
 /** Opens a page of the settings. */
 @Composable
-private fun PageRow(icon: ImageVector, title: String, value: String, onClick: () -> Unit) {
+private fun PageRow(icon: ImageVector, title: String, value: String?, onClick: () -> Unit) {
     val c = Schmubble.colors
     ListRow(
         title,
@@ -248,7 +248,6 @@ fun AppAndSyncScreen(graph: AppGraph, viewModel: AccountViewModel, onDiagnostics
     Toasts(state.error)
     Page(t.appAndSync, onBack = onBack, tabbed = false) {
         if (user != null) {
-            Text(t.syncIntro, color = c.fgMuted)
             Text(t.signedInAs(user.username, graph.account.serverUrl.removePrefix("https://")), style = Schmubble.type.small, color = c.fgMuted)
         }
         if (sync.rejected.isNotEmpty()) {
@@ -396,7 +395,6 @@ private fun EditSheet(state: SettingsState, viewModel: SettingsViewModel) {
         title = t.deleteAccount,
         footer = { Buttons(t.deleteAccount, !state.hasPassword || !delete?.password.isNullOrEmpty(), ButtonVariant.Danger) },
     ) {
-        Text(t.dangerHint, color = c.fgMuted)
         if (state.hasPassword) {
             Text(t.deleteConfirm, color = c.fgMuted)
             TextField(delete?.password.orEmpty(), { viewModel.edit(AccountEdit.Delete(it)) }, label = t.password, password = true, error = problem)

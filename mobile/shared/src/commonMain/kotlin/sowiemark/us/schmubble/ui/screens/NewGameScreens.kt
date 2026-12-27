@@ -1,11 +1,7 @@
 package sowiemark.us.schmubble.ui.screens
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -28,13 +23,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
@@ -55,7 +47,6 @@ import sowiemark.us.schmubble.ui.kit.Chip
 import sowiemark.us.schmubble.ui.kit.Divider
 import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.PageTitle
-import sowiemark.us.schmubble.ui.kit.Radii
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.SectionTitle
 import sowiemark.us.schmubble.ui.kit.Segmented
@@ -77,7 +68,6 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
         ModePicker(state.presets, state.mode, state.preset, viewModel::mode)
         SectionTitle(t.opponents, count = state.opponents)
         if (state.friends.isNotEmpty()) {
-            Text(t.friendsInviteHint, style = Schmubble.type.small, color = Schmubble.colors.fgMuted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (friend in state.friends) {
                     Chip(
@@ -137,7 +127,6 @@ fun NewGameScreen(graph: AppGraph, viewModel: NewGameViewModel, onStarted: (Long
 private fun AssistPicker(assists: Assists, onMoveRating: () -> Unit, onNoMove: () -> Unit) {
     val t = LocalTexts.current
     SectionTitle(t.assists)
-    Text(t.assistsHint, style = Schmubble.type.small, color = Schmubble.colors.fgMuted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(t.assistMoveRating, assists.moveRating, onMoveRating)
         Chip(t.assistNoMove, assists.noMove, onNoMove)
@@ -183,36 +172,15 @@ private fun LanguagePicker(languages: List<String>, language: String?, onSelect:
     Segmented(languages.map { it to t.languageName(it) }, language, onSelect)
 }
 
-/**
- * How long the game takes. The boards are drawn to the same scale, so the
- * cards show how much smaller or larger a mode is.
- */
+/** How long the game takes: the modes that have a board. */
 @Composable
 private fun ModePicker(presets: List<BoardPreset>, selected: String, classicBoard: String, onSelect: (String) -> Unit) {
     val t = LocalTexts.current
-    val c = Schmubble.colors
-    val boards = remember(presets, classicBoard) {
-        GameModes.all.mapNotNull { mode -> presets.boardOf(mode, classicBoard)?.let { Triple(mode, it.layout, BoardLayout(it.layout)) } }
-    }
+    val modes = GameModes.all.filter { presets.boardOf(it, classicBoard) != null }
     // A core without modes only has classic games.
-    if (boards.size < 2) return
-    val largest = boards.maxOf { (_, _, board) -> maxOf(board.columns, board.rows) }
+    if (modes.size < 2) return
     SectionTitle(t.gameMode)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for ((mode, layout, board) in boards) {
-            val active = mode == selected
-            val ink by animateColorAsState(if (active) c.primaryInk else c.fg, Motion.tween(Motion.Fast), label = "modeInk")
-            SelectableCard(active, onClick = { onSelect(mode) }, modifier = Modifier.weight(1f)) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (active) 1f else 0.75f), contentAlignment = Alignment.Center) {
-                    MiniBoard(layout, Modifier.fillMaxWidth(board.columns.toFloat() / largest))
-                }
-                Spacer(Modifier.height(2.dp))
-                Text(t.modeName(mode), style = Schmubble.type.label.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium), color = ink, maxLines = 1)
-                Text("${board.columns} × ${board.rows}", style = Schmubble.type.caption, color = c.fgSubtle, maxLines = 1)
-            }
-        }
-    }
-    Text(t.modeHint(selected), style = Schmubble.type.small, color = c.fgMuted)
+    Segmented(modes.map { it to t.modeName(it) }, selected, onSelect)
 }
 
 /** The boards as a flat grid, three a row: a small picture, the name and the size; the chosen one tinted and checked. */

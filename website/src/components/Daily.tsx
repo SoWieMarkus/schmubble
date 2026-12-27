@@ -327,19 +327,20 @@ export function DailyTeaser({ streak, today }: { streak: DailyStreak; today: Dai
   return (
     <Link
       to="/daily"
-      className="mb-8 flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong hover:bg-surface-2"
+      className="mb-8 flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong hover:bg-surface-2 max-sm:mb-5"
     >
       <StreakFlame streak={streak} className="text-xl" />
       <div className="min-w-0 flex-1">
         <div className="font-display text-lg font-semibold">{t('daily.title')}</div>
-        <div className="truncate text-sm text-fg-muted">
-          {challengeTitle(t, first.date, first.event)} ·{' '}
+        {/* Always about today, so the date would only push the status out of the line. */}
+        <div className="text-sm text-fg-muted">
+          {first.event && `${challengeTitle(t, first.date, first.event)} · `}
           {played ? t('daily.streak.playedToday') : t('daily.streak.notToday')}
         </div>
       </div>
       <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary-ink">
-        {played ? t('daily.playAgain') : t('daily.play')}
-        <ChevronRight className="size-4" />
+        <span className="max-sm:sr-only">{played ? t('daily.playAgain') : t('daily.play')}</span>
+        <ChevronRight className="size-4 max-sm:size-5 max-sm:text-fg-subtle" />
       </span>
     </Link>
   )

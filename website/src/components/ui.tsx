@@ -211,10 +211,26 @@ export function SectionTitle({ children, count }: { children: ReactNode; count?:
 }
 
 /** Large page heading in the display serif. */
-export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function PageTitle({
+  children,
+  action,
+  compact = false,
+}: {
+  children: ReactNode
+  action?: ReactNode
+  /** Smaller on phones, for a title with something above it. */
+  compact?: boolean
+}) {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4">
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+    <div
+      className={cn('flex items-center justify-between gap-4', compact ? 'mb-4 sm:mb-6' : 'mb-6')}
+    >
+      <h1
+        className={cn(
+          'font-display font-semibold tracking-tight text-fg sm:text-4xl',
+          compact ? 'text-[22px]' : 'text-3xl',
+        )}
+      >
         {children}
       </h1>
       {action}

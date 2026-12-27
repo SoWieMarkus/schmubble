@@ -30,6 +30,26 @@ export function withPresence<T extends Pick<Game, 'players'>>(
   }
 }
 
+/** How long before the server gives up a game for the player on turn its warning shows. */
+const FORFEIT_WARNING = 24 * 3600_000
+
+/** Milliseconds until the game is given up for the player on turn, null while that is far away. */
+export function forfeitWarning(
+  g: Pick<Game, 'state' | 'forfeitAt'>,
+  now = Date.now(),
+): number | null {
+  if (g.state !== 'in_progress' || !g.forfeitAt) return null
+  const left = Math.max(0, new Date(g.forfeitAt).getTime() - now)
+  return left <= FORFEIT_WARNING ? left : null
+}
+
+/** "5 h" or, below an hour, "12 min". */
+export function timeLeft(ms: number, t: TFunction): string {
+  const hours = Math.floor(ms / 3600_000)
+  if (hours > 0) return t('game.timeLeft.hours', { hours })
+  return t('game.timeLeft.minutes', { minutes: Math.max(1, Math.floor(ms / 60_000)) })
+}
+
 export type GameGroup = 'invitation' | 'yourTurn' | 'theirTurn' | 'waiting' | 'finished'
 
 /** Sorts a game into the section of the dashboard it belongs to. */

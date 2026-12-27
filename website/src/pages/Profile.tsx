@@ -323,7 +323,7 @@ export default function Profile() {
         </div>
         {p.relation === 'self' ? (
           <Link
-            to="/settings"
+            to="/settings/account"
             className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-2"
           >
             <Pencil className="size-4" />

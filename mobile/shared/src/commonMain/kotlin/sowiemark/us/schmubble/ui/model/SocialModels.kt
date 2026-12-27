@@ -12,7 +12,6 @@ import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.FriendsOverviewDto
 import sowiemark.us.schmubble.api.ProfileDto
 import sowiemark.us.schmubble.api.Relations
-import sowiemark.us.schmubble.api.SessionDto
 import sowiemark.us.schmubble.api.ProgressDto
 import sowiemark.us.schmubble.api.UnlockKinds
 import sowiemark.us.schmubble.api.SkinDto
@@ -20,20 +19,14 @@ import sowiemark.us.schmubble.api.UpdateProfileBody
 import sowiemark.us.schmubble.api.UserSummary
 import sowiemark.us.schmubble.api.acceptFriendRequest
 import sowiemark.us.schmubble.api.avatars
-import sowiemark.us.schmubble.api.changePassword
-import sowiemark.us.schmubble.api.deleteAccount
 import sowiemark.us.schmubble.api.friendsOverview
 import sowiemark.us.schmubble.api.profile
 import sowiemark.us.schmubble.api.removeFriend
-import sowiemark.us.schmubble.api.revokeSession
 import sowiemark.us.schmubble.api.searchUsers
 import sowiemark.us.schmubble.api.selectSkin
 import sowiemark.us.schmubble.api.sendFriendRequest
-import sowiemark.us.schmubble.api.sessions
-import sowiemark.us.schmubble.api.signInMethods
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.api.skins
-import sowiemark.us.schmubble.api.unlinkSSO
 import sowiemark.us.schmubble.api.updateProfile
 import sowiemark.us.schmubble.online.RealtimeEvent
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
@@ -242,133 +235,3 @@ class ProfileViewModel(private val graph: AppGraph, private val username: String
 
     private fun fail(message: Message) = _state.update { it.copy(message = message) }
 }
-
-// Settings.
-
-data class SettingsState(
-    val displayName: String = "",
-    val currentPassword: String = "",
-    val newPassword: String = "",
-    val sessions: List<SessionDto> = emptyList(),
-    val deletePassword: String? = null,
-    /** False for accounts that only log in through the login provider. */
-    val hasPassword: Boolean = true,
-    /** False on servers that only allow the login provider. */
-    val passwordLogin: Boolean = true,
-    /** Name of the login provider, empty without one or until the server answered. */
-    val ssoName: String = "",
-    val ssoLinked: Boolean = false,
-    val busy: Boolean = false,
-    val message: Message? = null,
-    val notice: Message? = null,
-)
-
-class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
-    private val _state = MutableStateFlow(SettingsState())
-    val state: StateFlow<SettingsState> = _state
-    val language = graph.account.language
-    val account = graph.account.state
-
-    init {
-        val user = graph.account.user
-        if (user != null) {
-            _state.update { it.copy(displayName = user.displayName) }
-            viewModelScope.launch {
-                graph.call(::fail) {
-                    val sessions = graph.account.api().sessions()
-                    _state.update { it.copy(sessions = sessions) }
-                }
-            }
-            viewModelScope.launch {
-                // Now, and again when the browser comes back from linking.
-                graph.links.collect { loadSignIn() }
-            }
-        }
-    }
-
-    /** Older servers do not know this, the password stays then. */
-    private suspend fun loadSignIn() = graph.call({ }) {
-        val methods = graph.account.api().signInMethods()
-        val config = graph.account.authConfig()
-        _state.update {
-            it.copy(
-                hasPassword = methods.password,
-                passwordLogin = config.passwordLoginEnabled,
-                ssoName = config.ssoName,
-                ssoLinked = methods.sso,
-            )
-        }
-    }
-
-    /** Continues in the browser, which comes back through [AppGraph.openLink]. */
-    fun linkSSO(openUri: (String) -> Unit) = busy {
-        openUri(graph.account.startSSO(graph.account.user?.locale ?: "en"))
-    }
-
-    fun unlinkSSO() = busy {
-        graph.account.api().unlinkSSO()
-        _state.update { it.copy(ssoLinked = false, notice = { ssoUnlinked }) }
-    }
-
-    fun edit(change: (SettingsState) -> SettingsState) = _state.update { change(it).copy(message = null, notice = null) }
-
-    /** Changes the language of the app, and the one of the account the website uses. */
-    fun setLanguage(code: String?) {
-        graph.account.setLanguage(code)
-        val user = graph.account.user ?: return
-        if (code == null || code == user.locale) return
-        busy { saveProfile(locale = code) }
-    }
-
-    fun saveProfile() = busy {
-        saveProfile(locale = graph.account.user?.locale ?: "en")
-        _state.update { it.copy(notice = { saved }) }
-    }
-
-    private suspend fun saveProfile(locale: String) {
-        val s = _state.value
-        // The avatar is picked on the profile, saving here keeps the current one.
-        val avatar = graph.account.user?.avatar ?: "default"
-        val user = graph.account.api().updateProfile(UpdateProfileBody(s.displayName.trim(), avatar, locale))
-        graph.account.updated(user)
-    }
-
-    fun changePassword() = busy {
-        val s = _state.value
-        if (s.newPassword.length < 8) {
-            _state.update { it.copy(message = { passwordHint }) }
-            return@busy
-        }
-        graph.account.api().changePassword(s.currentPassword, s.newPassword)
-        _state.update { it.copy(currentPassword = "", newPassword = "", hasPassword = true, notice = { passwordChanged }) }
-        // The other devices are logged out now.
-        val sessions = graph.account.api().sessions()
-        _state.update { it.copy(sessions = sessions) }
-    }
-
-    fun revoke(session: SessionDto) = busy {
-        graph.account.api().revokeSession(session.id)
-        _state.update { it.copy(sessions = it.sessions - session) }
-    }
-
-    fun askDelete(open: Boolean) = _state.update { it.copy(deletePassword = if (open) "" else null) }
-
-    fun delete() = busy {
-        val password = _state.value.deletePassword ?: return@busy
-        graph.account.api().deleteAccount(password)
-        _state.update { it.copy(deletePassword = null) }
-        graph.accountDeleted()
-    }
-
-    private fun busy(block: suspend () -> Unit) {
-        if (_state.value.busy) return
-        _state.update { it.copy(busy = true, message = null, notice = null) }
-        viewModelScope.launch {
-            graph.call(::fail) { block() }
-            _state.update { it.copy(busy = false) }
-        }
-    }
-
-    private fun fail(message: Message) = _state.update { it.copy(message = message) }
-}
-

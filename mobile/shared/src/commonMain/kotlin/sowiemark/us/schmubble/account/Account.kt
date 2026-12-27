@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okio.ByteString.Companion.encodeUtf8
@@ -18,7 +20,9 @@ import sowiemark.us.schmubble.api.SSOToken
 import sowiemark.us.schmubble.api.SchmubbleApi
 import sowiemark.us.schmubble.api.TokenResponse
 import sowiemark.us.schmubble.api.User
+import sowiemark.us.schmubble.api.UpdateProfileBody
 import sowiemark.us.schmubble.api.linkSSO
+import sowiemark.us.schmubble.api.updateProfile
 import sowiemark.us.schmubble.db.SchmubbleDatabase
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -60,11 +64,15 @@ class Account(
     private val settings = database.settingsQueries
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** What the server said about the settings of the account last. */
+    val settingsCache = SettingsCache(database)
+
     private val _state = MutableStateFlow(loadState())
     val state: StateFlow<AccountState> = _state
 
     val user: User? get() = (state.value as? AccountState.LoggedIn)?.user
 
+    private val languageLock = Mutex()
     private val _language = MutableStateFlow(settings.get(UI_LANGUAGE).executeAsOneOrNull())
 
     /** The language the player chose for the app, null for the one of the system. */
@@ -72,7 +80,21 @@ class Account(
 
     fun setLanguage(code: String?) {
         if (code == null) settings.remove(UI_LANGUAGE) else settings.put(UI_LANGUAGE, code)
+        // The account does not know the language of the system, only a chosen one.
+        if (code == null || user == null) settings.remove(UNSENT_LANGUAGE) else settings.put(UNSENT_LANGUAGE, code)
         _language.value = code
+    }
+
+    /**
+     * Tells the account the language chosen in the app, the website and the
+     * notifications use it. Without a connection it stays for the next time.
+     */
+    suspend fun sendLanguage(): Unit = languageLock.withLock {
+        val code = settings.get(UNSENT_LANGUAGE).executeAsOneOrNull() ?: return
+        val user = user ?: return
+        if (code != user.locale) updated(api().updateProfile(UpdateProfileBody(user.displayName, user.avatar, code)))
+        // Another one may have been chosen meanwhile.
+        if (settings.get(UNSENT_LANGUAGE).executeAsOneOrNull() == code) settings.remove(UNSENT_LANGUAGE)
     }
 
     private val _theme = MutableStateFlow(settings.get(UI_THEME).executeAsOneOrNull())
@@ -173,6 +195,8 @@ class Account(
         // The account to link is gone, the link must not log in instead.
         secrets.write(SSO_VERIFIER, null)
         settings.remove(USER)
+        settings.remove(UNSENT_LANGUAGE)
+        settingsCache.clear()
         _state.value = AccountState.LoggedOut(expired)
     }
 
@@ -190,6 +214,7 @@ class Account(
         const val USER = "account_user"
         const val SERVER_URL = "server_url"
         const val UI_LANGUAGE = "ui_language"
+        const val UNSENT_LANGUAGE = "ui_language_unsent"
         const val UI_THEME = "ui_theme"
     }
 }

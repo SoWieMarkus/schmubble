@@ -39,7 +39,7 @@ export function SSOLogin({ name }: { name?: string }) {
 }
 
 /** Links the account with the provider. */
-export function SSOSettings({ linked }: { linked: boolean }) {
+export function SSOSettings({ linked, locked }: { linked: boolean; locked: boolean }) {
   const { t } = useTranslation()
   const passwordLogin = useAuthConfig().data?.passwordLoginEnabled ?? true
   const link = useSSO('/account/sso')
@@ -52,6 +52,7 @@ export function SSOSettings({ linked }: { linked: boolean }) {
       {!linked ? (
         <Button
           variant="secondary"
+          disabled={locked}
           loading={link.isPending}
           onClick={() => link.mutate(currentLocale())}
         >
@@ -59,7 +60,12 @@ export function SSOSettings({ linked }: { linked: boolean }) {
         </Button>
       ) : passwordLogin ? (
         // Without passwords the provider is the only way into the account.
-        <Button variant="secondary" loading={unlink.isPending} onClick={() => unlink.mutate()}>
+        <Button
+          variant="secondary"
+          disabled={locked}
+          loading={unlink.isPending}
+          onClick={() => unlink.mutate()}
+        >
           {t('settings.unlink')}
         </Button>
       ) : null}

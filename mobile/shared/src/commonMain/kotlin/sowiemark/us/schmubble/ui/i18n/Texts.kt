@@ -310,6 +310,17 @@ interface Texts {
     fun themeName(theme: String?): String
     // Notifications while the app is closed.
     val notifications: String
+
+    /** Why the settings of the account are locked. */
+    val settingsOffline: String
+    val settingsNotLoaded: String
+    val retry: String
+    val appAndSync: String
+    val pushDevice: String
+    val pushOn: String
+    val pushOff: String
+    fun pushOnWithReminder(time: String): String
+    val pushUnsupported: String
     val pushTurns: String
     val pushInvites: String
     val pushDaily: String

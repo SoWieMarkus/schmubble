@@ -139,6 +139,19 @@ class AppGraph(
         }
     }
 
+    /** Tells the account the language chosen in the app, now or with the next connection. */
+    fun sendLanguage() {
+        scope.launch {
+            try {
+                account.sendLanguage()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The next connection tries again.
+            }
+        }
+    }
+
     /** After the account was deleted: forgets it and its level progress. */
     suspend fun accountDeleted() {
         account.deleted()

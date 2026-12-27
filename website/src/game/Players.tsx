@@ -10,47 +10,84 @@ import { playerName, showsPresence } from '@/lib/games'
 import { WithEmote } from './Emotes'
 import { noEmotes, type ShownEmotes } from './useEmotes'
 
-/** Compact score strip for the top of the game page. */
-export function PlayerStrip({ game, emotes = noEmotes }: { game: Game; emotes?: ShownEmotes }) {
+/**
+ * The players at the top of the game page on small screens, like the
+ * scoreboard of the app: everyone in a column of the same width with avatar
+ * and score, the name and the tiles on the rack. A bar below the player on
+ * turn slides over when the turn changes.
+ */
+export function Scoreboard({
+  game,
+  emotes = noEmotes,
+}: {
+  game: Pick<Game, 'players' | 'myPlayerId' | 'currentPlayerId' | 'state' | 'language'>
+  emotes?: ShownEmotes
+}) {
   const { t } = useTranslation()
   const players = game.players.filter((p) => p.inviteStatus !== 'declined')
+  const turn = players.findIndex((p) => p.id === game.currentPlayerId)
+  const column = 100 / Math.max(1, players.length)
   return (
-    <ul className="flex min-w-0 flex-1 items-stretch gap-1.5 overflow-x-auto">
-      {players.map((p) => {
-        const onTurn = p.id === game.currentPlayerId
-        return (
-          <li
-            key={p.id}
-            className={cn(
-              'flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors',
-              onTurn ? 'border-primary-ink bg-primary-soft/60' : 'border-transparent',
-              !p.active && 'opacity-45',
-            )}
-          >
-            <WithEmote emote={emotes[p.id]} size="sm">
-              <PlayerAvatar
-                player={p}
-                language={game.language}
-                size="sm"
-                presence={showsPresence(game, p)}
-              />
-            </WithEmote>
-            <div className="min-w-0">
-              <div className="hidden truncate text-xs font-medium text-fg-muted sm:block">
-                {p.id === game.myPlayerId
-                  ? t('common.you')
-                  : p.bot
-                    ? (p.botName ?? t(`bots.level.${p.bot}`))
-                    : playerName(p, t)}
+    <div className="px-2 pt-0.5 pb-2">
+      <ul className="flex">
+        {players.map((p) => {
+          const onTurn = p.id === game.currentPlayerId
+          return (
+            <li
+              key={p.id}
+              aria-current={onTurn || undefined}
+              className={cn(
+                'flex min-w-0 flex-1 flex-col items-center gap-[3px] px-0.5',
+                !p.active && 'opacity-45',
+              )}
+            >
+              <div className="flex items-center gap-1.5">
+                <WithEmote emote={emotes[p.id]} size="sm">
+                  <PlayerAvatar
+                    player={p}
+                    language={game.language}
+                    size="xs"
+                    presence={showsPresence(game, p)}
+                  />
+                </WithEmote>
+                <span
+                  className={cn(
+                    'font-display text-[17px] leading-5 font-bold tabular',
+                    onTurn ? 'text-primary-ink' : 'text-fg',
+                  )}
+                >
+                  {p.score}
+                </span>
               </div>
-              <div className="font-display text-xl leading-none font-semibold tabular sm:text-lg">
-                {p.score}
+              <div
+                className={cn(
+                  'max-w-full truncate text-xs',
+                  onTurn ? 'font-semibold text-primary-ink' : 'text-fg-muted',
+                  p.id === game.myPlayerId && 'first-letter:uppercase',
+                )}
+              >
+                {p.id === game.myPlayerId ? t('common.you') : playerName(p, t)}
               </div>
-            </div>
-          </li>
-        )
-      })}
-    </ul>
+              {/* Short screens keep the room for the board. */}
+              <div className="flex h-2.5 items-center gap-px text-[8px] [@media(max-height:620px)]:hidden">
+                {Array.from({ length: p.rackCount }, (_, i) => (
+                  <TileBack key={i} skin={p.skin} />
+                ))}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="relative mt-1.5 h-[3px]" aria-hidden>
+        <span
+          className={cn(
+            'absolute inset-y-0 rounded-full bg-primary-ink transition-[left,opacity] duration-300 motion-reduce:transition-none',
+            turn < 0 && 'opacity-0',
+          )}
+          style={{ width: `${column * 0.6}%`, left: `${column * (Math.max(0, turn) + 0.2)}%` }}
+        />
+      </div>
+    </div>
   )
 }
 

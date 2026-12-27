@@ -4026,7 +4026,7 @@ const docTemplate = `{
                     ]
                 },
                 "board": {
-                    "description": "Board preset from GET /boards, the default board when empty.",
+                    "description": "Board preset from GET /boards, the default board when empty. It decides\nthe mode of the game.",
                     "type": "string",
                     "maxLength": 32,
                     "example": "diamond"
@@ -4093,6 +4093,7 @@ const docTemplate = `{
                 "dictionaryId",
                 "id",
                 "language",
+                "mode",
                 "myPlayerId",
                 "players",
                 "rack",
@@ -4145,6 +4146,15 @@ const docTemplate = `{
                 "lastMove": {
                     "$ref": "#/definitions/game.MoveResponse"
                 },
+                "mode": {
+                    "description": "How long the game takes: size of the board and the bag, and XP.",
+                    "type": "string",
+                    "enum": [
+                        "classic",
+                        "blitz",
+                        "marathon"
+                    ]
+                },
                 "myPlayerId": {
                     "type": "integer",
                     "example": 11
@@ -4193,6 +4203,7 @@ const docTemplate = `{
                 "createdAt",
                 "id",
                 "language",
+                "mode",
                 "myPlayerId",
                 "players",
                 "state",
@@ -4223,6 +4234,15 @@ const docTemplate = `{
                 "language": {
                     "type": "string",
                     "example": "de"
+                },
+                "mode": {
+                    "description": "How long the game takes: size of the board and the bag, and XP.",
+                    "type": "string",
+                    "enum": [
+                        "classic",
+                        "blitz",
+                        "marathon"
+                    ]
                 },
                 "myPlayerId": {
                     "type": "integer",
@@ -5229,6 +5249,7 @@ const docTemplate = `{
                 "height",
                 "id",
                 "layout",
+                "mode",
                 "width"
             ],
             "properties": {
@@ -5247,6 +5268,15 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "mode": {
+                    "description": "Mode of games on this board.",
+                    "type": "string",
+                    "enum": [
+                        "classic",
+                        "blitz",
+                        "marathon"
+                    ]
                 },
                 "width": {
                     "type": "integer",

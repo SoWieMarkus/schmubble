@@ -1,19 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
-import type { BoardPreset } from '@/api/types'
+import type { BoardPreset, GameMode } from '@/api/types'
 import { type Premium, cellKey, parseLayout } from '@/game/geometry'
 import { cn } from '@/lib/cn'
 
-const known = [
-  'default',
-  'diamond',
-  'crossroads',
-  'donut',
-  'islands',
-  'gates',
-  'blitz',
-  'duel',
-] as const
+const known = ['default', 'diamond', 'crossroads', 'donut', 'islands', 'gates', 'duel'] as const
 type KnownBoard = (typeof known)[number]
 const isKnown = (id: string): id is KnownBoard => (known as readonly string[]).includes(id)
 
@@ -51,6 +42,64 @@ export function BoardThumbnail({ board, className }: { board: BoardPreset; class
         ),
       )}
     </svg>
+  )
+}
+
+const modes: GameMode[] = ['classic', 'blitz', 'marathon']
+
+/**
+ * Chooses how long the game takes. The boards are drawn to the same scale, so
+ * the cards show how much smaller or larger a mode is.
+ */
+export function ModePicker({
+  boards,
+  value,
+  onChange,
+}: {
+  /** The board of every mode, for the classic one the board chosen now. */
+  boards: Partial<Record<GameMode, BoardPreset>>
+  value: GameMode
+  onChange: (mode: GameMode) => void
+}) {
+  const { t } = useTranslation()
+  const largest = Math.max(1, ...Object.values(boards).map((b) => Math.max(b.width, b.height)))
+  return (
+    <div>
+      <ul className="grid grid-cols-3 gap-2">
+        {modes.map((mode) => {
+          const board = boards[mode]
+          if (!board) return null
+          const chosen = mode === value
+          return (
+            <li key={mode}>
+              <button
+                type="button"
+                onClick={() => onChange(mode)}
+                aria-pressed={chosen}
+                className={cn(
+                  'flex w-full cursor-pointer flex-col items-center rounded-md border p-2 transition-colors',
+                  chosen ? 'border-primary-ink bg-primary-soft' : 'border-line hover:bg-surface-2',
+                )}
+              >
+                <span className="mb-1.5 flex aspect-square w-full items-center justify-center">
+                  <span
+                    className="transition-[width]"
+                    style={{ width: `${(board.width / largest) * 100}%` }}
+                  >
+                    <BoardThumbnail board={board} className="block w-full" />
+                  </span>
+                </span>
+                <span className="text-sm font-medium">{t(`newGame.modes.${mode}.name`)}</span>
+                <span className="text-xs text-fg-muted tabular">
+                  {board.width}×{board.height}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-sm text-fg-muted">{t(`newGame.modes.${value}.hint`)}</p>
+    </div>
   )
 }
 

@@ -74,6 +74,7 @@ import sowiemark.us.schmubble.api.InviteStatus
 import sowiemark.us.schmubble.api.MoveTypes
 import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.content.Level
+import sowiemark.us.schmubble.core.GameModes
 import sowiemark.us.schmubble.core.MoveRequest
 import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.game.BoardLayout
@@ -144,6 +145,10 @@ private data class StripPlayer(
 /** The image of a skin, or null for the default one, which is drawn. */
 private fun AppGraph.skinUrlOf(name: String?): String? =
     name?.takeIf { it.isNotEmpty() && it != "default" }?.let { account.api().skinUrl(it) }
+
+/** The tiles left in the bag, with the mode of a game that is not classic. */
+private fun bagText(t: Texts, count: Int, mode: String): String =
+    if (mode == GameModes.CLASSIC) t.bag(count) else "${t.bag(count)} · ${t.modeName(mode)}"
 
 /** The bar of a game: back, the tiles left in the bag and more; the scoreboard below it. */
 @Composable
@@ -682,10 +687,10 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onBack: () -> Unit) {
         turn = view.moves.size,
         incomingSkinUrl = players.firstOrNull { it.id == lastPlace?.playerId }?.skinUrl,
         topBar = {
-            GameTopBar(t.bag(Encoding.tiles(view.bag).size), players, onBack) { more = true }
+            GameTopBar(bagText(t, Encoding.tiles(view.bag).size, GameModes.of(game.preset)), players, onBack) { more = true }
         },
         panelTop = { if (myTurn) MoveRating(state.assist, state.preview, builder) },
-        status = { if (view.inProgress) StatusLine(status, tone, busy = state.botThinking) else Text(t.bag(Encoding.tiles(view.bag).size), style = Schmubble.type.caption, color = Schmubble.colors.fgSubtle) },
+        status = { if (view.inProgress) StatusLine(status, tone, busy = state.botThinking) else Text(bagText(t, Encoding.tiles(view.bag).size, GameModes.of(game.preset)), style = Schmubble.type.caption, color = Schmubble.colors.fgSubtle) },
         actions = {
             if (view.inProgress) {
                 val bagEmpty = Encoding.tiles(view.bag).isEmpty()
@@ -796,7 +801,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         incomingSkinUrl = players.firstOrNull { it.id == game.lastMove?.playerId }?.skinUrl,
         topBar = {
             GameTopBar(
-                t.bag(game.bagCount),
+                bagText(t, game.bagCount, game.mode),
                 players.filterIndexed { i, _ -> game.players[i].inviteStatus != InviteStatus.DECLINED },
                 onBack,
                 extra = if (running) {
@@ -810,7 +815,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onBack: ()
         panelTop = { if (myTurn) MoveRating(state.assist, state.preview, builder) },
         status = {
             if (running) StatusLine(status, tone, busy = state.busy)
-            else Text("${t.bag(game.bagCount)} · ${t.languageName(game.language)}", style = Schmubble.type.caption, color = c.fgSubtle)
+            else Text("${bagText(t, game.bagCount, game.mode)} · ${t.languageName(game.language)}", style = Schmubble.type.caption, color = c.fgSubtle)
         },
         actions = {
             when (game.state) {
@@ -867,6 +872,7 @@ private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDt
     Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), highlight = c.primaryInk.copy(alpha = 0.35f)) {
         Text(t.waitingPlayers, style = Schmubble.type.heading)
         Text(t.waitingPlayersHint, style = Schmubble.type.small, color = c.fgMuted)
+        if (game.mode != GameModes.CLASSIC) Text("${t.gameMode}: ${t.modeName(game.mode)}", style = Schmubble.type.small, color = c.primaryInk)
         if (game.assists.any) {
             val on = listOfNotNull(t.assistMoveRating.takeIf { game.assists.moveRating }, t.assistNoMove.takeIf { game.assists.noMove })
             Text("${t.assists}: ${on.joinToString()}", style = Schmubble.type.small, color = c.primaryInk)

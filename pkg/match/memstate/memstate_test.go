@@ -25,7 +25,7 @@ func newGame(t *testing.T, code language.Code, seats ...memstate.Seat) (*memstat
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, err := memstate.New(lang, layout, seats, 42)
+	g, err := memstate.New(lang, layout, match.ModeClassic, seats, 42)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,10 +148,10 @@ func TestNewRejectsPlayerCount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := memstate.New(lang, layout, []memstate.Seat{{}}, 1); !errors.Is(err, memstate.ErrNotEnoughPlayers) {
+	if _, err := memstate.New(lang, layout, match.ModeClassic, []memstate.Seat{{}}, 1); !errors.Is(err, memstate.ErrNotEnoughPlayers) {
 		t.Fatalf("expected not enough players, got %v", err)
 	}
-	if _, err := memstate.New(lang, layout, make([]memstate.Seat, 5), 1); !errors.Is(err, memstate.ErrTooManyPlayers) {
+	if _, err := memstate.New(lang, layout, match.ModeClassic, make([]memstate.Seat, 5), 1); !errors.Is(err, memstate.ErrTooManyPlayers) {
 		t.Fatalf("expected too many players, got %v", err)
 	}
 }

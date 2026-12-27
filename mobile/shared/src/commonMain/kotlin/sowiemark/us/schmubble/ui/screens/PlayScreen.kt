@@ -32,6 +32,7 @@ import sowiemark.us.schmubble.account.AccountState
 import sowiemark.us.schmubble.api.GameStates
 import sowiemark.us.schmubble.api.GameSummaryDto
 import sowiemark.us.schmubble.api.PlayerDto
+import sowiemark.us.schmubble.core.GameModes
 import sowiemark.us.schmubble.game.OfflineGame
 import sowiemark.us.schmubble.sync.SyncProblem
 import sowiemark.us.schmubble.ui.Avatar
@@ -256,7 +257,7 @@ internal fun OnlineGameCard(
                     if (warning) Icon(Icons.Hourglass, size = 15.dp, color = c.danger)
                 }
                 Text(
-                    status(t, game),
+                    status(t, game) + if (game.mode != GameModes.CLASSIC) " · ${t.modeName(game.mode)}" else "",
                     style = Schmubble.type.small,
                     color = when {
                         warning -> c.danger

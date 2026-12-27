@@ -59,6 +59,7 @@ type Querier interface {
 	GetUserBestMove(ctx context.Context, userID *int64) (GetUserBestMoveRow, error)
 	GetUserByIdentity(ctx context.Context, arg GetUserByIdentityParams) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
+	// The best score only counts classic games: a marathon has twice the tiles.
 	GetUserGameStats(ctx context.Context, userID *int64) (GetUserGameStatsRow, error)
 	GetUserXP(ctx context.Context, id int64) (int64, error)
 	ListActiveGameIDsOfUser(ctx context.Context, userID *int64) ([]int64, error)

@@ -33,6 +33,7 @@ const game = (extra: Partial<GameSummary> = {}): GameSummary => ({
   version: 1,
   createdAt: hours(-5),
   updatedAt: hours(-1),
+  mode: 'classic',
   myPlayerId: 1,
   currentPlayerId: 1,
   assists: { moveRating: false, noMove: false },

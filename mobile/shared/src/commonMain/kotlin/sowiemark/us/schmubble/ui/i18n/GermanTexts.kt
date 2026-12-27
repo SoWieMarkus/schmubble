@@ -1,5 +1,6 @@
 package sowiemark.us.schmubble.ui.i18n
 
+import sowiemark.us.schmubble.core.GameModes
 import sowiemark.us.schmubble.game.Medal
 
 object GermanTexts : Texts {
@@ -217,7 +218,19 @@ object GermanTexts : Texts {
         "gates" -> "Tore"
         "blitz" -> "Blitz"
         "duel" -> "Duell"
+        "marathon" -> "Marathon"
         else -> preset
+    }
+    override val gameMode = "Spielmodus"
+    override fun modeName(mode: String) = when (mode) {
+        GameModes.BLITZ -> "Blitz"
+        GameModes.MARATHON -> "Marathon"
+        else -> "Klassisch"
+    }
+    override fun modeHint(mode: String) = when (mode) {
+        GameModes.BLITZ -> "Kleines Brett, halb so viele Steine. Schnell vorbei, halbe XP."
+        GameModes.MARATHON -> "Riesiges Brett, doppelt so viele Steine. Dauert, gibt aber doppelte XP."
+        else -> "Das volle Spiel, auf einem Brett deiner Wahl."
     }
     override fun botLevel(level: String) = when (level) {
         "easy" -> "Leicht"

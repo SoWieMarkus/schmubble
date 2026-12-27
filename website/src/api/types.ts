@@ -21,6 +21,7 @@ export type Language = Schemas.MetaLanguageResponse
 export type Avatar = Schemas.MetaAvatarResponse
 export type BotPersona = Schemas.MetaBotResponse
 export type BoardPreset = Schemas.MetaBoardPresetResponse
+export type GameMode = BoardPreset['mode']
 export type Skin = Schemas.SkinSkinResponse
 export type Progress = Schemas.ProgressProgressResponse
 export type UnlockItem = Schemas.ProgressItemResponse

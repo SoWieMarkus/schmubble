@@ -172,6 +172,13 @@ func TestBoardPresets(t *testing.T) {
 	if len(presets) < 2 || presets[0].Name != "default" || presets[0].Layout == "" {
 		t.Fatalf("unexpected presets %+v", presets)
 	}
+	modes := map[string]string{}
+	for _, p := range presets {
+		modes[p.Name] = p.Mode
+	}
+	if modes["default"] != "classic" || modes["blitz"] != "blitz" || modes["marathon"] != "marathon" {
+		t.Fatalf("unexpected modes %v", modes)
+	}
 }
 
 func TestAssist(t *testing.T) {

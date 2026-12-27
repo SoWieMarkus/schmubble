@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { useBoards, useBots, useCreateGame, useFriends, useLanguages } from '@/api/hooks'
-import type { Assists, BotPersona, UserSummary } from '@/api/types'
+import type { Assists, BotPersona, GameMode, UserSummary } from '@/api/types'
 import { currentLocale, errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { flagUrl } from '@/lib/urls'
 
 import { BotAvatar, UserAvatar } from './Avatar'
-import { BoardPicker } from './BoardPicker'
+import { BoardPicker, ModePicker } from './BoardPicker'
 import { ResponsiveDialog } from './Dialog'
 import { Button } from './ui'
 
@@ -34,8 +34,18 @@ export function NewGameDialog({
   const boards = useBoards()
   const create = useCreateGame()
   const [opponents, setOpponents] = useState<Opponent[]>([])
+  const [mode, setMode] = useState<GameMode>('classic')
+  // The board of classic games. It is kept while another mode is chosen.
   const [board, setBoard] = useState('default')
   const [assists, setAssists] = useState<Assists>({ moveRating: false, noMove: false })
+
+  // Every mode but the classic one has a single board, which decides the mode.
+  const classicBoards = (boards.data ?? []).filter((b) => b.mode === 'classic')
+  const modeBoards = {
+    classic: classicBoards.find((b) => b.id === board),
+    blitz: boards.data?.find((b) => b.mode === 'blitz'),
+    marathon: boards.data?.find((b) => b.mode === 'marathon'),
+  }
 
   const full = opponents.length >= maxOpponents
   const isChosen = (id: number) => opponents.some((o) => o.kind === 'friend' && o.user.id === id)
@@ -64,7 +74,7 @@ export function NewGameDialog({
     create.mutate(
       {
         language,
-        board,
+        board: modeBoards[mode]?.id ?? board,
         assists,
         opponents: opponents.map((o) =>
           o.kind === 'friend' ? { userId: o.user.id } : { bot: o.bot.id },
@@ -128,10 +138,17 @@ export function NewGameDialog({
           </div>
         </section>
 
-        {boards.data && boards.data.length > 1 && (
+        {boards.data && (
+          <section>
+            <h3 className="mb-2 text-sm font-semibold">{t('newGame.mode')}</h3>
+            <ModePicker boards={modeBoards} value={mode} onChange={setMode} />
+          </section>
+        )}
+
+        {mode === 'classic' && classicBoards.length > 1 && (
           <section>
             <h3 className="mb-2 text-sm font-semibold">{t('newGame.board')}</h3>
-            <BoardPicker boards={boards.data} value={board} onChange={setBoard} />
+            <BoardPicker boards={classicBoards} value={board} onChange={setBoard} />
           </section>
         )}
 

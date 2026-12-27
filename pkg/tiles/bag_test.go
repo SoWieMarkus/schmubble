@@ -311,3 +311,31 @@ func Test_BagFromLanguage(t *testing.T) {
 		t.Errorf("Expected %d jokers, got %d", language.Joker, jokerCount)
 	}
 }
+
+func TestNewScaledBag(t *testing.T) {
+	lang := language.Language{
+		LetterDistribution: map[rune]int{'A': 4, 'B': 3, 'E': 1, 'Q': 1, 'X': 1},
+		LetterScores:       map[rune]int{'A': 1, 'B': 3, 'E': 1, 'Q': 10, 'X': 8},
+		Joker:              2,
+	}
+	for percent, want := range map[int]string{50: "AABBE*", 100: "AAAABBBEQX**", 200: "AAAAAAAABBBBBBEEQQXX****"} {
+		bag, err := NewScaledBag(&lang, percent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		for _, tile := range *bag {
+			if tile.IsJoker {
+				got += "*"
+			} else {
+				got += string(tile.Letter)
+			}
+		}
+		if got != want {
+			t.Errorf("%d percent: got %s, want %s", percent, got, want)
+		}
+	}
+	if _, err := NewScaledBag(&lang, 0); err == nil {
+		t.Error("expected an error for an empty bag")
+	}
+}

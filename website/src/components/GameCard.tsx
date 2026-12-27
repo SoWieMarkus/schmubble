@@ -169,6 +169,11 @@ export function GameCard({ game }: { game: GameSummary }) {
           </Link>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <Status game={game} />
+            {game.mode !== 'classic' && (
+              <span className="text-sm text-fg-muted">
+                · {t(`newGame.modes.${game.mode}.name`)}
+              </span>
+            )}
             <span className="text-xs text-fg-subtle max-sm:hidden">
               · {t('dashboard.updated', { time: relativeTime(game.updatedAt) })}
             </span>

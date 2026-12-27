@@ -100,6 +100,15 @@ const en = {
       name: 'No word fits',
       hint: 'Tells you when no word can be placed with your tiles.',
     },
+    mode: 'Game mode',
+    modes: {
+      classic: { name: 'Classic', hint: 'The full game, on a board of your choice.' },
+      blitz: { name: 'Blitz', hint: 'Small board, half the tiles. Over quickly, half the XP.' },
+      marathon: {
+        name: 'Marathon',
+        hint: 'Huge board, twice the tiles. Takes a while, but pays double XP.',
+      },
+    },
     board: 'Board',
     boards: {
       default: { name: 'Classic', hint: 'The familiar board.' },
@@ -108,7 +117,6 @@ const en = {
       donut: { name: 'Donut', hint: 'A hole in the middle and four ways to start.' },
       islands: { name: 'Islands', hint: 'Rocks block the way, risky cells reward you.' },
       gates: { name: 'Gates', hint: 'Four walls fence in the middle, gaps let you through.' },
-      blitz: { name: 'Blitz', hint: 'Small, crowded and quick.' },
       duel: { name: 'Duel', hint: 'Wide board, two starts, a jackpot in the middle.' },
     },
   },

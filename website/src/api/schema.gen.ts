@@ -560,7 +560,8 @@ export interface GameCreateGameBody {
   /** Help for every player, all off when missing. */
   assists?: GameAssistsBody
   /**
-   * Board preset from GET /boards, the default board when empty.
+   * Board preset from GET /boards, the default board when empty. It decides
+   * the mode of the game.
    * @maxLength 32
    * @example "diamond"
    */
@@ -627,6 +628,8 @@ export interface GameGameResponse {
   /** @example "de" */
   language: string
   lastMove?: GameMoveResponse
+  /** How long the game takes: size of the board and the bag, and XP. */
+  mode: 'classic' | 'blitz' | 'marathon'
   /** @example 11 */
   myPlayerId: number
   players: GamePlayerResponse[]
@@ -656,6 +659,8 @@ export interface GameGameSummaryResponse {
   id: number
   /** @example "de" */
   language: string
+  /** How long the game takes: size of the board and the bag, and XP. */
+  mode: 'classic' | 'blitz' | 'marathon'
   /** @example 11 */
   myPlayerId: number
   players: GamePlayerResponse[]
@@ -1105,6 +1110,8 @@ export interface MetaBoardPresetResponse {
    * '4' triple word.
    */
   layout: string[]
+  /** Mode of games on this board. */
+  mode: 'classic' | 'blitz' | 'marathon'
   /** @example 15 */
   width: number
 }

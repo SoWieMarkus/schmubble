@@ -26,7 +26,9 @@ import sowiemark.us.schmubble.api.MoveTypes
 import sowiemark.us.schmubble.api.PlayerDto
 import sowiemark.us.schmubble.core.Assists
 import sowiemark.us.schmubble.core.BoardPreset
+import sowiemark.us.schmubble.core.GameModes
 import sowiemark.us.schmubble.core.PreviewResult
+import sowiemark.us.schmubble.core.boardOf
 import sowiemark.us.schmubble.game.BoardLayout
 import sowiemark.us.schmubble.game.Cell
 import sowiemark.us.schmubble.game.Draft
@@ -143,6 +145,8 @@ data class NewOnlineGameState(
     val languages: List<String> = emptyList(),
     val language: String? = null,
     val presets: List<BoardPreset> = emptyList(),
+    val mode: String = GameModes.CLASSIC,
+    /** The board of classic games; it is kept while another mode is chosen. */
     val preset: String = "default",
     val friends: List<FriendDto> = emptyList(),
     val bots: List<BotDto> = emptyList(),
@@ -187,6 +191,8 @@ class NewOnlineGameViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun preset(name: String) = _state.update { it.copy(preset = name) }
 
+    fun mode(mode: String) = _state.update { it.copy(mode = mode) }
+
     fun toggleFriend(id: Long) = _state.update {
         if (id in it.chosenFriends) it.copy(chosenFriends = it.chosenFriends - id)
         else if (it.opponents < MAX_OPPONENTS) it.copy(chosenFriends = it.chosenFriends + id) else it
@@ -208,7 +214,7 @@ class NewOnlineGameViewModel(private val graph: AppGraph) : ViewModel() {
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             graph.call({ e -> _state.update { it.copy(error = e) } }) {
-                onStarted(graph.online.create(language, s.preset, s.chosenFriends, s.chosenBots, s.assists))
+                onStarted(graph.online.create(language, s.presets.boardOf(s.mode, s.preset)?.name ?: s.preset, s.chosenFriends, s.chosenBots, s.assists))
             }
             _state.update { it.copy(busy = false) }
         }

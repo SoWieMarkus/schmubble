@@ -16,7 +16,30 @@ data class Placement(
 
 /** A board a game can be played on. */
 @Serializable
-data class BoardPreset(val name: String, val layout: String)
+data class BoardPreset(
+    val name: String,
+    val layout: String,
+    /** The mode of games on this board, see [GameModes]. */
+    val mode: String = GameModes.CLASSIC,
+)
+
+/**
+ * How long a game takes: the size of its board and bag, and its XP. The board
+ * decides it. Classic games choose from several boards, every other mode has one.
+ */
+object GameModes {
+    const val CLASSIC = "classic"
+    const val BLITZ = "blitz"
+    const val MARATHON = "marathon"
+    val all = listOf(CLASSIC, BLITZ, MARATHON)
+
+    /** The mode of games on the board [preset]. */
+    fun of(preset: String): String = if (preset == BLITZ || preset == MARATHON) preset else CLASSIC
+}
+
+/** The board of games in [mode]: [classic] for classic games, else the only board of the mode; null when there is none. */
+fun List<BoardPreset>.boardOf(mode: String, classic: String): BoardPreset? =
+    firstOrNull { it.mode == mode && (mode != GameModes.CLASSIC || it.name == classic) }
 
 @Serializable
 data class Word(val word: String, val score: Int)

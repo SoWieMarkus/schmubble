@@ -56,15 +56,29 @@ func turnText(locale string, turn game.WaitingTurn) (title, body string) {
 
 func inviteText(locale string, invite game.WaitingInvite) (title, body string) {
 	if locale == "de" {
-		if invite.From == "" {
-			return "Neue Einladung", "Du bist zu einem Spiel eingeladen."
+		kind := "Spiel"
+		switch invite.Mode {
+		case match.ModeBlitz:
+			kind = "Blitz-Spiel"
+		case match.ModeMarathon:
+			kind = "Marathon-Spiel"
 		}
-		return "Neue Einladung", invite.From + " lädt dich zu einem Spiel ein."
+		if invite.From == "" {
+			return "Neue Einladung", "Du bist zu einem " + kind + " eingeladen."
+		}
+		return "Neue Einladung", invite.From + " lädt dich zu einem " + kind + " ein."
+	}
+	kind := "game"
+	switch invite.Mode {
+	case match.ModeBlitz:
+		kind = "blitz game"
+	case match.ModeMarathon:
+		kind = "marathon game"
 	}
 	if invite.From == "" {
-		return "New invitation", "You are invited to a game."
+		return "New invitation", "You are invited to a " + kind + "."
 	}
-	return "New invitation", invite.From + " invites you to a game."
+	return "New invitation", invite.From + " invites you to a " + kind + "."
 }
 
 func dailyText(locale string, streak int) (title, body string) {

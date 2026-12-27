@@ -174,6 +174,10 @@ interface Texts {
     val opponents: String
     val board: String
     fun boardName(preset: String): String
+    val gameMode: String
+    /** Name of a game mode, see core.GameModes. */
+    fun modeName(mode: String): String
+    fun modeHint(mode: String): String
     val assists: String
     val assistsHint: String
     val assistMoveRating: String

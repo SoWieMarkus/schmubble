@@ -404,6 +404,7 @@ function Play({
             <div className="flex items-center gap-2 text-sm text-fg-muted">
               <TileBack className="text-[18px]" />
               {t('game.bag', { count: game.bagCount })}
+              {game.mode !== 'classic' && ` · ${t(`newGame.modes.${game.mode}.name`)}`}
             </div>
             <div>
               <h2 className="mb-1 text-sm font-semibold tracking-wide text-fg-muted uppercase">
@@ -555,6 +556,7 @@ export default function GamePage() {
           {g && (
             <div className="min-w-0 flex-1 truncate px-1 text-sm text-fg-muted lg:invisible">
               {t('game.bag', { count: g.bagCount })}
+              {g.mode !== 'classic' && ` · ${t(`newGame.modes.${g.mode}.name`)}`}
             </div>
           )}
           {g?.state === 'in_progress' && (

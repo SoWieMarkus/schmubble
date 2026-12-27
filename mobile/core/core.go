@@ -194,12 +194,12 @@ func moveError(err error) (e *schema.MoveError, ok bool) {
 // as a JSON array of schema.BoardPreset.
 func BoardPresets() (string, error) {
 	presets := []schema.BoardPreset{}
-	for _, name := range board.Presets() {
+	for _, name := range board.GamePresets() {
 		b, err := board.Preset(name)
 		if err != nil {
 			return "", err
 		}
-		presets = append(presets, schema.BoardPreset{Name: name, Layout: b.Encode()})
+		presets = append(presets, schema.BoardPreset{Name: name, Mode: string(match.ModeOf(name)), Layout: b.Encode()})
 	}
 	return encode(presets)
 }
@@ -290,7 +290,7 @@ func NewGame(dictionaryID, request string) (string, error) {
 		}
 		seats[i] = memstate.Seat{Bot: level}
 	}
-	g, err := memstate.New(lang, layout, seats, req.Seed)
+	g, err := memstate.New(lang, layout, match.ModeOf(preset), seats, req.Seed)
 	if err != nil {
 		return "", err
 	}

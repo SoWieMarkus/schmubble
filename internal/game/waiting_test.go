@@ -81,7 +81,7 @@ func TestTakeWaitingInvites(t *testing.T) {
 	}
 	now := f.svc.now().Add(2 * time.Minute)
 	f.svc.now = func() time.Time { return now }
-	want := []WaitingInvite{{GameID: id, UserID: anna, From: "markus"}, {GameID: id, UserID: carl, From: "markus"}}
+	want := []WaitingInvite{{GameID: id, UserID: anna, From: "markus", Mode: match.ModeClassic}, {GameID: id, UserID: carl, From: "markus", Mode: match.ModeClassic}}
 	if got := take(); !slices.Equal(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}

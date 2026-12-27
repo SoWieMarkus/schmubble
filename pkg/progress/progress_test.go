@@ -1,6 +1,10 @@
 package progress
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/SoWieMarkus/schmubble/pkg/match"
+)
 
 func TestTotalFor(t *testing.T) {
 	t.Parallel()
@@ -67,8 +71,32 @@ func TestGameXP(t *testing.T) {
 		{"bingo but gave up", false, false, []Opponent{easy}, 1, false, 0},
 	}
 	for _, tt := range tests {
-		if got := GameXP(tt.won, tt.finished, tt.opponents, tt.bingos, tt.assisted); got != tt.want {
+		if got := GameXP(match.ModeClassic, tt.won, tt.finished, tt.opponents, tt.bingos, tt.assisted); got != tt.want {
 			t.Errorf("%s: GameXP = %d, want %d", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestGameXPByMode(t *testing.T) {
+	t.Parallel()
+	expert := []Opponent{{BotLevel: "expert"}}
+	tests := []struct {
+		mode     match.Mode
+		won      bool
+		bingos   int
+		assisted bool
+		want     int
+	}{
+		{match.ModeBlitz, false, 0, false, 5},
+		{match.ModeBlitz, true, 0, false, 55},
+		{match.ModeBlitz, true, 1, false, 65},
+		{match.ModeMarathon, false, 0, false, 20},
+		{match.ModeMarathon, true, 0, false, 220},
+		{match.ModeMarathon, true, 1, true, 115},
+	}
+	for _, tt := range tests {
+		if got := GameXP(tt.mode, tt.won, true, expert, tt.bingos, tt.assisted); got != tt.want {
+			t.Errorf("%+v: GameXP = %d", tt, got)
 		}
 	}
 }

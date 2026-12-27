@@ -70,6 +70,7 @@ Configuration comes from environment variables, see `.env.example`.
 
 - A game has 2 to 4 seats: the creator, invited friends and bots (`easy`, `medium`, `hard`). It starts once every invitation is answered. With fewer than two players left it is abandoned.
 - The board is chosen from the presets in `pkg/board/boards` (`GET /boards`, `board` on `POST /games`, the classic board when empty). Each game stores its layout, so later changes to a preset leave running games alone.
+- The board decides the mode of a game (`match.ModeOf`): `blitz` is short with half a bag, `marathon` long with two bags, every other board is classic. XP for finishing and winning scale with the mode, and the best game of a profile only counts classic games. `board.GamePresets()` lists the boards of games, `board.Presets()` those of levels and daily challenges, which have blitz but no marathon.
 - The rules run in `pkg/match`. The game package stores state in the pkg encodings: board layout, bag and racks, and moves as payload strings. Tiles on the board are replayed from the place moves.
 - `POST /games/{id}/preview` checks and scores a placement without playing it. Invalid placements answer `200` with `valid: false` and a code such as `not_connected` or `invalid_word`.
 - Forfeiting works at any time, every other move only on your turn.

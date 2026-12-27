@@ -30,15 +30,16 @@ func (q *Queries) CountActiveGamesOfUser(ctx context.Context, userID *int64) (in
 }
 
 const createGame = `-- name: CreateGame :one
-INSERT INTO games (language, dictionary, board, created_by, assist_move_rating, assist_no_move, created_at, updated_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
-RETURNING id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move, turn_notified_at
+INSERT INTO games (language, dictionary, board, mode, created_by, assist_move_rating, assist_no_move, created_at, updated_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+RETURNING id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move, turn_notified_at, mode
 `
 
 type CreateGameParams struct {
 	Language         string
 	Dictionary       string
 	Board            string
+	Mode             string
 	CreatedBy        *int64
 	AssistMoveRating int64
 	AssistNoMove     int64
@@ -50,6 +51,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 		arg.Language,
 		arg.Dictionary,
 		arg.Board,
+		arg.Mode,
 		arg.CreatedBy,
 		arg.AssistMoveRating,
 		arg.AssistNoMove,
@@ -74,6 +76,7 @@ func (q *Queries) CreateGame(ctx context.Context, arg CreateGameParams) (Game, e
 		&i.AssistMoveRating,
 		&i.AssistNoMove,
 		&i.TurnNotifiedAt,
+		&i.Mode,
 	)
 	return i, err
 }
@@ -156,7 +159,7 @@ func (q *Queries) CreateMove(ctx context.Context, arg CreateMoveParams) error {
 }
 
 const getGame = `-- name: GetGame :one
-SELECT id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move, turn_notified_at FROM games WHERE id = ?
+SELECT id, language, board, bag, state, current_turn_order, created_by, version, created_at, updated_at, started_at, turn_started_at, finished_at, dictionary, assist_move_rating, assist_no_move, turn_notified_at, mode FROM games WHERE id = ?
 `
 
 func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
@@ -180,6 +183,7 @@ func (q *Queries) GetGame(ctx context.Context, id int64) (Game, error) {
 		&i.AssistMoveRating,
 		&i.AssistNoMove,
 		&i.TurnNotifiedAt,
+		&i.Mode,
 	)
 	return i, err
 }
@@ -209,7 +213,7 @@ const getUserGameStats = `-- name: GetUserGameStats :one
 SELECT
     CAST(COUNT(*) AS INTEGER)                    AS games_finished,
     CAST(COALESCE(SUM(p.won), 0) AS INTEGER)     AS games_won,
-    CAST(COALESCE(MAX(p.score), 0) AS INTEGER)   AS best_game_score
+    CAST(COALESCE(MAX(CASE WHEN g.mode = 'classic' THEN p.score END), 0) AS INTEGER) AS best_game_score
 FROM game_players p
 JOIN games g ON g.id = p.game_id
 WHERE p.user_id = ?1 AND g.state = 'completed' AND p.invite_status = 'accepted'
@@ -221,6 +225,7 @@ type GetUserGameStatsRow struct {
 	BestGameScore int64
 }
 
+// The best score only counts classic games: a marathon has twice the tiles.
 func (q *Queries) GetUserGameStats(ctx context.Context, userID *int64) (GetUserGameStatsRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserGameStats, userID)
 	var i GetUserGameStatsRow
@@ -343,7 +348,7 @@ func (q *Queries) ListGamePlayers(ctx context.Context, gameID int64) ([]GamePlay
 }
 
 const listGamesOfUser = `-- name: ListGamesOfUser :many
-SELECT g.id, g.language, g.board, g.bag, g.state, g.current_turn_order, g.created_by, g.version, g.created_at, g.updated_at, g.started_at, g.turn_started_at, g.finished_at, g.dictionary, g.assist_move_rating, g.assist_no_move, g.turn_notified_at
+SELECT g.id, g.language, g.board, g.bag, g.state, g.current_turn_order, g.created_by, g.version, g.created_at, g.updated_at, g.started_at, g.turn_started_at, g.finished_at, g.dictionary, g.assist_move_rating, g.assist_no_move, g.turn_notified_at, g.mode
 FROM games g
 JOIN game_players p ON p.game_id = g.id
 WHERE p.user_id = ?1
@@ -399,6 +404,7 @@ func (q *Queries) ListGamesOfUser(ctx context.Context, arg ListGamesOfUserParams
 			&i.AssistMoveRating,
 			&i.AssistNoMove,
 			&i.TurnNotifiedAt,
+			&i.Mode,
 		); err != nil {
 			return nil, err
 		}

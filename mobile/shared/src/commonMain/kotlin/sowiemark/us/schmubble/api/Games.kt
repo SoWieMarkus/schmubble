@@ -5,6 +5,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.Serializable
 import sowiemark.us.schmubble.core.Assists
+import sowiemark.us.schmubble.core.GameModes
 import sowiemark.us.schmubble.core.PreviewResult
 import sowiemark.us.schmubble.core.Word
 
@@ -105,6 +106,8 @@ data class GameDto(
     val players: List<PlayerDto>,
     val currentPlayerId: Long? = null,
     val myPlayerId: Long = 0,
+    /** One of [GameModes]; classic from servers before there were modes. */
+    val mode: String = GameModes.CLASSIC,
     val creatorPlayerId: Long? = null,
     val assists: Assists = Assists(),
     val board: BoardDto,
@@ -139,6 +142,8 @@ data class GameSummaryDto(
     val currentPlayerId: Long? = null,
     val creatorPlayerId: Long? = null,
     val myPlayerId: Long = 0,
+    /** One of [GameModes]; classic from servers before there were modes. */
+    val mode: String = GameModes.CLASSIC,
     /** When the game is given up for the human on turn unless they move (ISO 8601); null when a bot or nobody is on turn. */
     val forfeitAt: String? = null,
 ) {

@@ -71,7 +71,8 @@ type Seat struct {
 
 // NewGameRequest starts an offline game.
 type NewGameRequest struct {
-	// Board preset, empty for the default board.
+	// Board preset, empty for the default board. It decides the mode of the
+	// game, see match.ModeOf.
 	Preset string `json:"preset"`
 	// Players in turn order. Player ids are 1 to n in this order.
 	Seats []Seat `json:"seats"`
@@ -118,6 +119,8 @@ type PlayResult struct {
 // BoardPreset is a board a game can be played on.
 type BoardPreset struct {
 	Name string `json:"name"`
+	// Mode of games on this board, see match.Mode.
+	Mode string `json:"mode"`
 	// The empty board, see board.Board.Encode.
 	Layout string `json:"layout"`
 }

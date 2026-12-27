@@ -54,6 +54,7 @@ type Game struct {
 	AssistMoveRating int64
 	AssistNoMove     int64
 	TurnNotifiedAt   *time.Time
+	Mode             string
 }
 
 type GamePlayer struct {

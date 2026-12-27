@@ -10,6 +10,11 @@ import (
 	"github.com/SoWieMarkus/schmubble/pkg/progress"
 )
 
+// mode is how long the game takes.
+func (st *state) mode() match.Mode {
+	return match.Mode(st.game.Mode)
+}
+
 // assisted tells whether any assist was turned on for the game.
 func (st *state) assisted() bool {
 	return st.game.AssistMoveRating != 0 || st.game.AssistNoMove != 0
@@ -46,7 +51,7 @@ func awardXP(ctx context.Context, q *store.Queries, st *state) error {
 				opponents = append(opponents, progress.Opponent{BotLevel: string(o.botLevel())})
 			}
 		}
-		xp := int64(progress.GameXP(p.row.Won == 1, p.active(), opponents, st.bingos(p), st.assisted()))
+		xp := int64(progress.GameXP(st.mode(), p.row.Won == 1, p.active(), opponents, st.bingos(p), st.assisted()))
 		n, err := q.AwardGamePlayerXP(ctx, store.AwardGamePlayerXPParams{Xp: &xp, ID: p.row.ID})
 		if err != nil {
 			return fmt.Errorf("award game xp: %w", err)

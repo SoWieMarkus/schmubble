@@ -44,13 +44,16 @@ export function MoveRating({ score, best }: { score: number | null; best: number
 }
 
 /** The assists a game was created with, for everybody to see. */
+/** The mode of a game that is not classic, and its assists. */
 export function AssistBadges({ game, className }: { game: Game; className?: string }) {
   const { t } = useTranslation()
   const on = (['moveRating', 'noMove'] as const).filter((k) => game.assists[k])
-  if (on.length === 0) return null
+  const special = game.mode !== 'classic'
+  if (on.length === 0 && !special) return null
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <span className="text-sm text-fg-muted">{t('game.assists')}:</span>
+      {special && <Badge>{t(`newGame.modes.${game.mode}.name`)}</Badge>}
+      {on.length > 0 && <span className="text-sm text-fg-muted">{t('game.assists')}:</span>}
       {on.map((k) => (
         <Badge key={k} tone="primary">
           {t(`newGame.${k}.name`)}

@@ -148,7 +148,8 @@ func (s *Service) SetBotScheduler(b BotScheduler) { s.bots = b }
 func (s *Service) SetFirstPlayer(first func() uint64) { s.first = first }
 
 // Create starts a new game on the board preset boardName, the default one
-// when it is empty, with the assists of opts for every player. Bots join
+// when it is empty, with the assists of opts for every player. The board
+// decides the mode of the game, see match.ModeOf. Bots join
 // right away, friends are invited. A game with bots only starts immediately.
 func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName string, opponents []Opponent, opts assist.Options) (int64, error) {
 	lang, err := languages.GetLanguage(language.Code(code))
@@ -215,7 +216,7 @@ func (s *Service) Create(ctx context.Context, creatorID int64, code, boardName s
 				return err
 			}
 		}
-		id, err := s.repo.create(ctx, q, lang, layout.Encode(), creatorID, seats, opts, now)
+		id, err := s.repo.create(ctx, q, lang, layout.Encode(), match.ModeOf(boardName), creatorID, seats, opts, now)
 		if err != nil {
 			return err
 		}
@@ -542,7 +543,7 @@ func (s *Service) startWhenReady(st *state, now time.Time) error {
 // player to move first. With fewer than
 // two accepted players the engine abandons the game instead.
 func (s *Service) start(st *state, now time.Time) error {
-	bag, err := tiles.NewBagFromLanguage(st.lang)
+	bag, err := st.mode().NewBag(st.lang)
 	if err != nil {
 		return fmt.Errorf("create bag: %w", err)
 	}

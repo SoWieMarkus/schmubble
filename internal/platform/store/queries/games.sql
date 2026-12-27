@@ -1,6 +1,6 @@
 -- name: CreateGame :one
-INSERT INTO games (language, dictionary, board, created_by, assist_move_rating, assist_no_move, created_at, updated_at)
-VALUES (@language, @dictionary, @board, @created_by, @assist_move_rating, @assist_no_move, @now, @now)
+INSERT INTO games (language, dictionary, board, mode, created_by, assist_move_rating, assist_no_move, created_at, updated_at)
+VALUES (@language, @dictionary, @board, @mode, @created_by, @assist_move_rating, @assist_no_move, @now, @now)
 RETURNING *;
 
 -- name: GetGame :one
@@ -102,10 +102,11 @@ JOIN game_players p ON p.game_id = g.id AND p.turn_order = g.current_turn_order
 WHERE g.state = 'in_progress' AND p.bot_level IS NOT NULL AND p.active = 1;
 
 -- name: GetUserGameStats :one
+-- The best score only counts classic games: a marathon has twice the tiles.
 SELECT
     CAST(COUNT(*) AS INTEGER)                    AS games_finished,
     CAST(COALESCE(SUM(p.won), 0) AS INTEGER)     AS games_won,
-    CAST(COALESCE(MAX(p.score), 0) AS INTEGER)   AS best_game_score
+    CAST(COALESCE(MAX(CASE WHEN g.mode = 'classic' THEN p.score END), 0) AS INTEGER) AS best_game_score
 FROM game_players p
 JOIN games g ON g.id = p.game_id
 WHERE p.user_id = @user_id AND g.state = 'completed' AND p.invite_status = 'accepted';

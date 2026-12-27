@@ -242,12 +242,9 @@ function TileCard({
         </div>
       )}
       <div className="flex min-w-0 flex-col gap-4 text-center sm:text-left">
-        <div>
-          <h2 className="font-display text-xl font-semibold">
-            {self ? t('profile.tile') : t('profile.tileOf', { name })}
-          </h2>
-          {self && <p className="mt-1 text-sm text-fg-muted">{t('profile.tileHint')}</p>}
-        </div>
+        <h2 className="font-display text-xl font-semibold">
+          {self ? t('profile.tile') : t('profile.tileOf', { name })}
+        </h2>
         {self && <SkinPicker value={selected} onChange={setSelected} />}
       </div>
     </div>

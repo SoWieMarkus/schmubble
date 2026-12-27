@@ -189,7 +189,7 @@ private fun DailyInfoSheet(open: Boolean, onDismiss: () -> Unit) {
     val t = LocalTexts.current
     val c = Schmubble.colors
     Sheet(open = open, onDismiss = onDismiss, title = t.dailyInfoTitle) {
-        for (line in listOf(t.dailyInfoBoard, t.dailyInfoStreak, t.dailyInfoScore, t.dailyInfoFreeze)) {
+        for (line in listOf(t.dailyInfoScore, t.dailyInfoFreeze)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("•", color = c.fgMuted)
                 Text(line)

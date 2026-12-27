@@ -257,7 +257,6 @@ function DeleteAccount({ hasPassword, locked }: { hasPassword: boolean; locked: 
           setPassword('')
         }}
         title={t('settings.delete')}
-        description={t('settings.dangerHint')}
         submit={t('settings.delete')}
         danger
         disabled={hasPassword && !password}

@@ -53,7 +53,6 @@ object EnglishTexts : Texts {
     override val notSyncedYet = "Not synced yet"
     override fun waitingMoves(count: Long) = if (count == 1L) "1 move waits for the sync" else "$count moves wait for the sync"
     override val account = "Account"
-    override val accountIntro = "Everything offline works without an account. With one, you play online and your level medals reach your other devices and the website."
     override val login = "Log in"
     override val register = "Register"
     override val username = "Username"
@@ -68,7 +67,6 @@ object EnglishTexts : Texts {
     override fun ssoOnly(provider: String) = "Log in with $provider. Your account is created automatically."
     override val enterCredentials = "Enter your username and password."
     override fun signedInAs(username: String, server: String) = "@$username on $server"
-    override val syncIntro = "Your level medals sync with this account, also the ones you play offline."
     override fun rejected(count: Int, codes: String) = "The server did not count $count moves: $codes"
     override val syncNow = "Sync now"
     override val logout = "Log out"
@@ -103,8 +101,6 @@ object EnglishTexts : Texts {
 
     override val dailyTitle = "Daily challenge"
     override val dailyInfoTitle = "How it works"
-    override val dailyInfoBoard = "A new board every day, in German and English."
-    override val dailyInfoStreak = "Play one of them to keep your streak."
     override val dailyInfoScore = "You only see your score. The best move is revealed tomorrow."
     override val dailyInfoFreeze = "One missed day in any 7 days is forgiven, for events too."
     override val dayPlayed = "Played"
@@ -203,7 +199,6 @@ object EnglishTexts : Texts {
     override val opponents = "Opponents (up to three)"
     override val board = "Board"
     override val assists = "Help"
-    override val assistsHint = "Holds for every player in this game."
     override val assistMoveRating = "Move rating"
     override val assistNoMove = "No word fits"
     override val noWordFits = "No word fits your tiles. Exchange or pass."
@@ -227,11 +222,6 @@ object EnglishTexts : Texts {
         GameModes.MARATHON -> "Marathon"
         else -> "Classic"
     }
-    override fun modeHint(mode: String) = when (mode) {
-        GameModes.BLITZ -> "Small board, half the tiles. Over quickly, half the XP."
-        GameModes.MARATHON -> "Huge board, twice the tiles. Takes a while, but pays double XP."
-        else -> "The full game, on a board of your choice."
-    }
     override fun botLevel(level: String) = when (level) {
         "easy" -> "Easy"
         "medium" -> "Medium"
@@ -252,10 +242,7 @@ object EnglishTexts : Texts {
     override val noOnlineGames = "No games yet. Start one against a bot, or invite a friend."
     override val newOnlineGame = "New game"
     override val newGameOnline = "Online against friends"
-    override val newGameOnlineHint = "Invite friends and take turns."
     override val newGameOffline = "Offline against bots"
-    override val newGameOfflineHint = "Runs on this device, also without a connection."
-    override val friendsInviteHint = "Friends get an invitation, bots join right away."
     override val accept = "Join"
     override val decline = "Decline"
     override fun invitedBy(name: String) = "$name invites you"
@@ -346,7 +333,6 @@ object EnglishTexts : Texts {
     override val thisDevice = "This device"
     override fun lastSeen(time: String) = "last active $time"
     override val revoke = "Log out"
-    override val dangerHint = "Your running games are forfeited and your account is removed. This cannot be undone."
     override val deleteConfirm = "Enter your password to delete your account."
     override val deleteAccount = "Delete account"
 

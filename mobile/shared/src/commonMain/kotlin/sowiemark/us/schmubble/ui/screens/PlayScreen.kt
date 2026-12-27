@@ -187,7 +187,7 @@ private fun NewGameSheet(open: Boolean, loggedIn: Boolean, onDismiss: () -> Unit
     Sheet(open = open, onDismiss = onDismiss, title = t.newOnlineGame) {
         ListRow(
             t.newGameOnline,
-            subtitle = if (loggedIn) t.newGameOnlineHint else t.loginToPlayOnline,
+            subtitle = if (loggedIn) null else t.loginToPlayOnline,
             onClick = onOnline,
             leading = { Icon(Icons.Users, color = c.primaryInk) },
             trailing = { Icon(Icons.ChevronRight, color = c.fgSubtle) },
@@ -195,7 +195,6 @@ private fun NewGameSheet(open: Boolean, loggedIn: Boolean, onDismiss: () -> Unit
         Divider()
         ListRow(
             t.newGameOffline,
-            subtitle = t.newGameOfflineHint,
             onClick = onOffline,
             leading = { Icon(Icons.Bot, color = c.primaryInk) },
             trailing = { Icon(Icons.ChevronRight, color = c.fgSubtle) },

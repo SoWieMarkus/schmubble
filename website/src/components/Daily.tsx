@@ -156,8 +156,6 @@ export function DailyInfo() {
       </IconButton>
       <ResponsiveDialog open={open} onOpenChange={setOpen} title={t('daily.info.title')}>
         <ul className="flex list-disc flex-col gap-2 pl-5">
-          <li>{t('daily.info.board')}</li>
-          <li>{t('daily.info.streak')}</li>
           <li>{t('daily.info.score')}</li>
           <li>{t('daily.info.freeze')}</li>
         </ul>

@@ -75,23 +75,26 @@ async function section(title: string) {
 it('offers no blitz or marathon among the classic boards', async () => {
   show()
   const boards = await section('Spielbrett')
-  expect(boards.getAllByRole('button').map((b) => b.textContent)).toEqual(['Klassisch', 'Diamant'])
+  expect(boards.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    expect.stringContaining('Klassisch'),
+    expect.stringContaining('Diamant'),
+  ])
 })
 
 it('creates the game on the board of the mode and remembers the classic board', async () => {
   show()
-  fireEvent.click((await section('Spielbrett')).getByRole('button', { name: 'Diamant' }))
+  fireEvent.click((await section('Spielbrett')).getByRole('button', { name: /Diamant/ }))
   const mode = await section('Spielmodus')
-  fireEvent.click(mode.getByRole('button', { name: /Blitz/ }))
+  fireEvent.click(mode.getByRole('radio', { name: 'Blitz' }))
   expect(screen.queryByRole('heading', { name: 'Spielbrett' })).toBeNull()
-  expect(mode.getByText(/halb so viele Steine/)).toBeVisible()
+  expect(mode.getByRole('radio', { name: 'Blitz' })).toBeChecked()
 
   fireEvent.click(await screen.findByRole('button', { name: /Pip/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Spiel starten' }))
   await waitFor(() => expect(created).toHaveLength(1))
   expect(created[0]).toMatchObject({ board: 'blitz' })
 
-  fireEvent.click(mode.getByRole('button', { name: /Klassisch/ }))
+  fireEvent.click(mode.getByRole('radio', { name: 'Klassisch' }))
   const boards = await section('Spielbrett')
-  expect(boards.getByRole('button', { name: 'Diamant' })).toHaveAttribute('aria-pressed', 'true')
+  expect(boards.getByRole('button', { name: /Diamant/ })).toHaveAttribute('aria-pressed', 'true')
 })

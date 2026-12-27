@@ -237,3 +237,48 @@ export function PageTitle({
     </div>
   )
 }
+
+/** A switch between a few options, one of them always chosen. */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  wide = false,
+}: {
+  value: T
+  options: { value: T; label: string; icon?: ReactNode }[]
+  onChange: (v: T) => void
+  label: string
+  /** Fills the row with equally wide options. */
+  wide?: boolean
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn(
+        'rounded-md border border-line bg-surface-2 p-0.5',
+        wide ? 'flex h-11' : 'inline-flex',
+      )}
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            'inline-flex cursor-pointer items-center gap-1.5 rounded px-3 text-sm font-medium transition-colors',
+            wide ? 'flex-1 justify-center' : 'h-9',
+            value === o.value ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
+          )}
+        >
+          {o.icon}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}

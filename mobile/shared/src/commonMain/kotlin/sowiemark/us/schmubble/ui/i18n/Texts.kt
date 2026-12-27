@@ -54,7 +54,6 @@ interface Texts {
     val notSyncedYet: String
     fun waitingMoves(count: Long): String
     val account: String
-    val accountIntro: String
     val login: String
     val register: String
     val username: String
@@ -71,7 +70,6 @@ interface Texts {
     fun ssoOnly(provider: String): String
     val enterCredentials: String
     fun signedInAs(username: String, server: String): String
-    val syncIntro: String
     fun rejected(count: Int, codes: String): String
     val syncNow: String
     val logout: String
@@ -93,8 +91,6 @@ interface Texts {
     // Daily challenge.
     val dailyTitle: String
     val dailyInfoTitle: String
-    val dailyInfoBoard: String
-    val dailyInfoStreak: String
     val dailyInfoScore: String
     val dailyInfoFreeze: String
     val dayPlayed: String
@@ -177,9 +173,7 @@ interface Texts {
     val gameMode: String
     /** Name of a game mode, see core.GameModes. */
     fun modeName(mode: String): String
-    fun modeHint(mode: String): String
     val assists: String
-    val assistsHint: String
     val assistMoveRating: String
     val assistNoMove: String
     val noWordFits: String
@@ -200,10 +194,7 @@ interface Texts {
     val noOnlineGames: String
     val newOnlineGame: String
     val newGameOnline: String
-    val newGameOnlineHint: String
     val newGameOffline: String
-    val newGameOfflineHint: String
-    val friendsInviteHint: String
     val accept: String
     val decline: String
     fun invitedBy(name: String): String
@@ -303,7 +294,6 @@ interface Texts {
     val thisDevice: String
     fun lastSeen(time: String): String
     val revoke: String
-    val dangerHint: String
     val deleteConfirm: String
     val deleteAccount: String
 

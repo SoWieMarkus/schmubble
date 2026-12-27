@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn'
 import { avatarUrl, botAvatarUrl } from '@/lib/urls'
 
 const sizes = {
+  xs: 'size-7',
   sm: 'size-8',
   md: 'size-10',
   lg: 'size-20',

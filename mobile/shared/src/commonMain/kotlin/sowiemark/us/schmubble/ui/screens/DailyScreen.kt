@@ -361,10 +361,11 @@ fun DailyTeaser(streak: StreakDto, today: List<DailyCardDto>, onOpen: () -> Unit
         Column(Modifier.weight(1f)) {
             Text(t.dailyTitle, style = Schmubble.type.heading, maxLines = 1)
             Text(
-                "${challengeTitle(t, first.date, first.event)} · ${if (played) t.streakPlayedToday else t.streakNotToday}",
+                // Always about today, so the date would only push the status out of the line.
+                listOfNotNull(first.event?.let { challengeTitle(t, first.date, it) }, if (played) t.streakPlayedToday else t.streakNotToday).joinToString(" · "),
                 style = Schmubble.type.small,
                 color = c.fgMuted,
-                maxLines = 1,
+                maxLines = 2,
             )
         }
         Icon(Icons.ChevronRight, color = c.fgSubtle)

@@ -21,13 +21,19 @@ export function WaitingRoom({ game }: { game: Game }) {
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-4 flex items-center gap-3 max-lg:hidden">
         <img
           src={flagUrl(game.language)}
           alt={game.language}
           className="h-4 w-6 rounded-[2px] object-cover"
         />
         <Badge>{t('game.state.waiting_for_players')}</Badge>
+      </div>
+      <div className="mb-3 lg:hidden">
+        <h2 className="font-display text-lg font-semibold">
+          {t('game.state.waiting_for_players')}
+        </h2>
+        <p className="text-sm text-fg-muted">{t('game.waitingHint')}</p>
       </div>
       <AssistBadges game={game} className="mb-4" />
       <Card className="mb-4">

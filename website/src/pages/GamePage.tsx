@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Check,
   Flag,
   History as HistoryIcon,
   Maximize2,
@@ -21,7 +22,7 @@ import type { Game, MoveBody, Tile as TileData } from '@/api/types'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { XPAmount } from '@/components/LevelBadge'
 import { TileBack } from '@/components/Tile'
-import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
+import { Button, EmptyState, FullPageSpinner, IconButton, SectionTitle } from '@/components/ui'
 import { ActionButton } from '@/game/ActionButton'
 import { BingoBurst } from '@/game/Bingo'
 import { SixSevenBurst } from '@/game/SixSeven'
@@ -34,7 +35,7 @@ import { cellKey, parseLayout } from '@/game/geometry'
 import { useGameGestureGuards } from '@/game/gestureGuards'
 import { moveError, previewText } from '@/game/moveErrors'
 import { MoveRating } from '@/game/MoveRating'
-import { History, PlayerList, PlayerStrip } from '@/game/Players'
+import { History, PlayerList, Scoreboard } from '@/game/Players'
 import { Rack } from '@/game/Rack'
 import { type ShownEmotes, useEmotes } from '@/game/useEmotes'
 import { useLandingFlip } from '@/game/useLandingFlip'
@@ -43,7 +44,7 @@ import { usePreview } from '@/game/usePreview'
 import { WaitingRoom } from '@/game/WaitingRoom'
 import { errorMessage } from '@/i18n'
 import { cn } from '@/lib/cn'
-import { playerName } from '@/lib/games'
+import { forfeitWarning, playerName, timeLeft } from '@/lib/games'
 import { useMediaQuery } from '@/lib/hooks'
 import { canAnimate3D } from '@/lib/webgl'
 
@@ -51,6 +52,33 @@ const TileRain = lazy(() => import('@/three/TileRain'))
 
 const menuItem =
   'flex cursor-pointer items-center gap-2 rounded-md px-3 py-2.5 text-sm outline-none data-highlighted:bg-surface-2 data-disabled:opacity-40'
+
+/** An action in the "more" sheet of small screens. */
+function SheetAction({
+  icon,
+  danger = false,
+  onClick,
+  children,
+}: {
+  icon: ReactNode
+  danger?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex min-h-12 w-full cursor-pointer items-center gap-3 text-left font-medium',
+        danger && 'text-danger',
+      )}
+    >
+      {icon}
+      {children}
+    </button>
+  )
+}
 
 /** Tiles rain once when the player has won a game, the first time they see it. */
 function Celebration({ gameId, words }: { gameId: number; words: string[] }) {
@@ -75,7 +103,18 @@ function Celebration({ gameId, words }: { gameId: number; words: string[] }) {
 }
 
 /** The board, rack and actions of a running or finished game. */
-function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
+function Play({
+  game,
+  emotes,
+  moreOpen,
+  onMoreOpen,
+}: {
+  game: Game
+  emotes: ShownEmotes
+  /** The sheet with the moves; small screens open it from the header and find all actions there. */
+  moreOpen: boolean
+  onMoreOpen: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const desktop = useMediaQuery('(min-width: 1024px)')
   const languages = useLanguages()
@@ -143,7 +182,6 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
   const [exchanging, setExchanging] = useState(false)
   const [passing, setPassing] = useState(false)
   const [forfeiting, setForfeiting] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
 
   const submit = (body: MoveBody, after?: () => void) =>
     play.mutate(body, {
@@ -179,11 +217,22 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
       </span>
     ) : null
 
+  // The player on turn is close to having the game given up for them by the server.
+  const warning = forfeitWarning(game)
+  const left = warning === null ? '' : timeLeft(warning, t)
   let status: ReactNode = null
   if (!canMove) status = me?.active === false ? t('game.result.forfeited') : null
   else if (jokersOpen) status = t('game.moveErrors.chooseJoker')
   else if (hasDraft) status = preview ? previewText(preview, t, game.board.tiles.length === 0) : '…'
   else if (draft.selected !== null) status = t('game.tapHint')
+  else if (warning !== null)
+    status = (
+      <span className="text-danger">
+        {myTurn
+          ? t('game.forfeitSoonYou', { left })
+          : t('game.forfeitSoon', { name: current ? playerName(current, t) : '?', left })}
+      </span>
+    )
   else if (!myTurn) status = t('game.waitingFor', { name: current ? playerName(current, t) : '?' })
   else if (noWord) status = <span className="font-medium text-primary-ink">{t('game.noMove')}</span>
   else status = t('game.placeHint')
@@ -206,14 +255,16 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
         </span>
       )}
       <div className="flex gap-2">
-        <Button variant="secondary" onClick={() => setHistoryOpen(true)}>
+        <Button variant="secondary" onClick={() => onMoreOpen(true)}>
+          <HistoryIcon className="size-4 lg:hidden" />
           {t('game.history')}
         </Button>
         <Link
           to="/play"
-          className="inline-flex h-10 items-center rounded-md bg-primary px-4 font-medium text-on-primary hover:bg-primary-hover"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-medium text-on-primary hover:bg-primary-hover"
         >
-          {t('game.newGame')}
+          <ArrowLeft className="size-4 lg:hidden" />
+          {desktop ? t('game.newGame') : t('common.back')}
         </Link>
       </div>
     </div>
@@ -225,7 +276,11 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
       <div
         className={cn(
           'min-h-6 truncate px-4 pt-2 text-center text-sm',
-          preview && !preview.valid && hasDraft ? 'text-danger' : 'text-fg-muted',
+          !hasDraft || !preview || (preview.valid && !myTurn)
+            ? 'text-fg-muted'
+            : preview.valid
+              ? 'text-fg-muted max-lg:text-primary-ink'
+              : 'text-danger',
         )}
         aria-live="polite"
       >
@@ -275,42 +330,40 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
           loading={play.isPending}
           onClick={() => submit({ type: 'place', placements })}
         >
+          <Check className="size-5 lg:hidden" />
           {preview?.valid ? t('game.playScore', { count: preview.score }) : t('game.play')}
         </Button>
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild>
-            <IconButton label={t('game.more')} className="size-12">
-              <MoreHorizontal className="size-5" />
-            </IconButton>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content
-              align="end"
-              side="top"
-              sideOffset={6}
-              className="z-50 min-w-48 rounded-lg border border-line bg-surface p-1 shadow-overlay"
-            >
-              <DropdownMenu.Item onSelect={showAll} className={menuItem}>
-                <Maximize2 className="size-4" />
-                {t('game.showAll')}
-              </DropdownMenu.Item>
-              {!desktop && (
-                <DropdownMenu.Item onSelect={() => setHistoryOpen(true)} className={menuItem}>
-                  <HistoryIcon className="size-4" />
-                  {t('game.history')}
-                </DropdownMenu.Item>
-              )}
-              <DropdownMenu.Item
-                disabled={!canMove}
-                onSelect={() => setForfeiting(true)}
-                className={cn(menuItem, 'text-danger data-highlighted:bg-danger-soft')}
+        {/* Small screens have it in the header, like the app. */}
+        {desktop && (
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <IconButton label={t('game.more')} className="size-12">
+                <MoreHorizontal className="size-5" />
+              </IconButton>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                side="top"
+                sideOffset={6}
+                className="z-50 min-w-48 rounded-lg border border-line bg-surface p-1 shadow-overlay"
               >
-                <Flag className="size-4" />
-                {t('game.forfeit')}
-              </DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
+                <DropdownMenu.Item onSelect={showAll} className={menuItem}>
+                  <Maximize2 className="size-4" />
+                  {t('game.showAll')}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  disabled={!canMove}
+                  onSelect={() => setForfeiting(true)}
+                  className={cn(menuItem, 'text-danger data-highlighted:bg-danger-soft')}
+                >
+                  <Flag className="size-4" />
+                  {t('game.forfeit')}
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        )}
       </div>
     </div>
   )
@@ -414,9 +467,40 @@ function Play({ game, emotes }: { game: Game; emotes: ShownEmotes }) {
         pending={play.isPending}
         onConfirm={() => submit({ type: 'forfeit' }, () => setForfeiting(false))}
       />
-      <ResponsiveDialog open={historyOpen} onOpenChange={setHistoryOpen} title={t('game.history')}>
-        <PlayerList game={game} emotes={emotes} />
+      <ResponsiveDialog
+        open={moreOpen}
+        onOpenChange={onMoreOpen}
+        title={desktop || finished ? t('game.history') : t('game.more')}
+      >
+        {finished ? (
+          <PlayerList game={game} emotes={emotes} />
+        ) : (
+          <>
+            <SheetAction
+              icon={<Maximize2 className="size-5 text-fg-muted" />}
+              onClick={() => {
+                onMoreOpen(false)
+                showAll()
+              }}
+            >
+              {t('game.showAll')}
+            </SheetAction>
+            {canMove && (
+              <SheetAction
+                danger
+                icon={<Flag className="size-5" />}
+                onClick={() => {
+                  onMoreOpen(false)
+                  setForfeiting(true)
+                }}
+              >
+                {t('game.forfeit')}
+              </SheetAction>
+            )}
+          </>
+        )}
         <div className="mt-4">
+          {!finished && <SectionTitle count={moves.data?.length}>{t('game.history')}</SectionTitle>}
           <History moves={moves.data ?? []} players={game.players} language={game.language} />
         </div>
       </ResponsiveDialog>
@@ -430,6 +514,7 @@ export default function GamePage() {
   const gameId = Number(id)
   const game = useGame(gameId)
   const emotes = useEmotes(gameId)
+  const [moreOpen, setMoreOpen] = useState(false)
 
   // The board takes every touch, the page must not bounce, reload or go back.
   useGameGestureGuards()
@@ -444,40 +529,54 @@ export default function GamePage() {
       />
     )
   } else if (game.data.state === 'waiting_for_players') content = <WaitingRoom game={game.data} />
-  else content = <Play key={game.data.id} game={game.data} emotes={emotes.shown} />
+  else
+    content = (
+      <Play
+        key={game.data.id}
+        game={game.data}
+        emotes={emotes.shown}
+        moreOpen={moreOpen}
+        onMoreOpen={setMoreOpen}
+      />
+    )
 
   const g = game.data
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg/90 px-2 py-1.5 safe-top backdrop-blur lg:px-4">
-        <Link
-          to="/play"
-          aria-label={t('game.backToGames')}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        {g && g.state !== 'waiting_for_players' && (
-          <>
-            {/* On large screens the side panel shows the players instead. */}
-            <div className="flex min-w-0 flex-1 lg:hidden">
-              <PlayerStrip game={g} emotes={emotes.shown} />
+      <header className="shrink-0 border-b border-line bg-bg/90 safe-top backdrop-blur">
+        <div className="flex items-center gap-1 px-1 py-1.5 lg:gap-2 lg:px-4">
+          <Link
+            to="/play"
+            aria-label={t('game.backToGames')}
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <ArrowLeft className="size-5" />
+          </Link>
+          {g && (
+            <div className="min-w-0 flex-1 truncate px-1 text-sm text-fg-muted lg:invisible">
+              {t('game.bag', { count: g.bagCount })}
             </div>
-            <div
-              className="flex shrink-0 items-center gap-1 pr-1 text-sm text-fg-muted tabular lg:hidden"
-              title={t('game.bag', { count: g.bagCount })}
-            >
-              <TileBack className="text-[16px]" />
-              {g.bagCount}
-            </div>
-            {g.state === 'in_progress' && (
-              <EmoteButton
-                gameId={g.id}
-                onSent={(emote) => emotes.show(g.myPlayerId, emote)}
-                className="ml-auto size-10 shrink-0"
-              />
-            )}
-          </>
+          )}
+          {g?.state === 'in_progress' && (
+            <EmoteButton
+              gameId={g.id}
+              onSent={(emote) => emotes.show(g.myPlayerId, emote)}
+              className="size-10 shrink-0"
+            />
+          )}
+          {g && g.state !== 'waiting_for_players' && (
+            <span className="inline-flex lg:hidden">
+              <IconButton label={t('game.more')} onClick={() => setMoreOpen(true)}>
+                <MoreHorizontal className="size-5" />
+              </IconButton>
+            </span>
+          )}
+        </div>
+        {/* On large screens the side panel shows the players instead. */}
+        {g && (
+          <div className="lg:hidden">
+            <Scoreboard game={g} emotes={emotes.shown} />
+          </div>
         )}
       </header>
       {content}

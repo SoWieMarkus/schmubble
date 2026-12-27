@@ -21,7 +21,7 @@ import { Layout } from './components/Layout'
 import { Button, EmptyState, FullPageSpinner } from './components/ui'
 import { setLocale } from './i18n'
 import { Login, Register } from './pages/Auth'
-import Dashboard from './pages/Dashboard'
+import Dashboard, { Archive } from './pages/Dashboard'
 
 // Pages besides the dashboard load on demand.
 const Friends = lazy(() => import('./pages/Friends'))
@@ -145,6 +145,7 @@ const router = createBrowserRouter([
         element: <Layout />,
         children: [
           { path: 'play', element: <Dashboard /> },
+          { path: 'play/archive', element: <Archive /> },
           { path: 'levels', element: <Levels /> },
           { path: 'daily', element: <Daily /> },
           { path: 'friends', element: <Friends /> },

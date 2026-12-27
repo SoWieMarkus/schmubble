@@ -1,6 +1,7 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, History, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import { useDaily, useGames } from '@/api/hooks'
 import type { GameSummary } from '@/api/types'
@@ -22,7 +23,7 @@ const titles = {
 function GameList({ title, games }: { title: string; games: GameSummary[] }) {
   if (games.length === 0) return null
   return (
-    <section className="mb-8">
+    <section className="mb-5 sm:mb-8 max-sm:[&>h2]:mb-0">
       <SectionTitle count={games.length}>{title}</SectionTitle>
       <div className="flex flex-col">
         {games.map((g) => (
@@ -40,6 +41,31 @@ function FinishedGames() {
   return <GameList title={t('dashboard.finished')} games={finished.data ?? []} />
 }
 
+/** The finished games on their own page, how phones open them. */
+export function Archive() {
+  const { t } = useTranslation()
+  const finished = useGames('finished')
+  return (
+    <>
+      <Link
+        to="/play"
+        className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+      >
+        <ArrowLeft className="size-4" />
+        {t('dashboard.title')}
+      </Link>
+      <PageTitle>{t('dashboard.archive')}</PageTitle>
+      {finished.isPending ? (
+        <Spinner className="mx-auto" />
+      ) : finished.data?.length ? (
+        finished.data.map((g) => <GameCard key={g.id} game={g} />)
+      ) : (
+        <EmptyState title={t('dashboard.archiveEmpty')} />
+      )}
+    </>
+  )
+}
+
 export default function Dashboard() {
   const { t } = useTranslation()
   const active = useGames('active')
@@ -55,18 +81,26 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageTitle
-        action={
-          <Button onClick={() => setCreating(true)}>
-            <Plus className="size-4" />
-            {t('dashboard.newGame')}
-          </Button>
-        }
-      >
-        {t('dashboard.title')}
-      </PageTitle>
-
-      {daily.data && <DailyTeaser streak={daily.data.streak} today={daily.data.challenges} />}
+      {/* On phones the daily challenge comes first, like in the app. */}
+      <div className="flex flex-col">
+        <div className="max-sm:order-last">
+          <PageTitle
+            compact
+            action={
+              <Button
+                className="max-sm:h-8 max-sm:gap-1.5 max-sm:px-3 max-sm:text-sm"
+                onClick={() => setCreating(true)}
+              >
+                <Plus className="size-4" />
+                {t('dashboard.newGame')}
+              </Button>
+            }
+          >
+            {t('dashboard.title')}
+          </PageTitle>
+        </div>
+        {daily.data && <DailyTeaser streak={daily.data.streak} today={daily.data.challenges} />}
+      </div>
 
       {active.isPending ? (
         <div className="flex justify-center py-16">
@@ -90,7 +124,15 @@ export default function Dashboard() {
         ))
       )}
 
-      <div className="mt-4 flex justify-center">
+      <Link to="/play/archive" className="flex min-h-14 items-center gap-3 py-2 sm:hidden">
+        <History className="size-5 shrink-0 text-fg-muted" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{t('dashboard.archive')}</span>
+          <span className="block text-sm text-fg-muted">{t('dashboard.archiveHint')}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-fg-subtle" />
+      </Link>
+      <div className="mt-4 flex justify-center max-sm:hidden">
         <Button variant="ghost" onClick={() => setShowFinished((s) => !s)}>
           {showFinished ? t('dashboard.hideFinished') : t('dashboard.showFinished')}
           <ChevronDown
@@ -99,7 +141,7 @@ export default function Dashboard() {
         </Button>
       </div>
       {showFinished && (
-        <div className="mt-4">
+        <div className="mt-4 max-sm:hidden">
           <FinishedGames />
         </div>
       )}

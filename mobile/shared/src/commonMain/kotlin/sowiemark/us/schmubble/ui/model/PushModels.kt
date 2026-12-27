@@ -13,44 +13,73 @@ import sowiemark.us.schmubble.AppGraph
 import sowiemark.us.schmubble.api.PushSettingsDto
 import sowiemark.us.schmubble.api.pushStatus
 import sowiemark.us.schmubble.api.savePushSettings
+import sowiemark.us.schmubble.online.RealtimeEvent
 import sowiemark.us.schmubble.ui.i18n.Message
 import kotlin.time.Duration.Companion.milliseconds
 
 data class PushState(
-    /** Null until the server answered, or when it can not notify the app. */
+    /** What the server said last, null when it never did. */
     val settings: PushSettingsDto? = null,
     /** Whether this device gets notifications. */
     val enabled: Boolean = false,
+    val load: LoadState = LoadState.Loading,
     val busy: Boolean = false,
     val message: Message? = null,
-)
+) {
+    /** Changes need the server. */
+    val editable: Boolean get() = load == LoadState.Ready && !busy
+}
 
 class PushViewModel(private val graph: AppGraph) : ViewModel() {
-    private val _state = MutableStateFlow(PushState())
+    private val cache = graph.account.settingsCache
+    private val _state = MutableStateFlow(known(LoadState.Loading))
     val state: StateFlow<PushState> = _state
+    private var loading: Job? = null
     private var saving: Job? = null
 
+    /** Whether this device can show notifications at all. */
+    val available: Boolean get() = graph.push.available
+
     init {
-        if (graph.push.available) viewModelScope.launch {
-            // Servers without Firebase, or older ones, do not offer notifications.
-            graph.call({ }) { load() }
+        if (available) viewModelScope.launch {
+            graph.realtime.events.collect { if (it.type == RealtimeEvent.CONNECTED) refresh() }
         }
     }
 
+    /** The state as the server knows it, as far as this device heard of it. */
+    private fun known(load: LoadState): PushState {
+        val status = cache.push
+        return PushState(status?.settings, graph.push.enabled && status?.subscribed != false, load)
+    }
+
+    fun refresh() {
+        // What the player just changed is newer than what the server would answer.
+        if (!available || loading?.isActive == true || saving?.isActive == true || _state.value.busy) return
+        loading = viewModelScope.launch { load() }
+    }
+
     private suspend fun load() {
-        val status = graph.account.api().pushStatus()
-        if (status.fcm) _state.update { it.copy(settings = status.settings, enabled = graph.push.enabled && status.subscribed) }
+        var supported = false
+        val reached = graph.reach {
+            val status = graph.account.api().pushStatus()
+            if (graph.account.user != null) cache.push = status
+            supported = status.fcm
+        }
+        if (saving?.isActive == true) return
+        // Servers without Firebase, or older ones, do not offer notifications.
+        val load = if (!reached) LoadState.Offline else if (supported) LoadState.Ready else LoadState.Unsupported
+        _state.update { known(load).copy(busy = it.busy, message = it.message) }
     }
 
     fun setEnabled(enabled: Boolean) {
-        if (_state.value.busy) return
+        if (!_state.value.editable) return
         _state.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
             graph.call(::fail) {
                 if (!enabled) graph.push.disable()
                 else if (!graph.push.enable()) fail { pushBlocked }
-                load()
             }
+            load()
             _state.update { it.copy(busy = false) }
         }
     }
@@ -64,6 +93,7 @@ class PushViewModel(private val graph: AppGraph) : ViewModel() {
     fun moveDailyTime(steps: Int) = save { it.copy(dailyTime = moveTime(it.dailyTime, steps)) }
 
     private fun save(change: (PushSettingsDto) -> PushSettingsDto) {
+        if (!_state.value.editable) return
         val changed = change(_state.value.settings ?: return).copy(timeZone = TimeZone.currentSystemDefault().id)
         _state.update { it.copy(settings = changed, message = null) }
         // Several taps in a row save once. The app's scope finishes that
@@ -71,7 +101,17 @@ class PushViewModel(private val graph: AppGraph) : ViewModel() {
         saving?.cancel()
         saving = graph.scope.launch {
             delay(400.milliseconds)
-            graph.call(::fail) { graph.account.api().savePushSettings(changed) }
+            var saved = false
+            val reached = graph.reach(::fail) {
+                graph.account.api().savePushSettings(changed)
+                saved = true
+            }
+            if (saved) {
+                if (graph.account.user != null) cache.push = cache.push?.copy(settings = changed)
+            } else {
+                // Back to what the server knows.
+                _state.update { known(if (reached) LoadState.Ready else LoadState.Offline).copy(message = it.message) }
+            }
         }
     }
 

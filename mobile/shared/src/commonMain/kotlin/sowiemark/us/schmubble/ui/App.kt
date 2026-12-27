@@ -45,6 +45,7 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.svg.SvgDecoder
 import kotlinx.serialization.Serializable
 import sowiemark.us.schmubble.AppGraph
+import sowiemark.us.schmubble.account.AccountState
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.textsFor
 import sowiemark.us.schmubble.ui.kit.Icons
@@ -58,7 +59,9 @@ import sowiemark.us.schmubble.ui.kit.Motion
 import sowiemark.us.schmubble.ui.kit.OverlayRoot
 import sowiemark.us.schmubble.ui.kit.SchmubbleTheme
 import sowiemark.us.schmubble.ui.screens.AccountScreen
-import sowiemark.us.schmubble.ui.screens.AccountSection
+import sowiemark.us.schmubble.ui.screens.AccountSettingsScreen
+import sowiemark.us.schmubble.ui.screens.AppAndSyncScreen
+import sowiemark.us.schmubble.ui.screens.AppearanceScreen
 import sowiemark.us.schmubble.ui.screens.ArchiveScreen
 import sowiemark.us.schmubble.ui.screens.CampaignScreen
 import sowiemark.us.schmubble.ui.screens.DailyChallengeScreen
@@ -73,7 +76,7 @@ import sowiemark.us.schmubble.ui.screens.NewGameScreen
 import sowiemark.us.schmubble.ui.screens.NewOnlineGameScreen
 import sowiemark.us.schmubble.ui.screens.PlayScreen
 import sowiemark.us.schmubble.ui.screens.ProfileScreen
-import sowiemark.us.schmubble.ui.screens.PushSettings
+import sowiemark.us.schmubble.ui.screens.NotificationsScreen
 import sowiemark.us.schmubble.ui.screens.SettingsScreen
 import sowiemark.us.schmubble.ui.shell.TabBar
 import sowiemark.us.schmubble.ui.shell.TabItem
@@ -106,6 +109,14 @@ import sowiemark.us.schmubble.ui.shell.TabItem
 
 /** The profile of another player. */
 @Serializable private data class ProfileRoute(val username: String)
+
+@Serializable private data object AccountSettingsRoute
+
+@Serializable private data object AppearanceRoute
+
+@Serializable private data object NotificationsRoute
+
+@Serializable private data object AppAndSyncRoute
 
 @Serializable private data object DiagnosticsRoute
 
@@ -207,6 +218,22 @@ private fun NavHostController.openTab(tab: Any) = navigate(tab) {
     restoreState = true
 }
 
+/** The view models of the settings. They live with the tab, so its pages and the start page show the same. */
+private class SettingsModels(val settings: SettingsViewModel, val push: PushViewModel, val account: AccountViewModel)
+
+@Composable
+private fun settingsModels(graph: AppGraph, nav: NavHostController, entry: NavBackStackEntry): SettingsModels {
+    val tab = remember(entry) { nav.getBackStackEntry<SettingsTab>() }
+    // Not the state of the last login: that can be another account or server.
+    val state by graph.account.state.collectAsStateWithLifecycle()
+    val owner = "${graph.account.serverUrl}-${(state as? AccountState.LoggedIn)?.user?.id}"
+    return SettingsModels(
+        viewModel(tab, key = "settings-$owner") { SettingsViewModel(graph) },
+        viewModel(tab, key = "push-$owner") { PushViewModel(graph) },
+        viewModel(tab) { AccountViewModel(graph) },
+    )
+}
+
 @Composable
 private fun AppContent(graph: AppGraph) {
     val t = LocalTexts.current
@@ -214,7 +241,7 @@ private fun AppContent(graph: AppGraph) {
     val entry by nav.currentBackStackEntryAsState()
     val tab = entry?.destination?.tabIndex() ?: 0
     val badges by viewModel { BadgesViewModel(graph) }.badges.collectAsStateWithLifecycle()
-    val loggedIn = graph.account.state.collectAsStateWithLifecycle().value is sowiemark.us.schmubble.account.AccountState.LoggedIn
+    val loggedIn = graph.account.state.collectAsStateWithLifecycle().value is AccountState.LoggedIn
 
     // Friends and profile need an account, so their tabs only show once logged in.
     val shown = if (loggedIn) tabs.indices.toList() else tabs.indices.filter { it !in accountTabs }
@@ -266,6 +293,7 @@ private fun AppContent(graph: AppGraph) {
     // while the connection was closed.
     if (loggedIn) LaunchedEffect(Unit) {
         graph.realtime.events.collect { event ->
+            if (event.type == RealtimeEvent.CONNECTED) graph.sendLanguage()
             if (event.type == "game.finished" || event.type == RealtimeEvent.CONNECTED) graph.progress.request()
         }
     }
@@ -378,15 +406,41 @@ private fun AppContent(graph: AppGraph) {
                     ProfileScreen(graph, vm, onSettings = { nav.openTab(SettingsTab) }, onBack = null)
                 }
             }
-            screen<SettingsTab>(bottomBar = { tabBar(4) }) {
-                val account = viewModel { AccountViewModel(graph) }
+            screen<SettingsTab>(bottomBar = { tabBar(4) }) { entry ->
+                val models = settingsModels(graph, nav, entry)
+                WhenSettled(entry, models.settings) { models.settings.refresh(); if (loggedIn) models.push.refresh() }
                 SettingsScreen(
                     graph,
-                    // Not the state of the last login: that can be another account or server.
-                    viewModel(key = "settings-${graph.account.serverUrl}-${graph.account.user?.id}") { SettingsViewModel(graph) },
-                    account = { onDelete -> AccountSection(graph, account, onLogin = { nav.navigate(AccountRoute) }, onDelete = onDelete) },
-                    notifications = { PushSettings(viewModel(key = "push-${graph.account.serverUrl}-${graph.account.user?.id}") { PushViewModel(graph) }) },
+                    models.settings,
+                    models.push,
+                    models.account,
+                    onLogin = { nav.navigate(AccountRoute) },
+                    onAccount = { nav.navigate(AccountSettingsRoute) },
+                    onAppearance = { nav.navigate(AppearanceRoute) },
+                    onNotifications = { nav.navigate(NotificationsRoute) },
+                    onApp = { nav.navigate(AppAndSyncRoute) },
+                )
+            }
+            screen<AccountSettingsRoute> { entry ->
+                val settings = settingsModels(graph, nav, entry).settings
+                WhenSettled(entry) { settings.refresh() }
+                AccountSettingsScreen(settings, onBack = { nav.popBackStack<SettingsTab>(inclusive = false) })
+            }
+            screen<AppearanceRoute> { entry ->
+                AppearanceScreen(graph, settingsModels(graph, nav, entry).settings, onBack = { nav.popBackStack() })
+            }
+            screen<NotificationsRoute> { entry ->
+                val push = settingsModels(graph, nav, entry).push
+                WhenSettled(entry) { push.refresh() }
+                LaunchedEffect(loggedIn) { if (!loggedIn) nav.popBackStack<SettingsTab>(inclusive = false) }
+                NotificationsScreen(push, onBack = { nav.popBackStack() })
+            }
+            screen<AppAndSyncRoute> { entry ->
+                AppAndSyncScreen(
+                    graph,
+                    settingsModels(graph, nav, entry).account,
                     onDiagnostics = { nav.navigate(DiagnosticsRoute) },
+                    onBack = { nav.popBackStack() },
                 )
             }
             screen<LevelRoute> { entry ->

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,13 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sowiemark.us.schmubble.AppGraph
-import sowiemark.us.schmubble.account.AccountState
 import sowiemark.us.schmubble.api.Relations
 import sowiemark.us.schmubble.api.ProgressDto
 import sowiemark.us.schmubble.api.UnlockKinds
@@ -41,13 +38,11 @@ import sowiemark.us.schmubble.api.skinUrl
 import sowiemark.us.schmubble.ui.Avatar
 import sowiemark.us.schmubble.ui.FriendsViewModel
 import sowiemark.us.schmubble.ui.ProfileViewModel
-import sowiemark.us.schmubble.ui.SettingsViewModel
 import sowiemark.us.schmubble.ui.i18n.LocalTexts
 import sowiemark.us.schmubble.ui.i18n.Message
 import sowiemark.us.schmubble.ui.kit.Button
 import sowiemark.us.schmubble.ui.kit.ButtonSize
 import sowiemark.us.schmubble.ui.kit.ButtonVariant
-import sowiemark.us.schmubble.ui.kit.Card
 import sowiemark.us.schmubble.ui.kit.Divider
 import sowiemark.us.schmubble.ui.kit.ConfirmSheet
 import sowiemark.us.schmubble.ui.kit.EmptyState
@@ -61,19 +56,14 @@ import sowiemark.us.schmubble.ui.kit.countUp
 import sowiemark.us.schmubble.ui.kit.Radii
 import sowiemark.us.schmubble.ui.kit.Schmubble
 import sowiemark.us.schmubble.ui.kit.SectionTitle
-import sowiemark.us.schmubble.ui.kit.Segmented
 import sowiemark.us.schmubble.ui.kit.SelectableCard
 import sowiemark.us.schmubble.ui.kit.SelectedBadge
-import sowiemark.us.schmubble.ui.kit.Sheet
 import sowiemark.us.schmubble.ui.kit.Skeleton
-import sowiemark.us.schmubble.ui.kit.Spinner
 import sowiemark.us.schmubble.ui.kit.Text
 import sowiemark.us.schmubble.ui.kit.TextField
 import sowiemark.us.schmubble.ui.kit.TileBack
-import sowiemark.us.schmubble.ui.kit.TileFace
 import sowiemark.us.schmubble.ui.kit.Tone
 import sowiemark.us.schmubble.ui.longDate
-import sowiemark.us.schmubble.ui.minutesSince
 import sowiemark.us.schmubble.ui.shell.Page
 import sowiemark.us.schmubble.ui.shell.appear
 
@@ -409,157 +399,3 @@ private fun SkinCell(graph: AppGraph, skin: SkinDto, unlockLevel: Int?, selected
         )
     }
 }
-
-// Settings.
-
-@Composable
-fun SettingsScreen(
-    graph: AppGraph,
-    viewModel: SettingsViewModel,
-    /** The account card; logged in it also offers to delete the account. */
-    account: @Composable (onDelete: (() -> Unit)?) -> Unit,
-    /** What the player is notified about, only shown logged in. */
-    notifications: @Composable () -> Unit,
-    onDiagnostics: () -> Unit,
-) {
-    val t = LocalTexts.current
-    val c = Schmubble.colors
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val language by viewModel.language.collectAsStateWithLifecycle()
-    val theme by graph.account.theme.collectAsStateWithLifecycle()
-    val accountState by viewModel.account.collectAsStateWithLifecycle()
-    val loggedIn = accountState is AccountState.LoggedIn
-    val browser = LocalUriHandler.current
-    Toasts(state.message.takeIf { state.deletePassword == null }, state.notice)
-
-    Page(t.settings) {
-        // Logged out, the login comes first: there is no profile yet.
-        if (!loggedIn) account(null)
-
-        if (loggedIn) SettingsCard(t.profile) {
-            TextField(state.displayName, { v -> viewModel.edit { it.copy(displayName = v) } }, label = t.displayName)
-            Button(t.save, viewModel::saveProfile, enabled = state.displayName.isNotBlank(), loading = state.busy)
-        }
-
-        SettingsCard(t.appearance) {
-            Text(t.uiLanguage, style = Schmubble.type.label)
-            Segmented(
-                listOf<Pair<String?, String>>(null to t.systemLanguage, "de" to t.languageName("de"), "en" to t.languageName("en")),
-                language,
-                viewModel::setLanguage,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(t.theme, style = Schmubble.type.label)
-            Segmented(listOf<Pair<String?, String>>(null to t.themeName(null), "light" to t.themeName("light"), "dark" to t.themeName("dark")), theme, graph.account::setTheme)
-        }
-
-        if (loggedIn) {
-            notifications()
-
-            if (state.passwordLogin) SettingsCard(t.password) {
-                if (state.hasPassword) TextField(state.currentPassword, { v -> viewModel.edit { it.copy(currentPassword = v) } }, label = t.currentPassword, password = true)
-                TextField(state.newPassword, { v -> viewModel.edit { it.copy(newPassword = v) } }, label = t.newPassword, hint = t.passwordHint, password = true)
-                Button(
-                    if (state.hasPassword) t.changePassword else t.setPassword,
-                    viewModel::changePassword,
-                    variant = ButtonVariant.Secondary,
-                    enabled = (state.currentPassword.isNotEmpty() || !state.hasPassword) && state.newPassword.isNotEmpty() && !state.busy,
-                )
-            }
-
-            if (state.ssoName.isNotEmpty()) SettingsCard(state.ssoName) {
-                Text(if (state.ssoLinked) t.ssoLinked else t.ssoNotLinked, color = c.fgMuted)
-                if (!state.ssoLinked) {
-                    Button(t.linkSso, { viewModel.linkSSO(browser::openUri) }, variant = ButtonVariant.Secondary, enabled = !state.busy)
-                } else if (state.passwordLogin) {
-                    // Without passwords the provider is the only way into the account.
-                    Button(t.unlinkSso, viewModel::unlinkSSO, variant = ButtonVariant.Secondary, enabled = !state.busy)
-                }
-            }
-
-            SettingsCard(t.sessions) {
-                for (session in state.sessions.sortedByDescending { it.current }) {
-                    val seen = minutesSince(session.lastSeenAt)?.let { t.lastSeen(t.ago(it)) }.orEmpty()
-                    val device = deviceName(session.userAgent)
-                    ListRow(
-                        title = if (session.current) t.thisDevice else device?.name ?: session.ip,
-                        subtitle = listOf(session.ip, seen).filter { it.isNotEmpty() }.joinToString(" · "),
-                        leading = {
-                            val icon = if (session.current || device?.mobile != false) Icons.Smartphone else Icons.Monitor
-                            sowiemark.us.schmubble.ui.kit.Icon(icon, color = if (session.current) c.primaryInk else c.fgMuted)
-                        },
-                        trailing = {
-                            if (!session.current) IconButton(Icons.LogOut, { viewModel.revoke(session) }, size = 40.dp, tint = c.fgMuted)
-                        },
-                    )
-                }
-            }
-
-            account { viewModel.askDelete(true) }
-        }
-
-        Button(t.diagnostics, onDiagnostics, variant = ButtonVariant.Ghost, size = ButtonSize.Sm, icon = Icons.Info)
-    }
-
-    Sheet(
-        open = state.deletePassword != null,
-        onDismiss = { viewModel.askDelete(false) },
-        title = t.deleteAccount,
-        footer = {
-            Button(t.cancel, { viewModel.askDelete(false) }, variant = ButtonVariant.Ghost)
-            Button(t.deleteAccount, viewModel::delete, variant = ButtonVariant.Danger, enabled = !state.hasPassword || !state.deletePassword.isNullOrEmpty(), loading = state.busy)
-        },
-    ) {
-        Text(t.dangerHint, color = c.fgMuted)
-        if (state.hasPassword) {
-            Text(t.deleteConfirm, color = c.fgMuted)
-            TextField(
-                state.deletePassword.orEmpty(),
-                { v -> viewModel.edit { it.copy(deletePassword = v) } },
-                label = t.password,
-                password = true,
-                error = state.message?.let { it(t) },
-            )
-        } else {
-            state.message?.let { Text(it(t), color = c.danger) }
-        }
-    }
-}
-
-/** A device as people call it, read from the user agent of its session: "Firefox on Mac". */
-private data class Device(val name: String, val mobile: Boolean)
-
-private fun deviceName(userAgent: String): Device? {
-    if (userAgent.isBlank()) return null
-    val ua = userAgent.lowercase()
-    val system = when {
-        "iphone" in ua -> "iPhone"
-        "ipad" in ua -> "iPad"
-        "android" in ua -> "Android"
-        "macintosh" in ua || "mac os" in ua -> "Mac"
-        "windows" in ua -> "Windows"
-        "linux" in ua -> "Linux"
-        else -> null
-    }
-    val browser = when {
-        "edg/" in ua -> "Edge"
-        "firefox" in ua -> "Firefox"
-        "chrome" in ua || "crios" in ua -> "Chrome"
-        "safari" in ua -> "Safari"
-        "okhttp" in ua || "ktor" in ua -> "Schmubble"
-        else -> null
-    }
-    val name = listOfNotNull(browser, system).joinToString(" · ").ifEmpty { userAgent.substringBefore(' ').take(32) }
-    return Device(name, mobile = system in setOf("iPhone", "iPad", "Android") || browser == "Schmubble")
-}
-
-@Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
-    Divider()
-    Card {
-        Text(title, style = Schmubble.type.title.copy(fontSize = 20.sp))
-        Spacer(Modifier.height(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
-    }
-}
-

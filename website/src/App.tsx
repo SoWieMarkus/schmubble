@@ -26,7 +26,13 @@ import Dashboard from './pages/Dashboard'
 // Pages besides the dashboard load on demand.
 const Friends = lazy(() => import('./pages/Friends'))
 const Profile = lazy(() => import('./pages/Profile'))
-const Settings = lazy(() => import('./pages/Settings'))
+const settings = () => import('./pages/settings')
+const SettingsHome = lazy(() => settings().then((m) => ({ default: m.SettingsHome })))
+const AccountSettings = lazy(() => settings().then((m) => ({ default: m.AccountSettings })))
+const AppearanceSettings = lazy(() => settings().then((m) => ({ default: m.AppearanceSettings })))
+const NotificationSettings = lazy(() =>
+  settings().then((m) => ({ default: m.NotificationSettings })),
+)
 const GamePage = lazy(() => import('./pages/GamePage'))
 const Levels = lazy(() => import('./pages/Levels'))
 const LevelPage = lazy(() => import('./pages/LevelPage'))
@@ -44,7 +50,7 @@ function Realtime() {
  * Gate for every page behind the login. The session is an HttpOnly cookie,
  * so "logged in" simply means GET /account works.
  */
-function RequireAuth() {
+export function RequireAuth() {
   const { t } = useTranslation()
   const me = useMe()
   const location = useLocation()
@@ -71,7 +77,8 @@ function RequireAuth() {
   }, [locale])
 
   if (me.isPending) return <FullPageSpinner />
-  if (me.isError) {
+  // A failed reload keeps the page: the account is known already.
+  if (me.isError && me.data === undefined) {
     return (
       <EmptyState
         title={t('common.serverDown')}
@@ -142,7 +149,10 @@ const router = createBrowserRouter([
           { path: 'daily', element: <Daily /> },
           { path: 'friends', element: <Friends /> },
           { path: 'u/:username', element: <Profile /> },
-          { path: 'settings', element: <Settings /> },
+          { path: 'settings', element: <SettingsHome /> },
+          { path: 'settings/account', element: <AccountSettings /> },
+          { path: 'settings/appearance', element: <AppearanceSettings /> },
+          { path: 'settings/notifications', element: <NotificationSettings /> },
           { path: '*', element: <NotFound /> },
         ],
       },

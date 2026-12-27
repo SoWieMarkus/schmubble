@@ -132,6 +132,8 @@ function Topics({
               <Input
                 id={id}
                 type="time"
+                // iOS gives native time fields a size of their own, which can overflow the row.
+                className="min-w-0 appearance-none"
                 // Saved when the field is left: typing passes through times nobody means.
                 key={settings.dailyTime}
                 defaultValue={settings.dailyTime}

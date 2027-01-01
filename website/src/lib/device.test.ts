@@ -7,7 +7,9 @@ it('names browser and system instead of the user agent', () => {
     'Firefox, Mac',
   )
   expect(
-    deviceName('Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/140.0 Safari/537.36 Edg/140'),
+    deviceName(
+      'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/140.0 Safari/537.36 Edg/140',
+    ),
   ).toBe('Edge, Windows')
   expect(deviceName('ktor-client')).toBe('Schmubble')
   expect(deviceName('Old phone')).toBe('Old phone')

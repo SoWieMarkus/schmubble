@@ -127,9 +127,7 @@ function LevelUpDialog({ levelUp, onClose }: { levelUp: LevelUp; onClose: () => 
             </RadixDialog.Description>
             {unlocks.length > 0 && (
               <div className="mt-5 w-full">
-                <div className="text-sm text-fg-muted">
-                  {t('progress.levelUp.unlocked')}
-                </div>
+                <div className="text-sm text-fg-muted">{t('progress.levelUp.unlocked')}</div>
                 <ul className="mt-3 flex flex-wrap justify-center gap-4">
                   {unlocks.slice(0, 6).map((item) => (
                     <li

@@ -178,6 +178,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Slim scrollbars in the app's own colours instead of the system's. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
   body {
     @apply bg-bg font-sans text-fg antialiased;
     font-size: 15px;

@@ -244,9 +244,7 @@ export function NewGameDialog({
             </ul>
           )}
 
-          <h4 className="mb-2 text-xs font-medium text-fg-muted">
-            {t('newGame.friends')}
-          </h4>
+          <h4 className="mb-2 text-xs font-medium text-fg-muted">{t('newGame.friends')}</h4>
           {friends.data && friends.data.friends.length === 0 ? (
             <p className="text-sm text-fg-subtle">{t('newGame.noFriends')}</p>
           ) : (
@@ -278,9 +276,7 @@ export function NewGameDialog({
             </ul>
           )}
 
-          <h4 className="mt-4 mb-2 text-xs font-medium text-fg-muted">
-            {t('newGame.bots')}
-          </h4>
+          <h4 className="mt-4 mb-2 text-xs font-medium text-fg-muted">{t('newGame.bots')}</h4>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {(bots.data ?? []).map((bot) => {
               const chosen = isBotChosen(bot.id)

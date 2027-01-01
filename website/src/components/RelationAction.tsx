@@ -19,9 +19,7 @@ export function RelationAction({ user, relation }: { user: UserSummary; relation
     case 'self':
       return null
     case 'friends':
-      return (
-        <span className="text-sm text-fg-muted">{t('profile.relation.friends')}</span>
-      )
+      return <span className="text-sm text-fg-muted">{t('profile.relation.friends')}</span>
     case 'outgoing':
       return (
         <Button

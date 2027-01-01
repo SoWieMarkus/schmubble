@@ -18,6 +18,7 @@ const browsers: [RegExp, string][] = [
 /** A device as people call it, like in the app: "Firefox, Mac". An unknown user agent stays as it is. */
 export function deviceName(userAgent: string | undefined): string {
   if (!userAgent) return ''
-  const find = (names: [RegExp, string][]) => names.find(([pattern]) => pattern.test(userAgent))?.[1]
+  const find = (names: [RegExp, string][]) =>
+    names.find(([pattern]) => pattern.test(userAgent))?.[1]
   return [find(browsers), find(systems)].filter(Boolean).join(', ') || userAgent
 }

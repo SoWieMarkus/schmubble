@@ -59,7 +59,7 @@ export function SettingsHome() {
           to="/settings/account"
           icon={<User className={icon} />}
           title={t('settings.account')}
-          value={`${me.displayName} · @${me.username}`}
+          value={me.displayName}
         />
         <PageRow
           to="/settings/appearance"
@@ -79,9 +79,9 @@ export function SettingsHome() {
         type="button"
         disabled={!online || logout.isPending}
         onClick={() => logout.mutate(undefined, { onSettled: () => void navigate('/') })}
-        className={`${rowClass} mt-4 font-medium text-danger`}
+        className={`${rowClass} mt-4 font-medium`}
       >
-        <LogOut className="size-5" />
+        <LogOut className={icon} />
         {t('nav.logout')}
       </button>
     </div>

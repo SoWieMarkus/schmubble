@@ -39,7 +39,7 @@ function Day({ card, today }: { card: DailyCard; today: boolean }) {
     status = card.solutionScore
       ? t('daily.yesterdayScore', { mine: card.best.score, best: card.solutionScore })
       : t('daily.yourScore', { count: card.best.score })
-    if (found) status += ` · ${t('daily.result.found')}`
+    if (found) status += `, ${t('daily.result.found')}`
   }
   const label = `${format(card.date, { dateStyle: 'long' })}: ${status}`
   return (

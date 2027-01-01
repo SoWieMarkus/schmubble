@@ -1,4 +1,4 @@
-import { Check, Sparkles, X } from 'lucide-react'
+import { CalendarDays, Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -106,7 +106,7 @@ export function NewGameDialog({
             loading={create.isPending}
             onClick={submit}
           >
-            {opponents.length === 0 ? t('newGame.needOpponent') : t('newGame.create')}
+            {t('newGame.create')}
           </Button>
         </div>
       }
@@ -170,7 +170,7 @@ export function NewGameDialog({
                   type="button"
                   role="switch"
                   aria-checked={assists[key]}
-                  aria-label={t(`newGame.${key}.name`)}
+                  title={t(`newGame.${key}.hint`)}
                   onClick={() => setAssists((a) => ({ ...a, [key]: !a[key] }))}
                   className={cn(
                     'flex w-full cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors hover:bg-surface-2',
@@ -179,9 +179,8 @@ export function NewGameDialog({
                       : 'border-line',
                   )}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{t(`newGame.${key}.name`)}</span>
-                    <span className="block text-xs text-fg-muted">{t(`newGame.${key}.hint`)}</span>
+                  <span className="min-w-0 flex-1 text-sm font-medium">
+                    {t(`newGame.${key}.name`)}
                   </span>
                   <span
                     aria-hidden
@@ -245,7 +244,7 @@ export function NewGameDialog({
             </ul>
           )}
 
-          <h4 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
+          <h4 className="mb-2 text-xs font-medium text-fg-muted">
             {t('newGame.friends')}
           </h4>
           {friends.data && friends.data.friends.length === 0 ? (
@@ -279,7 +278,7 @@ export function NewGameDialog({
             </ul>
           )}
 
-          <h4 className="mt-4 mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
+          <h4 className="mt-4 mb-2 text-xs font-medium text-fg-muted">
             {t('newGame.bots')}
           </h4>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -305,7 +304,7 @@ export function NewGameDialog({
                       <span className="flex items-center gap-1 text-xs text-fg-muted">
                         {t(`bots.level.${bot.level}`)}
                         {bot.seasonal && (
-                          <Sparkles
+                          <CalendarDays
                             className="size-3 text-primary-ink"
                             aria-label={t('bots.seasonal')}
                           />

@@ -125,7 +125,7 @@ class AccountViewModel(private val graph: AppGraph) : ViewModel() {
 
 /** One line about the state of the sync. */
 fun syncSummary(t: Texts, sync: SyncStatus, loggedIn: Boolean): String {
-    val waiting = if (sync.pending > 0) " · " + t.waitingMoves(sync.pending) else ""
+    val waiting = if (sync.pending > 0) ", " + t.waitingMoves(sync.pending) else ""
     val state = when {
         sync.running -> t.syncing
         sync.problem == SyncProblem.Offline -> t.offline

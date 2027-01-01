@@ -72,7 +72,7 @@ describe('DailyResults', () => {
     expect(rows[1]).toContain('REGIEN')
     expect(rows[2]).toContain('ZAREN')
     expect(rows[3]).toContain('REGEN')
-    expect(screen.getByText('Rank 3 of 120 · Better than 87 % of players')).toBeInTheDocument()
+    expect(screen.getByText('Rank 3 of 120, better than 87 % of players')).toBeInTheDocument()
     // Only Anna found the best move.
     expect(screen.getAllByLabelText('Best possible move')).toHaveLength(1)
   })

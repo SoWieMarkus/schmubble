@@ -91,11 +91,11 @@ afterEach(() => {
 
 it('keeps the page when reloading the account fails', async () => {
   const client = open('/settings')
-  expect(await screen.findByText('Anna · @anna')).toBeVisible()
+  expect(await screen.findByText('Anna')).toBeVisible()
   serverDown = true
   await act(() => client.refetchQueries({ queryKey: keys.me }))
   await waitFor(() => expect(client.getQueryState(keys.me)?.status).toBe('error'))
-  expect(screen.getByText('Anna · @anna')).toBeVisible()
+  expect(screen.getByText('Anna')).toBeVisible()
 })
 
 it('locks the account without a connection and unlocks it again', async () => {

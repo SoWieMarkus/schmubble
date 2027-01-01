@@ -147,25 +147,28 @@ private data class StripPlayer(
 private fun AppGraph.skinUrlOf(name: String?): String? =
     name?.takeIf { it.isNotEmpty() && it != "default" }?.let { account.api().skinUrl(it) }
 
-/** The tiles left in the bag, with the mode of a game that is not classic. */
-private fun bagText(t: Texts, count: Int, mode: String): String =
-    if (mode == GameModes.CLASSIC) t.bag(count) else "${t.bag(count)} · ${t.modeName(mode)}"
-
-/** The bar of a game: back, the tiles left in the bag and more; the scoreboard below it. */
+/** The bar of a game: back, the tiles left in the bag, the mode unless it is classic, and more; the scoreboard below it. */
 @Composable
 private fun GameTopBar(
-    bag: String,
+    bagCount: Int,
+    mode: String,
     players: List<StripPlayer>,
     onBack: () -> Unit,
     extra: (@Composable () -> Unit)? = null,
     onMore: () -> Unit,
 ) {
+    val t = LocalTexts.current
     val c = Schmubble.colors
     Column(Modifier.background(c.bg)) {
         TopBar(
             null,
             onBack,
-            center = { Text(bag, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1) },
+            center = {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(t.bag(bagCount), style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+                    if (mode != GameModes.CLASSIC) Text(t.modeName(mode), style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+                }
+            },
             actions = {
                 extra?.invoke()
                 IconButton(Icons.Ellipsis, onMore)
@@ -448,10 +451,10 @@ private fun MoreSheet(
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
     Sheet(open = open, onDismiss = onDismiss, title = t.more) {
-        if (onForfeit != null) ListRow(t.forfeit, onClick = { confirm = true }, leading = { Icon(Icons.Flag, color = c.danger) }, titleColor = c.danger)
+        if (onForfeit != null) ListRow(t.forfeit, onClick = { onDismiss(); confirm = true }, leading = { Icon(Icons.Flag, color = c.fgMuted) })
         if (onCancelGame != null) ListRow(t.cancelGame, onClick = { onCancelGame(); onDismiss() }, leading = { Icon(Icons.X, color = c.danger) }, titleColor = c.danger)
         if (history.isNotEmpty()) {
-            SectionTitle(t.history, count = history.size)
+            SectionTitle(t.history)
             for ((who, what) in history.asReversed()) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     Text(who, style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.width(96.dp), maxLines = 1)
@@ -468,7 +471,6 @@ private fun MoreSheet(
         cancel = t.cancel,
         onConfirm = {
             confirm = false
-            onDismiss()
             onForfeit?.invoke()
         },
         onDismiss = { confirm = false },
@@ -702,10 +704,10 @@ fun GameScreen(graph: AppGraph, viewModel: GameViewModel, onAnalysis: () -> Unit
         turn = view.moves.size,
         incomingSkinUrl = players.firstOrNull { it.id == lastPlace?.playerId }?.skinUrl,
         topBar = {
-            GameTopBar(bagText(t, Encoding.tiles(view.bag).size, GameModes.of(game.preset)), players, onBack) { more = true }
+            GameTopBar(Encoding.tiles(view.bag).size, GameModes.of(game.preset), players, onBack) { more = true }
         },
         panelTop = { if (myTurn) MoveRating(state.assist, state.preview, builder) },
-        status = { if (view.inProgress) StatusLine(status, tone, busy = state.botThinking) else Text(bagText(t, Encoding.tiles(view.bag).size, GameModes.of(game.preset)), style = Schmubble.type.caption, color = Schmubble.colors.fgSubtle) },
+        status = if (view.inProgress) ({ StatusLine(status, tone, busy = state.botThinking) }) else null,
         actions = {
             if (view.inProgress) {
                 val bagEmpty = Encoding.tiles(view.bag).isEmpty()
@@ -817,7 +819,8 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onAnalysis
         incomingSkinUrl = players.firstOrNull { it.id == game.lastMove?.playerId }?.skinUrl,
         topBar = {
             GameTopBar(
-                bagText(t, game.bagCount, game.mode),
+                game.bagCount,
+                game.mode,
                 players.filterIndexed { i, _ -> game.players[i].inviteStatus != InviteStatus.DECLINED },
                 onBack,
                 extra = if (running) {
@@ -831,7 +834,7 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onAnalysis
         panelTop = { if (myTurn) MoveRating(state.assist, state.preview, builder) },
         status = {
             if (running) StatusLine(status, tone, busy = state.busy)
-            else Text("${bagText(t, game.bagCount, game.mode)} · ${t.languageName(game.language)}", style = Schmubble.type.caption, color = c.fgSubtle)
+            else Text(t.languageName(game.language), style = Schmubble.type.caption, color = c.fgSubtle)
         },
         actions = {
             when (game.state) {
@@ -885,13 +888,12 @@ fun OnlineGameScreen(graph: AppGraph, viewModel: OnlineGameViewModel, onAnalysis
 private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDto, names: Map<Long, String>, viewModel: OnlineGameViewModel) {
     val t = LocalTexts.current
     val c = Schmubble.colors
-    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), highlight = c.primaryInk.copy(alpha = 0.35f)) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Text(t.waitingPlayers, style = Schmubble.type.heading)
-        Text(t.waitingPlayersHint, style = Schmubble.type.small, color = c.fgMuted)
-        if (game.mode != GameModes.CLASSIC) Text("${t.gameMode}: ${t.modeName(game.mode)}", style = Schmubble.type.small, color = c.primaryInk)
+        if (game.mode != GameModes.CLASSIC) Text("${t.gameMode}: ${t.modeName(game.mode)}", style = Schmubble.type.small, color = c.fgMuted)
         if (game.assists.any) {
             val on = listOfNotNull(t.assistMoveRating.takeIf { game.assists.moveRating }, t.assistNoMove.takeIf { game.assists.noMove })
-            Text("${t.assists}: ${on.joinToString()}", style = Schmubble.type.small, color = c.primaryInk)
+            Text("${t.assists}: ${on.joinToString()}", style = Schmubble.type.small, color = c.fgMuted)
         }
         Spacer(Modifier.height(8.dp))
         for (player in game.players) {
@@ -901,7 +903,7 @@ private fun WaitingRoom(graph: AppGraph, game: sowiemark.us.schmubble.api.GameDt
                 if (user != null) Avatar(graph, user.avatar, user.displayName, size = 28.dp, online = player.online.takeIf { presence })
                 else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, size = 28.dp, badge = presence && player.bot != null, language = game.language)
                 Text(names.getValue(player.id), modifier = Modifier.weight(1f))
-                Badge(t.inviteStatus(player.inviteStatus), tone = if (player.inviteStatus == InviteStatus.PENDING) Tone.Neutral else Tone.Primary)
+                Text(t.inviteStatus(player.inviteStatus), style = Schmubble.type.small, color = if (player.inviteStatus == InviteStatus.DECLINED) c.danger else c.fgMuted)
             }
         }
         val me = game.me
@@ -986,7 +988,7 @@ fun LevelScreen(graph: AppGraph, viewModel: LevelViewModel, onNext: (Int) -> Uni
                         val word = state.bestWords.firstOrNull()
                         BestMovePill(
                             score = best.score,
-                            label = { score -> if (word != null) "${word.uppercase()} · $score" else t.best(score) },
+                            label = { score -> if (word != null) "${word.uppercase()} $score" else t.best(score) },
                             onClick = viewModel::showBest,
                             celebrate = newBest,
                             modifier = Modifier.padding(end = 8.dp),

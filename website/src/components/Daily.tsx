@@ -189,7 +189,7 @@ export function EventBanner({ event }: { event: DailyEvent }) {
       break
     case 'active':
       status = t('daily.event.progress', { played: event.played, total: event.total })
-      if (event.missed > 0) status += ` · ${t('daily.event.missed', { count: event.missed })}`
+      if (event.missed > 0) status += `, ${t('daily.event.missed', { count: event.missed })}`
   }
   return (
     <div className="mt-5 flex items-center gap-3">
@@ -299,10 +299,15 @@ export function YesterdayRow({ card }: { card: DailyCard }) {
         <div className="truncate font-display text-lg font-semibold group-hover:text-primary-ink">
           {challengeTitle(t, card.date, card.event)}
         </div>
-        <div className="flex items-center gap-1.5 text-sm text-fg-muted tabular">
-          {card.best
-            ? t('daily.yesterdayScore', { mine: card.best.score, best })
-            : `${t('daily.notPlayed')} · ${t('daily.best', { count: best })}`}
+        <div className="flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted tabular">
+          {card.best ? (
+            t('daily.yesterdayScore', { mine: card.best.score, best })
+          ) : (
+            <>
+              <span className="mr-2">{t('daily.notPlayed')}</span>
+              <span>{t('daily.best', { count: best })}</span>
+            </>
+          )}
           {found && (
             <Check className="size-4 text-primary-ink" aria-label={t('daily.result.found')} />
           )}
@@ -332,7 +337,7 @@ export function DailyTeaser({ streak, today }: { streak: DailyStreak; today: Dai
         <div className="font-display text-lg font-semibold">{t('daily.title')}</div>
         {/* Always about today, so the date would only push the status out of the line. */}
         <div className="text-sm text-fg-muted">
-          {first.event && `${challengeTitle(t, first.date, first.event)} · `}
+          {first.event && <div>{challengeTitle(t, first.date, first.event)}</div>}
           {played ? t('daily.streak.playedToday') : t('daily.streak.notToday')}
         </div>
       </div>

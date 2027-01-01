@@ -141,25 +141,24 @@ fun PlayScreen(
                 EmptyState(t.noOnlineGames, icon = Icons.Gamepad2, action = { Button(t.newOnlineGame, { choose = true }, icon = Icons.Plus) })
         }
         if (invited.isNotEmpty()) {
-            SectionTitle(t.invitations, count = invited.size)
+            SectionTitle(t.invitations)
             Rows(invited.map { game -> @Composable { OnlineGameCard(graph, game, onOnlineGame, Modifier.appear(index++), online::accept, online::decline) } })
         }
         if (myTurn.size + offlineMine.size > 0) {
-            SectionTitle(t.yourTurn, count = myTurn.size + offlineMine.size)
+            SectionTitle(t.yourTurn)
             Rows(myTurn.map { game -> @Composable { onlineRow(game) } } + offlineMine.map { game -> @Composable { offlineRow(game) } })
         }
         if (theirTurn.size + offlineBots.size > 0) {
-            SectionTitle(t.theirTurn, count = theirTurn.size + offlineBots.size)
+            SectionTitle(t.theirTurn)
             Rows(theirTurn.map { game -> @Composable { onlineRow(game) } } + offlineBots.map { game -> @Composable { offlineRow(game) } })
         }
         if (waiting.isNotEmpty()) {
-            SectionTitle(t.waitingAnswers, count = waiting.size)
+            SectionTitle(t.waitingAnswers)
             Rows(waiting.map { game -> @Composable { onlineRow(game) } })
         }
         // Ended games leave this list and are kept in the archive.
         ListRow(
             t.archive,
-            subtitle = t.archiveHint,
             onClick = onArchive,
             leading = { Icon(Icons.History, color = c.fgMuted) },
             trailing = { Icon(Icons.ChevronRight, color = c.fgSubtle) },
@@ -231,6 +230,16 @@ private fun PlayerAvatar(graph: AppGraph, player: PlayerDto, language: String, m
     else BotAvatar(graph, player.botId.orEmpty(), player.name, player.bot, modifier = modifier, language = language)
 }
 
+/** The language of a game, with its mode when it is not classic. */
+@Composable
+private fun GameKind(graph: AppGraph, language: String, mode: String) {
+    val t = LocalTexts.current
+    Row(Modifier.offset(y = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (mode != GameModes.CLASSIC) Text(t.modeName(mode), style = Schmubble.type.caption, color = Schmubble.colors.fgMuted, maxLines = 1)
+        LanguageFlag(graph, language)
+    }
+}
+
 @Composable
 internal fun OnlineGameCard(
     graph: AppGraph,
@@ -256,7 +265,7 @@ internal fun OnlineGameCard(
                     if (warning) Icon(Icons.Hourglass, size = 15.dp, color = c.danger)
                 }
                 Text(
-                    status(t, game) + if (game.mode != GameModes.CLASSIC) " · ${t.modeName(game.mode)}" else "",
+                    status(t, game),
                     style = Schmubble.type.small,
                     color = when {
                         warning -> c.danger
@@ -273,7 +282,7 @@ internal fun OnlineGameCard(
                         Text(" : " + (others.maxOfOrNull { it.score } ?: 0), style = Schmubble.type.score.copy(fontWeight = FontWeight.Medium), color = c.fgSubtle)
                     }
                 }
-                LanguageFlag(graph, game.language, Modifier.offset(y = 4.dp))
+                GameKind(graph, game.language, game.mode)
             }
         }
         if (onAccept != null && onDecline != null) {
@@ -319,7 +328,7 @@ internal fun OfflineGameCard(
                     Icon(Icons.WifiOff, size = 15.dp, color = c.fgSubtle)
                 }
                 Text(
-                    "$status · ${t.boardName(game.preset)}",
+                    status,
                     style = Schmubble.type.small,
                     color = if (myTurn) c.primaryInk else c.fgMuted,
                     maxLines = 1,
@@ -332,7 +341,7 @@ internal fun OfflineGameCard(
                         Text(" : " + (opponents.maxOfOrNull { it.score } ?: 0), style = Schmubble.type.score.copy(fontWeight = FontWeight.Medium), color = c.fgSubtle)
                     }
                 }
-                LanguageFlag(graph, game.language, Modifier.offset(y = 4.dp))
+                GameKind(graph, game.language, GameModes.of(game.preset))
             }
         }
     }

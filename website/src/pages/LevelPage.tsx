@@ -15,7 +15,7 @@ import type { Level, LevelAttempt, LevelRanking, Placement } from '@/api/types'
 import { XPAmount } from '@/components/LevelBadge'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { MedalBadge } from '@/components/Medal'
-import { Button, EmptyState, FullPageSpinner, IconButton } from '@/components/ui'
+import { Button, EmptyState, FullPageSpinner, IconButton, SectionTitle } from '@/components/ui'
 import { BestMoveButton } from '@/game/BestMove'
 import { FriendsRanking } from '@/game/FriendsRanking'
 import { useGameGestureGuards } from '@/game/gestureGuards'
@@ -30,7 +30,7 @@ import { canAnimate3D } from '@/lib/webgl'
 const TileRain = lazy(() => import('@/three/TileRain'))
 
 /**
- * The short toast after a move that did not beat the best, like "Silver · 42 pts".
+ * The short toast after a move that did not beat the best, like "Silver, 42 pts".
  * A new best shows in the header instead, with the XP it earned.
  */
 function LevelToast({ attempt }: { attempt: LevelAttempt }) {
@@ -41,7 +41,7 @@ function LevelToast({ attempt }: { attempt: LevelAttempt }) {
     attempt.medal === 'none' ? t('levels.noMedal') : null,
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
   return (
     <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 font-sans text-sm font-medium text-fg shadow-overlay">
       {/* The medal springs in a moment after the toast, the XP after it. */}
@@ -150,9 +150,7 @@ function Play({
         aside={
           desktop ? (
             <>
-              <h2 className="mb-2 text-sm font-semibold tracking-wide text-fg-muted uppercase">
-                {t('levels.friends')}
-              </h2>
+              <SectionTitle>{t('levels.friends')}</SectionTitle>
               <FriendsRanking ranking={ranking} />
             </>
           ) : undefined
@@ -196,7 +194,7 @@ export default function LevelPage() {
       setNewBest({ level: id, at: Date.now(), from, attempt }),
     [id],
   )
-  // What the toast said before, for screen readers: "Silver · 42 pts · New best".
+  // What the toast said before, for screen readers: "Silver, 42 pts, New best".
   const won = celebrate?.attempt
   const announce = won
     ? [
@@ -206,7 +204,7 @@ export default function LevelPage() {
         won.xpEarned > 0 ? `+${won.xpEarned} XP` : null,
       ]
         .filter(Boolean)
-        .join(' · ')
+        .join(', ')
     : undefined
   const friendCount = friends.data?.filter((r) => !r.me).length ?? 0
 

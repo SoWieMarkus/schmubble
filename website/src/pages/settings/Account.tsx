@@ -15,8 +15,9 @@ import {
 } from '@/api/hooks'
 import { ResponsiveDialog } from '@/components/Dialog'
 import { SSOSettings } from '@/components/SSO'
-import { Badge, Button, Field } from '@/components/ui'
+import { Button, Field } from '@/components/ui'
 import { errorMessage } from '@/i18n'
+import { deviceName } from '@/lib/device'
 import { relativeTime } from '@/lib/format'
 import { useOnline } from '@/lib/hooks'
 
@@ -210,14 +211,14 @@ function Sessions({ locked }: { locked: boolean }) {
       <ul className="flex flex-col divide-y divide-line">
         {(sessions ?? []).map((s) => (
           <li key={s.id} className="flex items-center gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{s.userAgent || '—'}</div>
+            <div className="min-w-0 flex-1" title={s.ip}>
+              <div className="truncate text-sm font-medium">{deviceName(s.userAgent) || s.ip}</div>
               <div className="text-xs text-fg-muted">
-                {s.ip} · {t('settings.lastSeen', { time: relativeTime(s.lastSeenAt) })}
+                {t('settings.lastSeen', { time: relativeTime(s.lastSeenAt) })}
               </div>
             </div>
             {s.current ? (
-              <Badge tone="primary">{t('settings.thisDevice')}</Badge>
+              <span className="text-sm text-fg-muted">{t('settings.thisDevice')}</span>
             ) : (
               <Button
                 size="sm"
@@ -247,7 +248,7 @@ function DeleteAccount({ hasPassword, locked }: { hasPassword: boolean; locked: 
 
   return (
     <>
-      <Button variant="danger" disabled={locked} onClick={() => setOpen(true)}>
+      <Button variant="secondary" disabled={locked} onClick={() => setOpen(true)}>
         {t('settings.delete')}
       </Button>
       <FormDialog

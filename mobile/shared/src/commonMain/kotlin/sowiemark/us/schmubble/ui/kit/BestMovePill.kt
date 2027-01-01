@@ -43,7 +43,7 @@ private fun Modifier.below(gap: Dp) = layout { measurable, constraints ->
 }
 
 /**
- * The best move in the top bar, like "REGIEN · 6"; a tap lays it out on the board again.
+ * The best move in the top bar, like "REGIEN 6"; a tap lays it out on the board again.
  * A new [celebrate] key marks a new best: the pill pops, glows gold, throws a few sparks,
  * its medal springs in and it counts up from the best before, or from 0 for the very first
  * one. A [chip] like "+20 XP" pops out under it and fades away; it may come a moment later.

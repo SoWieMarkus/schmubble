@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useGameAction } from '@/api/hooks'
 import type { Game } from '@/api/types'
 import { PlayerAvatar } from '@/components/GameCard'
-import { Badge, Button, Card } from '@/components/ui'
+import { Button, Card } from '@/components/ui'
+import { cn } from '@/lib/cn'
 import { playerName } from '@/lib/games'
 import { showError } from '@/lib/toast'
 import { flagUrl } from '@/lib/urls'
 
-import { AssistBadges } from './MoveRating'
+import { GameOptions } from './MoveRating'
 
 /** A game that waits for answers to its invitations. */
 export function WaitingRoom({ game }: { game: Game }) {
@@ -21,21 +22,17 @@ export function WaitingRoom({ game }: { game: Game }) {
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <div className="mb-4 flex items-center gap-3 max-lg:hidden">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">
+          {t('game.state.waiting_for_players')}
+        </h2>
         <img
           src={flagUrl(game.language)}
           alt={game.language}
           className="h-4 w-6 rounded-[2px] object-cover"
         />
-        <Badge>{t('game.state.waiting_for_players')}</Badge>
       </div>
-      <div className="mb-3 lg:hidden">
-        <h2 className="font-display text-lg font-semibold">
-          {t('game.state.waiting_for_players')}
-        </h2>
-        <p className="text-sm text-fg-muted">{t('game.waitingHint')}</p>
-      </div>
-      <AssistBadges game={game} className="mb-4" />
+      <GameOptions game={game} className="mb-4" />
       <Card className="mb-4">
         <ul className="flex flex-col divide-y divide-line">
           {game.players.map((p) => (
@@ -47,17 +44,14 @@ export function WaitingRoom({ game }: { game: Game }) {
                   <span className="text-fg-subtle"> ({t('common.you')})</span>
                 )}
               </span>
-              <Badge
-                tone={
-                  p.inviteStatus === 'accepted'
-                    ? 'primary'
-                    : p.inviteStatus === 'declined'
-                      ? 'danger'
-                      : 'neutral'
-                }
+              <span
+                className={cn(
+                  'text-sm',
+                  p.inviteStatus === 'declined' ? 'text-danger' : 'text-fg-muted',
+                )}
               >
                 {t(`game.invite.${p.inviteStatus}`)}
-              </Badge>
+              </span>
             </li>
           ))}
         </ul>

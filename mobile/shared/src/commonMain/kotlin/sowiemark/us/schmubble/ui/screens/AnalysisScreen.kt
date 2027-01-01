@@ -127,7 +127,7 @@ private fun MovePanel(graph: AppGraph, state: AnalysisUiState, game: AnalyzedGam
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                 PlayerPicture(graph, game, player, 32.dp)
                 Column(Modifier.weight(1f, fill = false)) {
-                    Text("${player?.name?.invoke(t) ?: t.somebody} · ${describe(t, move)}", style = Schmubble.type.bodyStrong, maxLines = 1)
+                    Text("${player?.name?.invoke(t) ?: t.somebody}: ${describe(t, move)}", style = Schmubble.type.bodyStrong, maxLines = 1)
                     Text(t.analysisPosition(state.index + 1, game.moves.size), style = Schmubble.type.caption, color = c.fgSubtle)
                 }
             }
@@ -210,7 +210,7 @@ private fun Details(graph: AppGraph, state: AnalysisUiState, game: AnalyzedGame,
     }
     Text(t.analysisHint, Modifier.padding(vertical = 6.dp), style = Schmubble.type.caption, color = c.fgSubtle)
     if (game.otherDictionary) Text(t.analysisOtherDictionary, Modifier.padding(bottom = 6.dp), style = Schmubble.type.caption, color = c.fgSubtle)
-    SectionTitle(t.history, count = game.moves.size)
+    SectionTitle(t.history)
     game.moves.forEachIndexed { index, move ->
         val analysis = state.analyses[move.turn]
         Row(

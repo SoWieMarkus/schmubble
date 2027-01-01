@@ -150,7 +150,7 @@ export default function Friends() {
           <>
             {data.incoming.length > 0 && (
               <section className="mb-8">
-                <SectionTitle count={data.incoming.length}>{t('friends.incoming')}</SectionTitle>
+                <SectionTitle>{t('friends.incoming')}</SectionTitle>
                 <ul>
                   {data.incoming.map((r) => (
                     <UserRow key={r.user.id} user={r.user}>
@@ -162,7 +162,7 @@ export default function Friends() {
             )}
 
             <section className="mb-8">
-              <SectionTitle count={data.friends.length}>{t('friends.list')}</SectionTitle>
+              <SectionTitle>{t('friends.list')}</SectionTitle>
               {data.friends.length === 0 ? (
                 <EmptyState
                   icon={<Users className="size-8 text-fg-subtle" />}
@@ -185,7 +185,7 @@ export default function Friends() {
 
             {data.outgoing.length > 0 && (
               <section className="mb-8">
-                <SectionTitle count={data.outgoing.length}>{t('friends.outgoing')}</SectionTitle>
+                <SectionTitle>{t('friends.outgoing')}</SectionTitle>
                 <ul>
                   {data.outgoing.map((r) => (
                     <UserRow key={r.user.id} user={r.user}>

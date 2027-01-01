@@ -56,7 +56,7 @@ beforeAll(() => i18n.changeLanguage('en'))
 describe('GameCard', () => {
   it('warns when a game is about to be given up', () => {
     show(game({ forfeitAt: hours(5) }))
-    expect(screen.getByText('Your turn · 5 h left')).toBeInTheDocument()
+    expect(screen.getByText('Your turn, 5 h left')).toBeInTheDocument()
   })
 
   it('stays quiet while the deadline is far away', () => {

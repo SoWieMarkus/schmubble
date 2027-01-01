@@ -86,7 +86,7 @@ fun SettingsScreen(
         Column {
             Divider()
             if (user != null) {
-                PageRow(Icons.User, t.account, "${user.displayName} · @${user.username}", onAccount)
+                PageRow(Icons.User, t.account, user.displayName, onAccount)
             } else {
                 val expired = (accountState as? AccountState.LoggedOut)?.expired == true
                 PageRow(Icons.LogIn, t.login, if (expired) t.sessionEndedLogin else null, onLogin)
@@ -106,8 +106,7 @@ fun SettingsScreen(
         if (user != null) ListRow(
             t.logout,
             onClick = { account.signOut() },
-            leading = { if (state.busy) Spinner(size = 20.dp) else Icon(Icons.LogOut, color = c.danger) },
-            titleColor = c.danger,
+            leading = { if (state.busy) Spinner(size = 20.dp) else Icon(Icons.LogOut, color = c.fgMuted) },
             enabled = !state.busy,
         )
     }
@@ -251,7 +250,7 @@ fun AppAndSyncScreen(graph: AppGraph, viewModel: AccountViewModel, onDiagnostics
             Text(t.signedInAs(user.username, graph.account.serverUrl.removePrefix("https://")), style = Schmubble.type.small, color = c.fgMuted)
         }
         if (sync.rejected.isNotEmpty()) {
-            Text(t.rejected(sync.rejected.values.sum(), sync.rejected.keys.joinToString()), style = Schmubble.type.small, color = c.danger)
+            Text(t.rejected(sync.rejected.values.sum()), style = Schmubble.type.small, color = c.danger)
         }
         Column {
             Divider()
@@ -330,7 +329,7 @@ fun AccountSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(8.dp))
-        Button(t.deleteAccount, { viewModel.edit(AccountEdit.Delete()) }, variant = ButtonVariant.Danger, enabled = state.editable)
+        Button(t.deleteAccount, { viewModel.edit(AccountEdit.Delete()) }, variant = ButtonVariant.Secondary, enabled = state.editable)
     }
 
     EditSheet(state, viewModel)
@@ -344,7 +343,7 @@ private fun SessionRow(session: SessionDto, enabled: Boolean, onRevoke: () -> Un
     val device = deviceName(session.userAgent)
     ListRow(
         title = if (session.current) t.thisDevice else device?.name ?: session.ip,
-        subtitle = listOf(session.ip, seen).filter { it.isNotEmpty() }.joinToString(" · "),
+        subtitle = seen.ifEmpty { null },
         leading = {
             val icon = if (session.current || device?.mobile != false) Icons.Smartphone else Icons.Monitor
             Icon(icon, color = if (session.current) c.primaryInk else c.fgMuted)
@@ -404,7 +403,7 @@ private fun EditSheet(state: SettingsState, viewModel: SettingsViewModel) {
     }
 }
 
-/** A device as people call it, read from the user agent of its session: "Firefox on Mac". */
+/** A device as people call it, read from the user agent of its session: "Firefox, Mac". */
 private data class Device(val name: String, val mobile: Boolean)
 
 private fun deviceName(userAgent: String): Device? {
@@ -427,6 +426,6 @@ private fun deviceName(userAgent: String): Device? {
         "okhttp" in ua || "ktor" in ua -> "Schmubble"
         else -> null
     }
-    val name = listOfNotNull(browser, system).joinToString(" · ").ifEmpty { userAgent.substringBefore(' ').take(32) }
+    val name = listOfNotNull(browser, system).joinToString(", ").ifEmpty { userAgent.substringBefore(' ').take(32) }
     return Device(name, mobile = system in setOf("iPhone", "iPad", "Android") || browser == "Schmubble")
 }

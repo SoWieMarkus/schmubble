@@ -99,7 +99,7 @@ fun FriendsScreen(graph: AppGraph, viewModel: FriendsViewModel, onProfile: (Stri
             state.query,
             viewModel::query,
             placeholder = t.search,
-            hint = t.searchHint,
+            hint = t.searchHint.takeIf { state.query.trim().length == 1 },
             leading = Icons.Search,
             imeAction = androidx.compose.ui.text.input.ImeAction.Search,
         )
@@ -113,7 +113,7 @@ fun FriendsScreen(graph: AppGraph, viewModel: FriendsViewModel, onProfile: (Stri
                                 Relations.NONE -> Button(t.add, { viewModel.add(result.summary) }, size = ButtonSize.Sm, icon = Icons.UserPlus)
                                 Relations.OUTGOING -> Text(t.requested, style = Schmubble.type.small, color = c.fgMuted)
                                 Relations.INCOMING -> Button(t.acceptRequest, { viewModel.accept(result.summary) }, size = ButtonSize.Sm)
-                                Relations.FRIENDS -> Text(t.relationFriends, style = Schmubble.type.small, color = c.primaryInk)
+                                Relations.FRIENDS -> Text(t.relationFriends, style = Schmubble.type.small, color = c.fgMuted)
                             }
                         }
                     }
@@ -122,8 +122,8 @@ fun FriendsScreen(graph: AppGraph, viewModel: FriendsViewModel, onProfile: (Stri
         }
 
         if (overview.incoming.isNotEmpty()) {
-            SectionTitle(t.incoming, count = overview.incoming.size)
-            ListGroup(highlight = c.primaryInk.copy(alpha = 0.3f)) {
+            SectionTitle(t.incoming)
+            ListGroup {
                 for (request in overview.incoming) {
                     PersonRow(graph, request.user, onClick = { onProfile(request.user.username) }) {
                         Button(t.acceptRequest, { viewModel.accept(request.user) }, size = ButtonSize.Sm)
@@ -133,7 +133,7 @@ fun FriendsScreen(graph: AppGraph, viewModel: FriendsViewModel, onProfile: (Stri
             }
         }
 
-        SectionTitle(t.friendList, count = overview.friends.size)
+        SectionTitle(t.friendList)
         when {
             state.loading && overview.friends.isEmpty() -> repeat(3) { Skeleton(Modifier.fillMaxWidth().height(56.dp)) }
             overview.friends.isEmpty() -> EmptyState(t.noFriends, text = t.noFriendsHint, icon = Icons.Users)
@@ -147,7 +147,7 @@ fun FriendsScreen(graph: AppGraph, viewModel: FriendsViewModel, onProfile: (Stri
         }
 
         if (overview.outgoing.isNotEmpty()) {
-            SectionTitle(t.outgoing, count = overview.outgoing.size)
+            SectionTitle(t.outgoing)
             ListGroup {
                 for (request in overview.outgoing) {
                     PersonRow(graph, request.user, onClick = { onProfile(request.user.username) }) {
@@ -180,7 +180,7 @@ private fun PersonRow(
     val t = LocalTexts.current
     ListRow(
         title = user.displayName,
-        subtitle = "@${user.username}" + if (online) " · ${t.online}" else "",
+        subtitle = "@${user.username}",
         modifier = modifier,
         onClick = onClick,
         leading = { Avatar(graph, user.avatar, user.displayName, online = online) },
@@ -313,12 +313,10 @@ private fun LevelLine(progress: ProgressDto) {
     val xp = countUp(progress.xp)
     val share by animateFloatAsState(progress.share, Motion.tween(Motion.Slow), label = "levelShare")
     Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(
-            "${t.levelOf(progress.level)} · ${t.xp(xp)}",
-            style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold),
-            color = c.primaryInk,
-            maxLines = 1,
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(t.levelOf(progress.level), style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), color = c.primaryInk, maxLines = 1)
+            Text(t.xp(xp), style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
+        }
         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(c.surface2)) {
             Box(Modifier.fillMaxWidth(share).height(4.dp).clip(CircleShape).background(c.primaryInk))
         }
@@ -330,7 +328,7 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier, ca
     val c = Schmubble.colors
     Column(modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = Schmubble.type.pageTitle.copy(fontSize = 30.sp, lineHeight = 34.sp))
-        if (caption != null) Text(caption.uppercase(), style = Schmubble.type.small.copy(fontWeight = FontWeight.SemiBold), color = c.primaryInk, maxLines = 1)
+        if (caption != null) Text(caption, style = Schmubble.type.small, color = c.fgMuted, maxLines = 1)
         Text(label, style = Schmubble.type.small, color = c.fgMuted)
     }
 }

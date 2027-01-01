@@ -184,7 +184,7 @@ function SkinPicker({ value, onChange }: { value: string; onChange: (skin: strin
               <li
                 key={s.name}
                 aria-label={`${label} (${locked})`}
-                title={`${label} · ${locked}`}
+                title={`${label} (${locked})`}
                 className="relative flex rounded-md p-0.5 opacity-50 grayscale"
               >
                 <TileBack skin={s.name} className="text-[40px]" />

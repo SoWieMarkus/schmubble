@@ -197,17 +197,8 @@ export function Badge({
   )
 }
 
-export function SectionTitle({ children, count }: { children: ReactNode; count?: number }) {
-  return (
-    <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold tracking-wide text-fg-muted uppercase">
-      {children}
-      {count !== undefined && count > 0 && (
-        <span className="rounded-full bg-surface-2 px-2 text-xs text-fg-muted tabular">
-          {count}
-        </span>
-      )}
-    </h2>
-  )
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="mb-3 text-sm font-semibold text-fg-muted">{children}</h2>
 }
 
 /** Large page heading in the display serif. */

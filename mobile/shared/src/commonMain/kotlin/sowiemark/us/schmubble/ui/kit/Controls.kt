@@ -273,7 +273,6 @@ fun TextField(
 fun Card(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    @Suppress("UNUSED_PARAMETER") highlight: Color? = null,
     padding: PaddingValues = PaddingValues(vertical = 8.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -288,7 +287,7 @@ fun Card(
 
 /** A list of rows, flat on the page. */
 @Composable
-fun ListGroup(modifier: Modifier = Modifier, highlight: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+fun ListGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth(), content = content)
 }
 
@@ -518,15 +517,10 @@ fun PageTitle(text: String, modifier: Modifier = Modifier, subtitle: String? = n
 }
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, count: Int? = null, trailing: (@Composable () -> Unit)? = null) {
+fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     val c = Schmubble.colors
     Row(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text.uppercase(), style = Schmubble.type.overline, color = c.fgMuted)
-        if (count != null && count > 0) {
-            Box(Modifier.height(20.dp).clip(CircleShape).background(c.surface2).padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
-                Text(count.toString(), style = Schmubble.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.fgMuted)
-            }
-        }
+        Text(text, style = Schmubble.type.section, color = c.fgMuted)
         Spacer(Modifier.weight(1f))
         trailing?.invoke()
     }

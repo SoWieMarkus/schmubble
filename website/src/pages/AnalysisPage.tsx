@@ -225,7 +225,7 @@ function Analysis({ game, moves }: { game: Game; moves: Move[] }) {
         onMove={goTo}
       />
       <p className="pb-4 text-xs text-fg-subtle">{t('analysis.hint')}</p>
-      <SectionTitle count={moves.length}>{t('game.history')}</SectionTitle>
+      <SectionTitle>{t('game.history')}</SectionTitle>
       <MoveList game={game} moves={moves} current={turn} analysis={analysis} onMove={goTo} />
     </>
   )

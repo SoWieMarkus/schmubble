@@ -104,7 +104,7 @@ fun LevelUpOverlay(graph: AppGraph, levelUp: LevelUp?, onDismiss: () -> Unit) {
                     Text(t.levelUpTitle, style = Schmubble.type.pageTitle.copy(fontSize = 28.sp, lineHeight = 32.sp), textAlign = TextAlign.Center)
                     Text(t.levelOf(current.to), style = Schmubble.type.body, color = c.primaryInk, textAlign = TextAlign.Center)
                     if (current.unlocks.isNotEmpty()) {
-                        Text(t.levelUpUnlocked.uppercase(), style = Schmubble.type.small, color = c.fgMuted)
+                        Text(t.levelUpUnlocked, style = Schmubble.type.small, color = c.fgMuted)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
                             for (item in current.unlocks.take(4)) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

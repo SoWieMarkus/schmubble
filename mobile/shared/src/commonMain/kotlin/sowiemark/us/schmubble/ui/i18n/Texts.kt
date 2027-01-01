@@ -27,9 +27,7 @@ interface Texts {
     fun ago(minutes: Long): String
 
     // Home.
-    val tagline: String
     val playOnline: String
-    val playOffline: String
     val campaign: String
     /** Orders of the level list: by number, best medals first, worst levels first. */
     val sortLabel: String
@@ -70,7 +68,7 @@ interface Texts {
     fun ssoOnly(provider: String): String
     val enterCredentials: String
     fun signedInAs(username: String, server: String): String
-    fun rejected(count: Int, codes: String): String
+    fun rejected(count: Int): String
     val syncNow: String
     val logout: String
     val logoutTitle: String
@@ -80,7 +78,7 @@ interface Texts {
     fun levelTitle(number: Int): String
     fun best(score: Int): String
     fun medal(medal: Medal): String
-    /** The short toast after a played level, like "Silver · 42 points · New best". */
+    /** The short toast after a played level, like "Silver, 42 points". */
     fun levelPlayed(medal: Medal, score: Int, newBest: Boolean): String
     val levels: String
     fun continueLevel(number: Int): String
@@ -120,7 +118,7 @@ interface Texts {
     fun dailyBest(score: Int): String
     fun dailyYesterdayScore(mine: Int, best: Int): String
     val dailyHint: String
-    /** The short toast after a move, like "42 points · New best today". */
+    /** The short toast after a move, like "42 points, new best today". */
     fun dailyPlayed(score: Int, newBest: Boolean, best: Int): String
     val dailyTomorrow: String
     fun streakDays(count: Int): String
@@ -200,7 +198,6 @@ interface Texts {
     val decline: String
     fun invitedBy(name: String): String
     val waitingPlayers: String
-    val waitingPlayersHint: String
     fun onTurn(name: String): String
     val cancelled: String
     fun inviteStatus(status: String): String
@@ -218,7 +215,6 @@ interface Texts {
     fun timeLeft(hours: Long, minutes: Long): String
     fun forfeitSoonYou(left: String): String
     fun forfeitSoon(name: String, left: String): String
-    val forfeitWarningHint: String
     val moveTimedOut: String
     val resultTimedOutYou: String
     fun resultTimedOutOther(name: String): String
@@ -241,7 +237,6 @@ interface Texts {
 
     // Archive of ended games.
     val archive: String
-    val archiveHint: String
     val archiveEmpty: String
     val somebody: String
 
@@ -271,7 +266,6 @@ interface Texts {
     val statsBestMove: String
     val noBestMove: String
     val skins: String
-    val skinLocked: String
     val skinDefault: String
     /** Heading over the skin another player plays with. */
     fun tilesOf(name: String): String
@@ -347,11 +341,9 @@ interface Texts {
     val more: String
     val back: String
     val close: String
-    val about: String
     fun playScore(score: Int): String
     val bingo: String
     /** The 67 celebration, when a move scores 67 or reaches a total of 67. */
-    val sixSeven: String
 
     /** Text for an error code of the server, [fallback] (its own text) for unknown codes. */
     fun error(code: String, fallback: String?): String

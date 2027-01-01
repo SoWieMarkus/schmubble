@@ -35,7 +35,7 @@ fun ArchiveScreen(
     val state by archive.state.collectAsStateWithLifecycle()
     val offlineState by offline.state.collectAsStateWithLifecycle()
 
-    Page(t.archive, subtitle = t.archiveHint, onBack = onBack, tabbed = false) {
+    Page(t.archive, onBack = onBack, tabbed = false) {
         state.error?.let { Text(it(t), color = c.danger, style = Schmubble.type.small) }
         // One list, sorted by when the game last changed, which is when it ended.
         val rows: List<Pair<Long, @Composable (Modifier) -> Unit>> =

@@ -66,7 +66,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
     ) {
         LanguagePicker(state.languages, state.language, viewModel::language)
         ModePicker(state.presets, state.mode, state.preset, viewModel::mode)
-        SectionTitle(t.opponents, count = state.opponents)
+        SectionTitle(t.opponents)
         if (state.friends.isNotEmpty()) {
             OpponentGroup(t.friends)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -84,7 +84,7 @@ fun NewOnlineGameScreen(graph: AppGraph, viewModel: NewOnlineGameViewModel, onSt
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (bot in state.bots) {
                 Chip(
-                    "${bot.name} · ${t.botLevel(bot.level)}",
+                    "${bot.name}, ${t.botLevel(bot.level)}",
                     bot.id in state.chosenBots,
                     { viewModel.toggleBot(bot.id) },
                     leading = { BotAvatar(graph, bot.id, bot.name, bot.level, size = 28.dp, language = state.language) },
@@ -107,12 +107,12 @@ fun NewGameScreen(graph: AppGraph, viewModel: NewGameViewModel, onStarted: (Long
     ) {
         LanguagePicker(state.languages, state.language, viewModel::language)
         ModePicker(state.presets, state.mode, state.preset, viewModel::mode)
-        SectionTitle(t.opponents, count = state.chosen.size)
+        SectionTitle(t.opponents)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (bot in state.bots) {
                 val persona = bot.forLanguage(state.language)
                 Chip(
-                    "${persona.name} · ${t.botLevel(bot.level)}",
+                    "${persona.name}, ${t.botLevel(bot.level)}",
                     bot.id in state.chosen,
                     { viewModel.toggle(bot) },
                     leading = { BotAvatar(graph, bot.id, persona.name, bot.level, size = 28.dp, language = state.language) },

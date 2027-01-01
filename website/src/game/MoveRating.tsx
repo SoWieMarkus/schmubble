@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
 import type { Game } from '@/api/types'
-import { Badge } from '@/components/ui'
 import { cn } from '@/lib/cn'
 
 /**
@@ -52,22 +51,24 @@ export function MoveRating({
   )
 }
 
-/** The assists a game was created with, for everybody to see. */
 /** The mode of a game that is not classic, and its assists. */
-export function AssistBadges({ game, className }: { game: Game; className?: string }) {
+export function GameOptions({ game, className }: { game: Game; className?: string }) {
   const { t } = useTranslation()
   const on = (['moveRating', 'noMove'] as const).filter((k) => game.assists[k])
   const special = game.mode !== 'classic'
   if (on.length === 0 && !special) return null
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      {special && <Badge>{t(`newGame.modes.${game.mode}.name`)}</Badge>}
-      {on.length > 0 && <span className="text-sm text-fg-muted">{t('game.assists')}:</span>}
-      {on.map((k) => (
-        <Badge key={k} tone="primary">
-          {t(`newGame.${k}.name`)}
-        </Badge>
-      ))}
+    <div className={cn('text-sm text-fg-muted', className)}>
+      {special && (
+        <p>
+          {t('newGame.mode')}: {t(`newGame.modes.${game.mode}.name`)}
+        </p>
+      )}
+      {on.length > 0 && (
+        <p>
+          {t('game.assists')}: {on.map((k) => t(`newGame.${k}.name`)).join(', ')}
+        </p>
+      )}
     </div>
   )
 }

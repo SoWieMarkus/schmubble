@@ -74,7 +74,7 @@ describe('EventCelebration', () => {
     await load(event('Advent', false))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nice!' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await load(event('Advent', true))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -83,7 +83,7 @@ describe('EventCelebration', () => {
     const load = show()
     await load(event('Advent', true), event('Winter', true))
     expect(screen.getByRole('dialog')).toHaveTextContent('Advent')
-    fireEvent.click(screen.getByRole('button', { name: 'Nice!' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await act(() => vi.advanceTimersByTimeAsync(1600))
     expect(screen.getByRole('dialog')).toHaveTextContent('Winter')
   })

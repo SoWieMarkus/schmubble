@@ -71,7 +71,7 @@ internal fun calendarDayLabel(t: Texts, card: DailyCardDto): String {
         card.best == null -> t.dailyNotPlayed
         // The best possible score of today is a secret until tomorrow.
         card.solutionScore == 0 -> t.dailyYourScore(card.best.score)
-        card.foundBest -> "${t.dailyYesterdayScore(card.best.score, card.solutionScore)} · ${t.dailyFound}"
+        card.foundBest -> "${t.dailyYesterdayScore(card.best.score, card.solutionScore)}, ${t.dailyFound}"
         else -> t.dailyYesterdayScore(card.best.score, card.solutionScore)
     }
     return "${longDate(t, card.date)}: $status"

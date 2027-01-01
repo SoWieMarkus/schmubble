@@ -2,12 +2,10 @@
 const en = {
   app: {
     name: 'schmubble',
-    tagline: 'Word games with friends, at your own pace.',
   },
   nav: {
     play: 'Play',
     levels: 'Levels',
-    daily: 'Daily',
     friends: 'Friends',
     profile: 'Profile',
     settings: 'Settings',
@@ -15,7 +13,6 @@ const en = {
     menu: 'Menu',
   },
   common: {
-    loading: 'Loading…',
     retry: 'Try again',
     cancel: 'Cancel',
     save: 'Save',
@@ -32,8 +29,6 @@ const en = {
     languages: { de: 'German', en: 'English' },
   },
   auth: {
-    loginTitle: 'Welcome back',
-    registerTitle: 'Create your account',
     username: 'Username',
     usernameHint: '3 to 24 letters, digits, dots, dashes or underscores.',
     displayName: 'Display name',
@@ -71,9 +66,7 @@ const en = {
     draw: 'Draw',
     abandoned: 'Cancelled',
     vs: 'vs.',
-    updated: 'updated {{time}}',
     archive: 'Archive',
-    archiveHint: 'Your ended games',
     archiveEmpty: 'No ended games yet',
   },
   newGame: {
@@ -87,7 +80,6 @@ const en = {
     remove: 'Remove',
     create: 'Start game',
     full: 'A game has at most four players.',
-    needOpponent: 'Choose at least one opponent.',
     assists: 'Help',
     moveRating: {
       name: 'Move rating',
@@ -131,7 +123,6 @@ const en = {
     searchHint: 'Type at least two letters.',
     noResults: 'Nobody found.',
     add: 'Add',
-    requested: 'Requested',
     accept: 'Accept',
     decline: 'Decline',
     withdraw: 'Withdraw',
@@ -164,7 +155,6 @@ const en = {
     relation: {
       friends: 'Friends',
       incoming: 'Wants to be your friend',
-      outgoing: 'Request sent',
     },
   },
   settings: {
@@ -207,7 +197,6 @@ const en = {
     delete: 'Delete account',
   },
   game: {
-    comingSoon: 'The board arrives in the next step. Until then you can manage the game here.',
     emotes: {
       send: 'Send a reaction',
       names: {
@@ -224,9 +213,6 @@ const en = {
     },
     state: {
       waiting_for_players: 'Waiting for players',
-      in_progress: 'Running',
-      completed: 'Finished',
-      abandoned: 'Cancelled',
     },
     invite: {
       pending: 'invited',
@@ -234,9 +220,8 @@ const en = {
       declined: 'declined',
     },
     cancelGame: 'Cancel game',
-    onTurn: 'on turn',
     play: 'Play',
-    playScore: 'Play · {{count}} pts',
+    playScore: 'Play {{count}}',
     recall: 'Recall',
     shuffle: 'Shuffle',
     exchange: 'Exchange',
@@ -260,11 +245,10 @@ const en = {
     bestMove: 'Best possible move!',
     assists: 'Help in this game',
     tapHint: 'Tap a cell to place the tile',
-    waitingFor: '{{name}} is on turn',
-    forfeitSoon: "{{name}}'s turn · {{left}} left",
-    forfeitSoonYou: 'Your turn · {{left}} left',
+    waitingFor: "{{name}}'s turn",
+    forfeitSoon: "{{name}}'s turn, {{left}} left",
+    forfeitSoonYou: 'Your turn, {{left}} left',
     timeLeft: { hours: '{{hours}} h', minutes: '{{minutes}} min' },
-    waitingHint: 'The game starts when everybody accepted.',
     scored: '+{{count}} points',
     bingo: 'Bingo!',
     bingoBy: '{{name}} played all seven tiles',
@@ -277,9 +261,6 @@ const en = {
     zoomIn: 'Zoom in',
     showAll: 'Show whole board',
     backToGames: 'Back to your games',
-    newGame: 'New game',
-    finalScore: 'Final score',
-    rackLeft: '{{count}} left on rack',
     result: {
       won: 'You won!',
       lost: '{{name}} won',
@@ -326,7 +307,7 @@ const en = {
     played: 'Played',
     best: 'Best move',
     score: '{{score}} of {{best}} pts',
-    bestWord: '{{words}} · {{count}} pts',
+    bestWord: '{{words}} for {{count}} pts',
     noWord: 'No word fit with these tiles.',
     notRecorded: 'The tiles of this move were not saved yet.',
     loading: 'Looking for the best move …',
@@ -361,7 +342,6 @@ const en = {
     friendsEmpty: 'None of your friends played this level yet.',
     findFriends: 'Find friends',
     keepSearching: 'Can you beat it? Lay a new word.',
-    close: 'Close',
     next: 'Next level',
     medals: {
       none: 'No medal',
@@ -418,7 +398,7 @@ const en = {
     result: {
       solution: 'Best possible move',
       rank: 'Rank {{rank}} of {{players}}',
-      betterThan: 'Better than {{percent}} % of players',
+      betterThan: 'better than {{percent}} % of players',
       players_one: '{{count}} player',
       players_other: '{{count}} players',
       found: 'Best move found!',
@@ -448,7 +428,7 @@ const en = {
       title: 'Level up!',
       reached: 'You reached level {{level}}',
       unlocked: 'Unlocked',
-      continue: 'Nice!',
+      continue: 'Continue',
       toProfile: 'Go to your profile',
     },
   },
@@ -456,7 +436,6 @@ const en = {
     friendRequest: '{{name}} wants to be your friend',
     friendAccepted: '{{name}} accepted your friend request',
     invited: 'You were invited to a new game',
-    started: 'A game has started',
     yourTurn: "It's your turn",
     finished: 'A game has finished',
     open: 'Open',

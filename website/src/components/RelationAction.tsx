@@ -1,4 +1,4 @@
-import { Check, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -6,7 +6,7 @@ import { useAcceptFriend, useRemoveFriend, useSendFriendRequest } from '@/api/ho
 import type { Relation, UserSummary } from '@/api/types'
 import { showError } from '@/lib/toast'
 
-import { Badge, Button } from './ui'
+import { Button } from './ui'
 
 /** The friendship button that fits how I relate to user. */
 export function RelationAction({ user, relation }: { user: UserSummary; relation: Relation }) {
@@ -20,10 +20,7 @@ export function RelationAction({ user, relation }: { user: UserSummary; relation
       return null
     case 'friends':
       return (
-        <Badge tone="primary">
-          <Check className="mr-1 size-3.5" />
-          {t('profile.relation.friends')}
-        </Badge>
+        <span className="text-sm text-fg-muted">{t('profile.relation.friends')}</span>
       )
     case 'outgoing':
       return (

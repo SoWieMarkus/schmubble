@@ -1,4 +1,4 @@
-import { ArrowLeft, Sparkles } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -36,14 +36,9 @@ const noBind = () => ({})
 function DailyToast({ attempt }: { attempt: DailyAttempt }) {
   const { t } = useTranslation()
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 font-sans text-sm font-medium text-fg shadow-overlay">
-      <span className="animate-medal-in">
-        <Sparkles className="size-5 text-fg-muted" strokeWidth={2.25} aria-hidden />
-      </span>
-      <span>
-        {t('game.points', { count: attempt.score })} ·{' '}
-        {t('daily.keptBest', { count: attempt.best.score })}
-      </span>
+    <div className="rounded-lg border border-line bg-surface px-3.5 py-2.5 font-sans text-sm font-medium text-fg shadow-overlay">
+      {t('game.points', { count: attempt.score })},{' '}
+      {t('daily.keptBest', { count: attempt.best.score })}
     </div>
   )
 }
@@ -242,7 +237,7 @@ export default function DailyPage() {
             {dayMonth(date)}
           </span>
           <span className="block truncate text-xs text-fg-muted">
-            {c?.event ? challengeTitle(t, date, c.event) : t('daily.title')} ·{' '}
+            {c?.event ? challengeTitle(t, date, c.event) : t('daily.title')},{' '}
             {t(`common.languages.${language}`, { defaultValue: language })}
           </span>
         </h1>
@@ -257,7 +252,7 @@ export default function DailyPage() {
               onShow={() => c.best && setShow({ placements: c.best.placements, at: Date.now() })}
               celebrate={celebrate?.at}
               from={celebrate?.from}
-              announce={`${t('game.points', { count: c.best.score })} · ${t('daily.newBest')}`}
+              announce={`${t('game.points', { count: c.best.score })}, ${t('daily.newBest')}`}
             />
           )}
         </div>

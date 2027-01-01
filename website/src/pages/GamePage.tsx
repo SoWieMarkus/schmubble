@@ -57,12 +57,10 @@ const menuItem =
 /** An action in the "more" sheet of small screens. */
 function SheetAction({
   icon,
-  danger = false,
   onClick,
   children,
 }: {
   icon: ReactNode
-  danger?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -70,10 +68,7 @@ function SheetAction({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        'flex min-h-12 w-full cursor-pointer items-center gap-3 text-left font-medium',
-        danger && 'text-danger',
-      )}
+      className="flex min-h-12 w-full cursor-pointer items-center gap-3 text-left font-medium"
     >
       {icon}
       {children}
@@ -256,10 +251,13 @@ function Play({
         </span>
       )}
       <div className="flex gap-2">
-        <Button variant="secondary" onClick={() => onMoreOpen(true)}>
-          <HistoryIcon className="size-4 lg:hidden" />
-          {t('game.history')}
-        </Button>
+        {/* Large screens have the moves in the side panel. */}
+        {!desktop && (
+          <Button variant="secondary" onClick={() => onMoreOpen(true)}>
+            <HistoryIcon className="size-4" />
+            {t('game.history')}
+          </Button>
+        )}
         {moves.data?.some((m) => m.analyzable) && (
           <Link
             to={`/games/${game.id}/analysis`}
@@ -273,8 +271,8 @@ function Play({
           to="/play"
           className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-medium text-on-primary hover:bg-primary-hover"
         >
-          <ArrowLeft className="size-4 lg:hidden" />
-          {desktop ? t('game.newGame') : t('common.back')}
+          <ArrowLeft className="size-4" />
+          {t('common.back')}
         </Link>
       </div>
     </div>
@@ -365,7 +363,7 @@ function Play({
                 <DropdownMenu.Item
                   disabled={!canMove}
                   onSelect={() => setForfeiting(true)}
-                  className={cn(menuItem, 'text-danger data-highlighted:bg-danger-soft')}
+                  className={menuItem}
                 >
                   <Flag className="size-4" />
                   {t('game.forfeit')}
@@ -414,12 +412,12 @@ function Play({
             <div className="flex items-center gap-2 text-sm text-fg-muted">
               <TileBack className="text-[18px]" />
               {t('game.bag', { count: game.bagCount })}
-              {game.mode !== 'classic' && ` · ${t(`newGame.modes.${game.mode}.name`)}`}
+              {game.mode !== 'classic' && (
+                <span className="ml-auto">{t(`newGame.modes.${game.mode}.name`)}</span>
+              )}
             </div>
             <div>
-              <h2 className="mb-1 text-sm font-semibold tracking-wide text-fg-muted uppercase">
-                {t('game.history')}
-              </h2>
+              <SectionTitle>{t('game.history')}</SectionTitle>
               <History moves={moves.data ?? []} players={game.players} language={game.language} />
             </div>
           </aside>
@@ -498,8 +496,7 @@ function Play({
             </SheetAction>
             {canMove && (
               <SheetAction
-                danger
-                icon={<Flag className="size-5" />}
+                icon={<Flag className="size-5 text-fg-muted" />}
                 onClick={() => {
                   onMoreOpen(false)
                   setForfeiting(true)
@@ -511,7 +508,7 @@ function Play({
           </>
         )}
         <div className="mt-4">
-          {!finished && <SectionTitle count={moves.data?.length}>{t('game.history')}</SectionTitle>}
+          {!finished && <SectionTitle>{t('game.history')}</SectionTitle>}
           <History moves={moves.data ?? []} players={game.players} language={game.language} />
         </div>
       </ResponsiveDialog>
@@ -566,7 +563,9 @@ export default function GamePage() {
           {g && (
             <div className="min-w-0 flex-1 truncate px-1 text-sm text-fg-muted lg:invisible">
               {t('game.bag', { count: g.bagCount })}
-              {g.mode !== 'classic' && ` · ${t(`newGame.modes.${g.mode}.name`)}`}
+              {g.mode !== 'classic' && (
+                <span className="ml-3">{t(`newGame.modes.${g.mode}.name`)}</span>
+              )}
             </div>
           )}
           {g?.state === 'in_progress' && (

@@ -218,7 +218,7 @@ private fun EventBanner(graph: AppGraph, event: DailyEventDto) {
         EventStates.UPCOMING -> t.eventUpcoming(longDate(t, event.from, year = false))
         EventStates.COMPLETED -> t.eventCompleted
         EventStates.FAILED -> t.eventFailed
-        else -> t.eventProgress(event.played, event.total) + if (event.missed > 0) " · ${t.eventMissed(event.missed)}" else ""
+        else -> t.eventProgress(event.played, event.total) + if (event.missed > 0) ", ${t.eventMissed(event.missed)}" else ""
     }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.rememberEvent(event.iconPaths) ?: Icons.Gift, size = 24.dp, color = c.primaryInk)
@@ -268,8 +268,8 @@ private fun YesterdayRow(card: DailyCardDto, onOpen: () -> Unit) {
     val best = card.solutionScore
     ListRow(
         challengeTitle(t, card.date, card.event),
-        subtitle = (card.best?.let { t.dailyYesterdayScore(it.score, best) } ?: "${t.dailyNotPlayed} · ${t.dailyBest(best)}") +
-            if (card.xpEarned > 0) " · ${t.xpGained(card.xpEarned)}" else "",
+        subtitle = (card.best?.let { t.dailyYesterdayScore(it.score, best) } ?: "${t.dailyNotPlayed}\n${t.dailyBest(best)}") +
+            if (card.xpEarned > 0) ", ${t.xpGained(card.xpEarned)}" else "",
         onClick = onOpen,
         trailing = {
             if (card.foundBest) Icon(Icons.Check, color = c.primaryInk)
@@ -362,7 +362,7 @@ fun DailyTeaser(streak: StreakDto, today: List<DailyCardDto>, onOpen: () -> Unit
             Text(t.dailyTitle, style = Schmubble.type.heading, maxLines = 1)
             Text(
                 // Always about today, so the date would only push the status out of the line.
-                listOfNotNull(first.event?.let { challengeTitle(t, first.date, it) }, if (played) t.streakPlayedToday else t.streakNotToday).joinToString(" · "),
+                listOfNotNull(first.event?.let { challengeTitle(t, first.date, it) }, if (played) t.streakPlayedToday else t.streakNotToday).joinToString("\n"),
                 style = Schmubble.type.small,
                 color = c.fgMuted,
                 maxLines = 2,
@@ -410,8 +410,6 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
                 toaster.show(
                     t.dailyPlayed(result.score, result.newBest, result.best.score),
                     Tone.Primary,
-                    icon = Icons.Sparkles,
-                    iconColor = c.fgMuted,
                     group = "daily-result",
                     bottom = true,
                 )
@@ -441,7 +439,7 @@ private fun DailyPlay(challenge: DailyChallengeDto, viewModel: DailyChallengeVie
                         val word = state.bestWords.firstOrNull()
                         BestMovePill(
                             score = best.score,
-                            label = { score -> if (word != null) "${word.uppercase()} · $score" else t.dailyYourScore(score) },
+                            label = { score -> if (word != null) "${word.uppercase()} $score" else t.dailyYourScore(score) },
                             onClick = viewModel::showBest,
                             celebrate = state.result?.takeIf { it.newBest },
                             modifier = Modifier.padding(end = 8.dp),
@@ -539,7 +537,7 @@ private fun DailyResults(
         else -> listOfNotNull(
             t.dailyRank(result.rank, challenge.players),
             result.betterThan.takeIf { it > 0 }?.let(t::dailyBetterThan),
-        ).joinToString(" · ")
+        ).joinToString(", ")
     }
     Column(Modifier.fillMaxWidth()) {
         Text(

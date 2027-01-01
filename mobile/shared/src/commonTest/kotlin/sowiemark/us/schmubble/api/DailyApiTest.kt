@@ -91,7 +91,7 @@ class DailyApiTest {
         assertEquals(listOf(true, false, false, false), c.days.map { it.foundBest })
         assertEquals(
             listOf(
-                "1 December 2026: 64 / 64 pts · Best move found!",
+                "1 December 2026: 64 / 64 pts, Best move found!",
                 "2 December 2026: 38 / 64 pts",
                 "3 December 2026: Not played",
                 "4 December 2026: Your best: 41 pts",

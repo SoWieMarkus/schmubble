@@ -24,7 +24,7 @@ function GameList({ title, games }: { title: string; games: GameSummary[] }) {
   if (games.length === 0) return null
   return (
     <section className="mb-5 sm:mb-8 max-sm:[&>h2]:mb-0">
-      <SectionTitle count={games.length}>{title}</SectionTitle>
+      <SectionTitle>{title}</SectionTitle>
       <div className="flex flex-col">
         {games.map((g) => (
           <GameCard key={g.id} game={g} />
@@ -126,10 +126,7 @@ export default function Dashboard() {
 
       <Link to="/play/archive" className="flex min-h-14 items-center gap-3 py-2 sm:hidden">
         <History className="size-5 shrink-0 text-fg-muted" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{t('dashboard.archive')}</span>
-          <span className="block text-sm text-fg-muted">{t('dashboard.archiveHint')}</span>
-        </span>
+        <span className="min-w-0 flex-1 font-medium">{t('dashboard.archive')}</span>
         <ChevronRight className="size-5 shrink-0 text-fg-subtle" />
       </Link>
       <div className="mt-4 flex justify-center max-sm:hidden">

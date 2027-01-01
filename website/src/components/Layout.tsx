@@ -151,7 +151,7 @@ function AccountMenu() {
           ))}
           <DropdownMenu.Item
             onSelect={() => logout.mutate(undefined, { onSettled: () => void navigate('/') })}
-            className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none data-highlighted:bg-danger-soft"
+            className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-surface-2"
           >
             <LogOut className="size-4" />
             {t('nav.logout')}

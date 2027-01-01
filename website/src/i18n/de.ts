@@ -3,12 +3,10 @@ import type { Translation } from './en'
 const de: Translation = {
   app: {
     name: 'schmubble',
-    tagline: 'Wortspiele mit Freunden, in deinem Tempo.',
   },
   nav: {
     play: 'Spielen',
     levels: 'Levels',
-    daily: 'Täglich',
     friends: 'Freunde',
     profile: 'Profil',
     settings: 'Einstellungen',
@@ -16,7 +14,6 @@ const de: Translation = {
     menu: 'Menü',
   },
   common: {
-    loading: 'Lädt…',
     retry: 'Nochmal versuchen',
     cancel: 'Abbrechen',
     save: 'Speichern',
@@ -33,8 +30,6 @@ const de: Translation = {
     languages: { de: 'Deutsch', en: 'Englisch' },
   },
   auth: {
-    loginTitle: 'Willkommen zurück',
-    registerTitle: 'Konto erstellen',
     username: 'Benutzername',
     usernameHint: '3 bis 24 Buchstaben, Ziffern, Punkte, Binde- oder Unterstriche.',
     displayName: 'Anzeigename',
@@ -72,9 +67,7 @@ const de: Translation = {
     draw: 'Unentschieden',
     abandoned: 'Abgebrochen',
     vs: 'gegen',
-    updated: 'zuletzt {{time}}',
     archive: 'Archiv',
-    archiveHint: 'Deine beendeten Spiele',
     archiveEmpty: 'Noch keine beendeten Spiele',
   },
   newGame: {
@@ -88,7 +81,6 @@ const de: Translation = {
     remove: 'Entfernen',
     create: 'Spiel starten',
     full: 'Ein Spiel hat höchstens vier Spieler.',
-    needOpponent: 'Wähle mindestens einen Gegner.',
     assists: 'Hilfen',
     moveRating: {
       name: 'Zugbewertung',
@@ -132,7 +124,6 @@ const de: Translation = {
     searchHint: 'Gib mindestens zwei Buchstaben ein.',
     noResults: 'Niemanden gefunden.',
     add: 'Hinzufügen',
-    requested: 'Angefragt',
     accept: 'Annehmen',
     decline: 'Ablehnen',
     withdraw: 'Zurückziehen',
@@ -151,7 +142,7 @@ const de: Translation = {
     stats: {
       finished: 'Beendete Spiele',
       won: 'Gewonnen',
-      bestGame: 'Beste Partie',
+      bestGame: 'Bestes Spiel',
       bestMove: 'Bester Zug',
       streak: 'Tagesserie',
     },
@@ -165,7 +156,6 @@ const de: Translation = {
     relation: {
       friends: 'Befreundet',
       incoming: 'Möchte mit dir befreundet sein',
-      outgoing: 'Anfrage gesendet',
     },
   },
   settings: {
@@ -210,8 +200,6 @@ const de: Translation = {
     delete: 'Konto löschen',
   },
   game: {
-    comingSoon:
-      'Das Brett kommt im nächsten Schritt. Bis dahin kannst du das Spiel hier verwalten.',
     emotes: {
       send: 'Reaktion senden',
       names: {
@@ -228,9 +216,6 @@ const de: Translation = {
     },
     state: {
       waiting_for_players: 'Wartet auf Spieler',
-      in_progress: 'Läuft',
-      completed: 'Beendet',
-      abandoned: 'Abgebrochen',
     },
     invite: {
       pending: 'eingeladen',
@@ -238,9 +223,8 @@ const de: Translation = {
       declined: 'abgelehnt',
     },
     cancelGame: 'Spiel absagen',
-    onTurn: 'am Zug',
     play: 'Legen',
-    playScore: 'Legen · {{count}} Pkt.',
+    playScore: 'Legen {{count}}',
     recall: 'Zurück',
     shuffle: 'Mischen',
     exchange: 'Tauschen',
@@ -265,11 +249,10 @@ const de: Translation = {
     bestMove: 'Bestmöglicher Zug!',
     assists: 'Hilfen in diesem Spiel',
     tapHint: 'Tippe auf ein Feld, um den Stein zu legen',
-    waitingFor: '{{name}} ist am Zug',
-    forfeitSoon: '{{name}} ist dran · noch {{left}}',
-    forfeitSoonYou: 'Du bist dran · noch {{left}}',
+    waitingFor: '{{name}} ist dran',
+    forfeitSoon: '{{name}} ist dran, noch {{left}}',
+    forfeitSoonYou: 'Du bist dran, noch {{left}}',
     timeLeft: { hours: '{{hours}} Std.', minutes: '{{minutes}} Min.' },
-    waitingHint: 'Das Spiel beginnt, wenn alle zugesagt haben.',
     scored: '+{{count}} Punkte',
     bingo: 'Bingo!',
     bingoBy: '{{name}} hat alle sieben Steine gelegt',
@@ -282,9 +265,6 @@ const de: Translation = {
     zoomIn: 'Hineinzoomen',
     showAll: 'Ganzes Brett zeigen',
     backToGames: 'Zurück zu deinen Spielen',
-    newGame: 'Neues Spiel',
-    finalScore: 'Endstand',
-    rackLeft: '{{count}} auf der Bank übrig',
     result: {
       won: 'Du hast gewonnen!',
       lost: '{{name}} hat gewonnen',
@@ -331,7 +311,7 @@ const de: Translation = {
     played: 'Gespielt',
     best: 'Bester Zug',
     score: '{{score}} von {{best}} Pkt.',
-    bestWord: '{{words}} · {{count}} Pkt.',
+    bestWord: '{{words}} für {{count}} Pkt.',
     noWord: 'Mit diesen Steinen passte kein Wort.',
     notRecorded: 'Für diesen Zug wurden die Steine noch nicht gespeichert.',
     loading: 'Bester Zug wird gesucht …',
@@ -366,7 +346,6 @@ const de: Translation = {
     friendsEmpty: 'Noch keiner deiner Freunde hat dieses Level gespielt.',
     findFriends: 'Freunde finden',
     keepSearching: 'Geht’s besser? Leg ein neues Wort.',
-    close: 'Schließen',
     next: 'Nächstes Level',
     medals: {
       none: 'Keine Medaille',
@@ -423,7 +402,7 @@ const de: Translation = {
     result: {
       solution: 'Bester möglicher Zug',
       rank: 'Platz {{rank}} von {{players}}',
-      betterThan: 'Besser als {{percent}} % der Spieler',
+      betterThan: 'besser als {{percent}} % der Spieler',
       players_one: '{{count}} Spieler',
       players_other: '{{count}} Spieler',
       found: 'Bester Zug gefunden!',
@@ -453,7 +432,7 @@ const de: Translation = {
       title: 'Aufgestiegen!',
       reached: 'Du hast Level {{level}} erreicht',
       unlocked: 'Freigeschaltet',
-      continue: 'Super!',
+      continue: 'Weiter',
       toProfile: 'Zum Profil',
     },
   },
@@ -461,7 +440,6 @@ const de: Translation = {
     friendRequest: '{{name}} möchte mit dir befreundet sein',
     friendAccepted: '{{name}} hat deine Anfrage angenommen',
     invited: 'Du wurdest zu einem neuen Spiel eingeladen',
-    started: 'Ein Spiel hat begonnen',
     yourTurn: 'Du bist dran',
     finished: 'Ein Spiel ist beendet',
     open: 'Öffnen',

@@ -30,7 +30,7 @@ function useCountUp(to: number, from: number | undefined, key: number | undefine
 }
 
 /**
- * The best move in the header with its word, like "REGIEN · 6". A tap lays
+ * The best move in the header with its word, like "REGIEN 6". A tap lays
  * it out on the board again, the same in the levels and the daily challenge.
  * A new [celebrate] key makes it pop, glow and count up from [from].
  */
@@ -59,7 +59,7 @@ export function BestMoveButton({
   from?: number
   /** Pops out under the pill with a new best and fades away, like the XP it earned. */
   extra?: ReactNode
-  /** Read out with a new best, what the toast said before, like "7 pts · New best". */
+  /** Read out with a new best, what the toast said before, like "7 pts, New best". */
   announce?: string
 }) {
   const { t } = useTranslation()
@@ -79,7 +79,7 @@ export function BestMoveButton({
   const counting = celebrate !== undefined && shown < score
   const word = words.data?.[0]
   const label = (n: number) =>
-    word ? `${word.toUpperCase()} · ${n}` : t('levels.yourBest', { count: n })
+    word ? `${word.toUpperCase()} ${n}` : t('levels.yourBest', { count: n })
   return (
     <span className="relative inline-flex min-w-0">
       <button

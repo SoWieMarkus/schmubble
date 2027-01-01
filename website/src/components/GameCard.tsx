@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import { useGameAction } from '@/api/hooks'
 import type { GameSummary, Player } from '@/api/types'
 import { cn } from '@/lib/cn'
-import { relativeTime } from '@/lib/format'
 import {
   forfeitWarning,
   groupOf,
@@ -18,7 +17,7 @@ import { showError } from '@/lib/toast'
 import { flagUrl } from '@/lib/urls'
 
 import { BotAvatar, UserAvatar } from './Avatar'
-import { Badge, Button } from './ui'
+import { Button } from './ui'
 
 export function PlayerAvatar({
   player,
@@ -46,10 +45,6 @@ export function PlayerAvatar({
   return <UserAvatar user={player.user} size={size} online={presence ? player.online : undefined} />
 }
 
-/** On phones a status is a plain line of text, like in the app. */
-const plainOnPhones =
-  'max-sm:h-auto max-sm:bg-transparent max-sm:px-0 max-sm:text-sm max-sm:font-normal'
-
 function Status({ game }: { game: GameSummary }) {
   const { t } = useTranslation()
   const group = groupOf(game)
@@ -68,11 +63,7 @@ function Status({ game }: { game: GameSummary }) {
   }
   switch (group) {
     case 'yourTurn':
-      return (
-        <Badge tone="primary" className={cn(plainOnPhones, 'max-sm:text-primary-ink')}>
-          {t('dashboard.yourTurn')}
-        </Badge>
-      )
+      return <span className="text-sm text-primary-ink">{t('dashboard.yourTurn')}</span>
     case 'theirTurn':
       return (
         <span className="text-sm text-fg-muted">
@@ -97,12 +88,9 @@ function Status({ game }: { game: GameSummary }) {
       const outcome = outcomeOf(game)
       if (!outcome) return null
       return (
-        <Badge
-          tone={outcome === 'won' ? 'primary' : 'neutral'}
-          className={cn(plainOnPhones, outcome === 'won' && 'max-sm:text-primary-ink')}
-        >
+        <span className={cn('text-sm', outcome === 'won' ? 'text-primary-ink' : 'text-fg-muted')}>
           {t(`dashboard.${outcome}`)}
-        </Badge>
+        </span>
       )
     }
   }
@@ -167,26 +155,23 @@ export function GameCard({ game }: { game: GameSummary }) {
               <Hourglass className="size-4 shrink-0 text-danger" aria-hidden />
             )}
           </Link>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="mt-0.5">
             <Status game={game} />
-            {game.mode !== 'classic' && (
-              <span className="text-sm text-fg-muted">
-                · {t(`newGame.modes.${game.mode}.name`)}
-              </span>
-            )}
-            <span className="text-xs text-fg-subtle max-sm:hidden">
-              · {t('dashboard.updated', { time: relativeTime(game.updatedAt) })}
-            </span>
           </div>
         </div>
       </div>
 
       <div className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
-        <img
-          src={flagUrl(game.language)}
-          alt={game.language}
-          className="h-3.5 w-5 rounded-[2px] object-cover"
-        />
+        <div className="flex items-center gap-2">
+          {game.mode !== 'classic' && (
+            <span className="text-sm text-fg-muted">{t(`newGame.modes.${game.mode}.name`)}</span>
+          )}
+          <img
+            src={flagUrl(game.language)}
+            alt={game.language}
+            className="h-3.5 w-5 rounded-[2px] object-cover"
+          />
+        </div>
         {showScores && me && (
           <div className="font-display text-lg font-semibold tabular">
             <span className={cn(me.score >= best ? 'text-primary-ink' : 'text-fg')}>

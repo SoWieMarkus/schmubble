@@ -120,7 +120,7 @@ export function DailyResults({
     standing = t('daily.result.rank', { rank: result.rank, players })
     // "Better than 0 %" helps nobody.
     if (result.betterThan > 0)
-      standing += ` · ${t('daily.result.betterThan', { percent: result.betterThan })}`
+      standing += `, ${t('daily.result.betterThan', { percent: result.betterThan })}`
   } else standing = t('daily.result.players', { count: players })
 
   return (

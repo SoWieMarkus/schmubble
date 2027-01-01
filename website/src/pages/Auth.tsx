@@ -89,7 +89,7 @@ export function Login() {
 
   return (
     <AuthFrame
-      title={t('auth.loginTitle')}
+      title={t('auth.login')}
       ssoName={config.data?.ssoName}
       footer={
         (config.data?.passwordRegistrationEnabled ?? true) ? (
@@ -157,7 +157,7 @@ export function Register() {
 
   return (
     <AuthFrame
-      title={t('auth.registerTitle')}
+      title={t('auth.register')}
       ssoName={config.data?.ssoName}
       footer={
         <>

@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react'
 import { type CSSProperties, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -11,7 +10,7 @@ import { avatarUrl } from '@/lib/urls'
 
 import { TileBack } from './Tile'
 
-/** An XP amount with the sparkle icon, e.g. "+30 XP". */
+/** An XP amount, e.g. "+30 XP". */
 export function XPAmount({
   amount,
   plus = true,
@@ -23,8 +22,7 @@ export function XPAmount({
 }) {
   const { t } = useTranslation()
   return (
-    <span className={cn('inline-flex items-center gap-1 font-semibold tabular', className)}>
-      <Sparkles className="size-4 text-medal-gold" strokeWidth={2.25} aria-hidden />
+    <span className={cn('font-semibold tabular', className)}>
       {t(plus ? 'progress.xpPlus' : 'progress.xp', { count: amount })}
     </span>
   )

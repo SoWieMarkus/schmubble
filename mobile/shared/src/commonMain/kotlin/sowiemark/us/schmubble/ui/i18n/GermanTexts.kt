@@ -28,9 +28,7 @@ object GermanTexts : Texts {
         else -> "vor ${minutes / (24 * 60)} T."
     }
 
-    override val tagline = "Wortspiele mit Freunden, in deinem Tempo. Die Levels und Spiele gegen Bots gehen auch offline."
     override val playOnline = "Online spielen"
-    override val playOffline = "Offline gegen Bots spielen"
     override val campaign = "Levels"
     override val sortLabel = "Levels sortieren"
     override val sortNumber = "Nummer"
@@ -67,7 +65,7 @@ object GermanTexts : Texts {
     override fun ssoOnly(provider: String) = "Melde dich mit $provider an. Dein Konto wird automatisch erstellt."
     override val enterCredentials = "Gib Benutzername und Passwort ein."
     override fun signedInAs(username: String, server: String) = "@$username auf $server"
-    override fun rejected(count: Int, codes: String) = "Der Server hat $count Züge nicht gezählt: $codes"
+    override fun rejected(count: Int) = if (count == 1) "Der Server hat 1 Zug nicht gezählt." else "Der Server hat $count Züge nicht gezählt."
     override val syncNow = "Jetzt synchronisieren"
     override val logout = "Abmelden"
     override val logoutTitle = "Abmelden?"
@@ -92,7 +90,7 @@ object GermanTexts : Texts {
             !newBest -> "keine Verbesserung"
             else -> null
         },
-    ).joinToString(" · ")
+    ).joinToString(", ")
     override val levels = "Levels"
     override fun continueLevel(number: Int) = "Weiter mit Level $number"
     override val keepSearching = "Geht’s besser? Leg ein neues Wort."
@@ -127,7 +125,7 @@ object GermanTexts : Texts {
     override fun dailyYesterdayScore(mine: Int, best: Int) = "$mine / $best Pkt."
     override val dailyHint = "Finde deinen besten Zug. Wie gut er war, siehst du morgen."
     override fun dailyPlayed(score: Int, newBest: Boolean, best: Int) =
-        if (newBest) "${points(score)} · Neues Tagesbestes" else "${points(score)} · dein Bestes: $best"
+        if (newBest) "${points(score)}, neues Tagesbestes" else "${points(score)}, dein Bestes: $best"
     override val dailyTomorrow = "Komm morgen wieder für den besten Zug."
     override fun streakDays(count: Int) = if (count == 1) "1 Tag" else "$count Tage"
     override fun streakLongest(count: Int) = "Längste: $count"
@@ -136,7 +134,7 @@ object GermanTexts : Texts {
     override val statsStreak = "Tagesserie"
     override val dailySolution = "Bester möglicher Zug"
     override fun dailyRank(rank: Int, players: Int) = "Platz $rank von $players"
-    override fun dailyBetterThan(percent: Int) = "Besser als $percent % der Spieler"
+    override fun dailyBetterThan(percent: Int) = "besser als $percent % der Spieler"
     override fun dailyPlayers(count: Int) = "$count Spieler"
     override val dailyFound = "Bester Zug gefunden!"
     override fun dailyFoundBy(percent: Int) = "$percent % aller Spieler haben ihn gefunden."
@@ -248,7 +246,6 @@ object GermanTexts : Texts {
     override val decline = "Ablehnen"
     override fun invitedBy(name: String) = "$name lädt dich ein"
     override val waitingPlayers = "Wartet auf Spieler"
-    override val waitingPlayersHint = "Das Spiel beginnt, wenn alle zugesagt haben."
     override fun onTurn(name: String) = "$name ist dran"
     override val cancelled = "Abgebrochen"
     override fun inviteStatus(status: String) = when (status) {
@@ -257,7 +254,7 @@ object GermanTexts : Texts {
         else -> "dabei"
     }
     override val cancelGame = "Spiel absagen"
-    override fun waitingFor(name: String) = "$name ist am Zug"
+    override fun waitingFor(name: String) = "$name ist dran"
     override fun resultLost(names: String) = "$names hat gewonnen"
     override val history = "Züge"
     override fun movePlace(words: String, score: Int) = "legte $words, +$score"
@@ -265,9 +262,8 @@ object GermanTexts : Texts {
     override val movePass = "passte"
     override val moveForfeit = "gab auf"
     override fun timeLeft(hours: Long, minutes: Long) = if (hours > 0) "$hours Std." else "${minutes.coerceAtLeast(1)} Min."
-    override fun forfeitSoonYou(left: String) = "Du bist dran · noch $left"
-    override fun forfeitSoon(name: String, left: String) = "$name ist dran · noch $left"
-    override val forfeitWarningHint = "Zieh bald, sonst wird das Spiel automatisch für dich aufgegeben."
+    override fun forfeitSoonYou(left: String) = "Du bist dran, noch $left"
+    override fun forfeitSoon(name: String, left: String) = "$name ist dran, noch $left"
     override val moveTimedOut = "Zeit abgelaufen, automatisch aufgegeben"
     override val resultTimedOutYou = "Zeit abgelaufen – das Spiel wurde automatisch für dich aufgegeben"
     override fun resultTimedOutOther(name: String) = "$name hat die Zeit überschritten – du hast gewonnen!"
@@ -276,7 +272,7 @@ object GermanTexts : Texts {
     override fun analysisPosition(number: Int, total: Int) = "Zug $number von $total"
     override val analysisPlayed = "Gespielt"
     override fun analysisScore(score: Int, best: Int) = "$score von $best Pkt."
-    override fun analysisBest(words: String, score: Int) = "$words · $score Pkt."
+    override fun analysisBest(words: String, score: Int) = "$words für $score Pkt."
     override val analysisNoWord = "Mit diesen Steinen passte kein Wort."
     override val analysisNotRecorded = "Für diesen Zug wurden die Steine noch nicht gespeichert."
     override val analysisLoading = "Bester Zug wird gesucht …"
@@ -286,7 +282,6 @@ object GermanTexts : Texts {
     override val analysisHint = "Als bester Zug zählt der mit den meisten Punkten. Taktik ist nicht berücksichtigt."
     override val analysisOtherDictionary = "Das Wörterbuch dieses Spiels ist nicht mehr da, es gilt das aktuelle."
     override val archive = "Archiv"
-    override val archiveHint = "Deine beendeten Spiele"
     override val archiveEmpty = "Noch keine beendeten Spiele"
     override val somebody = "Jemand"
 
@@ -310,11 +305,10 @@ object GermanTexts : Texts {
     override fun member(date: String) = "Spielt seit $date"
     override val statsFinished = "Beendete Spiele"
     override val statsWon = "Gewonnen"
-    override val statsBestGame = "Beste Partie"
+    override val statsBestGame = "Bestes Spiel"
     override val statsBestMove = "Bester Zug"
     override val noBestMove = "Noch keine Züge"
     override val skins = "Skins"
-    override val skinLocked = "Noch nicht freigeschaltet"
     override val skinDefault = "Klassisch"
     override fun tilesOf(name: String) = "Steine von $name"
     override val relationFriends = "Befreundet"
@@ -329,7 +323,7 @@ object GermanTexts : Texts {
     override fun unlocksAt(level: Int) = "Ab Level $level"
     override val levelUpTitle = "Aufgestiegen!"
     override val levelUpUnlocked = "Freigeschaltet"
-    override val levelUpContinue = "Super!"
+    override val levelUpContinue = "Weiter"
     override val avatar = "Avatar"
     override val uiLanguage = "Sprache"
     override val systemLanguage = "System"
@@ -383,10 +377,8 @@ object GermanTexts : Texts {
     override val more = "Mehr"
     override val back = "Zurück"
     override val close = "Schließen"
-    override val about = "Über"
     override fun playScore(score: Int) = "Legen $score"
     override val bingo = "Bingo!"
-    override val sixSeven = "6 7!"
 
     override fun error(code: String, fallback: String?) = when (code) {
         "unauthenticated" -> "Bitte melde dich zuerst an."

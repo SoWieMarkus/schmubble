@@ -59,7 +59,7 @@ describe('DailyCalendar', () => {
 
   it('tells how every day went', () => {
     show()
-    expect(day(1)).toHaveAccessibleName(/64 \/ 64 pts · Best move found!/)
+    expect(day(1)).toHaveAccessibleName(/64 \/ 64 pts, Best move found!/)
     expect(day(2)).toHaveAccessibleName(/38 \/ 64 pts$/)
     expect(day(3)).toHaveAccessibleName(/Not played$/)
     // Today keeps the best move a secret.
